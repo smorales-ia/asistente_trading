@@ -1,4 +1,4 @@
-> **Radar de Oportunidades · Especificación del Proyecto** · **v1.0.0** · 17-nov-2026
+> **Radar de Oportunidades · Especificación del Proyecto** · **v1.0.1** · 17-nov-2026
 >
 > **Fuente única.** Este es el único documento normativo del producto. Lo que aquí no está, no se construye; lo que
 > aquí choca con otro archivo de la carpeta, manda este documento. Se escribió a partir de `chat_inicio.txt`,
@@ -17,6 +17,7 @@
 | Versión | Fecha | Cambio |
 |---|---|---|
 | 1.0.0 | 17-nov-2026 | Primera versión. Reemplaza al plan de backtest v2 y a los dos archivos de stack como fuente normativa; estos pasan a `docs/_fuentes/` como respaldo histórico una vez aprobada esta Spec (§15 D-00). |
+| 1.0.1 | 17-nov-2026 | Ambientes alineados con la realidad de Supabase y de la fábrica: **dev → qa → prd** (DE-06, D-10 resuelto); proyectos Supabase reales `iapro-dev` e `iapro-qa` (org `iapro`); prd se crea solo al pasar a producción, en una org Pro aparte; Doppler workplace `iapro`, proyecto `iapro`, configs `dev`/`qa`/`prd`; token `fabrica-iapro-dev-qa`. `supabase-prd.yml` pasa a `supabase-deploy.yml` (aplica a dev, qa y prd al llegar a `dev`, `qa` y `main`). §16.1 con los refs reales. Sin cambios en reglas de trading (RN) ni requisitos (RF): RF-39 solo cambia el nombre del workflow y los environments. |
 
 ## Qué cambió frente a los archivos de origen
 
@@ -115,9 +116,9 @@ repositorio) y hereda sus principios de arquitectura, traducidos a sus plataform
 | El orquestador solo transporta | Make → n8n | **n8n**: email, push, Telegram (v2), calendario macro, watchdog, error workflow. Nunca decide una señal |
 | Cero lógica de negocio en la UI | Next.js muestra y captura | Igual. Las acciones del dashboard van por RPC; nunca `UPDATE` directo desde el cliente |
 | Tokens y escrituras solo en el servidor | Route Handlers | Server Components + RPC con la clave `publishable` bajo RLS; la `secret`/service role solo en Edge Functions, n8n y GitHub Actions |
-| Secretos en un gestor | Doppler | **Doppler** (proyecto propio `asistente-trading`, configs `dev` y `prd`) |
+| Secretos en un gestor | Doppler | **Doppler** (workplace `iapro`, proyecto `iapro`, configs `dev`, `qa` y `prd`) |
 | Errores a un recolector | Sentry | **Sentry** (proyecto propio) |
-| Ambientes separados con los mismos IDs | dev → qa → prd | **dev → prd**: Supabase `radar-pruebas` y `radar-prd`; n8n `radar-n8n-pruebas` y `radar-n8n-prd` (§12) |
+| Ambientes separados con los mismos IDs | dev → qa → prd | **dev → qa → prd**, igual que la fábrica: Supabase `iapro-dev`, `iapro-qa` y prd (se crea al pasar a producción); n8n `radar-n8n-pruebas` y `radar-n8n-prd` (§12) |
 | Spec única leída por el mapa; brain; ADR | `docs/_md/VProperty_…` | `docs/_md/Radar_Especificacion_Proyecto_v*.md` · `docs/brain/` propio (§16) |
 
 ## 2.2 Stack (versiones de la fábrica hoy; se suben cuando la fábrica suba)
@@ -156,7 +157,7 @@ la propuso, por qué y qué se pierde.
 | **DE-03** | **Supabase desde la Tanda 1.** Cada corrida escribe `backtests`; la decisión final va a `combinaciones`; CSV de operaciones y curva en Storage. `results/summary.csv` se mantiene como salida local | Datos · Fábrica | Supabase es el stack; la consola IF-01 lee de ahí; la Tanda 2 solo consulta `combinaciones` | Pide crear el proyecto Supabase en la Puerta 0 (gratis) |
 | **DE-04** | **n8n sí en v1, con rol acotado**: notificaciones (Resend, Pushover), calendario macro semanal, email semanal, watchdog, error workflow, informe mensual, Telegram en v2. **Nunca** recibe el webhook de TradingView ni corre `detectar` o `guardian` | Datos · Riesgo | Mandato del proyecto (usa n8n y Supabase) + principio de la fábrica (el orquestador solo transporta) + hallazgo de los expertos (la lógica en nodos queda fuera de tests). El camino crítico (webhook → señal) queda en una sola plataforma con el límite de 3 s de TradingView | Un servicio más que mantener (Railway). Mitigación: misma receta de infraestructura que la fábrica (`infra/n8n/`), workflows en git aplicados por Actions, error workflow que avisa por Pushover |
 | **DE-05** | **Ingesta del webhook en una Edge Function** `ingest`: valida secreto e IP, inserta en `eventos_webhook`, responde 200 en < 300 ms; un trigger SQL con pg_net lanza `detectar` | Datos | TradingView cancela a los 3 s y reintenta solo ante 5xx; `UNIQUE(alert_name, symbol, bar_time)` absorbe duplicados | — |
-| **DE-06** | **Dos ambientes**: `dev` (rama de integración; Supabase `radar-pruebas`, n8n `radar-n8n-pruebas`, Doppler `dev`) y `prd` (rama `main`; `radar-prd`, `radar-n8n-prd`, Doppler `prd`). Sin rama `qa` | Operación · Fábrica | Una persona, un producto; `qa` agregaría una promoción sin probadores distintos. `factory.config.json`: `ramas_promocion: ["main"]` | Si más adelante hace falta `qa`, se agrega a la config y a Doppler sin tocar el producto |
+| **DE-06** | **Tres ambientes, igual que la fábrica** (v1.0.1): `dev` (rama de integración; Supabase `iapro-dev`, Doppler `dev`), `qa` (rama `qa`; Supabase `iapro-qa`, Doppler `qa`) y `prd` (rama `main`; Supabase prd **se crea al pasar a producción**, en una org Pro aparte; Doppler `prd`, hoy vacío). Se construye y se prueba con dev y qa. n8n: `radar-n8n-pruebas` (dev y qa) y `radar-n8n-prd` | Operación · Fábrica · Sergio (17-nov-2026) | La fábrica ya trabaja con `dev → qa → prd` y sus workflows, frenos y guardia lo asumen; `qa` es donde Sergio prueba antes de producción sin tocar prd. `factory.config.json`: `ramas_promocion: ["qa", "main"]` | Una promoción más por cambio (PR `dev → qa` y `qa → main`, ambos con el clic de Sergio). prd no existe hasta la Puerta 2: ningún workflow lo toca antes |
 | **DE-07** | **UI con v0.dev**: Sergio genera cada pantalla de §8 en v0 (prompt dado en §8.4), v0 la publica en el repo `smorales-ia/asistente_trading-v0`; se copia a `docs/_sync_v0/<pantalla>/` como **referencia visual, no código de producción**; la fábrica la porta a `apps/dashboard` reemplazando los mocks por lecturas a Supabase | UI · Fábrica | Es el flujo que ya funcionó en VProperty (`docs/_sync_ifVisador_v1`); v0 produce Next 16 + Tailwind v4 + shadcn/base-ui, el mismo stack | Versiones con `^` del prototipo no se copian; clases no definidas en `@theme` se descartan (RO-45 de VProperty) |
 | **DE-08** | **Auth con Supabase (magic link)**, sin Clerk | Datos · Riesgo | Un proveedor menos; RLS nativo por `auth.uid()`; portabilidad | Clerk era propio de VProperty; la fábrica no lo exige (`plataformas.app.autenticacion` es informativo) |
 | **DE-09** | **Producto independiente de la fábrica**: todo lo que no está en `.fabrica/manifiesto.json`, `factory.config.json`, las 4 skills de proyecto y `docs/brain/` es producto. `scripts/producto/empaquetar.mjs` genera un paquete instalable sin la fábrica; `INSTALL.md` describe la instalación en otra empresa (§12) | Operación · Fábrica | Pedido explícito del proyecto; la fábrica ya define qué archivos son suyos (ADR-039) | — |
@@ -195,7 +196,7 @@ asistente_trading/
 ├─ .github/workflows/
 │   ├─ fabrica-*.yml  gate.yml  auto-merge.yml …            # de la fábrica
 │   ├─ backtest-corrida.yml                                 # producto (RF-18)
-│   ├─ supabase-prd.yml                                     # producto: migraciones y funciones a prd al llegar a main (§12.4)
+│   ├─ supabase-deploy.yml                                  # producto: migraciones y funciones a dev, qa y prd al llegar a dev, qa y main (§12.4)
 │   └─ n8n-prd.yml                                          # producto: workflows de n8n a prd al llegar a main (§9.4)
 ├─ package.json  pnpm-workspace.yaml  .nvmrc  tsconfig.base.json
 ├─ packages/
@@ -216,7 +217,7 @@ asistente_trading/
 ├─ scripts/
 │   ├─ producto/empaquetar.mjs   scripts/n8n/{aplicar,derivar-prd}.mjs   scripts/tv-sim.ts
 ├─ docs/
-│   ├─ _md/Radar_Especificacion_Proyecto_v1_0_0.md     # esta Spec (única)
+│   ├─ _md/Radar_Especificacion_Proyecto_v1_0_1.md     # esta Spec (única)
 │   ├─ brain/ (INDICE.md · spec-mapa.md · reglas/ · decisiones/ · supabase.md · n8n.md · ambientes.md)
 │   ├─ _sync_v0/<pantalla>/                           # prototipos v0 (referencia visual)
 │   ├─ _fuentes/                                      # archivos de origen (plan, stacks, blueprint, revisiones) tras D-00
@@ -345,7 +346,7 @@ aprobada traducida a Pine.
 | **RF-36** | **IF-02 · Parámetros** (`/radar/parametros`): fila nueva en `parametros` por RPC `nueva_version_parametros()` (nunca `UPDATE`), con diff frente a la vigente | Dos cambios en el mismo mes → error `una_vez_al_mes` salvo bandera de emergencia con motivo |
 | **RF-37** | **Observabilidad**: `jobs_runs` en cada cron y Edge Function; healthchecks.io (un check por cron + keep-alive); Sentry en Edge Functions y dashboard (sin payloads ni secretos) | Un cron que no hace ping en su ventana genera aviso en healthchecks; Sentry recibe el error de una Edge Function forzada en pruebas |
 | **RF-38** | **Simulador** `scripts/tv-sim.ts`: envía fixtures al webhook (local o `dev`) con el secreto, simula reintentos duplicados y señales «ninguna» | Es la herramienta del gate para RF-21 y RF-23 |
-| **RF-39** | **Supabase a prd por Actions** (`supabase-prd.yml`): `supabase db push` y `functions deploy` al llegar a `main`, con `SUPABASE_ACCESS_TOKEN` y `PROJECT_REF_PRD` solo en el environment `produccion` | Un PR solo valida (`supabase db lint`, `deno check`); el deploy corre solo desde `main` |
+| **RF-39** | **Supabase por Actions** (`supabase-deploy.yml`): `supabase db push` y `functions deploy` a `iapro-dev` al llegar a `dev`, a `iapro-qa` al llegar a `qa` y a prd al llegar a `main`, con `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` y `SUPABASE_PROJECT_REF` solo en los environments `dev`, `qa` y `produccion` | Un PR solo valida (`supabase db lint`, `deno check`); el deploy corre solo desde `dev`, `qa` y `main` |
 
 ## 4.4 Interfaz IF-02 · Dashboard del Radar
 
@@ -853,22 +854,24 @@ de la nube de la fábrica.
 
 ## 12.1 Ambientes
 
-| Ambiente | Rama | Supabase | n8n | Dashboard | Doppler | Quién lo toca |
+| Ambiente | Rama | Supabase (org `iapro`, Free, São Paulo) | n8n | Dashboard | Doppler (proyecto `iapro`) | Quién lo toca |
 |---|---|---|---|---|---|---|
-| **dev** (pruebas) | `dev` | `radar-pruebas` (Free) | `radar-n8n-pruebas` (Railway) | Vercel preview de `dev` | `dev` | La fábrica (nube), Claude en el PC, Sergio |
-| **prd** (producción) | `main` | `radar-prd` (Free hasta la Puerta 2; luego Pro) | `radar-n8n-prd` (Railway, dominio propio) | Vercel producción | `prd` | Solo GitHub Actions al llegar a `main`; Sergio |
+| **dev** (integración) | `dev` | `iapro-dev` (ref `vhqszrayahmkgaeofhvr`) | `radar-n8n-pruebas` (Railway) | Vercel preview de `dev` | config `dev` | La fábrica (nube), Claude en el PC, Sergio |
+| **qa** (pruebas de Sergio) | `qa` | `iapro-qa` (ref `dhlwmeqvybuzncdsmpxd`) | `radar-n8n-pruebas` (la misma instancia, prefijo de webhook `qa/`) | Vercel preview de `qa` | config `qa` | GitHub Actions al llegar a `qa`; Sergio prueba |
+| **prd** (producción) | `main` | **no existe aún**: se crea al pasar a producción (Puerta 2), en una org Pro aparte | `radar-n8n-prd` (Railway, dominio propio) | Vercel producción | config `prd` (vacío hoy) | Solo GitHub Actions al llegar a `main`; Sergio |
 
-Los dos ambientes tienen **el mismo esquema** (migraciones) y la misma semilla de `activos` y `estrategias`; difieren
-en secretos, URLs y datos. Un cambio llega a prd solo por PR `dev → main` aprobado por Sergio.
+Los tres ambientes tienen **el mismo esquema** (migraciones) y la misma semilla de `activos` y `estrategias`; difieren
+en secretos, URLs y datos. Un cambio llega a qa por PR `dev → qa` y a prd por PR `qa → main`, los dos aprobados por
+Sergio (igual que en la fábrica). Mientras prd no exista, el paso a `main` no despliega nada en Supabase.
 
 ## 12.2 Cuentas y accesos (Puerta 0, los crea Sergio; Claude guía)
 
 | Servicio | Qué crear | Dónde queda el secreto |
 |---|---|---|
-| GitHub | Repo privado `smorales-ia/asistente_trading` (este), ramas `dev` y `main`, ruleset «proteger dev-main», environments `fabrica` (solo `main`) y `produccion` (solo `main`), etiquetas de la fábrica | — |
-| Supabase | Proyectos `radar-pruebas` y `radar-prd` (región `us-east-1`); Auth con magic link; buckets `backtests`, `datos-mercado`, `capturas` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` por ambiente en Doppler; los de prd además en el environment `produccion` |
+| GitHub | Repo privado `smorales-ia/asistente_trading` (este), ramas `dev`, `qa` y `main`, ruleset «proteger dev-qa-main», environments `dev` (rama `dev`), `qa` (rama `qa`), `produccion` (solo `main`) y `fabrica` (solo `main`), etiquetas de la fábrica | Cada environment guarda **copias** de Doppler: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` y `SUPABASE_PROJECT_REF` de su ambiente (`produccion` queda vacío hasta crear prd); `fabrica`: `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN` |
+| Supabase | Org `iapro` (Free): proyectos `iapro-dev` (ref `vhqszrayahmkgaeofhvr`) e `iapro-qa` (ref `dhlwmeqvybuzncdsmpxd`), región São Paulo, tamaño Nano (creados el 17-nov-2026). prd: al pasar a producción, org Pro aparte. Extensiones `pg_cron`, `pg_net`, `supabase_vault`, `pgtap`; Auth con Email y magic link; buckets `backtests`, `datos-mercado`, `capturas`. Token de acceso `fabrica-iapro-dev-qa` (solo esos dos proyectos; lectura salvo Database y Migrations; vence el 1-nov-2027) | `SUPABASE_URL`, `SUPABASE_PROJECT_REF`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_PASSWORD` por config en Doppler; `SUPABASE_ACCESS_TOKEN` en `dev`; `SUPABASE_SECRET_KEY` vacío hasta que exista la app. Copias por environment en GitHub (fila GitHub) |
 | Railway | Proyectos `radar-n8n-pruebas` y (en la Puerta 2) `radar-n8n-prd` | `N8N_ENCRYPTION_KEY_*`, `N8N_API_KEY_*` en Doppler |
-| Doppler | Proyecto `asistente-trading`, configs `dev` y `prd`; token de servicio `nube-claude-code` (dev, solo lectura) para el ambiente de nube de la fábrica | — |
+| Doppler | Workplace `iapro`, proyecto `iapro`, configs `dev`, `qa` y `prd` (prd vacío hasta la Puerta 2); token de servicio `nube-claude-code` (config `dev`, solo lectura) para el ambiente de nube de la fábrica | — |
 | Sentry | Proyecto `asistente-trading` (Developer) | `SENTRY_DSN` por ambiente; `SENTRY_AUTH_TOKEN` en secretos del repo (recolector de la fábrica) |
 | Vercel | Proyecto conectado a `apps/dashboard` | Variables de Vercel por ambiente (desde Doppler) |
 | v0.dev | Proyecto `asistente-trading` conectado a `smorales-ia/asistente_trading-v0` | — |
@@ -893,8 +896,9 @@ pnpm --filter dashboard dev
 
 ## 12.4 Despliegue
 
-- **Supabase:** `supabase-prd.yml` (RF-39) aplica migraciones y funciones a `radar-pruebas` al llegar a `dev` y a
-  `radar-prd` al llegar a `main`. `supabase secrets set --env-file` lo corre Sergio una vez por ambiente.
+- **Supabase:** `supabase-deploy.yml` (RF-39) aplica migraciones y funciones a `iapro-dev` al llegar a `dev`, a
+  `iapro-qa` al llegar a `qa` y a prd al llegar a `main` (cuando exista; mientras, ese paso avisa y no hace nada). En un
+  PR solo valida. `supabase secrets set --env-file` lo corre Sergio una vez por ambiente.
 - **n8n:** §9.4.
 - **Dashboard:** Vercel despliega `dev` como preview y `main` como producción.
 - **Pine:** se pega a mano en TradingView; la versión y el hash del archivo quedan en `alertas_tv.pine_hash`.
@@ -1022,7 +1026,7 @@ fecha y su decisión pasa a la sección que corresponde.
 
 | ID | Pendiente | Propuesta | Mientras no se decida | Decide |
 |---|---|---|---|---|
-| **D-00** | Archivar los documentos de origen una vez aprobada esta Spec | Mover `plan-backtest-v2.md`, `stack-backtest.md`, `stack-radar.md`, los 4 HTML y `chat_inicio.txt` a `docs/_fuentes/` con un `README.md` que diga «reemplazados por la Spec v1.0.0»; `brain:check` los trata como históricos | Quedan en la raíz; la fábrica lee solo la Spec | Sergio |
+| **D-00** | Archivar los documentos de origen una vez aprobada esta Spec | Mover `plan-backtest-v2.md`, `stack-backtest.md`, `stack-radar.md`, los 4 HTML y `chat_inicio.txt` a `docs/_fuentes/` con un `README.md` que diga «reemplazados por la Spec v1.0.1»; `brain:check` los trata como históricos | Quedan en la raíz; la fábrica lee solo la Spec | Sergio |
 | **D-01** | **Fuente de datos del sesgo macro** (`usd_bias`, `rates_bias`, `risk_bias`). Ningún archivo de origen la define | Series diarias gratuitas de FRED sin clave: índice dólar amplio `DTWEXBGS` (`https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS`, desde 2006) y bono 10 años `DGS10`; S&P ya está. **No verificado** el acceso automático ni la equivalencia con el DXY. `usd_bias = signo(índice − EMA50)`, `rates_bias = signo(US10Y − US10Y hace 20 sesiones)`, `risk_bias = S&P > EMA50` | El bloque `sesgo` de la matriz **no corre** y RN-42 queda como etiqueta sin datos (la señal muestra «sesgo: sin datos») | Sergio, con propuesta de Claude |
 | **D-02** | OANDA vinculada a TradingView: ¿dimensiona en unidades o en lotes de 0,01? | Confirmar en demo en la Puerta 0; decide EUR/USD (entra solo en unidades o con capital ≥ 5.000 y stop ≤ 1,2 %) y la granularidad del oro | `instruments.yaml` con 0,01 lote para EUR/USD y `eurusd.activo_v1 = false` | Sergio (demo) |
 | **D-03** | Desfase entre la vela cash del backtest (16:00 NY) y la vela CFD de OANDA en TradingView (17:00 NY) | Medir en demo 10 sesiones: diferencia de cierre y de señal; si > 10 % de señales cambian, re-muestrear índices a la hora de OANDA desde 1h de Dukascopy (DAX ya viene así) | El backtest usa cash; el papel (semanas 4–7) mide la coincidencia | Sergio (demo) + Claude |
@@ -1032,7 +1036,7 @@ fecha y su decisión pasa a la sección que corresponde.
 | **D-07** | Tasas de financiación reales de OANDA por instrumento, admin fee de metales, triple viernes, cortos que reciben | Leer en demo; actualizar `instruments.yaml` y `activos` con `tasa_revisada_el` | Valores de RN-16 (pesimistas) | Sergio (demo) |
 | **D-08** | Capital del primer tramo real: 3.000 o 5.000 USD | 5.000 (RN-01); con 3.000 se repite la corrida base | 5.000 en el backtest | Sergio (mes 4) |
 | **D-09** | Nombre público del producto y del dominio de correo (`radar.<dominio>`) | «Radar de Oportunidades»; dominio a definir para Resend | Sin dominio no hay email: Pushover y el dashboard cubren el papel | Sergio |
-| **D-10** | ¿Se agrega rama `qa` más adelante? | No en v1 (DE-06) | dev → main | Sergio |
+| **D-10** ✅ | ¿Se agrega rama `qa`? Resuelto el 17-nov-2026 (v1.0.1): **sí desde el inicio**, dev → qa → prd como la fábrica (DE-06) | — | — | Sergio |
 
 ---
 
@@ -1054,9 +1058,9 @@ fecha y su decisión pasa a la sección que corresponde.
   "repo": {
     "github": "smorales-ia/asistente_trading",
     "rama_integracion": "dev",
-    "ramas_promocion": ["main"],
+    "ramas_promocion": ["qa", "main"],
     "rama_produccion": "main",
-    "ramas_protegidas": ["main", "master", "dev"],
+    "ramas_protegidas": ["main", "master", "qa", "dev"],
     "prefijos_tarea": ["fabrica", "claude"],
     "ramas_bibliotecario": { "registro": "fabrica/bitacora", "reglas": "fabrica/aprendizajes" }
   },
@@ -1069,11 +1073,11 @@ fecha y su decisión pasa a la sección que corresponde.
     { "id": "IF-02", "nombre": "Dashboard del Radar", "scope": "radar", "capitulo_spec": 4 }
   ],
   "plataformas": {
-    "datos": { "nombre": "Supabase", "hosts_api": ["supabase.co", "supabase.com"], "base_produccion": "<project_ref de radar-prd>", "base_pruebas": "<project_ref de radar-pruebas>" },
-    "automatizacion": { "nombre": "n8n", "hosts_api": ["<dominio de radar-n8n-prd>"] },
+    "datos": { "nombre": "Supabase", "hosts_api": ["supabase.co", "supabase.com"], "base_produccion": "iapro_prd_pendiente", "base_pruebas": "vhqszrayahmkgaeofhvr" },
+    "automatizacion": { "nombre": "n8n", "hosts_api": ["radar-n8n-prd.pendiente.invalid"] },
     "app": { "nombre": "Next.js", "hosting": "Vercel", "autenticacion": "Supabase Auth" },
     "secretos": { "nombre": "Doppler" },
-    "errores": { "nombre": "Sentry", "ambientes": ["production"] }
+    "errores": { "nombre": "Sentry", "ambientes": ["qa", "production"] }
   },
   "etiquetas": {
     "disparo": "fabrica", "pausa": "fabrica-pausa", "revision": "revision-sergio", "en_integracion": "en-dev",
@@ -1086,7 +1090,7 @@ fecha y su decisión pasa a la sección que corresponde.
   "motores": { "_leeme": "igual que if-ejecutiva (ADR-060, ADR-092)" },
   "riesgo": {
     "reglas_proyecto": [
-      { "nivel": "alto", "patron": "supabase/migrations/**", "motivo": "esquema, RLS y RPC: al llegar a main se aplican en prd", "excepto_tests": false },
+      { "nivel": "alto", "patron": "supabase/migrations/**", "motivo": "esquema, RLS y RPC: al llegar a dev, qa y main se aplican en iapro-dev, iapro-qa y prd", "excepto_tests": false },
       { "nivel": "alto", "patron": "supabase/functions/ingest/**", "motivo": "entrada del webhook de TradingView", "excepto_tests": false },
       { "nivel": "alto", "patron": "n8n/workflows/prd/**", "motivo": "workflows de n8n-prd: al llegar a main se aplican en producción", "excepto_tests": false },
       { "nivel": "alto", "patron": "infra/n8n/prd/**", "motivo": "versión y configuración de n8n-prd", "excepto_tests": false },
@@ -1116,7 +1120,10 @@ fecha y su decisión pasa a la sección que corresponde.
 }
 ```
 
-Los valores entre `<>` se completan en la Puerta 0. `tope_pr` 3 y `tope_revision` 6: una persona revisa.
+`base_pruebas` es el ref de `iapro-dev` (la base que ve la fábrica); `iapro-qa` (`dhlwmeqvybuzncdsmpxd`) no tiene clave en la
+config y vive en §12.1, `docs/brain/ambientes.md` y la skill `plataforma-datos`. `base_produccion` y el host de n8n-prd son
+**marcadores** (`iapro_prd_pendiente`, `radar-n8n-prd.pendiente.invalid`) hasta que existan: la guardia de la fábrica exige
+un valor y lo usa para bloquear comandos que nombren producción. `tope_pr` 3 y `tope_revision` 6: una persona revisa.
 `alias_fuentes` no admite una lista vacía (lo exige `config.mjs` de la fábrica): apunta a esta misma Spec.
 
 ## 16.2 Las 4 skills de proyecto (nombre fijo; las escribe este repo)
@@ -1136,7 +1143,8 @@ Los valores entre `<>` se completan en la Puerta 0. `tope_pr` 3 y `tope_revision
    `docs/brain/` mínimo (INDICE, reglas vacías, decisiones/README, ambientes, supabase, n8n), `CLAUDE.md` raíz, `package.json`
    con los scripts del gate, `.nvmrc`, `pnpm-workspace.yaml`; regenerar el manifiesto. Lo hace Claude en el PC con el OK
    de Sergio, porque la fábrica no puede instalarse a sí misma.
-3. GitHub: ruleset, environments, etiquetas; Doppler; Supabase `radar-pruebas`; rutinas en claude.ai/code (§16.5).
+3. GitHub: ruleset «proteger dev-qa-main», environments `dev`, `qa`, `produccion` y `fabrica`, etiquetas; Doppler `iapro` y
+   Supabase `iapro-dev` e `iapro-qa` (listos el 17-nov-2026); rutinas en claude.ai/code (§16.5).
 4. Issue **«Tanda: Backtest»** (§16.4) con la etiqueta `fabrica`.
 
 ## 16.4 Texto de los issues de tanda (listos para pegar)

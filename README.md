@@ -3,7 +3,7 @@
 Sistema personal de swing trading en gráfico diario: primero un **backtest** honesto (Tanda 1) y, solo si una
 estrategia aprueba fuera de muestra, un **radar** que vigila, avisa y registra (Tanda 2). El sistema nunca opera solo.
 
-- **Especificación única y normativa:** [`docs/_md/Radar_Especificacion_Proyecto_v1_0_0.md`](docs/_md/Radar_Especificacion_Proyecto_v1_0_0.md).
+- **Especificación única y normativa:** [`docs/_md/Radar_Especificacion_Proyecto_v1_0_1.md`](docs/_md/Radar_Especificacion_Proyecto_v1_0_1.md).
   Se lee por el mapa (`docs/brain/spec-mapa.md`, cuando exista), nunca entera.
 - **Stack:** TypeScript · Node 22 · pnpm · Supabase (datos, auth, Edge Functions, pg_cron) · n8n (solo transporta y
   avisa) · Next.js generado en v0.dev · TradingView (Pine v6) · OANDA · Resend · Pushover · Claude API.
@@ -14,7 +14,7 @@ estrategia aprueba fuera de muestra, un **radar** que vigila, avisa y registra (
 
 | Hito | Estado |
 |---|---|
-| Spec v1.0.0 | Redactada el 17-nov-2026; pendiente de aprobación de Sergio |
+| Spec v1.0.1 | Redactada el 17-nov-2026 (v1.0.1: ambientes dev → qa → prd con los proyectos Supabase `iapro-dev` e `iapro-qa`); pendiente de aprobación de Sergio |
 | Fase 0 (instalar la fábrica, cuentas, pre-registro) | Pendiente (Spec §16.3) |
 | Tanda 1 · Backtest | No iniciada |
 | Tanda 2 · Radar | No iniciada (depende de la Puerta 1) |
