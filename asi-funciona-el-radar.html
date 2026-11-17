@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Así funciona el Radar</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: infografía vertical, una idea por banda, grandes números, un ciclo de 5 nodos arriba y una línea de tiempo del día */
+:root{
+  --bg:#0D1117; --panel:#161B22; --panel2:#1C2230; --line:#30363D; --fg:#E6EDF3; --muted:#8B949E; --dim:#6E7681;
+  --tv:#14B8A6; --core:#F97316; --notif:#38BDF8; --user:#E6EDF3; --broker:#EF4444; --supabase:#3ECF8E; --claude:#EC4899;
+  --ok:#22C55E; --warn:#F59E0B; --bad:#EF4444;
+  --display:"Space Grotesk",Inter,system-ui,sans-serif; --body:Inter,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:960px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,48px);font-weight:700;letter-spacing:-.02em;line-height:1.05}
+h2{font-size:clamp(20px,2.6vw,26px);font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.lead{color:var(--muted);font-size:17px;max-width:60ch;margin-top:10px}
+.band{margin-top:56px}
+.band > .eyebrow{display:block;margin-bottom:6px}
+.band > h2{margin-bottom:6px}
+.band > p.sub{color:var(--muted);max-width:62ch;margin-bottom:18px}
+
+/* loop */
+.loop{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:26px;position:relative}
+.node{position:relative;text-align:center;padding:0 6px}
+.node .ring{width:84px;height:84px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:var(--panel);border:3px solid var(--c);box-shadow:0 0 0 8px color-mix(in srgb,var(--c) 12%,transparent)}
+.node .ring svg{width:36px;height:36px;stroke:var(--c);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.node h3{font-size:15px;margin-top:14px;color:var(--c)}
+.node p{font-size:13px;color:var(--muted);margin-top:4px}
+.node .who{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-top:6px}
+.node:not(:last-child)::after{content:"";position:absolute;top:42px;right:-8px;width:16px;height:16px;border-top:2px solid var(--line);border-right:2px solid var(--line);transform:rotate(45deg)}
+.node:not(:last-child)::before{content:"";position:absolute;top:50px;left:calc(50% + 50px);right:calc(-50% + 50px);height:2px;background:var(--line)}
+.loopback{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:center;margin-top:18px}
+
+/* timeline */
+.tl{position:relative;margin-top:22px;padding-left:28px;border-left:2px solid var(--line)}
+.ev{position:relative;padding:0 0 22px 18px}
+.ev::before{content:"";position:absolute;left:-36px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--c,var(--dim))}
+.ev .t{font-family:var(--mono);font-size:13px;color:var(--c,var(--muted));font-weight:600}
+.ev .t small{color:var(--dim);font-weight:400;margin-left:8px}
+.ev h3{font-size:16px;margin-top:2px}
+.ev p{color:var(--muted);font-size:14px;margin-top:3px;max-width:60ch}
+.ev.you{background:color-mix(in srgb,var(--fg) 5%,transparent);border:1px solid var(--line);border-radius:10px;padding:14px 16px 14px 18px;margin-left:-6px}
+.ev.you::before{left:-42px;top:20px;width:18px;height:18px;border-color:var(--fg);background:var(--fg)}
+.ev.you h3{font-size:18px}
+.ev.quiet{opacity:.75}
+
+/* messages */
+.msgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.msg{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.msg .bar{height:6px;background:var(--c)}
+.msg .in{padding:14px 16px}
+.msg .subj{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--c)}
+.msg .body{margin-top:8px;font-size:13px;color:var(--muted);line-height:1.45;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:var(--mono)}
+.msg .do{margin-top:12px;font-size:14px}
+.msg .do b{display:block;font-family:var(--display);color:var(--fg);margin-bottom:2px}
+.msg .via{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-top:10px}
+
+/* checklist */
+.check{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+.steps{display:grid;gap:8px}
+.steps label{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.steps label.done{opacity:.5}
+.steps input{width:22px;height:22px;margin-top:2px;accent-color:var(--ok)}
+.steps b{display:block;font-family:var(--display);font-size:15px}
+.steps span{font-size:13px;color:var(--muted)}
+.stop{background:color-mix(in srgb,var(--bad) 10%,transparent);border:1px solid color-mix(in srgb,var(--bad) 45%,transparent);border-radius:12px;padding:16px}
+.stop h3{color:var(--bad);font-size:15px;margin-bottom:8px}
+.stop ul{margin:0;padding-left:18px;font-size:14px;color:var(--fg);display:grid;gap:6px}
+.stop li b{color:var(--bad)}
+
+/* rules grid */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.rule{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.rule .big{font-family:var(--display);font-size:30px;font-weight:700;color:var(--core);line-height:1}
+.rule .big small{font-size:14px;color:var(--muted);font-weight:500}
+.rule p{font-size:13px;color:var(--muted);margin-top:6px}
+.rule b{display:block;font-size:13px;color:var(--fg);margin-top:4px;font-family:var(--display)}
+
+/* week */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 8px;min-height:110px}
+.day .d{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.day p{font-size:12px;color:var(--muted);margin-top:6px}
+.day p b{color:var(--fg);font-weight:500}
+.day.hot{border-color:var(--core)}
+.day.off{opacity:.6}
+
+/* never */
+.never{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.col h3{font-size:15px;margin-bottom:10px}
+.col ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.col.sys h3{color:var(--core)}.col.you h3{color:var(--fg)}
+
+/* footer numbers */
+.nums{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.nums span{font-family:var(--mono);font-size:12px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.nums span b{color:var(--fg)}
+.foot{margin-top:50px;padding-top:18px;border-top:1px solid var(--line);color:var(--dim);font-size:12px;font-family:var(--mono)}
+
+@media (max-width:760px){
+  .loop{grid-template-columns:1fr;gap:18px}
+  .node{display:grid;grid-template-columns:84px 1fr;gap:14px;text-align:left;align-items:center}
+  .node .ring{margin:0}
+  .node h3{margin-top:0}
+  .node::before,.node::after{display:none}
+  .check{grid-template-columns:1fr}
+  .week{grid-template-columns:repeat(2,1fr)}
+  .never{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:no-preference){.node .ring{transition:transform .2s}.node:hover .ring{transform:scale(1.05)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">Radar de Oportunidades · guía visual de operación</span>
+  <h1 style="margin-top:8px">Así funciona el Radar,<br>y qué haces tú cada día.</h1>
+  <p class="lead">El mercado cierra, el Radar evalúa con las reglas que aprobaron en el backtest, te avisa, y tú decides en una ventana de 35 minutos. Todo lo demás lo hace el sistema o el broker.</p>
+</header>
+
+<!-- ===== CICLO ===== -->
+<section class="band">
+  <span class="eyebrow">El ciclo</span>
+  <h2>Cinco pasos, uno es tuyo</h2>
+  <div class="loop">
+    <div class="node" style="--c:var(--tv)">
+      <div class="ring"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 5-8 4 5"/><path d="M3 21h18"/></svg></div>
+      <h3>Cierra el mercado</h3><p>Vela diaria cerrada. La estrategia en TradingView mira si hoy se cumple.</p><div class="who">TradingView · 17:00 NY</div>
+    </div>
+    <div class="node" style="--c:var(--core)">
+      <div class="ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <h3>El Radar evalúa</h3><p>Si hay señal, revisa riesgo, clúster, calendario, fin de semana y tamaño. Todo con código.</p><div class="who">radar-core · 2 segundos</div>
+    </div>
+    <div class="node" style="--c:var(--notif)">
+      <div class="ring"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></div>
+      <h3>Te avisa</h3><p>Email con entrada, stop, objetivo y tamaño en pasos. Push si debe sonar.</p><div class="who">Resend · Pushover</div>
+    </div>
+    <div class="node" style="--c:var(--user)">
+      <div class="ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+      <h3>Tú decides</h3><p>Checklist y una orden bracket en el broker. O "Ignoré" con motivo.</p><div class="who">Tú · 21:05–21:40</div>
+    </div>
+    <div class="node" style="--c:var(--supabase)">
+      <div class="ring"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 12h8M8 8h8M8 16h5"/></svg></div>
+      <h3>El journal aprende</h3><p>Cada señal, ejecutada o no, queda registrada. Una vez al mes, el informe.</p><div class="who">Supabase · Claude</div>
+    </div>
+  </div>
+  <p class="loopback">↻ y mañana, otra vez. El stop y el objetivo viven en el broker todo el tiempo.</p>
+</section>
+
+<!-- ===== UN DÍA ===== -->
+<section class="band">
+  <span class="eyebrow">Un día con el Radar</span>
+  <h2>Hora de Chile, de lunes a viernes</h2>
+  <p class="sub">Horas de verano (nov–mar). En invierno (abr–sep) el cierre de Nueva York cae a las 17:00 y todo lo automático se adelanta dos horas; tu ventana no cambia.</p>
+  <div class="tl">
+    <div class="ev" style="--c:var(--tv)"><div class="t">19:00 <small>17:00 NY</small></div><h3>Cierra la vela diaria</h3><p>TradingView dispara la alerta de cada activo con los valores del día. Si no hay señal, solo manda el latido.</p></div>
+    <div class="ev" style="--c:var(--core)"><div class="t">19:10</div><h3>El Radar evalúa y decide</h3><p>Señal validada o rechazada con motivo. Posiciones abiertas revisadas con las reglas duras: EMA50, día 15, día 25.</p></div>
+    <div class="ev" style="--c:var(--notif)"><div class="t">19:12</div><h3>Llega el aviso</h3><p>Email 🟢 señal, 🟠 cerrar, o nada. Pushover suena solo si hay algo que cerrar.</p></div>
+    <div class="ev" style="--c:var(--bad)"><div class="t">19:45</div><h3>Vigilancia del sistema</h3><p>Si falta el latido de un activo o un cron no corrió, Pushover 🔴 insiste cada minuto hasta que confirmes. Es lo único que puede sonar fuerte.</p></div>
+    <div class="ev you"><div class="t">21:05 – 21:40</div><h3>Tu ventana. La única del día.</h3><p>Lees el email, pasas el checklist y colocas la orden bracket en OANDA. Si no hay señal ni cierre pendiente, no entras a nada.</p></div>
+    <div class="ev quiet" style="--c:var(--dim)"><div class="t">21:40 →</div><h3>Nada más hasta mañana</h3><p>No miras el gráfico. Las órdenes trabajan solas. Si una posición toca el stop o el objetivo, el broker la cierra; lo registras mañana.</p></div>
+  </div>
+</section>
+
+<!-- ===== MENSAJES ===== -->
+<section class="band">
+  <span class="eyebrow">Qué llega al celular</span>
+  <h2>Tres mensajes, tres reacciones</h2>
+  <p class="sub">El asunto dice todo sin abrirlo. El cuerpo trae lo que hay que copiar al broker, nunca una opinión.</p>
+  <div class="msgs">
+    <div class="msg" style="--c:var(--ok)"><div class="bar"></div><div class="in">
+      <div class="subj">🟢 SEÑAL · ORO · largo</div>
+      <div class="body">Entrada 4.088,5 (buy-stop)<br>Stop 4.021,0 · Objetivo 4.223,5<br>Tamaño 6 pasos (0,6 oz) · riesgo 0,95%<br>Vence: próximo cierre<br>Validaciones: 8 de 8 ✓</div>
+      <div class="do"><b>Qué haces</b>En tu ventana: checklist de 5 puntos y orden bracket con estos tres precios. Si el precio ya pasó la entrada por más de 0,3 ATR, no entras.</div>
+      <div class="via">email + push normal</div>
+    </div></div>
+    <div class="msg" style="--c:var(--warn)"><div class="bar"></div><div class="in">
+      <div class="subj">🟠 CERRAR · NASDAQ · día 15</div>
+      <div class="body">Posición largo del 29 oct<br>Regla: 15 días sin tocar +1R<br>Flotante +0,4R · financiación 0,17R<br>Acción: cerrar a mercado en tu ventana</div>
+      <div class="do"><b>Qué haces</b>Cierras en OANDA y registras precio y motivo. "Mantengo" exige motivo escrito y cuenta como desviación: máximo una al mes.</div>
+      <div class="via">email + push que suena</div>
+    </div></div>
+    <div class="msg" style="--c:var(--bad)"><div class="bar"></div><div class="in">
+      <div class="subj">🔴 SISTEMA · sin latido NAS100</div>
+      <div class="body">La alerta de TradingView no llegó al cierre<br>Posible causa: alerta expirada o pausada<br>Posiciones abiertas: 1 (stop en el broker ✓)</div>
+      <div class="do"><b>Qué haces</b>Confirmas el push (deja de insistir), revisas la alerta en TradingView y la reactivas. Tu dinero no corre riesgo: el stop está en el broker.</div>
+      <div class="via">pushover emergency · insiste hasta confirmar</div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ===== VENTANA ===== -->
+<section class="band">
+  <span class="eyebrow">Tu ventana de 35 minutos</span>
+  <h2>El checklist antes de "Ejecuté"</h2>
+  <p class="sub">Cinco puntos. Sin los cinco no se marca ejecutada. Las casillas se guardan solo en este navegador: úsalas como ensayo.</p>
+  <div class="check">
+    <div class="steps" id="steps">
+      <label><input type="checkbox" id="s1"><div><b>1 · Activo correcto</b><span>El símbolo del email es el que abres en OANDA (OANDA:XAUUSD, no otro oro).</span></div></label>
+      <label><input type="checkbox" id="s2"><div><b>2 · Dirección correcta</b><span>Largo es buy-stop sobre el precio; corto es sell-stop debajo.</span></div></label>
+      <label><input type="checkbox" id="s3"><div><b>3 · Tamaño igual al de la señal</b><span>Los pasos exactos del email. No redondeas hacia arriba "para que valga la pena".</span></div></label>
+      <label><input type="checkbox" id="s4"><div><b>4 · Stop puesto en el ticket</b><span>Stop-market, nunca stop-limit. Adjunto a la entrada, no después.</span></div></label>
+      <label><input type="checkbox" id="s5"><div><b>5 · Objetivo puesto en el ticket</b><span>El 2R del email. Luego marcas "Ejecuté" con el precio real cuando se llene.</span></div></label>
+    </div>
+    <div class="stop">
+      <h3>No entras si…</h3>
+      <ul>
+        <li><b>El precio ya corrió</b> más de 0,3 ATR sobre la entrada. Se registra "perdida por reapertura".</li>
+        <li><b>Es viernes</b> y el activo es un índice u oro. La señal se coloca el domingo a las 20:00.</li>
+        <li><b>Estás fuera de la ventana.</b> A las 01:00 no se opera, aunque haya señal.</li>
+        <li><b>Es desde el celular a mercado.</b> Solo órdenes pendientes con stop adjunto.</li>
+        <li><b>El Radar dijo "no ejecutable".</b> Tamaño fuera de 0,7–1,1% o clúster lleno: no se fuerza.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===== REGLAS ===== -->
+<section class="band">
+  <span class="eyebrow">Lo que el Radar vigila por ti</span>
+  <h2>Las reglas que ya no tienes que recordar</h2>
+  <p class="sub">Cada una está en código y se aplica antes de que te llegue el email. Tú las ves cumplidas en la lista de validaciones.</p>
+  <div class="rules">
+    <div class="rule"><div class="big">1<small>%</small></div><b>por operación</b><p>30–50 USD con 3.000–5.000 de capital. Baja sola a 0,75% y 0,5% si el drawdown crece.</p></div>
+    <div class="rule"><div class="big">3<small> · 1</small></div><b>posiciones · por clúster</b><p>S&amp;P y Nasdaq son la misma apuesta: nunca las dos a la vez.</p></div>
+    <div class="rule"><div class="big">24<small>h</small></div><b>veto macro</b><p>Sin entradas antes de FOMC, CPI o NFP del activo.</p></div>
+    <div class="rule"><div class="big">15<small> · 25</small></div><b>días</b><p>Sin +1R al día 15, se cierra. Al día 25, siempre.</p></div>
+    <div class="rule"><div class="big">2<small>%</small></div><b>fin de semana</b><p>Riesgo abierto máximo cruzando el sábado. Viernes sin entradas en índices y oro.</p></div>
+    <div class="rule"><div class="big">0,7–1,1<small>%</small></div><b>tamaño ejecutable</b><p>Si los pasos del broker no dan ese riesgo, la señal dice "no ejecutable".</p></div>
+    <div class="rule"><div class="big">2<small>R</small></div><b>objetivo</b><p>Stop en el mínimo del tramo o 1,5 ATR; objetivo al doble.</p></div>
+    <div class="rule"><div class="big">−6<small>%</small></div><b>freno mensual</b><p>Con 6–8% de drawdown no hay entradas nuevas hasta el mes siguiente.</p></div>
+  </div>
+</section>
+
+<!-- ===== SEMANA ===== -->
+<section class="band">
+  <span class="eyebrow">Semana tipo</span>
+  <h2>Cuánto tiempo te pide</h2>
+  <div class="week" style="margin-top:16px">
+    <div class="day"><div class="d">Lun</div><p><b>21:05</b> ventana<br>30 min</p></div>
+    <div class="day"><div class="d">Mar</div><p><b>21:05</b> ventana<br>30 min</p></div>
+    <div class="day"><div class="d">Mié</div><p><b>21:05</b> ventana<br>30 min</p></div>
+    <div class="day"><div class="d">Jue</div><p><b>21:05</b> ventana<br>30 min</p></div>
+    <div class="day hot"><div class="d">Vie</div><p><b>21:05</b> solo cierres<br>Sin entradas nuevas en índices ni oro</p></div>
+    <div class="day"><div class="d">Sáb</div><p><b>Journal</b><br>30–60 min: costos reales, swap, curva</p></div>
+    <div class="day hot"><div class="d">Dom</div><p><b>19:30</b> el Radar prepara la semana<br><b>20:00–21:00</b> colocas la señal del viernes si la hubo</p></div>
+  </div>
+  <div class="nums"><span>≈ <b>3 h / semana</b></span><span><b>1–3 señales</b> al mes por activo</span><span><b>15–30</b> operaciones al año</span><span>una vez al mes: <b>informe + ajuste</b></span></div>
+</section>
+
+<!-- ===== NUNCA ===== -->
+<section class="band">
+  <span class="eyebrow">Los dos contratos</span>
+  <h2>Lo que nunca hace, lo que nunca haces</h2>
+  <div class="never" style="margin-top:16px">
+    <div class="col sys"><h3>El Radar nunca…</h3><ul>
+      <li>Ejecuta una orden. Avisa y propone.</li>
+      <li>Inventa un número: Claude redacta después de que la señal existe y no puede cambiarla.</li>
+      <li>Opera una estrategia que no aprobó el backtest.</li>
+      <li>Te despierta de madrugada por una señal. Solo por un fallo del sistema.</li>
+      <li>Cambia sus reglas solo. Los parámetros los cambias tú, una vez al mes.</li>
+    </ul></div>
+    <div class="col you"><h3>Tú nunca…</h3><ul>
+      <li>Operas fuera de la ventana ni a mercado desde el celular.</li>
+      <li>Mueves el stop en contra. Solo a favor.</li>
+      <li>Redondeas el tamaño hacia arriba.</li>
+      <li>Cambias una regla después de una pérdida.</li>
+      <li>Dejas una señal sin registrar, aunque la hayas ignorado.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ===== CIFRAS ===== -->
+<section class="band">
+  <span class="eyebrow">Para tener a mano</span>
+  <h2>Las cifras del sistema</h2>
+  <div class="nums"><span>capital <b>3.000–5.000 USD</b></span><span>broker <b>OANDA</b></span><span>activos <b>S&amp;P · Nasdaq · oro</b></span><span>gráfico <b>diario</b></span><span>stop <b>1,5 ATR</b></span><span>objetivo <b>2R</b></span><span>ventana <b>21:05–21:40</b></span><span>financiación máx <b>0,20R / op</b></span><span>resultado esperado 6 meses <b>−8% a +5%</b></span></div>
+</section>
+
+<p class="foot">Radar de Oportunidades · v2 · 13 nov 2026 · Esta guía describe el sistema una vez construido y con una estrategia aprobada fuera de muestra. Hasta entonces, no opera.</p>
+</div>
+<script>
+(function(){
+  var boxes=document.querySelectorAll('#steps input');
+  boxes.forEach(function(b){
+    var saved=null;try{saved=localStorage.getItem('radar-chk-'+b.id)}catch(e){}
+    if(saved==='1'){b.checked=true;b.parentElement.classList.add('done')}
+    b.addEventListener('change',function(){
+      b.parentElement.classList.toggle('done',b.checked);
+      try{localStorage.setItem('radar-chk-'+b.id,b.checked?'1':'0')}catch(e){}
+    });
+  });
+})();
+</script>
+</body>
+</html>

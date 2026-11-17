@@ -1,0 +1,29 @@
+# dependencias y builds
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# variables de entorno y secretos: nunca al repo (los secretos viven en Doppler)
+.env*
+!.env.example
+supabase/.env.local
+supabase/.temp/
+
+# datos de mercado descargados y resultados de corridas (pesados; el manifiesto sí va en git)
+packages/backtest/data/*
+!packages/backtest/data/manifest.json
+packages/backtest/results/
+
+# permisos personales de Claude Code (cada máquina tiene los suyos)
+.claude/settings.local.json
+
+# adjuntos de un pedido de la fábrica (solo entra el índice)
+/.fabrica/tareas/*/adjuntos/*
+!/.fabrica/tareas/*/adjuntos/INDICE.md
+
+# sistema
+.DS_Store
+Thumbs.db

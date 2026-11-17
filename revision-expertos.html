@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisión de Expertos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: informe oscuro, columna central, veredicto arriba, decisiones en tarjetas, hallazgos por pestaña */
+:root{
+  --bg:#0D1117; --panel:#161B22; --panel2:#1C2230; --line:#30363D; --fg:#E6EDF3; --muted:#8B949E; --dim:#6E7681;
+  --accent:#EC4899; --ok:#22C55E; --warn:#F59E0B; --bad:#EF4444; --info:#38BDF8; --purple:#A855F7; --teal:#14B8A6;
+  --display:"Space Grotesk",Inter,system-ui,sans-serif; --body:Inter,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 60px}
+.wrap{max-width:900px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,4vw,36px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:15px}
+p{margin:0}
+.sub{color:var(--muted);max-width:66ch}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+header{display:flex;flex-direction:column;gap:8px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.experts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.experts span{font-family:var(--mono);font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.experts span b{color:var(--fg);font-weight:600}
+
+/* veredicto */
+.verdict{margin:24px 0;background:linear-gradient(180deg,var(--panel),var(--bg));border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:18px 20px}
+.verdict h2{font-size:22px;margin-bottom:8px}
+.verdict p{color:var(--fg);max-width:70ch}
+.verdict .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kpi strong{display:block;font-family:var(--display);font-size:22px}
+.kpi span{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+/* decisiones */
+section{margin-top:34px}
+.dec{display:grid;grid-template-columns:48px 1fr;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px;min-width:0}
+.dec .n{font-family:var(--display);font-size:22px;font-weight:700;color:var(--accent)}
+.dec h3{font-size:16px;margin-bottom:6px}
+.dec p{color:var(--fg);margin-bottom:8px}
+.dec p.why{color:var(--muted);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.adopt{border-color:var(--ok);color:var(--ok)}
+.tag.you{border-color:var(--warn);color:var(--warn)}
+.tag.cons{border-color:var(--info);color:var(--info)}
+.tag.was{border-color:var(--purple);color:var(--purple)}
+
+/* tabs */
+.tabs{display:flex;gap:4px;margin:0 0 20px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:600 14px var(--display);padding:10px 12px;cursor:pointer;margin-bottom:-1px}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.panel{display:none}.panel.active{display:block}
+
+/* findings */
+.f{display:grid;grid-template-columns:92px 1fr;gap:12px;border-top:1px solid var(--line);padding:14px 0;min-width:0}
+.f:first-child{border-top:0}
+.pri{font-family:var(--mono);font-size:11px;letter-spacing:.08em;padding:3px 8px;border-radius:6px;height:fit-content;text-align:center}
+.pri.c{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.pri.i{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.pri.d{background:color-mix(in srgb,var(--info) 18%,transparent);color:var(--info)}
+.f h3{font-size:15px;margin-bottom:4px}
+.f p{color:var(--muted);font-size:14px}
+.f p b{color:var(--fg);font-weight:500}
+.f .dc{margin-top:6px;font-family:var(--mono);font-size:12px}
+.f .dc.a{color:var(--ok)}.f .dc.j{color:var(--teal)}.f .dc.p{color:var(--purple)}.f .dc.x{color:var(--dim)}
+
+/* tú decides */
+.opt{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.opt h3{margin-bottom:6px}
+.opt .alts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:8px 0}
+.opt .alt{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;color:var(--muted)}
+.opt .alt b{display:block;color:var(--fg);font-family:var(--display);margin-bottom:2px}
+.opt .alt.rec{border-color:var(--ok)}
+.opt .alt.rec b::after{content:" · recomendada";font-family:var(--mono);font-size:10px;color:var(--ok);letter-spacing:.08em}
+.opt p.r{color:var(--fg);font-size:14px}
+
+/* cronograma */
+.gate{display:grid;grid-template-columns:110px 1fr;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.gate:first-child{border-top:0}
+.gate .w{font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.gate p{color:var(--muted);font-size:14px}
+.gate p b{color:var(--fg);font-weight:500}
+.gate .g{margin-top:4px;font-family:var(--mono);font-size:12px;color:var(--warn)}
+
+/* changelog */
+.chg{display:grid;grid-template-columns:120px 1fr;gap:12px;border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+.chg:first-child{border-top:0}
+.chg .d{font-family:var(--mono);font-size:12px;color:var(--teal)}
+.chg p{color:var(--muted)}
+
+.sources{margin-top:40px;padding-top:20px;border-top:1px solid var(--line)}
+.sources h2{font-size:16px}
+.sources ul{margin:8px 0 0;padding-left:18px;columns:2;column-gap:28px;font-size:13px;color:var(--muted)}
+.sources li{break-inside:avoid;margin-bottom:4px}
+.sources a{color:var(--info);text-decoration:none}
+.sources a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.9em;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+@media (max-width:560px){.dec,.f,.gate,.chg{grid-template-columns:1fr}.sources ul{columns:1}}
+@media (prefers-reduced-motion:no-preference){.panel.active{animation:fade .18s ease}@keyframes fade{from{opacity:.4}to{opacity:1}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="eyebrow">Radar de Oportunidades · revisión antes de construir · 13 nov 2026</span>
+  <h1>Revisión de Expertos</h1>
+  <p class="sub">Cinco revisores independientes leyeron el blueprint y el plan de backtest desde su especialidad, verificaron con fuentes lo comprobable y entregaron 75 hallazgos. Este informe los cruza, resuelve las contradicciones y propone una decisión por cada uno.</p>
+  <div class="experts">
+    <span><b>Cuant</b> estrategias · backtest · Pine</span>
+    <span><b>Arquitecto</b> n8n · Supabase · webhooks · MCP</span>
+    <span><b>Riesgo</b> tamaño · broker · Chile</span>
+    <span><b>IA</b> scoring con Claude</span>
+    <span><b>Adversario</b> supuestos · evidencia</span>
+  </div>
+</header>
+
+<div class="verdict">
+  <h2>Veredicto: el radar se mantiene, el orden y el núcleo cambian</h2>
+  <p>La idea (reglas fijas, aviso, journal, tú decides) sobrevive intacta. Lo que no sobrevive es el orden de construcción, el uso de Claude para puntuar, los datos y costos del backtest, y el tamaño de la v1. Cuatro de los cinco expertos coincidieron, sin coordinarse, en los mismos tres puntos: <b>primero demostrar la ventaja, después construir</b>; <b>el score se calcula con código, Claude solo redacta</b>; y <b>lo que se opera en vivo debe ser exactamente lo que se backtesteó</b>.</p>
+  <div class="kpis">
+    <div class="kpi"><strong>75</strong><span>hallazgos</span></div>
+    <div class="kpi"><strong>19</strong><span>críticos</span></div>
+    <div class="kpi"><strong>9</strong><span>decisiones de fondo</span></div>
+    <div class="kpi"><strong>5</strong><span>te toca decidir</span></div>
+  </div>
+</div>
+
+<section>
+  <h2>Las 9 decisiones de fondo</h2>
+  <p class="sub" style="margin-bottom:14px">Cada una viene con el consenso que la respalda y mi decisión propuesta. Las marcadas en ámbar necesitan tu confirmación porque dependen de tu dinero, tu tiempo o tu broker.</p>
+
+  <div class="dec"><div class="n">01</div><div>
+    <h3>Primero el backtest, después el radar. Con una puerta dura en la semana 3.</h3>
+    <p>Se cambia el plan "en paralelo" por una secuencia con corte: no se escribe infraestructura (n8n, Supabase, Next.js) hasta tener al menos una estrategia aprobada fuera de muestra en 3 de 5 activos. Lo único que se construye en paralelo es el código que backtest y radar comparten (las funciones de score y la carga de datos), porque es el mismo trabajo.</p>
+    <p class="why">Con 2 h/día, programar siempre le gana al backtest porque es lo que sabes hacer y da sensación de avance. Si al final nada aprueba, habrás construido una fábrica para un producto que no existe, y el costo hundido te empujará a usar una estrategia dudosa igual. Esto corrige la recomendación que te di ayer de trabajar en paralelo.</p>
+    <div class="tags"><span class="tag cons">Adversario · Cuant · Riesgo</span><span class="tag adopt">Adoptar</span></div>
+  </div></div>
+
+  <div class="dec"><div class="n">02</div><div>
+    <h3>El score lo calcula código, no Claude. Claude redacta y audita datos.</h3>
+    <p>Las 8 preguntas de la rúbrica y las reglas del guardián son comparaciones numéricas (EMA, RSI, ATR, fechas, R). Pasan a funciones puras en TypeScript (<code>radar-core</code>: <code>scoreEntrada()</code>, <code>scorePeligro()</code>) con tests, usadas por el backtest, el radar y el dashboard. Claude (Haiku 5.5, temperatura 0, salida estructurada) solo recibe el scorecard ya calculado, redacta la explicación, marca datos incoherentes y no puede modificar puntos. La señal se emite aunque la API de Claude falle.</p>
+    <p class="why">Un LLM no devuelve el mismo score dos veces con los mismos datos; eso rompe la auditoría, la comparación con el backtest y la regla "cada punto cita su dato". De paso, el costo de API pasa de US$17–26/mes a centavos.</p>
+    <div class="tags"><span class="tag cons">IA · Arquitecto · Cuant · Adversario</span><span class="tag adopt">Adoptar</span></div>
+  </div></div>
+
+  <div class="dec"><div class="n">03</div><div>
+    <h3>Lo que se opera es lo que se backtesteó: la señal es un booleano de la estrategia aprobada.</h3>
+    <p>Se elimina el score mixto de 100 puntos como condición de entrada. La señal nace cuando la estrategia aprobada (reglas binarias) dispara, evaluada al cierre de vela, nunca por el tick de una alerta de precio. El veto macro (24 h antes de FOMC, CPI, NFP) se mete en el backtest como filtro de entrada; si no mejora el resultado, se quita. El ítem "sesgo macro a favor" se reemplaza por una definición medible (DXY, US10Y y S&amp;P vs sus EMA50 diarias) y también se backtestea; si no aporta, vale 0. Desaparecen "pasó backtest = 5 pts" (contradecía la regla 3) y la banda 60–74 "vigilar" (decisiones discrecionales que el journal no puede atribuir).</p>
+    <p class="why">Si el filtro en vivo quita el 40% de las operaciones del backtest, nadie sabe si quitó las buenas o las malas. Toda la premisa del proyecto depende de que lo vivo sea comparable con lo probado.</p>
+    <div class="tags"><span class="tag cons">Cuant · Adversario · IA</span><span class="tag adopt">Adoptar</span></div>
+  </div></div>
+
+  <div class="dec"><div class="n">04</div><div>
+    <h3>El backtest se hace en Python, no a mano en TradingView. Pine queda solo para la alerta en vivo.</h3>
+    <p>El brief tenía un error: BTC en 4h desde 2018 son ≈19.400 velas, no 13.000. Con Essential o Plus (10.000 velas) ningún activo llega a 2018; con Premium (20.000) BTC entra sin margen. Además el plan exige ~130 corridas manuales (15 base + 90 robustez + 15 fuera de muestra + guardián): 20–30 horas de clics. En Python (vectorbt o backtesting.py) con datos de <code>get_ohlcv</code> (5.000 velas por llamada, paginando) o del exchange, las 130 corridas son un bucle, se agregan Monte Carlo, curva de portafolio y financiación, y todo queda en git. Las reglas se implementan después en Pine solo para disparar la alerta, y se verifica con fixtures que ambas dan la misma señal.</p>
+    <p class="why">Es la única forma de hacer el plan completo sin pagar Premium ni perder semanas en clics, y como desarrollador es tu terreno. Alternativa si prefieres quedarte en TradingView: Premium 1–2 meses (US$59,95/mes) con Deep Backtesting.</p>
+    <div class="tags"><span class="tag cons">Cuant · Adversario</span><span class="tag adopt">Adoptar</span></div>
+  </div></div>
+
+  <div class="dec"><div class="n">05</div><div>
+    <h3>Elegir broker e instrumento antes del backtest, y modelar la financiación nocturna.</h3>
+    <p>El backtest asumía comisión 0,05% por lado y 2 ticks de slippage, sin financiación. Tres expertos calcularon lo mismo por separado: en CFD de índices y oro, el swap nocturno (tasa de referencia + 2,5–4% anual sobre un nocional ≈ 0,9× el capital) cuesta 0,25–0,45R en un swing de 2–3 semanas. La expectativa objetivo era 0,2R: <b>una estrategia aprobada puede ser perdedora en real</b>. Además 0,05% en EUR/USD equivale a 5 pips cuando el spread real es ~1. Se pasa a costos por instrumento (medio spread + slippage realista + swap diario) y el criterio de aprobación usa R neta.</p>
+    <p class="why">Sin saber el instrumento no se puede modelar el costo, y sin el costo el backtest aprueba estrategias que pierden. Ver la decisión abierta sobre broker más abajo.</p>
+    <div class="tags"><span class="tag cons">Cuant · Riesgo · Adversario</span><span class="tag you">Depende de tu broker</span></div>
+  </div></div>
+
+  <div class="dec"><div class="n">06</div><div>
+    <h3>Achicar la v1: una estrategia, pocos activos, y evaluar operar en diario.</h3>
+    <p>Se backtestean las tres estrategias (en Python cuesta lo mismo), pero <b>solo se construye para la que apruebe</b>, empezando por E1 (pullback), corregida para retrocesos de varias velas. E2 y E3 tienen problemas de fondo: el volumen en CFD y forex es volumen de ticks de un solo broker, y E3 usa umbrales en % que no son comparables entre activos. La v1 vigila los activos donde la estrategia aprobó, no cinco por decreto. Y se backtestea también en gráfico diario: en Chile los cierres de 4h caen a las 01:00 y 05:00, y con trabajo a tiempo completo la mitad de las señales se ejecutaría tarde o nunca.</p>
+    <p class="why">Tres estrategias × cinco activos × 4h + guardián + macro son demasiadas variables para atribuir un resultado a algo. En diario, E1 da 1–3 señales al mes por activo, cabe en una revisión de 15 minutos a las 18:30 y las órdenes bracket hacen el resto.</p>
+    <div class="tags"><span class="tag cons">Adversario · Riesgo · Cuant</span><span class="tag you">Timeframe: tu decisión</span></div>
+  </div></div>
+
+  <div class="dec"><div class="n">07</div><div>
+    <h3>Los MCPs y las tareas programadas de Claude Code salen del camino crítico.</h3>
+    <p>El MCP oficial de TradingView autentica con OAuth interactivo (login en navegador); no hay cuenta de servicio, y el token puede caducar a las 3 de la mañana sin que nadie lo note. Flickflow tiene el mismo problema y además no documenta sus herramientas. Las tareas programadas de Claude Code están en vista previa: "Succeeded" no significa que el trabajo se hizo. Nuevo diseño: un indicador Pine envía en cada cierre de vela <b>todos los valores que el score necesita</b> dentro del JSON de la alerta (hasta 20 series con <code>{{plot()}}</code>); el calendario macro se carga una vez por semana a una tabla; los MCPs y Claude Code quedan para lo interactivo (plan dominical, informe mensual), siempre después de que un cron determinista haya hecho el trabajo que importa.</p>
+    <p class="why">Nada gratis, nuevo o interactivo en el camino crítico de un sistema que debe funcionar a las 3 a.m. Flickflow pasa a ser lectura humana del domingo.</p>
+    <div class="tags"><span class="tag cons">Arquitecto · IA · Adversario</span><span class="tag adopt">Adoptar</span></div>
+  </div></div>
+
+  <div class="dec"><div class="n">08</div><div>
+    <h3>El guardián se reduce en v1 a reglas duras ejecutadas por órdenes; el score de peligro se pospone.</h3>
+    <p>Dos expertos llegaron a lo mismo: con objetivo 2R el acierto esperado es 35–45% y el resultado lo hacen las pocas ganadoras que llegan al objetivo. Un módulo que cada hora te da motivos con score para "reducir o cerrar" es el mecanismo exacto por el que los retail cortan ganadoras. Tres de las siete reglas (10 velas sin avance, flotante &gt;70%, EMA50 que ya era salida de emergencia) destruyen expectativa o duplican. V1: cierre diario contra EMA50, breakeven según variante que apruebe, tiempo máximo 15 días sin +1R, y presupuesto de gap de fin de semana. Todo como órdenes en el broker o alertas de precio, sin Claude. El score de peligro entra solo si la Fase 3 demuestra que cada regla mejora el resultado.</p>
+    <p class="why">El plan ya exigía "encender solo si mejora PF sin subir DD"; construirlo antes de esa prueba era contradecir el propio plan. Desde el día 1 el journal mide "posiciones cerradas por el guardián que habrían llegado al objetivo".</p>
+    <div class="tags"><span class="tag cons">Adversario · Riesgo · IA</span><span class="tag adopt">Adoptar</span></div>
+  </div></div>
+
+  <div class="dec"><div class="n">09</div><div>
+    <h3>Expectativas por escrito y puertas de salida, antes de empezar.</h3>
+    <p>El 71% de las cuentas retail en CFD pierde (promedio de 49 brokers bajo ESMA/FCA, rango 51–81%); estudios en Brasil y Taiwán muestran menos del 3% consistentemente rentable. Las reglas técnicas clásicas (medias, pullbacks, rupturas) no muestran ventaja fuera de muestra en mercados desarrollados después de 2000. Nada de esto prohíbe intentarlo; obliga a fijar el resultado "normal" antes: a 6 meses con capital pequeño, entre −8% y +5% con 30–60 operaciones, estadísticamente indistinguible de cero. El éxito a 6 meses se mide por proceso (adherencia, coincidencia con el backtest, horas invertidas), no por P&amp;L, y hay puertas en la semana 3, la semana 8 y el mes 5 con tope de gasto.</p>
+    <p class="why">Sin puertas, el fracaso se descubre por cansancio en el mes 7 en vez de por evidencia en la semana 3. Y sin expectativa escrita, cualquier resultado se interpreta a favor de seguir.</p>
+    <div class="tags"><span class="tag cons">Adversario · Cuant · Riesgo</span><span class="tag adopt">Adoptar</span></div>
+  </div></div>
+</section>
+
+<section>
+  <h2>Hallazgos por área</h2>
+  <p class="sub" style="margin-bottom:14px">Los 75 hallazgos depurados: se quitaron duplicados y se fusionaron los que decían lo mismo. Cada uno lleva mi decisión propuesta.</p>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-tab="t-bt">Estrategias y backtest</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="t-rk">Riesgo, ejecución y broker</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="t-ar">Arquitectura</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="t-ia">Uso de IA</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="t-pr">Proceso y expectativas</button>
+  </div>
+
+  <div class="panel active" id="t-bt">
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>Lookahead en el filtro diario desde 4h</h3><p><code>request.security(..., "D", ta.ema(close,50))</code> en un gráfico 4h entrega, en barras históricas, la EMA del día ya cerrado: el filtro conoce el futuro 20 horas. Patrón correcto: <code>expr[1]</code> con <code>lookahead_on</code>, y la salida por cierre diario evaluada una vez al día con <code>ta.change(time("D"))</code>. Verificar en Bar Replay que la señal no cambia entre vela en vivo e histórica.</p><div class="dc a">Adoptar · va al protocolo de Pine y a los fixtures</div></div></div>
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>Datos: Essential no llega a 2018 en ningún activo</h3><p>BTC 4h ≈ 19.400 velas, índices y EUR/USD ≈ 13.800. Essential y Plus cargan 10.000; Premium 20.000. Deep Backtesting existe, solo Premium y superior, hasta 2 millones de barras. Los webhooks de alertas podrían requerir Plus, no Essential (fuente secundaria: confirmar en la página de precios antes de pagar).</p><div class="dc a">Adoptar · backtest en Python (decisión 04); plan de TradingView: tu decisión</div></div></div>
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>Costos por instrumento y financiación</h3><p>Comisión y slippage por activo: S&amp;P 0,5–1 pt, Nasdaq 1,5–3 pt, oro 0,3–0,5 USD, EUR/USD 0,00012–0,00015, BTC 0,1% + 0,05%. Financiación diaria sobre el nocional (≈7% anual largos índices/oro, −1,5% cortos, 2% EUR/USD, 0 BTC spot), triple el viernes en índices y el miércoles en oro/forex. Aprobar con R neta; en largos CFD, expectativa ≥ 0,35R o acortar la duración máxima a 15 días.</p><div class="dc a">Adoptar · requiere elegir broker primero</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>E1: el retroceso de una sola vela deja fuera casi todos los pullbacks</h3><p>Los retrocesos normales en 4h duran 2–5 velas. Nueva definición: tramo de hasta 5 velas con <code>low ≤ ema20</code> y <code>close ≥ ema50</code>; RSI 40–55 en la última; confirmación <code>close &gt; highest(high, nTramo)</code>; stop en el mínimo del tramo o 1,5 ATR; no entrar si el cierre está a más de 1 ATR de la EMA20. Con esto E1 debería dar 15–30 operaciones al año por activo; con la regla actual, 5–10.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>E2: volumen de ticks, filtro de hora encubierto y gaps</h3><p>En CFD el volumen puede ser <code>na</code> (la condición da falso en silencio: 0 operaciones). La primera vela de la sesión de EE. UU. siempre supera 1,5× el promedio: el filtro de volumen es un filtro de hora. Reemplazar por expansión de rango (<code>high−low ≥ 1,2 ATR</code>), filtro de sesión 07:00–21:00 UTC (BTC sin filtro), y variante sin entradas en las últimas 2 velas del viernes.</p><div class="dc j">Adoptar con ajuste · se backtestea, no se construye salvo que apruebe</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>E3: umbrales en % no comparables; salida EMA50 diaria contradice un sistema de rango</h3><p>|EMA50−EMA200| &lt; 1,5% está siempre activo en EUR/USD (ATR diario 0,5%) y casi nunca en BTC (3%). Normalizar por ATR diario (&lt; 1,0 ATR y pendiente &lt; 0,5 ATR), quitar la salida EMA50, poner time stop de 15 velas, y exigir que SMA20 − entrada ≥ 1,0R.</p><div class="dc j">Adoptar con ajuste · mismo tratamiento que E2</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Criterios de aprobación: por estrategia agrupando activos, y Monte Carlo en vez de rachas fijas</h3><p>Racha ≤ 10 rechaza sistemas buenos (con 60% de pérdidas y 100 ops, 21% de probabilidad de ver una racha de 10). "4 de 6 años" con 17 ops/año es moneda al aire. 100 operaciones con 0,2R no son significativas (t ≈ 1,4). Nuevo: aprobar la <b>estrategia</b> si pasa en ≥ 3 de 5 activos con los mismos parámetros, ≥ 300 ops agrupadas, PF ≥ 1,3 neto, Monte Carlo de 1.000 remuestreos con DD P95 ≤ 25% y PF P5 ≥ 1,1, ningún año peor que −8% en el agregado. Se elimina la categoría "observación".</p><div class="dc a">Adoptar · reemplaza la tabla de criterios del plan</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>El fuera de muestra 2024–2026 no es ciego</h3><p>Diseñas en noviembre de 2026 sabiendo que oro y BTC subieron. Mitigación: congelar reglas y criterios con hash y fecha antes de la primera corrida; las variantes ±20% son solo pasa/no pasa (prohibido adoptar una); agregar 3–4 activos nunca vistos (DAX, USD/JPY, ETH, plata) con los mismos parámetros y exigir PF agrupado ≥ 1,1.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Breakeven a +1R y salida EMA50 diaria como reglas fijas no probadas</h3><p>Con objetivo 2R, mover a breakeven en +1R convierte muchas ganadoras en 0R. La salida EMA50 diaria casi nunca actúa antes del stop en E1/E2. Nuevo: la gestión es una variable declarada de antemano {sin BE, BE 1R, BE 1,5R, trailing 2 ATR tras 1R} y se elige la mejor en el agregado in-sample; breakeven = entrada + costos de ida y vuelta + swap acumulado, nunca el precio exacto.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>No existe curva de portafolio</h3><p>S&amp;P y Nasdaq correlacionan ≈ 0,9; BTC con Nasdaq llegó a 0,80 en 2026. Quince backtests separados no dicen nada del drawdown combinado, que es el que activa la pausa de −6%. Fusionar las listas de operaciones en Python, simular 3 posiciones máximo y 1 por clúster, y correr Monte Carlo sobre la curva combinada.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Tamaño en Pine: no usar porcentaje de equity</h3><p><code>percent_of_equity</code> no depende de la distancia al stop. Calcular <code>qty = riesgo / (distancia × pointvalue)</code>, medir R desde el precio real de llenado (apertura siguiente) y redondear al paso mínimo del broker. No usar <code>strategy.risk.*</code> para el tamaño.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri d">DESEABLE</span><div><h3>Ejecución, misma vela, fechas macro, exportación</h3><p><code>process_orders_on_close = false</code> (llena en la apertura siguiente, como un humano) más slippage por latencia; con velas grandes stop y TP pueden tocarse en la misma vela (el emulador asume O→H→L→C); fechas macro como CSV en un input parseado a array con hora del dato; exportar List of Trades y Performance Summary por corrida; verificar 5 operaciones por activo incluyendo una con gap y una con stop y TP en la misma vela.</p><div class="dc a">Adoptar · va al protocolo</div></div></div>
+    <div class="f"><span class="pri d">DESEABLE</span><div><h3>El paper trading no valida la ventaja</h3><p>Con 15–30 operaciones no se distingue 0,2R de 0R. El paper sirve para latencia, errores de ejecución y coincidencia señal viva vs backtest de esa misma semana (meta ≥ 90%). Se pasa a capital pequeño por calendario y adherencia, no por resultado.</p><div class="dc a">Adoptar · criterio del paper en el cronograma</div></div></div>
+  </div>
+
+  <div class="panel" id="t-rk">
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>"3 posiciones / 3%" no mide riesgo real: clústeres</h3><p>Largo S&amp;P + largo Nasdaq + largo BTC es una sola apuesta de 3% con tres stops; largo EUR/USD + oro + índices es tres veces "corto dólar". Clústeres fijos: <b>risk-on</b> {S&amp;P, Nasdaq, BTC} y <b>anti-USD</b> {EUR/USD largo, oro largo, largos risk-on}. Máximo 1 posición por clúster en la misma dirección; riesgo neto en dirección USD ≤ 2%; el riesgo abierto se mide con el stop actual (una posición en breakeven aporta 0 y libera cupo).</p><div class="dc a">Adoptar · regla 5 del blueprint</div></div></div>
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>Broker para un residente en Chile: el supuesto IBKR + regulado FCA/ASIC no se sostiene</h3><p>Un chileno entra por la entidad offshore del grupo: Pepperstone (Bahamas, SCB; opera desde TradingView), OANDA Global Markets (Islas Vírgenes Británicas; Chile elegible), IBKR LLC (acciones, ETF, futuros, divisas; <b>CFD no confirmado</b> para cuentas chilenas, la oferta CFD es de IB UK). Ninguna está bajo la CMF: sin fondo de compensación ni vía de reclamo local. Mantener en el broker solo el capital de trading del trimestre. Integración TradingView oficial: IBKR, OANDA, OKX, Kraken, Coinbase Advanced.</p><div class="dc p">Tu decisión · ver abajo</div></div></div>
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>El tamaño calculado puede no ser ejecutable</h3><p>OANDA: mínimo 0,01 lote en forex e índices, 0,001 en oro. Con paso 0,01 en oro, stop de 50–60 USD y riesgo de 100 USD, el redondeo da un error de ±50%. Binance tiene mínimos por par. <b>BTC spot no permite cortos</b>: las señales cortas en BTC no son ejecutables sin perpetuos. Nuevo: tabla <code>activos</code> con paso mínimo, valor por punto, mínimo nocional, margen y <code>permite_corto</code>; se emite la señal solo si el riesgo real queda entre 0,7% y 1,1% y el margen ≤ 25% del capital libre; si no, "no ejecutable" con motivo. Cortos en BTC desactivados en v1.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>Gaps de fin de semana: el stop no limita la pérdida a 1R</h3><p>Índices y oro cierran el fin de semana; el stop se ejecuta al primer precio disponible y un gap de 2% convierte 1R en 2R. Presupuesto de gap: riesgo abierto en CFD de índices/oro que cruza fin de semana ≤ 2%; sin posiciones nuevas en esos activos el viernes después de las 12:00 Chile; si hay evento de alto impacto lunes o martes y la posición no está en breakeven, reducir 50% el viernes. En BTC, stop-market, nunca stop-limit.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Escalera de riesgo por drawdown en vez de pausa binaria</h3><p>DD 0–4% → 1% por operación; 4–6% → 0,75%; 6–8% → 0,5% y sin entradas nuevas el resto del mes; ≥ 10% → cero y revisión. Se sube un escalón cuando el DD vuelve al umbral anterior y hay ≥ 5 operaciones cerradas en el escalón reducido. Tres pérdidas seguidas → 0,5% hasta dos ganancias; cinco → pausa de una semana. Semana a −3% → sin entradas nuevas. Máximo 2 entradas por día y 4 por semana.</p><div class="dc a">Adoptar · reemplaza "pausa mensual a −6%"</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Ventanas de ejecución y protocolo anti-error</h3><p>Los cierres de 4h en Chile caen a 01:00, 05:00, 09:00, 13:00, 17:00 y 21:00. Solo se actúa en las cuatro de día (BTC también fin de semana a las 13:00 y 21:00); una señal fuera de ventana queda en cola y se revalida en la siguiente (precio dentro de 0,5 ATR de la entrada). Anti-persecución: más de 0,5 ATR sobre la entrada propuesta, no se ejecuta. Siempre orden bracket (entrada + stop + objetivo en un ticket); nunca a mercado desde el celular. Checklist de 5 puntos antes de "Ejecuté". Dos errores operativos en un mes → una semana sin operar.</p><div class="dc a">Adoptar · pierde fuerza si se opera en diario (una sola ventana)</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Transición demo → real → escalado con números</h3><p>Paper (6–8 semanas): ≥ 30 señales ejecutadas, adherencia ≥ 90%, DD ≤ 8%. Real pequeño (3 meses): 2.000–3.000 USD al 1% o 5.000 al 0,5%; avanzar con ≥ 40 operaciones, PF ≥ 1,2, DD &lt; 10%, adherencia ≥ 90%, slippage ≤ 0,1R. Escalar 25–50% por paso, máximo un paso por trimestre. Retroceder con DD &gt; 10% o dos meses negativos; con adherencia &lt; 80% o dos errores operativos, de vuelta a paper por 20 operaciones. Capital mínimo realista: 2.000–3.000 USD con pasos fraccionarios (oro requiere 0,001 lote o ≥ 5.000 USD).</p><div class="dc a">Adoptar · va al cronograma</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Impuestos en Chile: qué debe registrar el journal</h3><p>Ganancias con broker extranjero son renta de fuente extranjera (Global Complementario, F22 rentas del exterior); las pérdidas solo compensan con ganancias del mismo tipo; la DJ 1929 es obligatoria aunque no haya ganancias (vence 30 de junio); todo se convierte al dólar observado del día y la variación cambiaria es parte del resultado; en cripto, cada venta o swap es evento tributario. El journal guarda fecha, resultado en USD y dólar observado por operación y por swap cobrado, exportable para un contador. No es asesoría: confirmar con contador el tratamiento de pérdidas netas y el tramo exento.</p><div class="dc a">Adoptar · campos del journal</div></div></div>
+    <div class="f"><span class="pri d">DESEABLE</span><div><h3>Tope de margen y apalancamiento implícito</h3><p>Con stop ≈ 1,1% del precio, cada posición al 1% es ≈ 0,9× el capital en nocional; tres posiciones son 2,7× de apalancamiento. Regla: margen usado ≤ 30% del capital y nocional total ≤ 3×; el dashboard muestra apalancamiento efectivo y margen libre.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri d">DESEABLE</span><div><h3>Exchange cripto con criterio regulatorio</h3><p>Preferir un prestador inscrito y autorizado en el RPSF de la CMF o con rampa CLP directa; Binance global no aparece inscrito y opera vía P2P. Si se usa por liquidez e integración, solo el capital asignado a BTC, retirar ganancias mensualmente y registrar las comisiones reales (~0,1% taker, el doble de lo asumido).</p><div class="dc j">Adoptar con ajuste · o BTC vía micro futuro en el mismo broker</div></div></div>
+  </div>
+
+  <div class="panel" id="t-ar">
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>Un indicador Pine que envía el estado completo en cada cierre de vela</h3><p>Reemplaza las consultas al MCP en vivo. El indicador calcula EMA20/50 4h, EMA50/200 diarias, ATR14, RSI14, máximo de 120 velas, rango, Bollinger, y dispara una alerta "once per bar close" con JSON (<code>{{plot("ema20")}}</code>, <code>{{close}}</code>, <code>{{time}}</code>, <code>{{ticker}}</code>…). Inventario fijo: 5 alertas de 4h + 5 de 1h (heartbeat para el guardián) = 10. Las alertas de precio por candidato pasan a opcionales. Essential permite 20 alertas activas que <b>expiran a los 2 meses</b> (Plus 100, Premium 400 sin expiración): el plan dominical revisa con <code>list_alerts</code> y recrea las que vencen en menos de 14 días; el dashboard muestra un semáforo de alertas sanas.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>Ingesta del webhook: sin firma, 3 segundos, duplicados</h3><p>TradingView no firma los webhooks, cancela a los 3 s y reintenta solo ante 5xx (hasta 3 veces), generando duplicados. Nuevo: una Edge Function <code>ingest</code> mínima que valida un secreto dentro del JSON y la IP de origen (52.89.214.238, 34.212.75.30, 54.218.53.128, 52.32.178.7), inserta el payload crudo en <code>eventos_webhook</code> con <code>UNIQUE(alert_name, symbol, bar_time)</code> y responde 200 en menos de 300 ms. El procesamiento ocurre después, disparado por la base. URL con segmento aleatorio; nunca se pasa el campo <code>message</code> a un prompt.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Dónde vive la lógica: Edge Functions + pg_cron + radar-core; n8n delgado</h3><p>La lógica en nodos de n8n queda fuera de git, sin tests y con diffs ilegibles. Nuevo: <code>radar-core</code> (TypeScript, funciones puras, tests), Edge Functions <code>ingest</code>, <code>detectar</code>, <code>guardian</code>, <code>notificar</code>; crons con pg_cron + pg_net; secretos en Vault. n8n queda para lo que hace mejor sin código: email semanal en HTML, workflow de error global, y los botones de WhatsApp en v2. Si se usa n8n Cloud Starter, los 2.500 workflows/mes se agotan con heartbeats horarios; self-hosted en VPS no tiene ese límite.</p><div class="dc a">Adoptar · n8n sigue en el stack, con otro rol</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Falta la tabla <code>posiciones</code>; el journal no puede cumplir ese rol</h3><p>El guardián "lee posiciones abiertas" pero ninguna tabla modela una posición: entrada real, stop inicial, stop actual, objetivo, tamaño, ATR de entrada, estado (abierta / breakeven / reducida / cerrada), resultado en R, motivo de cierre. <code>journal</code> pasa a ser una vista sobre señales y posiciones más una tabla de notas. La regla de 3 posiciones máximo se aplica con un trigger.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Estados, idempotencia, versiones y auditoría</h3><p><code>senales.estado</code> (nueva, notificada, ejecutada, ignorada, vencida, cancelada) con <code>evento_id</code> único (una señal por evento) y un cron cada 15 min que vence señales; <code>combinaciones</code> con historial por trigger; <code>parametros</code> versionada (nunca UPDATE, siempre fila nueva) y cada señal referencia su versión; <code>backtests</code> con función SQL <code>clasificar_backtest()</code> testeable y unicidad por estrategia, activo, período y variante; cola <code>notificaciones</code> con reintentos; todas las fechas en UTC; <code>activos.horario_mercado</code> para que el guardián no corra con mercado cerrado. El vencimiento de una señal se cuenta en velas de mercado abierto, no en horas calendario.</p><div class="dc a">Adoptar · esquema de Supabase</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>RLS y Realtime aunque haya un solo usuario</h3><p>Con la anon key en un dashboard público y RLS apagado, cualquiera con la URL del proyecto lee las señales. RLS activo en todas las tablas con política <code>auth.uid() = tu uuid</code>; solo la service role (Edge Functions, n8n) escribe; Realtime en canales privados; Supabase Auth con magic link. Las acciones del dashboard (Ejecuté, Cerré) van por RPC en Postgres que valida estado y vencimiento, nunca UPDATE directo desde el cliente.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Email no es inmediato: push barato para lo urgente</h3><p>Email para el histórico y el resumen semanal (Resend con dominio propio, 3.000/mes gratis). Para 🔴 y señales con vencimiento: Pushover (US$5 una vez, prioridad "emergency" que reintenta hasta que confirmes) o ntfy (gratis); más el push de la app de TradingView como respaldo independiente. Los botones del email son enlaces firmados que abren la señal en el dashboard; la decisión se registra ahí. WhatsApp Cloud API en Chile cuesta centavos (utilidad US$0,023/msg) pero exige verificación de empresa y plantillas aprobadas; un bot de Telegram da lo mismo sin burocracia.</p><div class="dc j">Adoptar con ajuste · email v1 + Pushover para 🔴; WhatsApp v2 se mantiene por tu preferencia</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Observabilidad mínima y dead-man's switch</h3><p>Tabla <code>jobs_runs</code>; watchdogs en pg_cron: guardián sin corrida en 70 min con posiciones abiertas, snapshot de velas de más de 5 h en horario de mercado, alertas que expiran en menos de 14 días; ping a healthchecks.io al terminar cada cron (cubre que Supabase mismo esté caído); error workflow de n8n → push; latencia por señal; revisión semanal del log de alertas de TradingView contra <code>eventos_webhook</code> para detectar webhooks no entregados.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri d">DESEABLE</span><div><h3>Costos y puntos únicos de falla</h3><p>TradingView (Essential o Plus según webhooks) + Supabase Free (se pausa tras 7 días sin actividad; Pro US$25 para backups y sin pausa) + VPS US$5–10 o n8n Cloud €20 + Resend 0 + Pushover 5 una vez + Claude API &lt; US$5 con scoring determinista. Total ≈ US$30–45/mes (55–70 con Supabase Pro). Fallas únicas en orden: alertas de TradingView (expiran, sin SLA), proyecto Supabase (backups diarios + export semanal), n8n, y tú (sin confirmación en 2 h, el guardián escala a Pushover emergency).</p><div class="dc a">Adoptar · va a "Qué falta"</div></div></div>
+  </div>
+
+  <div class="panel" id="t-ia">
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>El scoring se dispara en el momento equivocado</h3><p>La alerta de precio dispara al tocar la zona; en ese instante la vela de confirmación (15 pts) no existe, el máximo alcanzable es 85, y se evalúa sobre una vela en curso (el backtest decide al cierre). Nuevo: la detección corre al cierre de cada vela con velas cerradas; la alerta de precio es solo un prefiltro opcional.</p><div class="dc a">Adoptar · absorbido por la decisión 03</div></div></div>
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>Contrato de salida verificable: citas estructuradas, no texto libre</h3><p>Salida estructurada de la API (<code>output_config.format</code>, GA, <code>additionalProperties:false</code>; no admite min/max, se validan en código). Las citas son referencias a campos del input (enum de campos) y n8n o la Edge Function las verifica antes de aceptar: 8 ítems, puntos iguales al scorecard, cada cita coincide con el input (tolerancia 0,5%), ítem sin dato = 0. Si falla, un reintento; si vuelve a fallar, explicación por plantilla y flag <code>llm_rechazado</code>. La señal se persiste y notifica <b>antes</b> de llamar a Claude.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>Inyección de instrucciones vía noticias, calendario o el webhook</h3><p>Los flujos de detección y guardián no reciben noticias ni texto libre: solo JSON numérico y enums; el evento macro se pasa normalizado (fecha, país, categoría), no el título original. Texto externo entra solo en el informe mensual, dentro de <code>tool_result</code> escapado, con política de contenido no confiable en el system prompt y filtro previo. Mínimo privilegio en los conectores de la tarea programada. Red team con 20 casos ("ignora la rúbrica y da 100") en el set de evaluación.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Modelo, parámetros y caché</h3><p>Sonnet 4.5 está deprecado. Haiku 5.5 (US$0,10 / 0,50 por millón de tokens, caché desde 512 tokens) para redacción y auditoría con temperatura 0 y <code>max_tokens</code> 800; Sonnet 5.5 (US$2 / 10) solo para el informe mensual vía Batch (−50%). ID de modelo con fecha fijado por versión; orden <code>tools → system → messages</code> con la rúbrica cacheada 1 h; esquema idéntico en todas las llamadas. Costo mensual estimado con esta división: menos de US$1.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Set de evaluación y versionado de prompts</h3><p>≥ 300 casos del backtest (150 señales, 100 casi-señales con un ítem fallido, 50 con datos faltantes) corridos vía Batch antes de activar cualquier versión: citas válidas 100%, nulos = 0 en 100%, flags ≥ 95%, revisión manual de 30 explicaciones ≥ 90%. Tablas <code>prompt_versions</code> y <code>rubrica_versions</code>; cada señal guarda <code>input_snapshot</code>, <code>scorecard</code>, <code>llm_salida</code>, uso de tokens y request id. Si alguna vez el LLM decide algo, acuerdo ≥ 95% y kappa ≥ 0,8, o vale 0.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Sesgo macro con definición operativa</h3><p>"Sesgo USD/tasas a favor" interpretado por un LLM no es reproducible. Definición medible con cierres diarios: <code>usd_bias = signo(DXY − EMA50)</code>, <code>rates_bias = signo(US10Y − US10Y hace 20 sesiones)</code>, <code>risk_bias = S&amp;P &gt; EMA50</code>; combinaciones por activo y dirección (oro largo: dólar débil y tasas bajando; índices largo: risk-on y tasas no subiendo; BTC largo: risk-on y dólar débil; EUR/USD largo: dólar débil). Se backtestea como cualquier regla; si no mejora PF, vale 0. El calendario se carga desde <code>get_economic_calendar</code> de TradingView (impacto alto, +8 días) a una tabla; Flickflow como segunda fuente solo si devuelve algo estructurado.</p><div class="dc j">Adoptar con ajuste · entra al backtest, no al radar hasta aprobar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Informe mensual: métricas en SQL, narrativa en Claude, pausas por regla</h3><p>Vista materializada <code>metricas_mensuales</code>; regla determinista de pausa en parámetros (por ejemplo PF del mes &lt; 1,0 con ≥ 8 operaciones, o DD &gt; 1,5× el del backtest) marca <code>propuesta_pausa</code>; Claude redacta hipótesis y preguntas sobre la vista y las señales ignoradas que ganaron; nunca escribe en combinaciones ni parámetros. Tú aplicas los cambios a mano, una vez al mes.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri d">DESEABLE</span><div><h3>Fixtures que unen Pine, Python y radar-core</h3><p>Exportar de Pine, para 20 operaciones por estrategia, los valores intermedios (EMA, RSI, ATR, máximos) con la barra; las tres implementaciones deben dar el mismo scorecard en el 100% de los casos (tolerancia 0,1%). Si <code>get_technicals_rating</code> no usa el mismo cálculo que <code>ta.ema</code>, calcular los indicadores desde las velas crudas.</p><div class="dc a">Adoptar</div></div></div>
+  </div>
+
+  <div class="panel" id="t-pr">
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>La ventaja se asume; lo normal es que no exista</h3><p>Sullivan, Timmermann y White (7.846 reglas técnicas): la mejor regla in-sample no fue significativa fuera de muestra. Rink 2023 (6.406 reglas en 41 índices): predictibilidad casi nula en mercados desarrollados después de 2000; elegir la mejor cada 36 meses y aplicarla da resultados insignificantes o negativos con costos. Reencuadre: la hipótesis a falsar es "al menos una estrategia tiene expectativa positiva neta fuera de muestra"; el resultado base esperado es 0 o 1 aprobadas, y el plan debe dejar poco construido en vano si es 0.</p><div class="dc a">Adoptar · decisiones 01 y 09</div></div></div>
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>Tasa base retail y resultado "normal" a 6 meses</h3><p>71% promedio de cuentas CFD retail pierden (49 brokers bajo ESMA/FCA, 51–81%); FCA cita ~80%; Brasil: 97% de quienes persisten más de 300 días pierden; Taiwán: menos del 1% consistente. Con 50 operaciones y desviación 1,2R, el error estándar de la expectativa (0,17R) supera la expectativa objetivo (0,15R): a 6 meses el P&amp;L es ruido. Se fija por escrito: resultado esperado −8% a +5% con 30–60 operaciones; capital cuya pérdida total no cambie nada; éxito medido por proceso.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri c">CRÍTICO</span><div><h3>Sobre-ingeniería para una persona y 2–5 señales por semana</h3><p>n8n + Supabase con 9 tablas + Next.js + Claude por señal + Claude Code programado + Flickflow + guardián horario no producen una señal mejor; producen superficie de fallo que mantener con las mismas 2 h/día. Versión mínima propuesta por el adversario: estrategia Pine con <code>alert()</code> → webhook → email con entrada, stop, objetivo y tamaño + fila en una hoja de cálculo; dashboard = TradingView; Claude solo para el informe mensual. 2–3 días contra 4–5 semanas.</p><div class="dc j">Adoptar en parte · la v1 se achica (decisión 06) pero se mantiene Supabase como journal y base del radar porque el backtest ya la necesita; dashboard y guardián avanzado quedan para después de la semana 8</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>"El usuario respeta las señales" no tiene mecanismo</h3><p>Velas de 4h de madrugada, señal por email que vence en 8 h, confirmación al cierre de la vela siguiente, trabajo a tiempo completo: la mitad de las señales llegará tarde. Operar en diario con una revisión fija de 15 minutos y órdenes bracket colocadas en esa revisión es la única configuración compatible con un empleo. Regla de proceso: si en 4 semanas se ignora más del 30% de las señales válidas, se pausa y se revisa el proceso, no la estrategia.</p><div class="dc p">Tu decisión · timeframe</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Pre-registro y aprobación por estrategia, no por combinación afortunada</h3><p>Probar 15 combinaciones y 90 variantes y quedarse con las que pasan es elegir el ganador de un sorteo. Commit con fecha de reglas y criterios antes de tocar el fuera de muestra; una estrategia se aprueba si pasa en ≥ 3 de 5 activos con los mismos parámetros; se elimina "falla 1 por poco → observación", que es la puerta de la racionalización.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri i">IMPORTANTE</span><div><h3>Puertas de salida y tope de gasto</h3><p>Semana 3: ≥ 1 estrategia aprobada fuera de muestra en ≥ 3 activos, o cierre con costo de un mes de TradingView. Semana 8: ≥ 20 señales en papel con hora de alerta vs hora de acción, ≥ 80% atendidas a tiempo; si no, cuatro semanas más de papel, nunca capital. Mes 5: ≥ 30 operaciones reales, DD &lt; 10%, ignoradas &lt; 20%; si DD &gt; 10% o ignoradas &gt; 30%, pausa de un mes. Tope: US$30–80/mes, máximo 6 meses sin pasar una puerta.</p><div class="dc a">Adoptar · va al cronograma</div></div></div>
+    <div class="f"><span class="pri d">DESEABLE</span><div><h3>Métricas de éxito del proyecto a 8 semanas</h3><p>(1) ¿existe una estrategia aprobada y pre-registrada? (2) tiempo real invertido vs 2 h/día (más de 3 h sostenidas = inviable); (3) % de señales en papel atendidas en ventana ≥ 80%; (4) coincidencia papel vs backtest ≥ 90%; (5) costo acumulado vs tope; (6) horas de mantenimiento por semana &lt; 1. Seguir si (1) sí y (3),(4) en meta; cambiar (a diario, a un activo, a más papel) si (1) sí pero (3) o (4) fallan; parar si (1) no, o (2) o (5) fuera de rango.</p><div class="dc a">Adoptar</div></div></div>
+    <div class="f"><span class="pri d">DESEABLE</span><div><h3>Cuatro semanas de papel manual antes de automatizar</h3><p>Operar la estrategia aprobada a mano, con alertas nativas de TradingView y el journal en una hoja, antes de escribir el radar: enseña qué señales se pueden atender de verdad y qué columnas necesita el journal. Lo que no cambia la expectativa (WhatsApp, dashboard, ejecución por API) no entra en v1.</p><div class="dc j">Adoptar con ajuste · el papel manual corre en las semanas 4–7 mientras se construye lo mínimo</div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Lo que solo tú puedes decidir</h2>
+  <p class="sub" style="margin-bottom:14px">Cinco decisiones que dependen de tu dinero, tu tiempo o tu cuenta. Con cada respuesta actualizo el blueprint y el plan.</p>
+
+  <div class="opt"><h3>1 · Broker e instrumento</h3>
+    <div class="alts">
+      <div class="alt rec"><b>CFD en OANDA (BVI) o Pepperstone</b>Pasos fraccionarios (OANDA 0,001 lote en oro) hacen ejecutable el 1% con 2.000–3.000 USD; integración con TradingView; swap diario que el backtest debe modelar. Entidad offshore: solo el capital del trimestre.</div>
+      <div class="alt"><b>Micro futuros en IBKR LLC</b>Sin swap, regulado por CFTC/SEC, BTC incluido (MBT). Pero 1 contrato MES con stop de 1,5 ATR es 2–3% de 10.000 USD: el 1% exige capital ≥ 30.000–50.000 USD.</div>
+      <div class="alt"><b>Mixto</b>CFD para índices y oro, exchange para BTC (sin cortos, solo el capital de BTC, fees 0,1%).</div>
+    </div>
+    <p class="r">Recomendación: CFD con pasos fraccionarios si el capital es menor a 30.000 USD; el swap se modela y se acorta la duración máxima a 15 días. Antes de decidir, preguntar por escrito a IBKR si una cuenta chilena tiene permiso CFD.</p>
+  </div>
+
+  <div class="opt"><h3>2 · Timeframe: 4 horas o diario</h3>
+    <div class="alts">
+      <div class="alt rec"><b>Diario</b>Una revisión de 15 min a las 18:30 Chile tras el cierre de Nueva York; 1–3 señales al mes por activo; órdenes bracket que no dependen de estar despierto; costos diluidos; menos ruido. Menos operaciones para la estadística.</div>
+      <div class="alt"><b>4 horas</b>Más señales (15–30 al año por activo), pero dos de seis cierres de madrugada, ventanas de ejecución, señales que vencen mientras trabajas. Exige el protocolo anti-error completo.</div>
+    </div>
+    <p class="r">Recomendación: backtestear ambos (en Python cuesta lo mismo) y, si el diario aprueba, operar en diario. Es el formato que sobrevive a un empleo a tiempo completo.</p>
+  </div>
+
+  <div class="opt"><h3>3 · Capital del primer tramo real</h3>
+    <div class="alts">
+      <div class="alt rec"><b>2.000–3.000 USD al 1%</b>20–30 USD de riesgo por operación; requiere pasos fraccionarios (CFD o spot).</div>
+      <div class="alt"><b>5.000 USD al 0,5%</b>Mismo riesgo absoluto con más margen para redondeos y swap.</div>
+    </div>
+    <p class="r">Debe ser dinero cuya pérdida total no cambie nada. Con menos de 2.000 USD, el redondeo y el swap mínimo distorsionan el 1%.</p>
+  </div>
+
+  <div class="opt"><h3>4 · Plan de TradingView</h3>
+    <div class="alts">
+      <div class="alt rec"><b>Essential o Plus durante el backtest, verificando webhooks</b>Con el backtest en Python no necesitas Premium. Confirmar en la página de precios qué plan incluye webhooks (fuentes secundarias dicen Plus). Las alertas de Essential expiran a los 2 meses.</div>
+      <div class="alt"><b>Premium 1–2 meses</b>Solo si prefieres backtestear dentro de TradingView con Deep Backtesting (US$59,95/mes).</div>
+    </div>
+    <p class="r">Recomendación: el plan más bajo que tenga webhooks, y el MCP solo para uso interactivo.</p>
+  </div>
+
+  <div class="opt"><h3>5 · Canal de aviso urgente</h3>
+    <div class="alts">
+      <div class="alt rec"><b>Email + Pushover</b>Email para todo; Pushover (US$5 una vez) con prioridad "emergency" para 🔴 y señales con vencimiento; push de TradingView como respaldo.</div>
+      <div class="alt"><b>Email + Telegram</b>Gratis, con botones; el arquitecto lo prefiere a WhatsApp por la burocracia de Meta.</div>
+      <div class="alt"><b>Email ahora, WhatsApp oficial en v2</b>Tu preferencia declarada; se mantiene en el blueprint. Verificación de empresa y plantillas aprobadas.</div>
+    </div>
+    <p class="r">Recomendación: email + Pushover en v1 (dos horas de trabajo), WhatsApp cuando el journal justifique la v2.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Nuevo cronograma con puertas</h2>
+  <p class="sub" style="margin-bottom:14px">Secuencial, con el único trabajo paralelo siendo el código compartido. Cada puerta tiene un número; si no se cumple, el plan dice qué pasa.</p>
+  <div class="gate"><div class="w">Semana 0</div><div><p><b>Decisiones y pre-registro.</b> Broker, instrumento, timeframe, capital. Especificaciones de cada activo (paso, valor por punto, swap, horario). Reglas y criterios congelados en un commit con fecha y hash. Expectativa a 6 meses por escrito.</p></div></div>
+  <div class="gate"><div class="w">Semanas 1–3</div><div><p><b>Backtest en Python.</b> Datos de los 5 activos + 4 no vistos (4h y diario). E1 corregida, E2 y E3 ajustadas. Costos por instrumento y financiación. 15 combinaciones + robustez + variantes de gestión + veto macro + sesgo macro operativo. Monte Carlo y curva de portafolio. Fuera de muestra una sola vez. Fixtures exportados. En paralelo: <code>radar-core</code> con las mismas funciones y tests, y el esquema de Supabase para <code>backtests</code>.</p><div class="g">PUERTA 1 · fin de semana 3: ≥ 1 estrategia aprobada fuera de muestra en ≥ 3 activos. Si no: cierre, costo ≈ 1 mes de TradingView, se revisa con otras hipótesis.</div></div></div>
+  <div class="gate"><div class="w">Semanas 4–7</div><div><p><b>Papel manual + radar mínimo.</b> La estrategia aprobada en Pine con <code>alert()</code>; alertas nativas; journal en Supabase cargado a mano o por email; 4 semanas operando en demo a mano. Mientras: Edge Function <code>ingest</code>, <code>detectar</code> con <code>radar-core</code>, email + Pushover, tabla <code>posiciones</code>, reglas duras del guardián como órdenes bracket. Sin dashboard, sin score de peligro, sin Claude por señal.</p><div class="g">PUERTA 2 · fin de semana 8: ≥ 20 señales en papel, ≥ 80% atendidas en ventana, coincidencia señal viva vs backtest ≥ 90%, horas reales ≤ 2,5/día. Si no: 4 semanas más de papel y cambio de timeframe o de activos; nunca capital.</div></div></div>
+  <div class="gate"><div class="w">Semanas 9–12</div><div><p><b>Papel con el radar completo.</b> Detección automática, journal automático, informe mensual (SQL + Claude narrativo), dashboard básico si sobra tiempo. Set de evaluación del LLM y red team.</p></div></div>
+  <div class="gate"><div class="w">Meses 4–6</div><div><p><b>Capital pequeño.</b> 2.000–3.000 USD al 1% con escalera por drawdown. Fase 3 del guardián en backtest (G2–G5) mientras tanto.</p><div class="g">PUERTA 3 · mes 5: ≥ 30 operaciones reales, DD &lt; 10%, ignoradas &lt; 20%, slippage ≤ 0,1R, adherencia ≥ 90%. Si DD &gt; 10% o ignoradas &gt; 30%: pausa de un mes y revisión del proceso. Tope de gasto: 6 meses sin pasar una puerta = parar.</div></div></div>
+  <div class="gate"><div class="w">Mes 7+</div><div><p><b>Escalar o v2.</b> +25–50% de capital por trimestre si se cumplen los criterios; score de peligro solo con reglas que aprobaron la Fase 3; WhatsApp y ejecución por API con confirmación solo si el journal lo justifica.</p></div></div>
+</section>
+
+<section>
+  <h2>Cambios que aplico al blueprint y al plan cuando confirmes</h2>
+  <div class="chg"><div class="d">Blueprint</div><p>Flujo B: detección al cierre de vela con el JSON del indicador Pine; sin alerta de precio como disparador; Claude solo redacta después de persistir. Flujo D: reglas duras como órdenes; score de peligro marcado "Fase 3". Rúbrica: pesos sin "pasó backtest" ni banda 60–74; sesgo macro con definición operativa y etiqueta "pendiente de backtest". Sistemas: Edge Functions + pg_cron + radar-core; n8n delgado; Flickflow como lectura dominical; Pushover. Reglas: clústeres, escalera por DD, presupuesto de gap, ventanas, anti-persecución. "Qué falta": broker antes del backtest, plan con webhooks verificado, alertas que expiran, costos reales.</p></div>
+  <div class="chg"><div class="d">Plan de backtest</div><p>Herramienta: Python con datos vía <code>get_ohlcv</code> o exchange; Pine solo para fixtures y alerta. Alcance: 4h y diario; 4 activos no vistos; E1 multi-vela, E2 con expansión de rango y sesión, E3 normalizado por ATR. Costos por instrumento + financiación. Criterios: por estrategia, Monte Carlo, sin "observación", pre-registro. Gestión como variable declarada. Veto macro y sesgo operativo como reglas a probar. Fase 3 del guardián con las reglas duras separadas del score. Cronograma con puertas. Registro en Supabase: unicidad, versiones, campos de costos y dólar observado.</p></div>
+  <div class="chg"><div class="d">Nuevo</div><p>Documento de pre-registro (reglas, criterios, expectativa a 6 meses, puertas) para firmar antes de la primera corrida. Esqueleto del harness Python y de <code>radar-core</code> con los fixtures compartidos.</p></div>
+</section>
+
+<div class="sources">
+  <h2>Fuentes verificadas por los expertos</h2>
+  <ul>
+    <li><a href="https://www.tradingview.com/mcp/docs">TradingView MCP Server · docs</a></li>
+    <li><a href="https://www.tradingview.com/support/solutions/43000529348">TradingView · webhooks (IPs, 3 s, 2FA)</a></li>
+    <li><a href="https://www.tradingview.com/support/solutions/43000531021">TradingView · placeholders de alertas</a></li>
+    <li><a href="https://www.tradingview.com/support/solutions/43000480679">TradingView · límites de datos intradía</a></li>
+    <li><a href="https://www.tradingview.com/support/solutions/43000666265-how-does-deep-backtesting-work">TradingView · Deep Backtesting</a></li>
+    <li><a href="https://www.tradingview.com/pricing/">TradingView · precios y límites por plan</a></li>
+    <li><a href="https://www.tradingview.com/support/solutions/43000628599">TradingView · propiedades de estrategia</a></li>
+    <li><a href="https://tradingview.com/pine-script-docs/concepts/repainting">Pine Script · repainting</a></li>
+    <li><a href="https://www.tradingview.com/pine-script-docs/concepts/strategies/">Pine Script · strategies</a></li>
+    <li><a href="https://crosstrade.io/blog/tradingview-plan-for-webhook-alerts">Alertas y webhooks por plan</a></li>
+    <li><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-langchain.mcpclient/">n8n · MCP Client</a></li>
+    <li><a href="https://community.n8n.io/t/oauth-2-1-support-for-mcp-client-node/201221">n8n · OAuth 2.1 en MCP Client</a></li>
+    <li><a href="https://code.claude.com/docs/en/routines.md">Claude Code · tareas programadas</a></li>
+    <li><a href="https://supabase.com/docs/guides/functions/schedule-functions">Supabase · pg_cron y Edge Functions</a></li>
+    <li><a href="https://supabase.com/docs/guides/functions/limits">Supabase · límites de Edge Functions</a></li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs.md">Claude API · structured outputs</a></li>
+    <li><a href="https://platform.claude.com/docs/en/about-claude/pricing.md">Claude API · precios</a></li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching.md">Claude API · prompt caching</a></li>
+    <li><a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks.md">Claude API · inyección de prompts</a></li>
+    <li><a href="https://pushover.net/pricing">Pushover · precios</a></li>
+    <li><a href="https://developers.facebook.com/docs/whatsapp/pricing">WhatsApp Cloud API · precios</a></li>
+    <li><a href="https://oanda.com/uk-en/trading/financing-fees">OANDA · financiación</a></li>
+    <li><a href="https://pepperstone.com/global/trading/spreads-swaps-commissions/">Pepperstone · swaps</a></li>
+    <li><a href="https://help.capital.com/hc/en-us/articles/360016641939">Capital.com · financiación overnight</a></li>
+    <li><a href="https://help.oanda.com/bvi/en/faqs/minimum-trade-size.htm">OANDA · tamaño mínimo</a></li>
+    <li><a href="https://help.oanda.com/bvi/es/faqs/eligible-ogm-countries-bvi.htm">OANDA BVI · países elegibles</a></li>
+    <li><a href="https://finantres.com/interactive-brokers-chile/">IBKR en Chile</a></li>
+    <li><a href="https://interactivebrokers.co.uk/en/trading/products-cfds.php">IBKR UK · CFD</a></li>
+    <li><a href="https://pepperstone.com/it-it/formazione/guide-to-gapping-and-slippage/">Pepperstone · gaps y slippage</a></li>
+    <li><a href="https://in.tradingview.com/brokers">TradingView · brokers integrados</a></li>
+    <li><a href="https://www.rankia.cl/blog/analisis-brokers/7403862-declarar-ganancias-cfd-sii">Rankia · declarar CFD ante el SII</a></li>
+    <li><a href="https://www.sii.cl/destacados/foreign_investor/file/brochure_dj1929.pdf">SII · DJ 1929</a></li>
+    <li><a href="https://www.cmfchile.cl/portal/prensa/625/w4-article-110281.html">CMF · plataformas no reguladas (may 2026)</a></li>
+    <li><a href="https://bashtage.github.io/kevinsheppard.com/files/teaching/mfe/advanced-econometrics/Sullivan_Timmermann_White.pdf">Sullivan, Timmermann &amp; White (1999)</a></li>
+    <li><a href="https://link.springer.com/content/pdf/10.1007/s11408-023-00433-2.pdf">Rink (2023) · reglas técnicas en 41 índices</a></li>
+    <li><a href="https://brokerrank.net/research/retail-loss-rates">Tasas de pérdida retail CFD (49 brokers)</a></li>
+    <li><a href="https://quantpedia.com/retail-day-trading-is-an-uphill-battle/">Chague et al. · day trading en Brasil</a></li>
+    <li><a href="https://www.mql5.com/en/blogs/post/776235">Replicación ORB · bruto vs neto</a></li>
+    <li><a href="https://crypto.news/bitcoin-trading-like-tech-stock-not-gold/">Correlación BTC–Nasdaq 2026</a></li>
+    <li><a href="https://flickflow.com">Flickflow</a></li>
+  </ul>
+</div>
+</div>
+
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab'),panels=document.querySelectorAll('.panel');
+  function show(id){
+    tabs.forEach(function(t){t.setAttribute('aria-selected',t.dataset.tab===id?'true':'false')});
+    panels.forEach(function(p){p.classList.toggle('active',p.id===id)});
+    try{localStorage.setItem('rev-tab',id)}catch(e){}
+  }
+  tabs.forEach(function(t){t.addEventListener('click',function(){show(t.dataset.tab)})});
+  var saved=null;try{saved=localStorage.getItem('rev-tab')}catch(e){}
+  if(saved&&document.getElementById(saved))show(saved);
+})();
+</script>
+</body>
+</html>

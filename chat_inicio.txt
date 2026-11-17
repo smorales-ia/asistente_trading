@@ -1,0 +1,38 @@
+Sí, en lo grueso es el mismo stack: Python para el backtest, Supabase como registro (tablas backtests y combinaciones, la función clasificar_backtest(), CSV y curvas en Storage), datos gratis de Stooq, Dukascopy y Binance/Bitstamp, y Pine v6 solo para la alerta. Pero el plan quedó un paso atrás en dos decisiones que los archivos de stack ya cambiaron, y tiene un vacío.
+
+Dónde no coinciden (los archivos de stack son más nuevos y dicen por qué)
+Tema	Lo que dice el plan	Lo que decidió el stack	Importa para la fábrica
+Repositorio	Un repo propio radar-backtest	Un solo repo radar/, con el backtest como carpeta backtest/ junto a TypeScript, Supabase y Pine, para que los fixtures no se desincronicen	Sí, mucho. La fábrica trabaja por repo: con uno solo se arma una vez; con dos, dos veces y dos configuraciones
+Motor del backtest	“vectorbt o backtesting.py, se elige en la semana 1”	Motor propio en NumPy, unas 400 líneas. vectorbt queda solo como “oráculo” para comparar, y backtesting.py se descarta porque no maneja financiación por día, pasos de OANDA, escalera por drawdown ni límite por clúster	Sí: cambia qué construye la fábrica en la semana 1
+Cuándo se usa Supabase	El esquema de backtests se crea en la semana 1 y cada corrida se sube	Hasta la Puerta 1 basta con un results/summary.csv; las tablas son opcionales	Menor: hay que elegir uno de los dos
+Índices	^GSPC (símbolo de Yahoo)	^SPX de Stooq; Yahoo solo de respaldo	Menor
+Lo que el plan pide y ningún stack resuelve
+De dónde salen los datos del “sesgo macro” (usd_bias, rates_bias, risk_bias). El plan los prueba como filtro (6 corridas), pero ningún archivo dice qué datos se usan: por ejemplo, el índice del dólar o las tasas, ni su fuente gratuita. Sin eso, la fábrica tendría que inventarlo, y no debe.
+Las tasas de financiación (SOFR más el margen) están escritas a mano en el plan. Está bien como valor fijo en params.yaml, pero conviene dejar declarado que se actualizan a mano y cuándo.
+Lo que recomiendo
+
+Antes de que la fábrica empiece, hay que dejar una sola especificación que mande, igual que en VProperty: el plan corregido con las decisiones del stack (monorepo y motor propio) y con el sesgo macro resuelto o marcado como pendiente. Si el plan y el stack dicen cosas distintas, la fábrica se detiene o elige mal.
+
+Si te parece, ese es el primer paso del proyecto nuevo: armar el Spec del Radar en Markdown a partir del blueprint, el plan y los dos archivos de stack. Te marcaría lo que choca para que tú decidas.
+
+entonces elimino este archivo: "plan-backtest-v2.md", antes de crear la especificacion?
+
+No lo elimines. El plan tiene la parte más valiosa y no está en ningún otro archivo: qué se construye. Los archivos de stack solo dicen con qué herramientas.
+
+Lo que solo vive en plan-backtest-v2.md:
+
+Las reglas de las 3 estrategias (E1, E2 y E3).
+Los criterios de aprobación (PF ≥ 1,3, t-stat ≥ 2, Monte Carlo, robustez, no vistos).
+Los períodos de diseño y de prueba, y el pre-registro.
+La matriz de corridas, las reglas del guardián y la tabla de errores que invalidan un backtest.
+Las columnas de backtests y el cronograma con las puertas.
+
+Si lo borras, todo eso se pierde. Solo lo tiene el plan.
+
+Lo correcto:
+
+Usar el plan como fuente principal del Spec, junto con el blueprint y los dos archivos de stack.
+Al armar el Spec, corregir lo que quedó atrás (monorepo y motor propio) y marcarte lo que falta decidir (los datos del sesgo macro y el momento en que se usa Supabase).
+Una vez que el Spec exista y lo apruebes, mover el plan a una carpeta de archivo histórico, sin borrarlo, con una nota de que lo reemplaza el Spec. Así la fábrica lee solo el Spec, y el plan queda como respaldo para ver de dónde salió cada regla.
+
+¿Te armo el Spec del Radar?

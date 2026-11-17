@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar de Oportunidades</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: blueprint oscuro, una columna central, pasos apilados con flechas; tabs arriba */
+:root{
+  --bg:#0D1117; --panel:#161B22; --panel2:#1C2230; --line:#30363D; --fg:#E6EDF3; --muted:#8B949E; --dim:#6E7681;
+  --nextjs:#3B82F6; --supabase:#3ECF8E; --n8n:#A855F7; --claude:#EC4899; --user:#9CA3AF;
+  --tv:#14B8A6; --flick:#F59E0B; --notif:#38BDF8; --broker:#EF4444; --core:#F97316;
+  --ok:#22C55E; --warn:#F59E0B; --bad:#EF4444;
+  --display:"Space Grotesk",Inter,system-ui,sans-serif; --body:Inter,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+.wrap{max-width:880px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,4vw,36px);font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:8px 0 0;max-width:62ch}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+header{display:flex;flex-direction:column;gap:6px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.meta span{font-family:var(--mono);font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.meta span.v{border-color:var(--claude);color:var(--claude)}
+
+/* tabs */
+.tabs{display:flex;gap:6px;margin:22px 0 26px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:0}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:600 14px var(--display);padding:10px 14px;cursor:pointer;margin-bottom:-1px}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--claude)}
+.tab:focus-visible{outline:2px solid var(--claude);outline-offset:2px;border-radius:4px}
+.panel{display:none}.panel.active{display:block}
+
+/* flows */
+.flow{margin-bottom:40px}
+.flow-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.flow-head h2{font-size:20px}
+.flow-head .when{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.step{display:grid;grid-template-columns:44px 1fr;gap:14px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--sys,var(--line));border-radius:10px;padding:14px 16px;min-width:0}
+.num{font-family:var(--mono);font-size:12px;color:var(--dim);padding-top:3px}
+.step .sys{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:14px;color:var(--sys)}
+.step .icon{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--sys) 18%,transparent);font-size:14px}
+.step p{margin:6px 0 0;color:var(--fg)}
+.step .detail{margin-top:8px;font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:pre}
+.arrow{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0}
+.arrow .v{color:var(--dim);font-size:14px;line-height:1}
+.pill{font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted)}
+.gate{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
+.gate div{border:1px dashed var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.gate .yes{border-color:var(--ok);color:var(--ok)}.gate .no{border-color:var(--bad);color:var(--bad)}
+.gate b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;margin-bottom:3px}
+
+/* systems */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--sys);border-radius:10px;padding:14px 16px;min-width:0}
+.card .sys{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;color:var(--sys)}
+.card .icon{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--sys) 18%,transparent)}
+.card p{margin:8px 0 0;color:var(--muted);font-size:14px}
+.card .role{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:8px;letter-spacing:.08em;text-transform:uppercase}
+
+/* rules / lists */
+.need{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.need div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:14px}
+.need b{display:block;font-family:var(--display);margin-bottom:3px}
+.need .tag{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.need div.pend{border-style:dashed}
+.need div.pend b::after{content:" · pendiente de backtest";font-family:var(--mono);font-size:10px;color:var(--warn);letter-spacing:.06em}
+.rules{margin-top:44px;padding-top:22px;border-top:1px solid var(--line)}
+.rules h2{font-size:18px;margin-bottom:10px}
+.rules ol{margin:0;padding-left:20px;color:var(--muted);display:grid;gap:6px}
+.rules li::marker{font-family:var(--mono);color:var(--dim)}
+.note{background:color-mix(in srgb,var(--warn) 10%,transparent);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);border-radius:8px;padding:12px 14px;font-size:14px;margin:0 0 22px}
+.note b{color:var(--warn)}
+h3.sec{font-size:16px;margin:28px 0 10px}
+.phase{display:grid;grid-template-columns:110px 1fr;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.phase:first-of-type{border-top:0}
+.phase .w{font-family:var(--mono);font-size:12px;color:var(--claude);padding-top:2px}
+.phase p{margin:0;color:var(--muted);font-size:14px}
+.phase p b{color:var(--fg);font-weight:500}
+.phase .g{margin-top:4px;font-family:var(--mono);font-size:12px;color:var(--warn)}
+@media (max-width:520px){.step{grid-template-columns:1fr}.num{padding:0}.gate{grid-template-columns:1fr}.phase{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.panel.active{animation:fade .18s ease}@keyframes fade{from{opacity:.4}to{opacity:1}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="eyebrow">Blueprint · sistema de alertas de trading · v2 tras revisión de expertos</span>
+  <h1>Radar de Oportunidades</h1>
+  <p class="sub">Un sistema que vigila tus activos en gráfico diario, dispara una señal solo cuando la estrategia aprobada en backtest se cumple, valida el riesgo con código, te avisa por email y push, y registra todo. Tú decides y ejecutas con una orden bracket en el broker; el sistema nunca opera solo.</p>
+  <div class="meta"><span class="v">v2 · 13 nov 2026</span><span>swing · diario</span><span>S&amp;P · Nasdaq · oro (+ EUR/USD condicional)</span><span>1 estrategia aprobada</span><span>riesgo 1% · escalera por DD</span><span>OANDA · 3.000–5.000 USD</span></div>
+</header>
+
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" aria-selected="true" data-tab="flujos">Flujos</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="decide">Cómo decide</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="sistemas">Qué hace cada uno</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="falta">Qué falta</button>
+</div>
+
+<!-- ============ FLUJOS ============ -->
+<section class="panel active" id="flujos">
+
+<p class="note"><b>Antes de leer:</b> la señal no es un "score de probabilidad". Es la estrategia aprobada en backtest cumpliéndose al cierre diario, más validaciones de riesgo calculadas por código. Claude no decide nada: redacta la explicación después de que la señal ya existe. Si en el backtest ninguna estrategia aprueba, este radar no se construye.</p>
+
+<div class="flow">
+  <div class="flow-head"><h2>Flujo A · Preparación semanal</h2><span class="when">domingo 19:30 Chile · cron determinista + narrativa opcional</span></div>
+
+  <div class="step" style="--sys:var(--supabase)"><div class="num">01</div><div><div class="sys"><span class="icon">▦</span>Supabase · pg_cron</div><p>Job <code>plan_semanal</code> escribe en <code>jobs_runs</code> que empezó. Lee <code>parametros</code> (versión vigente), <code>combinaciones</code> activas y <code>activos</code> con sus especificaciones (paso, valor por punto, financiación, horario).</p></div></div>
+  <div class="arrow"><span class="pill">parámetros vigentes</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--tv)"><div class="num">02</div><div><div class="sys"><span class="icon">▤</span>TradingView · MCP (uso interactivo)</div><p>Calendario macro de alto impacto de los próximos 8 días (FOMC, CPI, NFP, BCE) con <code>get_economic_calendar(min_importance=1)</code> → tabla <code>eventos_macro</code>. Si el MCP no responde, respaldo: lista estática trimestral mantenida a mano. Revisión de alertas con <code>list_alerts</code>: las que expiran en menos de 14 días se marcan para recrear.</p><div class="detail">eventos_macro(fecha_utc, pais, evento, impacto, fuente, cargado_el)</div></div></div>
+  <div class="arrow"><span class="pill">eventos + estado de alertas</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--core)"><div class="num">03</div><div><div class="sys"><span class="icon">⌘</span>radar-core</div><p>Calcula el sesgo macro operativo con cierres diarios (etiqueta informativa, no condición, hasta que el backtest lo apruebe): <code>usd_bias = signo(DXY − EMA50)</code>, <code>rates_bias = signo(US10Y − US10Y hace 20 sesiones)</code>, <code>risk_bias = S&amp;P &gt; EMA50</code>. Calcula el drawdown desde el máximo de capital y fija el escalón de riesgo de la semana (1% · 0,75% · 0,5% · 0).</p></div></div>
+  <div class="arrow"><span class="pill">sesgo + escalón de riesgo</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--supabase)"><div class="num">04</div><div><div class="sys"><span class="icon">▦</span>Supabase</div><p>Guarda <code>sesgo_macro</code> de la semana y el escalón en <code>parametros_semana</code>. Marca <code>jobs_runs.plan_semanal = ok</code>. Watchdog a las 21:00: si no hay corrida ok en 3 horas → Pushover emergency.</p></div></div>
+  <div class="arrow"><span class="pill">semana lista</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--claude)"><div class="num">05</div><div><div class="sys"><span class="icon">✦</span>Claude Code (narrativa, opcional)</div><p>Tarea programada 20:00 con acceso de solo lectura a Supabase: comenta la semana (eventos a evitar, sesgo, posiciones abiertas, alertas por renovar). Si falla, el sistema sigue operando igual: nada depende de este paso.</p></div></div>
+  <div class="arrow"><span class="pill">resumen semanal</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--notif)"><div class="num">06</div><div><div class="sys"><span class="icon">➤</span>Email · Resend</div><p>Correo "RADAR · Semana 47" con el resumen. Si hay alertas de TradingView por expirar, el correo lo dice y tú las renuevas en bloque (2 minutos).</p></div></div>
+</div>
+
+<div class="flow">
+  <div class="flow-head"><h2>Flujo B · Detección diaria</h2><span class="when">cierre de Nueva York 17:00 · evaluada con la vela cerrada</span></div>
+
+  <div class="step" style="--sys:var(--tv)"><div class="num">01</div><div><div class="sys"><span class="icon">▤</span>TradingView · estrategia Pine</div><p>Una alerta de estrategia por activo, "once per bar close" en diario. El Pine es la misma E1 del backtest (fixtures verificados ≥ 90% de coincidencia). El mensaje lleva todo lo que el radar necesita: señal (largo / corto / cerrar / ninguna), EMA20, EMA50, EMA200, ATR14, RSI14, máximo y mínimo del tramo, cierre y hora de la vela. El JSON se arma dentro del Pine con <code>str.format()</code> y se envía con <code>alert(msg, alert.freq_once_per_bar_close)</code>: los placeholders <code>{{plot()}}</code> no funcionan dentro de <code>alert()</code>.</p><div class="detail">msg = str.format('{"v":1,"s":"{0}","sym":"{1}","t":{2},"c":{3},"ema20":{4},"ema50":{5},"atr":{6},"hi":{7},"lo":{8},"k":"{9}"}', senal, syminfo.tickerid, time, close, ema20, ema50, atr, hiTramo, loTramo, SECRETO)</div></div></div>
+  <div class="arrow"><span class="pill">webhook JSON al cierre</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--supabase)"><div class="num">02</div><div><div class="sys"><span class="icon">▦</span>Supabase · Edge Function <code>ingest</code></div><p>Valida el secreto dentro del JSON y la IP de origen de TradingView; inserta el payload crudo en <code>eventos_webhook</code> con <code>UNIQUE(alert_name, symbol, bar_time)</code> (los reintentos de TradingView no duplican); responde 200 en menos de 300 ms. Nunca procesa aquí: TradingView corta a los 3 segundos.</p></div></div>
+  <div class="arrow"><span class="pill">evento persistido</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--core)"><div class="num">03</div><div><div class="sys"><span class="icon">⌘</span>radar-core · Edge Function <code>detectar</code></div><p>Disparada por la inserción. Si la señal es "ninguna", solo actualiza el latido del activo y termina. Si hay señal, corre las validaciones de la pestaña "Cómo decide": veto macro (evento en 24h), clúster y riesgo abierto, presupuesto de fin de semana, escalón de riesgo, tamaño ejecutable (0,7–1,1% con pasos reales), margen. Calcula entrada (máximo del tramo + 0,1 ATR), stop, objetivo 2R y tamaño en pasos del broker. Todo determinista, con tests.</p><div class="detail">{"senal":"largo","entrada":4088.5,"stop":4021.0,"tp":4223.5,"pasos":6,"riesgo_real_pct":0.95,"validaciones":[...]}</div></div></div>
+  <div class="arrow"><span class="pill">señal validada o rechazada con motivo</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--supabase)"><div class="num">04</div><div><div class="sys"><span class="icon">▦</span>Supabase</div><p>Fila en <code>senales</code> con <code>input_snapshot</code>, validaciones, versión de parámetros y de estrategia, estado <em>nueva</em>, vence al próximo cierre diario. Las rechazadas también quedan, con motivo: el journal necesita saber qué no se operó y por qué. Realtime empuja la fila al dashboard.</p></div></div>
+  <div class="arrow"><span class="pill">señal persistida (antes de Claude)</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--notif)"><div class="num">05</div><div><div class="sys"><span class="icon">➤</span>Email · Resend + Pushover</div><p>Correo "🟢 SEÑAL · ORO · largo" con entrada, stop, objetivo, tamaño en pasos, riesgo real y el checklist. Push de Pushover prioridad normal. Se envía con explicación de plantilla; no espera a Claude.</p></div></div>
+  <div class="arrow"><span class="pill">email + push</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--claude)"><div class="num">06</div><div><div class="sys"><span class="icon">✦</span>Claude · Haiku 5.5 (redactor)</div><p>Recibe solo el JSON numérico (sin noticias ni texto libre), <code>effort: "low"</code> y salida estructurada con JSON schema (Sonnet 5.5 rechaza <code>temperature</code>; Haiku 5.5 recomienda omitirla). Modelo fijado: <code>claude-haiku-5-5</code>. Redacta 5 líneas y marca datos incoherentes. No puede cambiar ningún número; la validación posterior rechaza cualquier cita que no coincida con el input. Si falla, queda la plantilla. Cuesta centavos al mes.</p></div></div>
+  <div class="arrow"><span class="pill">explicación (actualiza la señal)</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--user)"><div class="num">07</div><div><div class="sys"><span class="icon">●</span>Tú · ventana 21:05–21:40 Chile</div><p>Lees el email, pasas el checklist de 5 puntos y colocas en OANDA una <b>orden bracket</b>: buy-stop en la entrada, stop y objetivo adjuntos, válida hasta el próximo cierre. Si el precio ya está más de 0,3 ATR sobre la entrada, marcas "perdida por reapertura" y no operas. Viernes: índices y oro no se abren; la señal se coloca el domingo a las 20:00–21:00.</p></div></div>
+</div>
+
+<div class="flow">
+  <div class="flow-head"><h2>Flujo C · Ejecución y aprendizaje</h2><span class="when">al ejecutar · al cerrar · mensual</span></div>
+
+  <div class="step" style="--sys:var(--broker)"><div class="num">01</div><div><div class="sys"><span class="icon">◆</span>OANDA</div><p>La orden bracket se llena al nivel (o al open si hay gap). Stop y objetivo viven en el broker desde el primer segundo. En v1 todo es manual; la API del broker queda para v2 y solo con journal que la respalde.</p></div></div>
+  <div class="arrow"><span class="pill">ticket de operación</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--supabase)"><div class="num">02</div><div><div class="sys"><span class="icon">▦</span>Supabase · RPC <code>decidir_senal()</code></div><p>Marcas "Ejecuté" con el precio real de entrada (o "Ignoré" con motivo). La RPC valida estado y vencimiento, crea la fila en <code>posiciones</code> (entrada real, stop inicial y actual, objetivo, tamaño, ATR de entrada, sesgo en entrada) en la misma transacción, y aplica el límite de 3 posiciones y 1 por clúster.</p></div></div>
+  <div class="arrow"><span class="pill">posición abierta</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--user)"><div class="num">03</div><div><div class="sys"><span class="icon">●</span>Tú · al cerrar</div><p>Registras precio de cierre, motivo (stop, objetivo, EMA50, día 15, día 25, gap), swap cobrado y una captura. Nada más: el resto se calcula.</p></div></div>
+  <div class="arrow"><span class="pill">resultado</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--core)"><div class="num">04</div><div><div class="sys"><span class="icon">⌘</span>radar-core</div><p>Calcula R real desde el precio de llenado, R planificado vs real, costo total (spread, comisión, swap), días en mercado, y guarda el resultado en USD con el dólar observado del día para el contador (DJ 1929, F22).</p></div></div>
+  <div class="arrow"><span class="pill">journal (vista senales ⋈ posiciones)</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--supabase)"><div class="num">05</div><div><div class="sys"><span class="icon">▦</span>Supabase · mensual</div><p>Vista materializada <code>metricas_mensuales</code> por combinación: operaciones, PF, DD, expectativa en R, acierto, señales ignoradas que ganaron, salidas por regla dura que habrían llegado al objetivo. Regla determinista de pausa (PF del mes &lt; 1,0 con ≥ 8 operaciones, o DD &gt; 1,5× el del backtest) marca <code>propuesta_pausa</code>.</p></div></div>
+  <div class="arrow"><span class="pill">métricas + propuestas</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--claude)"><div class="num">06</div><div><div class="sys"><span class="icon">✦</span>Claude · Sonnet 5.5 vía Batch (narrativa)</div><p>Lee la vista y redacta hipótesis y preguntas para revisar. Nunca escribe en <code>combinaciones</code> ni en <code>parametros</code>.</p></div></div>
+  <div class="arrow"><span class="pill">informe mensual</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--user)"><div class="num">07</div><div><div class="sys"><span class="icon">●</span>Tú · una vez al mes</div><p>Aplicas cambios a mano como fila nueva versionada en <code>parametros</code> (nunca UPDATE). Nunca a mitad de mes, nunca después de una pérdida.</p></div></div>
+</div>
+
+<div class="flow">
+  <div class="flow-head"><h2>Flujo D · Guardián v1 · reglas duras al cierre</h2><span class="when">tras el cierre diario · sin score, sin Claude</span></div>
+  <p class="sub" style="margin:0 0 14px">El stop y el objetivo viven en el broker. El guardián de v1 solo aplica las reglas de salida que el backtest incluye; las de score de peligro quedan para la Fase 3, y entran una a una solo si demuestran que mejoran el resultado.</p>
+
+  <div class="step" style="--sys:var(--core)"><div class="num">01</div><div><div class="sys"><span class="icon">⌘</span>radar-core · Edge Function <code>guardian</code></div><p>Corre tras el cierre diario con las posiciones abiertas y el snapshot del día. Reglas duras: cierre diario contra la EMA50 → cerrar; día 15 calendario sin haber tocado +1R → cerrar; día 25 → cerrar; stop ejecutado con gap → recalcular R real y registrar slippage. Breakeven solo según la variante que haya aprobado en el backtest.</p></div></div>
+  <div class="arrow"><span class="pill">acción o nada</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--supabase)"><div class="num">02</div><div><div class="sys"><span class="icon">▦</span>Supabase</div><p>Tabla <code>evaluaciones_guardian</code>: una fila por posición y día con los datos vistos y la regla disparada. <code>UNIQUE(posicion_id, dia)</code>.</p></div></div>
+  <div class="arrow"><span class="pill">acción de salida</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--notif)"><div class="num">03</div><div><div class="sys"><span class="icon">➤</span>Email + Pushover prioridad alta</div><p>"🟠 CERRAR · ORO · día 15 sin +1R · flotante +0,4R". Suena, pero no es emergencia: lo ejecutas en la ventana de las 21:05.</p></div></div>
+  <div class="arrow"><span class="pill">push + email</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--user)"><div class="num">04</div><div><div class="sys"><span class="icon">●</span>Tú</div><p>Cierras en OANDA en la ventana y registras. "Mantengo" ante una regla dura exige motivo, se cuenta como desviación y el límite es una por mes. El stop solo se mueve a favor; moverlo en contra se registra como violación.</p></div></div>
+</div>
+
+<div class="flow">
+  <div class="flow-head"><h2>Flujo E · Vigilancia de la infraestructura</h2><span class="when">watchdogs en pg_cron · lo único que puede sonar de madrugada</span></div>
+
+  <div class="step" style="--sys:var(--supabase)"><div class="num">01</div><div><div class="sys"><span class="icon">▦</span>Supabase · pg_cron</div><p>A las 19:45 Chile: ¿llegó el latido de cada activo tras el cierre? ¿Hay <code>jobs_runs</code> ok de <code>detectar</code> y <code>guardian</code>? ¿Alguna alerta de TradingView expira en menos de 7 días? Cada cron hace ping a healthchecks.io al terminar, que avisa aunque Supabase mismo esté caído.</p></div></div>
+  <div class="arrow"><span class="pill">fallo detectado</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--notif)"><div class="num">02</div><div><div class="sys"><span class="icon">➤</span>Pushover emergency</div><p>"🔴 SISTEMA · sin latido de NAS100 · revisar alerta en TradingView". Reintenta cada 60 segundos durante 2 horas hasta que confirmes; el callback registra la hora en Supabase.</p></div></div>
+  <div class="arrow"><span class="pill">confirmación</span><span class="v">▼</span></div>
+
+  <div class="step" style="--sys:var(--supabase)"><div class="num">03</div><div><div class="sys"><span class="icon">▦</span>Supabase · Edge Function <code>notificar</code></div><p>Cualquier Edge Function que falle escribe el error en <code>jobs_runs</code> y el watchdog lo convierte en el mismo push. El email semanal también sale de aquí (pg_cron → <code>notificar</code>, plantilla HTML en TypeScript): en v1 no hay n8n ni VPS.</p></div></div>
+</div>
+
+</section>
+
+<!-- ============ CÓMO DECIDE ============ -->
+<section class="panel" id="decide">
+<h2 style="font-size:20px">La señal: estrategia E1 · pullback en tendencia (diario)</h2>
+<p class="sub">Reglas binarias, idénticas en el backtest (Python), en la alerta (Pine) y en el radar (radar-core). Parámetros congelados con hash y fecha antes de la primera corrida; se cambian solo con versión nueva.</p>
+<div class="need" style="margin-top:14px">
+  <div><b>Tendencia</b>Largos: cierre &gt; EMA50 &gt; EMA200 en diario. Cortos: lo inverso.<span class="tag"> · diario</span></div>
+  <div><b>Retroceso</b>Tramo de 1 a 5 velas consecutivas con mínimo ≤ EMA20 y cierre ≥ EMA50. RSI(14) entre 40 y 55 en la última vela (cortos 45–60).<span class="tag"> · diario</span></div>
+  <div><b>Confirmación y entrada</b>Orden buy-stop en el máximo del tramo + 0,1 ATR, válida hasta el próximo cierre. No entrar si el cierre está a más de 1 ATR de la EMA20.<span class="tag"> · bracket en OANDA</span></div>
+  <div><b>Stop</b>Mínimo del tramo o 1,5 × ATR(14), el más amplio. Tope: 2,5% en índices y oro, 1,2% en EUR/USD; si lo supera, no se opera.<span class="tag"> · en el broker</span></div>
+  <div><b>Objetivo</b>2R. Breakeven según la variante que apruebe en el backtest (sin BE · BE a 1R · BE a 1,5R · trailing 2 ATR); BE = entrada + costos ida y vuelta + swap.<span class="tag"> · en el broker</span></div>
+  <div><b>Salidas por tiempo</b>Día 15 calendario sin tocar +1R → cerrar. Día 25 → cerrar siempre. Cierre diario contra EMA50 → cerrar.<span class="tag"> · guardián v1</span></div>
+</div>
+
+<h3 class="sec">Validaciones de riesgo (código, antes de emitir)</h3>
+<div class="need">
+  <div><b>Veto macro</b>Sin entradas nuevas si hay evento de alto impacto en las próximas 24h para el activo.<span class="tag"> · eventos_macro</span></div>
+  <div><b>Clústeres</b>risk-on = {S&amp;P, Nasdaq, BTC}; anti-USD = {EUR/USD largo, oro largo, largos risk-on}. Máximo 1 posición por clúster en la misma dirección; riesgo neto en dirección USD ≤ 2%.<span class="tag"> · posiciones abiertas</span></div>
+  <div><b>Riesgo abierto</b>Se mide con el stop actual: una posición en breakeven aporta 0 y libera cupo. Nueva señal solo si riesgo abierto + 1% ≤ 3%. Máximo 3 posiciones.<span class="tag"> · posiciones</span></div>
+  <div><b>Fin de semana</b>Índices y oro no se abren el viernes. Riesgo abierto en CFD que cruza fin de semana ≤ 2%. Evento lunes o martes y posición no en breakeven → reducir 50% el viernes.<span class="tag"> · calendario</span></div>
+  <div><b>Tamaño ejecutable</b>pasos = floor(riesgo ÷ (distancia × valor por paso)); se emite solo si el riesgo real queda entre 0,7% y 1,1% y el margen ≤ 25% del capital libre. Si no, "no ejecutable" con motivo.<span class="tag"> · activos: paso, valor, margen</span></div>
+  <div><b>Escalera por drawdown</b>DD 0–4% → 1% · 4–6% → 0,75% · 6–8% → 0,5% y sin entradas el resto del mes · ≥ 10% → cero y revisión. Se sube cuando el DD vuelve al umbral anterior y hay ≥ 5 operaciones en el escalón. 3 pérdidas seguidas → 0,5% hasta 2 ganancias; 5 → una semana de pausa. Semana a −3% → sin entradas. Máximo 2 entradas por día y 4 por semana.<span class="tag"> · parametros_semana</span></div>
+  <div><b>Financiación</b>Presupuesto ≤ 0,20R por operación; la regla del día 15 la acota. Índices largos ≈ 0,0117R por día con stop 1,5%; cortos reciben.<span class="tag"> · activos: tasa</span></div>
+  <div><b>Apalancamiento</b>Margen usado ≤ 30% del capital; nocional total ≤ 3× capital.<span class="tag"> · posiciones</span></div>
+</div>
+
+<h3 class="sec">Lo que se etiqueta pero no decide</h3>
+<div class="need">
+  <div class="pend"><b>Sesgo macro operativo</b>usd_bias, rates_bias, risk_bias con cierres diarios y combinaciones por activo y dirección (oro largo: dólar débil y tasas bajando; índices largo: risk-on y tasas no subiendo; EUR/USD largo: dólar débil). Se muestra en la señal; entra como filtro solo si el backtest demuestra que mejora el PF.</div>
+  <div class="pend"><b>Score de peligro del guardián</b>Evento en 12h, ATR &gt; 2× el de entrada, giro de sesgo, posición correlacionada en contra, velas sin avance. Fase 3: cada regla se prueba por separado y se enciende solo si sube el PF sin subir el DD.</div>
+  <div class="pend"><b>Veto macro como filtro de entrada</b>Está activo por prudencia; el backtest lo prueba con las fechas históricas de FOMC, CPI y NFP. Si empeora el resultado, se quita.</div>
+</div>
+
+<h3 class="sec">Protocolo de ejecución (lo que no es código)</h3>
+<div class="need">
+  <div><b>Ventana única</b>21:05–21:40 Chile, todo el año. Fuera de ella no se opera. BTC (v2) también fines de semana a esa hora.</div>
+  <div><b>Checklist de 5 puntos</b>Activo correcto · dirección · tamaño en pasos igual al de la señal · stop puesto · objetivo puesto. Sin los cinco no se marca "Ejecuté".</div>
+  <div><b>Anti-persecución</b>Precio más de 0,3 ATR sobre la entrada propuesta → "perdida por reapertura", no se opera.</div>
+  <div><b>Nunca</b>Orden a mercado desde el celular; stop-limit en vez de stop-market; mover el stop en contra; operar fuera de la ventana.</div>
+  <div><b>Errores operativos</b>Dos en un mes (tamaño errado, stop sin poner, activo equivocado) → una semana sin operar y revisión del flujo.</div>
+  <div><b>Adherencia</b>Si en 4 semanas se ignora más del 30% de las señales válidas, se pausa y se revisa el proceso, no la estrategia.</div>
+</div>
+</section>
+
+<!-- ============ SISTEMAS ============ -->
+<section class="panel" id="sistemas">
+<div class="grid">
+  <div class="card" style="--sys:var(--tv)"><div class="sys"><span class="icon">▤</span>TradingView</div><p>Dos roles. En vivo: la estrategia Pine dispara una alerta por activo al cierre diario con todos los valores en el JSON; es el único disparador del radar. Interactivo: el MCP oficial para el calendario macro, revisar alertas y datos puntuales. Plan: Premium anual si Black Friday lo deja ≤ US$290 (23–30 nov), si no Essential (alertas expiran a 2 meses: el latido lo detecta).</p><div class="role">disparador · datos interactivos</div></div>
+  <div class="card" style="--sys:var(--broker)"><div class="sys"><span class="icon">◆</span>OANDA Global Markets</div><p>Broker CFD (BVI), cuenta USD vinculada a TradingView. S&amp;P, Nasdaq y oro con pasos fraccionarios (oro 0,1 oz). Órdenes bracket. Sin protección de saldo negativo: stops siempre puestos y solo el capital del trimestre en la cuenta. 3.000 USD mínimo, 5.000 cómodo.</p><div class="role">ejecución manual · v2 API con confirmación</div></div>
+  <div class="card" style="--sys:var(--supabase)"><div class="sys"><span class="icon">▦</span>Supabase</div><p>Postgres con RLS (política por tu uuid; solo el service role escribe), Edge Functions <code>ingest</code> · <code>detectar</code> · <code>guardian</code> · <code>notificar</code>, pg_cron + pg_net para los crons y watchdogs, Vault para secretos, Realtime en <code>senales</code> y <code>posiciones</code>, Storage para CSV y capturas. Tablas: parametros (versionada), activos, estrategias, combinaciones (+ historial), backtests, eventos_macro, eventos_webhook, senales, posiciones, evaluaciones_guardian, notificaciones, jobs_runs. Plan Pro cuando haya capital real (backups, sin pausa).</p><div class="role">memoria · lógica de datos · crons</div></div>
+  <div class="card" style="--sys:var(--core)"><div class="sys"><span class="icon">⌘</span>radar-core</div><p>Paquete TypeScript con funciones puras: señal E1, validaciones de riesgo, tamaño en pasos, R real, sesgo macro, reglas del guardián. Tests con fixtures exportados del backtest en Python y del Pine: las tres implementaciones deben dar el mismo resultado. Lo usan las Edge Functions y el dashboard.</p><div class="role">la lógica, una sola vez</div></div>
+  <div class="card" style="--sys:var(--claude)"><div class="sys"><span class="icon">✦</span>Claude</div><p><code>claude-haiku-5-5</code> redacta la explicación de cada señal después de que existe (<code>effort: "low"</code>, salida estructurada, citas verificadas contra el input, sin noticias ni texto libre en el prompt). <code>claude-sonnet-5-5</code> vía Batch escribe el informe mensual sobre métricas ya calculadas. SDK TypeScript desde la Edge Function, timeout 20 s. Claude Code con tarea programada comenta la semana, con Supabase en solo lectura. Menos de US$1 al mes.</p><div class="role">redacción · hipótesis · nunca decide</div></div>
+  <div class="card" style="--sys:var(--notif)"><div class="sys"><span class="icon">➤</span>Resend + Pushover</div><p>Resend con dominio propio (SPF/DKIM) para todo lo que se lee: señales, salidas, resumen semanal, informe. Pushover para lo que debe sonar: prioridad normal en señales, alta en salidas, emergency (reintenta 2 h hasta confirmar, suena en silencio en iOS y Android) en fallos de infraestructura. US$0 al mes, US$4,99 una vez.</p><div class="role">aviso</div></div>
+  <div class="card" style="--sys:var(--n8n)"><div class="sys"><span class="icon">⚙</span>n8n (fuera de la v1)</div><p>No se usa en v1: el email semanal y el manejo de errores viven en pg_cron + Edge Functions, y Telegram en v2 corre con grammY en una Edge Function. n8n vuelve a evaluarse solo si se quiere editar flujos sin código; nunca para <code>ingest</code>. Si ya existe un VPS con n8n, sirve para lo no crítico.</p><div class="role">v2 opcional</div></div>
+  <div class="card" style="--sys:var(--nextjs)"><div class="sys"><span class="icon">▲</span>Next.js (después de la semana 8)</div><p>Dashboard: señales activas con el widget gratuito de TradingView, validaciones desglosadas, posiciones con riesgo abierto y apalancamiento efectivo, calendario de 7 días, botones Ejecuté / Ignoré / Cerré vía RPC, métricas del journal, semáforo de alertas. Realtime para que la señal aparezca sola. Hasta entonces, el dashboard es TradingView y el email.</p><div class="role">pantalla · v1.5</div></div>
+  <div class="card" style="--sys:var(--flick)"><div class="sys"><span class="icon">◐</span>Flickflow</div><p>Lectura humana del domingo: calendario en español, gráficas macro, correlaciones. Fuera del camino crítico: nada del radar depende de su MCP. Si algún día entrega datos estructurados estables, puede ser segunda fuente de <code>eventos_macro</code>.</p><div class="role">contexto · opcional</div></div>
+  <div class="card" style="--sys:var(--user)"><div class="sys"><span class="icon">●</span>Tú</div><p>Una ventana al día, un checklist, una orden bracket, un registro al cerrar, una revisión al mes. Eres la única pieza que puede perder dinero; por eso eres la única que decide, y por eso el sistema te quita todas las decisiones que no son esa.</p><div class="role">decisión final</div></div>
+</div>
+</section>
+
+<!-- ============ QUÉ FALTA ============ -->
+<section class="panel" id="falta">
+<h2 style="font-size:20px">Qué falta, en orden, con puertas</h2>
+<p class="sub">Secuencial. No se escribe infraestructura hasta que una estrategia apruebe. Lo único paralelo es el código que backtest y radar comparten.</p>
+
+<div style="margin-top:16px">
+  <div class="phase"><div class="w">Semana 0</div><div><p><b>Decisiones cerradas y pre-registro.</b> Cuenta demo en OANDA vinculada a TradingView (confirmar unidades vs lotes, financiación, spreads, bracket). Especificaciones de cada activo en <code>activos</code>. Reglas, parámetros y criterios de aprobación congelados en un commit con fecha y hash. Expectativa a 6 meses por escrito: −8% a +5%, indistinguible de cero; éxito medido por proceso.</p></div></div>
+  <div class="phase"><div class="w">Semanas 1–3</div><div><p><b>Backtest en Python</b> (plan aparte). Datos diarios gratuitos desde 2005: Stooq, Dukascopy, Binance. E1 corregida, E2 y E3 ajustadas, 4h y diario, costos OANDA y financiación, tamaño en pasos con 5.000 USD, 4 activos no vistos, Monte Carlo, curva de portafolio. En paralelo: <code>radar-core</code> con las mismas funciones y tests, y el esquema de <code>backtests</code> en Supabase. <b>23–30 nov:</b> comprar TradingView solo si ya hay una estrategia con PF ≥ 1,2.</p><div class="g">PUERTA 1 · fin de semana 3: ≥ 1 estrategia aprobada fuera de muestra en ≥ 3 de 5 activos. Si no: cierre, costo ≈ un mes de TradingView.</div></div></div>
+  <div class="phase"><div class="w">Semanas 4–7</div><div><p><b>Papel manual + radar mínimo.</b> La estrategia aprobada en Pine con <code>alert()</code>; alertas en los activos aprobados; cuatro semanas operando en demo a mano con la ventana de las 21:05. Mientras: Edge Functions <code>ingest</code> y <code>detectar</code>, tablas <code>senales</code> y <code>posiciones</code>, Resend + Pushover, guardián de reglas duras, watchdogs. Sin dashboard, sin Claude por señal.</p><div class="g">PUERTA 2 · fin de semana 8: ≥ 15 señales en papel o 4 meses (lo primero); ≥ 80% atendidas en ventana; coincidencia Pine vs Python ≥ 90%; ≤ 2,5 h/día. Si no: más papel y cambio de activos; nunca capital.</div></div></div>
+  <div class="phase"><div class="w">Semanas 9–12</div><div><p><b>Papel con el radar completo.</b> Detección y journal automáticos, Claude redactor con set de evaluación y red team, informe mensual, dashboard básico si sobra tiempo. Contador: DJ 1929 y F22 antes del primer depósito.</p></div></div>
+  <div class="phase"><div class="w">Meses 4–6</div><div><p><b>Capital pequeño.</b> 3.000–5.000 USD al 1% con escalera por drawdown. Fase 3 del guardián en backtest mientras tanto.</p><div class="g">PUERTA 3 · mes 5: ≥ 30 operaciones reales, DD &lt; 10%, ignoradas &lt; 20%, slippage ≤ 0,1R, adherencia ≥ 90%. DD &gt; 10% o ignoradas &gt; 30% → pausa de un mes. Seis meses sin pasar una puerta → parar.</div></div></div>
+  <div class="phase"><div class="w">Mes 7+</div><div><p><b>Escalar o v2.</b> +25–50% de capital por trimestre si se cumple; reglas del guardián que aprobaron la Fase 3; Telegram con botones; BTC spot si aprobó solo; API del broker con confirmación solo si el journal lo justifica. WhatsApp como v3 opcional.</p></div></div>
+</div>
+
+<h3 class="sec">Cuentas y servicios</h3>
+<div class="need">
+  <div><b>OANDA Global Markets</b>Demo ahora; real con 3.000–5.000 USD en el mes 4. Transferencia online desde Chile (3–5 días). Solo el capital del trimestre.<span class="tag"> · capital propio</span></div>
+  <div><b>TradingView</b>Comprar entre el 23 y el 30 de noviembre: Premium anual si ≤ US$290, si no Essential US$155,40. Nunca Premium mensual ni la prueba gratis (sin MCP). 2FA obligatorio para webhooks.<span class="tag"> · US$13–24/mes equivalente</span></div>
+  <div><b>Supabase</b>Proyecto con RLS, Edge Functions, pg_cron, Vault, Storage. Free durante el backtest; Pro (US$25) con capital real.<span class="tag"> · 0 → 25/mes</span></div>
+  <div><b>Resend</b>Dominio propio verificado (SPF/DKIM), subdominio <code>radar.</code>. 3.000 correos al mes gratis.<span class="tag"> · gratis</span></div>
+  <div><b>Pushover</b>App en el celular, US$4,99 una vez. Activar Critical Alerts (iOS) o ignorar No molestar (Android).<span class="tag"> · una vez</span></div>
+  <div><b>n8n y VPS</b>No en v1. El email semanal sale de pg_cron + Edge Function; Telegram (v2) con grammY. Si algún día hace falta, Docker + Caddy en un VPS de US$6–10.<span class="tag"> · 0 en v1</span></div>
+  <div><b>Claude API</b>Key para Haiku (redacción) y Sonnet Batch (informe). Centavos.<span class="tag"> · &lt; US$1/mes</span></div>
+  <div><b>healthchecks.io</b>Dead-man's switch gratuito para los crons.<span class="tag"> · gratis</span></div>
+</div>
+
+<h3 class="sec">Verificar en persona antes de pagar</h3>
+<p class="sub" style="margin-bottom:10px">La lista completa con casillas está en "Decisiones del Equipo". Las cinco que deciden el diseño:</p>
+<div class="need">
+  <div><b>1 · Unidades o lotes</b>Cómo dimensiona la cuenta OANDA vinculada a TradingView. Decide EUR/USD y la granularidad de oro.</div>
+  <div><b>2 · Financiación real</b>Tasas vigentes por instrumento, admin fee de metales, triple viernes, cortos que reciben.</div>
+  <div><b>3 · Vela diaria</b>Alineación de la vela de OANDA en TradingView (17:00 NY) frente a los datos cash del backtest.</div>
+  <div><b>4 · Bracket</b>Que buy-stop + stop + objetivo se pueda enviar desde TradingView contra OANDA con vencimiento al próximo cierre.</div>
+  <div><b>5 · Precios de TradingView el 23 de noviembre</b>Webhooks por plan, precio real de Premium, impuesto para Chile.</div>
+</div>
+</section>
+
+<div class="rules">
+  <h2>Reglas del blueprint</h2>
+  <ol>
+    <li>Primero demostrar la ventaja, después construir. Sin una estrategia aprobada fuera de muestra en ≥ 3 de 5 activos, el radar no existe.</li>
+    <li>Lo que se opera es exactamente lo que se backtesteó: misma regla en Python, en Pine y en radar-core, verificada con fixtures.</li>
+    <li>La señal la decide código determinista. Claude redacta después y no puede cambiar ningún número.</li>
+    <li>El sistema avisa y propone; nunca ejecuta. Stop y objetivo viven en el broker desde el primer segundo.</li>
+    <li>Riesgo 1% por operación con escalera por drawdown; 3 posiciones, 1 por clúster, ≤ 2% cruzando fin de semana; tamaño emitido solo si es ejecutable (0,7–1,1%).</li>
+    <li>Nada interactivo, gratuito o nuevo en el camino crítico: el MCP, Flickflow y Claude Code quedan para lo que no importa si falla.</li>
+    <li>Toda señal, ejecutada, ignorada o rechazada, queda en el journal con motivo. Lo que no se registra no se puede evaluar.</li>
+    <li>Las reglas del guardián se backtestean como las de entrada; en v1 solo las duras. El stop solo se mueve a favor.</li>
+    <li>Los parámetros son una tabla versionada; se cambian una vez al mes con el informe, nunca después de una pérdida.</li>
+    <li>Stack verificado el 13 nov 2026 en <code>stack-backtest.md</code> y <code>stack-radar.md</code>: Python 3.14 + uv · Node 26 + pnpm 12 · TypeScript 7 · Vitest 5 · Supabase CLI 3.1 · Pine v6 · Next.js 16.3.</li>
+    <li>Colores: TradingView teal · OANDA rojo · Supabase verde · radar-core naranja · Claude rosa · Resend/Pushover celeste · n8n morado (v2 opcional) · Next.js azul · Flickflow ámbar · Tú gris.</li>
+  </ol>
+</div>
+</div>
+
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab'),panels=document.querySelectorAll('.panel');
+  function show(id){
+    tabs.forEach(function(t){t.setAttribute('aria-selected',t.dataset.tab===id?'true':'false')});
+    panels.forEach(function(p){p.classList.toggle('active',p.id===id)});
+    try{localStorage.setItem('radar-tab',id)}catch(e){}
+  }
+  tabs.forEach(function(t){t.addEventListener('click',function(){show(t.dataset.tab)})});
+  var saved=null;try{saved=localStorage.getItem('radar-tab')}catch(e){}
+  if(saved&&document.getElementById(saved))show(saved);
+})();
+</script>
+</body>
+</html>

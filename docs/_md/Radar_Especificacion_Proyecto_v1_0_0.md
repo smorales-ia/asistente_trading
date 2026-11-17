@@ -1,0 +1,1210 @@
+> **Radar de Oportunidades · Especificación del Proyecto** · **v1.0.0** · 17-nov-2026
+>
+> **Fuente única.** Este es el único documento normativo del producto. Lo que aquí no está, no se construye; lo que
+> aquí choca con otro archivo de la carpeta, manda este documento. Se escribió a partir de `chat_inicio.txt`,
+> `plan-backtest-v2.md`, `stack-backtest.md`, `stack-radar.md`, `radar-oportunidades-blueprint-v2.1.html`,
+> `revision-expertos.html`, `decisiones-del-equipo.html` y `asi-funciona-el-radar.html` (13-nov-2026), y de la
+> Software Factory tal como está en `smorales-ia/if-ejecutiva` (v1.0.0 del manifiesto, 16-nov-2026).
+> **Cómo se lee:** por el mapa (`docs/brain/spec-mapa.md`), nunca entera. Las citas son `Spec §x.y` o el ID
+> (`RF-07`, `RN-12`), sin número de versión.
+> **Identificadores** (RF · RN · RNF · RT · D · IF) **no se renumeran**. Un ID retirado se marca ⛔ y se conserva.
+> **Idioma:** español. Lo que lee Sergio (PR, dudas, cierres) va en español de Chile simple.
+
+---
+
+## Historial de versiones
+
+| Versión | Fecha | Cambio |
+|---|---|---|
+| 1.0.0 | 17-nov-2026 | Primera versión. Reemplaza al plan de backtest v2 y a los dos archivos de stack como fuente normativa; estos pasan a `docs/_fuentes/` como respaldo histórico una vez aprobada esta Spec (§15 D-00). |
+
+## Qué cambió frente a los archivos de origen
+
+Las decisiones de los archivos de origen se respetan salvo donde la Software Factory o el mandato del proyecto (usar
+n8n y Supabase, stack base de la fábrica, dos tandas, producto independiente de la fábrica) obligaban a otra cosa.
+Cada cambio tiene su decisión en §2.3 con quién la propuso y por qué.
+
+| Tema | Archivos de origen | Esta Spec | Decisión |
+|---|---|---|---|
+| Lenguaje del backtest | Python 3.14 + NumPy (motor propio) | **TypeScript** en `packages/radar-core` (motor propio, mismas ~400 líneas); una sola implementación para backtest y radar | §2.3 DE-02 |
+| Repositorio | Monorepo `radar/` (plan: repo propio `radar-backtest`) | Monorepo **esta carpeta** (`asistente_trading`), con el backtest como paquete | §2.3 DE-01 |
+| n8n | «No en v1» (stack-radar) · «delgado» (expertos) | **Sí en v1**, como orquestador que **solo transporta y avisa**; nunca en el camino crítico de detección | §2.3 DE-04 |
+| Cuándo se usa Supabase | «Hasta la Puerta 1 basta `summary.csv`» | **Desde la Tanda 1**: `backtests` y `combinaciones` se escriben en cada corrida; el CSV sigue existiendo en `results/` | §2.3 DE-03 |
+| Índices | `^GSPC` de Yahoo (plan) · `^SPX` de Stooq (stack) | `^SPX`/`^NDX` de Stooq; Yahoo solo respaldo manual | §7.1 |
+| Sesgo macro | Sin fuente de datos | Fuente propuesta (FRED, sin clave) y marcado **pendiente D-01**; entra al backtest solo si D-01 se resuelve | §15 D-01 |
+| Tasas de financiación | Escritas a mano | Parámetro versionado con fecha de revisión y regla de actualización mensual | RN-17 |
+| UI | Next.js «después de la semana 8» | **v0.dev** genera cada pantalla desde §8; la fábrica la porta. La consola del backtest (IF-01) va en la Tanda 1 | §8 |
+| Versiones del toolchain | Node 26 · TS 7 · Vitest 5 · Next 16.3 | **Las de la fábrica**: Node 22 · pnpm 9.15 · TS 5.7 · Vitest 4 · Next 16.2 (se suben cuando la fábrica suba) | §2.2 |
+
+---
+
+# 1. Visión, alcance, puertas y expectativas
+
+## 1.1 Qué es el producto
+
+Un sistema personal de **swing trading en gráfico diario** que (1) demuestra con un backtest honesto si una
+estrategia de reglas fijas tiene ventaja neta de costos fuera de muestra y (2), solo si la tiene, vigila los activos
+aprobados, dispara una señal al cierre diario cuando la estrategia se cumple, valida el riesgo con código, avisa por
+email y push, registra todo en un journal y deja la decisión y la ejecución a la persona, con una orden bracket en
+el broker. **El sistema nunca opera solo.**
+
+Dos entregas, cada una construida por la Software Factory como una **tanda** (un issue, un PR, bloques por
+dependencia; ADR-041 de la fábrica):
+
+| Tanda | Qué construye | Interfaz | Capítulo |
+|---|---|---|---|
+| **Tanda 1 · Backtest** | Harness de backtest en TypeScript, datos gratuitos reproducibles, motor con costos y financiación, matriz de corridas, criterios de aprobación, registro en Supabase, fixtures y la **consola de backtest** (IF-01) | IF-01 | §3 |
+| **Tanda 2 · Radar** | Ingesta del webhook de TradingView, detección con el mismo `radar-core` del backtest, guardián de reglas duras, journal, notificaciones por n8n, Pine v6 de alerta, Claude redactor y el **dashboard del radar** (IF-02) | IF-02 | §4 |
+
+La Tanda 2 **no se inicia** si la Tanda 1 no deja al menos una combinación `activa` en `combinaciones` (Puerta 1).
+
+## 1.2 Alcance
+
+| Dentro (v1) | Fuera (v2 o después) |
+|---|---|
+| 5 activos: S&P 500, Nasdaq 100, oro, EUR/USD (condicional), BTC (solo largos, spot) · 4 no vistos: DAX, USD/JPY, ETH, plata | API del broker; ejecución automática |
+| 3 estrategias en backtest (E1, E2, E3); en vivo solo las aprobadas | Score de peligro del guardián (Fase 3); G2–G7 se backtestean después |
+| Diario como timeframe principal; 4h se backtestea y gana solo por regla numérica (RN-05) | Telegram (v2), WhatsApp (v3) |
+| Broker OANDA Global Markets (CFD) vinculado a TradingView; Pine v6 solo para la alerta | Otros brokers; micro futuros |
+| Supabase (datos, auth, Edge Functions, pg_cron, Storage) · n8n (transporta y avisa) · Next.js (UI) | Multiusuario con roles distintos (la base queda preparada: RLS por usuario) |
+| Claude redacta después de que la señal existe; nunca decide | Claude como motor de score |
+
+## 1.3 Puertas
+
+| Puerta | Cuándo | Condición | Si no se cumple |
+|---|---|---|---|
+| **Puerta 0** | Antes de la Tanda 1 | Cuentas y accesos de §12.2 listos; pre-registro firmado (RF-02) | La fábrica no arranca la tanda |
+| **Puerta 1** | Fin de la Tanda 1 | ≥ 1 estrategia aprobada fuera de muestra en ≥ 3 de 5 activos (RN-30) | Cierre del proyecto; costo ≈ un mes de TradingView. La Tanda 2 no se construye |
+| **Puerta 2** | Semana 8 (papel) | ≥ 15 señales en papel o 4 meses, lo primero; ≥ 80 % atendidas en ventana; coincidencia Pine vs radar-core ≥ 90 %; ≤ 2,5 h/día | Más papel y cambio de activos; nunca capital |
+| **Puerta 3** | Mes 5 | ≥ 30 operaciones reales, DD < 10 %, ignoradas < 20 %, slippage ≤ 0,1R, adherencia ≥ 90 % | DD > 10 % o ignoradas > 30 % → pausa de un mes. Seis meses sin pasar una puerta → parar |
+
+## 1.4 Expectativa escrita
+
+Resultado base del backtest: **0 o 1 estrategias aprueban**. Resultado esperado a 6 meses con capital real:
+**−8 % a +5 %** con 30–60 operaciones, estadísticamente indistinguible de cero. El éxito a 6 meses se mide por
+**proceso** (adherencia, coincidencia con el backtest, horas invertidas), no por P&L. Tope de gasto: US$30–80/mes.
+
+## 1.5 Reglas del proyecto que ninguna tarea cambia
+
+1. Primero demostrar la ventaja, después construir (Puerta 1 antes de la Tanda 2).
+2. Lo que se opera es exactamente lo que se backtesteó: **un solo código** (`radar-core`) para backtest y radar, y Pine
+   verificado contra sus fixtures (RNF-01).
+3. La señal la decide código determinista. Claude redacta después y no puede cambiar ningún número (RN-40).
+4. El sistema avisa y propone; nunca ejecuta. Stop y objetivo viven en el broker desde el primer segundo.
+5. Riesgo 1 % por operación con escalera por drawdown; 3 posiciones, 1 por clúster, ≤ 2 % cruzando fin de semana;
+   tamaño emitido solo si es ejecutable (0,7–1,1 %).
+6. Nada interactivo, gratuito o nuevo en el camino crítico (MCP de TradingView, Flickflow y tareas programadas de
+   Claude Code quedan para lo que no importa si falla).
+7. Toda señal, ejecutada, ignorada o rechazada, queda en el journal con motivo.
+8. Las reglas del guardián se backtestean como las de entrada; en v1 solo las duras. El stop solo se mueve a favor.
+9. Los parámetros son una tabla versionada; se cambian una vez al mes con el informe, nunca después de una pérdida.
+10. La base de datos es el cerebro; **n8n solo transporta y avisa**; la UI solo muestra y captura.
+
+---
+
+# 2. Arquitectura y stack
+
+## 2.1 Principios heredados de la Software Factory
+
+Este proyecto se construye con la Software Factory de `smorales-ia/if-ejecutiva` (ADR-007, ADR-028, ADR-039 de ese
+repositorio) y hereda sus principios de arquitectura, traducidos a sus plataformas:
+
+| Principio de la fábrica | En VProperty | En este proyecto |
+|---|---|---|
+| La base es el cerebro: estados, reglas y transiciones viven en la base; el servidor revalida | Airtable (AT01/AT08, triggers) | **Supabase/Postgres**: máquina de estados de `senales` y `posiciones` en RPC `security definer` y triggers; `clasificar_backtest()` en SQL |
+| El orquestador solo transporta | Make → n8n | **n8n**: email, push, Telegram (v2), calendario macro, watchdog, error workflow. Nunca decide una señal |
+| Cero lógica de negocio en la UI | Next.js muestra y captura | Igual. Las acciones del dashboard van por RPC; nunca `UPDATE` directo desde el cliente |
+| Tokens y escrituras solo en el servidor | Route Handlers | Server Components + RPC con la clave `publishable` bajo RLS; la `secret`/service role solo en Edge Functions, n8n y GitHub Actions |
+| Secretos en un gestor | Doppler | **Doppler** (proyecto propio `asistente-trading`, configs `dev` y `prd`) |
+| Errores a un recolector | Sentry | **Sentry** (proyecto propio) |
+| Ambientes separados con los mismos IDs | dev → qa → prd | **dev → prd**: Supabase `radar-pruebas` y `radar-prd`; n8n `radar-n8n-pruebas` y `radar-n8n-prd` (§12) |
+| Spec única leída por el mapa; brain; ADR | `docs/_md/VProperty_…` | `docs/_md/Radar_Especificacion_Proyecto_v*.md` · `docs/brain/` propio (§16) |
+
+## 2.2 Stack (versiones de la fábrica hoy; se suben cuando la fábrica suba)
+
+| Capa | Elección | Versión | Nota |
+|---|---|---|---|
+| Lenguaje | TypeScript | 5.7.3 | Único lenguaje del producto (DE-02). Sin Python |
+| Runtime | Node | 22 LTS (`.nvmrc` = `22`) | El PC de Sergio, el CI (`ubuntu-24.04`) y la nube corren 22 |
+| Gestor | pnpm workspaces | 9.15.9 | `pnpm-workspace.yaml` con `packages/*`, `apps/*`, `supabase/functions` (solo para tipos) |
+| Tests | Vitest | 4.1.x | Co-ubicados (`*.test.ts`), sin carpetas `tests/`; `node --test` para los `*.check.mjs` de la fábrica |
+| Núcleo | `packages/radar-core` | — | TS puro, **cero dependencias**, imports relativos con extensión `.ts`; lo importan el harness, las Edge Functions (Deno) y el dashboard. El CI corre `deno check` sobre `src/mod.ts` |
+| Backtest | `packages/backtest` | — | CLI Node (`pnpm backtest <orden>`): descarga, construye velas, corre la matriz, calcula métricas, escribe Supabase y exporta fixtures. Usa `radar-core` |
+| Datos | Supabase | CLI 2.x (la que instale `pnpm dlx supabase`; fijada en `package.json`) | Postgres + Auth (magic link) + Storage + Edge Functions (Deno) + pg_cron + pg_net + Vault + Realtime (canales privados) |
+| Orquestación | n8n Community autoalojado en Railway | tag exacto en `infra/n8n/*/Dockerfile` (misma receta que la fábrica; nunca `latest`) | Workflows en `n8n/workflows/{pruebas,prd}/*.json`, aplicados por GitHub Actions (§9) |
+| UI | Next.js App Router · React 19 · Tailwind CSS v4 · shadcn/ui sobre `@base-ui/react` · lucide-react · react-hook-form + zod 4 · sonner | Next 16.2.x · React 19.2 | Generada en **v0.dev** desde §8 y portada por la fábrica a `apps/dashboard`. **Nunca Radix** |
+| Hosting UI | Vercel Hobby | — | Gratis, nativo de v0/Next. Alternativa: Railway (D-05) |
+| Hosting n8n | Railway | — | Un proyecto por ambiente, con Postgres y volumen propios |
+| Secretos | Doppler | — | La nube de la fábrica solo ve `dev` |
+| Errores | Sentry | plan Developer | Servidor (`@sentry/nextjs`) y Edge Functions (`npm:@sentry/deno`) |
+| Alerta en vivo | TradingView · Pine Script v6 | — | `strategy()` con `alert()` y `str.format()`; una alerta por activo; webhook → Edge Function `ingest` |
+| Broker | OANDA Global Markets (BVI), cuenta USD vinculada a TradingView | — | Demo desde la Puerta 0; real desde el mes 4 |
+| Email · push | Resend (dominio propio) · Pushover | — | Desde n8n |
+| IA | Claude API: `claude-haiku-5-5` (redactor) · `claude-sonnet-5-5` vía Batch (informe mensual) | SDK TS 1.8.x | `effort: "low"`, salida estructurada; sin `temperature` |
+| Datos de mercado | Stooq · Dukascopy · Binance · Bitstamp · Fed · BLS (gratis) | — | §7.1 |
+
+## 2.3 Decisiones del equipo (DE-xx)
+
+Equipo: arquitecto de la fábrica, cuant (estrategias y backtest), arquitecto de datos y automatización
+(Supabase · n8n), diseño de interfaz (v0.dev), operación y portabilidad, riesgo y seguridad. Cada decisión lleva quién
+la propuso, por qué y qué se pierde.
+
+| ID | Decisión | Propuso | Por qué | Qué se pierde / mitigación |
+|---|---|---|---|---|
+| **DE-01** | **Un solo repositorio, esta carpeta** (`C:\proyectos\GitHub\asistente_trading` ↔ `smorales-ia/asistente_trading`, privado). Monorepo pnpm con `packages/`, `apps/`, `supabase/`, `n8n/`, `pine/`, `docs/` | Fábrica · Operación | La fábrica trabaja por repo: con uno se configura una vez (`factory.config.json`) y las dos tandas comparten `radar-core`, fixtures y Pine sin desincronizarse (coincide con `stack-radar.md`) | Ninguna. El plan hablaba de un repo `radar-backtest` aparte: queda sin efecto |
+| **DE-02** | **El backtest se escribe en TypeScript**, no en Python. El motor propio (bucle sobre velas, ~400 líneas), indicadores con semilla Pine, estadística (t-stat, Monte Carlo) y descargas viven en `radar-core` y `packages/backtest` | Fábrica · Cuant · Operación | (1) El stack base del proyecto es el de la fábrica: gate `pnpm`, agentes y revisores entrenados en TS/Vitest, nube con Node ya instalado y sin Python; (2) **una sola implementación** para backtest y radar elimina el «puente» Python ↔ TypeScript y una de las tres copias de los indicadores: «lo que se opera es lo que se probó» pasa a ser literalmente el mismo código; (3) el PC de Sergio no tiene Python; (4) el volumen (185 k velas por corrida 4h) corre en segundos en Node | Se pierde vectorbt como oráculo y la pila SciPy. Mitigación: fixtures verificados a mano (5 operaciones por estrategia, con gap y con stop y objetivo en la misma vela), tests de propiedad (sin mirar el futuro: cambiar las velas posteriores no cambia la señal; costos nunca negativos), t-stat y Monte Carlo con fórmulas cerradas y tests contra valores calculados a mano |
+| **DE-03** | **Supabase desde la Tanda 1.** Cada corrida escribe `backtests`; la decisión final va a `combinaciones`; CSV de operaciones y curva en Storage. `results/summary.csv` se mantiene como salida local | Datos · Fábrica | Supabase es el stack; la consola IF-01 lee de ahí; la Tanda 2 solo consulta `combinaciones` | Pide crear el proyecto Supabase en la Puerta 0 (gratis) |
+| **DE-04** | **n8n sí en v1, con rol acotado**: notificaciones (Resend, Pushover), calendario macro semanal, email semanal, watchdog, error workflow, informe mensual, Telegram en v2. **Nunca** recibe el webhook de TradingView ni corre `detectar` o `guardian` | Datos · Riesgo | Mandato del proyecto (usa n8n y Supabase) + principio de la fábrica (el orquestador solo transporta) + hallazgo de los expertos (la lógica en nodos queda fuera de tests). El camino crítico (webhook → señal) queda en una sola plataforma con el límite de 3 s de TradingView | Un servicio más que mantener (Railway). Mitigación: misma receta de infraestructura que la fábrica (`infra/n8n/`), workflows en git aplicados por Actions, error workflow que avisa por Pushover |
+| **DE-05** | **Ingesta del webhook en una Edge Function** `ingest`: valida secreto e IP, inserta en `eventos_webhook`, responde 200 en < 300 ms; un trigger SQL con pg_net lanza `detectar` | Datos | TradingView cancela a los 3 s y reintenta solo ante 5xx; `UNIQUE(alert_name, symbol, bar_time)` absorbe duplicados | — |
+| **DE-06** | **Dos ambientes**: `dev` (rama de integración; Supabase `radar-pruebas`, n8n `radar-n8n-pruebas`, Doppler `dev`) y `prd` (rama `main`; `radar-prd`, `radar-n8n-prd`, Doppler `prd`). Sin rama `qa` | Operación · Fábrica | Una persona, un producto; `qa` agregaría una promoción sin probadores distintos. `factory.config.json`: `ramas_promocion: ["main"]` | Si más adelante hace falta `qa`, se agrega a la config y a Doppler sin tocar el producto |
+| **DE-07** | **UI con v0.dev**: Sergio genera cada pantalla de §8 en v0 (prompt dado en §8.4), v0 la publica en el repo `smorales-ia/asistente_trading-v0`; se copia a `docs/_sync_v0/<pantalla>/` como **referencia visual, no código de producción**; la fábrica la porta a `apps/dashboard` reemplazando los mocks por lecturas a Supabase | UI · Fábrica | Es el flujo que ya funcionó en VProperty (`docs/_sync_ifVisador_v1`); v0 produce Next 16 + Tailwind v4 + shadcn/base-ui, el mismo stack | Versiones con `^` del prototipo no se copian; clases no definidas en `@theme` se descartan (RO-45 de VProperty) |
+| **DE-08** | **Auth con Supabase (magic link)**, sin Clerk | Datos · Riesgo | Un proveedor menos; RLS nativo por `auth.uid()`; portabilidad | Clerk era propio de VProperty; la fábrica no lo exige (`plataformas.app.autenticacion` es informativo) |
+| **DE-09** | **Producto independiente de la fábrica**: todo lo que no está en `.fabrica/manifiesto.json`, `factory.config.json`, las 4 skills de proyecto y `docs/brain/` es producto. `scripts/producto/empaquetar.mjs` genera un paquete instalable sin la fábrica; `INSTALL.md` describe la instalación en otra empresa (§12) | Operación · Fábrica | Pedido explícito del proyecto; la fábrica ya define qué archivos son suyos (ADR-039) | — |
+| **DE-10** | **Diario es el timeframe principal.** El 4h se backtestea igual y gana solo si cumple RN-05 | Cuant · Riesgo (decisión de Sergio del 13-nov) | Una ventana al día (21:05–21:40 Chile); spread 2,4× menor en R; datos gratuitos desde 2005 | — |
+| **DE-11** | **Hosting del dashboard en Vercel Hobby** | UI · Operación | Gratis, nativo de v0 y Next; sin VPS | Si Sergio prefiere un solo proveedor, Railway (D-05) |
+| **DE-12** | **Las corridas completas del backtest corren en GitHub Actions** (`backtest-corrida.yml`, manual) o en el PC; la fábrica solo construye y prueba con fixtures congelados (300 velas), nunca descarga en la nube | Operación · Fábrica | La nube de la fábrica no debe salir a Stooq/Dukascopy/Binance; una corrida de 60 configuraciones tarda minutos y debe ser reproducible | — |
+
+## 2.4 Mapa de componentes
+
+```
+TradingView (Pine v6, alert() al cierre diario)
+   │ webhook JSON (secreto + IP)
+   ▼
+Supabase · Edge Function ingest ──► eventos_webhook ──trigger pg_net──► Edge Function detectar (radar-core)
+                                                                              │
+                                        senales (nueva | rechazada) ◄─────────┘
+                                             │ Realtime (privado)        pg_cron ──► Edge Function guardian (radar-core)
+                                             ▼                                           │
+                                   apps/dashboard (Next.js, Vercel)             evaluaciones_guardian · cola notificaciones
+                                   RPC decidir_senal() · cerrar_posicion()               │
+                                                                                         ▼
+                                   n8n (Railway) ◄── webhook desde trigger SQL en notificaciones
+                                     RD-notificar (Resend · Pushover) · RD-semana · RD-watchdog · RD-error · RD-informe
+                                                                                         │
+                                   Claude API (Haiku redactor · Sonnet Batch) ◄──────────┘ (solo JSON numérico)
+
+packages/backtest (CLI) ──► datos gratuitos ──► radar-core (motor) ──► backtests · combinaciones · Storage ──► IF-01
+```
+
+## 2.5 Estructura del repositorio
+
+```
+asistente_trading/
+├─ factory.config.json              # de la fábrica: lo propio del proyecto (§16.1)
+├─ .fabrica/  .claude/  scripts/fabrica/  scripts/brain/     # de la fábrica (manifiesto)
+├─ .github/workflows/
+│   ├─ fabrica-*.yml  gate.yml  auto-merge.yml …            # de la fábrica
+│   ├─ backtest-corrida.yml                                 # producto (RF-18)
+│   ├─ supabase-prd.yml                                     # producto: migraciones y funciones a prd al llegar a main (§12.4)
+│   └─ n8n-prd.yml                                          # producto: workflows de n8n a prd al llegar a main (§9.4)
+├─ package.json  pnpm-workspace.yaml  .nvmrc  tsconfig.base.json
+├─ packages/
+│   ├─ radar-core/        # TS puro, cero dependencias: indicadores, estrategias, motor, riesgo, tamaño, guardián, estadística
+│   │   ├─ src/mod.ts  src/**/*.ts  src/**/*.test.ts
+│   │   └─ fixtures/      # JSON: 300 velas congeladas por activo · 20 operaciones por estrategia aprobada · paridad Pine
+│   └─ backtest/          # CLI: descargar · velas · correr · informe · fixtures · subir
+│       ├─ src/**  config/{params,criteria,instruments}.yaml  events/{fomc,cpi,nfp}.csv
+│       ├─ data/ (gitignored) · data/manifest.json (en git) · results/ (gitignored; summary.csv se sube a Storage)
+├─ apps/dashboard/        # Next.js (IF-01 consola de backtest · IF-02 radar), portado desde docs/_sync_v0/
+├─ supabase/
+│   ├─ config.toml  migrations/*.sql  seed.sql  tests/*.sql (pgTAP)
+│   └─ functions/{ingest,detectar,guardian,redactar,_shared}/  (Deno; importan ../../../packages/radar-core/src/mod.ts)
+├─ n8n/
+│   ├─ workflows/pruebas/*.json  workflows/prd/*.json (derivados)  README.md
+├─ infra/n8n/{pruebas,prd}/Dockerfile   # misma receta que la fábrica
+├─ pine/e1_radar.pine  (una por estrategia aprobada)
+├─ scripts/
+│   ├─ producto/empaquetar.mjs   scripts/n8n/{aplicar,derivar-prd}.mjs   scripts/tv-sim.ts
+├─ docs/
+│   ├─ _md/Radar_Especificacion_Proyecto_v1_0_0.md     # esta Spec (única)
+│   ├─ brain/ (INDICE.md · spec-mapa.md · reglas/ · decisiones/ · supabase.md · n8n.md · ambientes.md)
+│   ├─ _sync_v0/<pantalla>/                           # prototipos v0 (referencia visual)
+│   ├─ _fuentes/                                      # archivos de origen (plan, stacks, blueprint, revisiones) tras D-00
+│   └─ INSTALL.md
+└─ README.md
+```
+
+---
+
+# 3. Tanda 1 · Backtest (IF-01)
+
+## 3.1 Objetivo
+
+Demostrar, con un harness reproducible en TypeScript, si alguna de las tres estrategias (§5.2) tiene ventaja neta de
+costos fuera de muestra, y dejar: (a) la tabla `combinaciones` con la decisión por estrategia + activo + timeframe,
+(b) los parámetros congelados con hash, (c) los fixtures que garantizan que el radar y el Pine operan lo mismo que se
+probó, (d) la consola IF-01 para leer corridas, métricas y decisiones, y (e) el documento de pre-registro firmado.
+
+La Tanda 1 **no construye** nada del radar (ni ingesta, ni notificaciones, ni guardián en vivo).
+
+## 3.2 Interfaz IF-01 · Consola de Backtest
+
+Pantallas (detalle visual en §8.2; prototipo v0 en `docs/_sync_v0/if01-*`). Ruta base `/backtest`. Solo lectura
+salvo el pre-registro y la decisión final, que van por RPC.
+
+| Pantalla | Ruta | Qué muestra | Acciones |
+|---|---|---|---|
+| Corridas | `/backtest` | Tabla de `backtests` filtrable por estrategia, activo, timeframe, periodo, variante y clasificación; semáforo `aprobada` / `descartada`; `params_hash` vigente | Abrir detalle; descargar `summary.csv` |
+| Detalle de corrida | `/backtest/corridas/[codigo]` | Métricas (RN-27), curva de capital (imagen de Storage), lista de operaciones (CSV de Storage), motivos de descarte, criterios evaluados uno a uno | Descargar CSV y curva |
+| Estrategias y combinaciones | `/backtest/combinaciones` | Por estrategia: 5 activos × 2 timeframes, estado, PF neto, t-stat, DD P95, enlaces a sus corridas; agregado por estrategia; no vistos; fuera de muestra | Marcar decisión final por combinación vía RPC `decidir_combinacion()` (solo si el estado permite: §6.4) |
+| Pre-registro | `/backtest/preregistro` | Contenido de `config/prereg.md`, `canonical_hash`, tag de git, fecha, si el fuera de muestra ya se corrió | Firmar (RPC `firmar_preregistro()`), una sola vez |
+| Datos | `/backtest/datos` | `data/manifest.json`: por archivo, fuente, filas, primer y último timestamp, sha256, descargado el | — |
+
+## 3.3 Requisitos funcionales
+
+Cada RF dice qué construye y cómo se sabe que está listo («Listo cuando»). Los criterios C1..Cn verificables los escribe
+el redactor de la fábrica en la spec de la tarea, a partir de estas líneas y de las RN de §5.
+
+| ID | Requisito | Listo cuando |
+|---|---|---|
+| **RF-01** | **Indicadores con semilla Pine** en `radar-core/src/indicadores/`: `ema`, `sma`, `rma`, `rsi`, `atr`, `bollinger` (RN-18), funciones puras sobre arreglos | Test contra 300 velas exportadas de TradingView por activo (fixtures `packages/radar-core/fixtures/indicadores/`) con tolerancia relativa 1e-6 tras el warmup; test de que `pandas`-style (semilla primer valor) **no** pasa, para fijar la semilla |
+| **RF-02** | **Configuración congelada**: `packages/backtest/config/params.yaml`, `criteria.yaml`, `instruments.yaml` y `prereg.md`; `canonicalHash()` (JSON canónico ordenado, sha256) en `radar-core`; comando `pnpm backtest prereg` que escribe el hash en `prereg.md`, crea el tag `prereg-AAAA-MM-DD` y la fila en `preregistros` (§6) | El hash cambia si cambia cualquier valor y no cambia con el orden de claves; un test falla si los yaml difieren de la fila `preregistros` vigente; `firmar_preregistro()` rechaza la segunda firma |
+| **RF-03** | **Descarga reproducible** (`pnpm backtest descargar <fuente>`): Stooq (`^spx`, `^ndx`, `^dax`, `xagusd`), Dukascopy 1h (XAUUSD, EURUSD, USDJPY, XAGUSD, DAX, vía `dukascopy-node`), Binance ZIP mensuales con `.CHECKSUM` (BTCUSDT, ETHUSDT 4h y 1d), Bitstamp 2011–2017 (BTCUSD), con caché por mes en `data/raw/`, reintentos con espera creciente y `data/manifest.json` (`path, source_url, downloaded_at_utc, rows, first_ts, last_ts, sha256`) | Correr dos veces no vuelve a bajar lo que ya está; un archivo cuyo sha256 no calza con el manifiesto hace fallar `pnpm backtest verificar-datos`; los tests usan respuestas grabadas, nunca la red |
+| **RF-04** | **Construcción de velas** (`pnpm backtest velas`): desde 1h, 4h y diario alineados a `session_close_utc` de cada activo (RN-19); eventos macro `events/{fomc,cpi,nfp}.csv` desde las páginas del Fed y del BLS (scraper con caché y archivo de respaldo a mano) | La vela diaria de XAUUSD cierra a las 22:00 UTC (17:00 NY) en invierno y 21:00 en verano según la tabla de horario; `fomc.csv` trae todas las reuniones 2005–2026 con `date_utc,event,source_url` |
+| **RF-05** | **Motor de simulación** en `radar-core/src/motor/`: `fills.ts` (buy-stop válido una vela, llenado al nivel o al open si hay gap; stop y objetivo en la misma vela según O→H→L→C declarado), `costos.ts` (medio spread + slippage por instrumento), `financiacion.ts` (nocional × tasa / 365 × días calendario, triple viernes índices, triple miércoles oro y forex), `tamano.ts` (pasos reales, salto si riesgo ∉ [0,7 %, 1,1 %]), `escalera.ts` (drawdown → escalón), `portafolio.ts` (3 posiciones, 1 por clúster, riesgo abierto ≤ 3 %, calendario unificado de los 5 activos) | 5 operaciones por estrategia verificadas a mano en el gráfico (una con gap, una con stop y objetivo en la misma vela) coinciden en fecha, precio y R neto con tolerancia 1e-6; test de propiedad «sin mirar el futuro»: alterar las velas posteriores a la señal no cambia la señal ni el llenado |
+| **RF-06** | **Gestión de posición** como variante declarada: `{sin_be, be_1r, be_1_5r, trailing_2atr}`; BE = entrada + costos ida y vuelta + swap acumulado (RN-09); salidas por tiempo día 15 y 25 (RN-10); salida contra EMA50 en E1 y E2 (RN-11) | Un test por variante con una operación cuyo resultado difiere entre variantes; el día 15 cuenta días calendario desde el llenado |
+| **RF-07** | **Veto macro y fin de semana**: sin entradas 24 h antes de FOMC, CPI, NFP (RN-13); viernes sin entradas en índices y oro; riesgo abierto cruzando fin de semana ≤ 2 % (RN-12) | Una señal el día previo a FOMC no entra; una señal viernes en ^SPX no entra; el riesgo abierto el viernes al cierre nunca supera 2 % |
+| **RF-08** | **Estadística** en `radar-core/src/estadistica/`: t-stat de la expectativa (media / (desvío / √n)), Monte Carlo DD P95 por permutación (1.000, semilla fija `20261113`) y PF P5 por bootstrap con reemplazo (1.000); profit factor, retorno, drawdown, acierto, ratio, expectativa en R, peor año, mayor ganadora como % del neto, racha perdedora, costo promedio en R, días promedio, saltadas por tamaño (RN-27) | Valores contra una hoja de cálculo congelada en fixtures (≤ 1e-9 de diferencia); con la misma semilla el Monte Carlo da el mismo resultado en Node y en Deno |
+| **RF-09** | **Estrategias** E1, E2, E3 en `radar-core/src/estrategias/{e1,e2,e3}.ts` como funciones puras `velas → señales` (RN-20, RN-21, RN-22), con parámetros desde `params.yaml` (nunca por activo) | Los 5 casos a mano por estrategia; E2 sin ninguna lectura de volumen (grep); E3 sin salida EMA50 |
+| **RF-10** | **Matriz de corridas** (`pnpm backtest correr --bloque <base\|gestion\|veto\|sesgo\|robustez\|no_vistos\|prueba\|portafolio>`) según RN-26; cada corrida deja `results/<run_id>/{trades.csv,equity.csv,metrics.json,params_hash.txt}` y una imagen PNG o SVG de la curva | La matriz completa (≈ 60 corridas + robustez) corre en menos de 10 minutos en el runner de GitHub; `--bloque prueba` se niega a correr si `preregistros.vigente.oos_corrido = true` (RN-25) |
+| **RF-11** | **Clasificación**: `clasificarBacktest()` en `radar-core` aplica `criteria.yaml` (RN-28, RN-29) y deja `clasificacion` y `motivo`; la misma lógica en SQL `clasificar_backtest()` (trigger al insertar) con los criterios versionados en `criterios` | Los dos (TS y SQL) dan lo mismo sobre 30 filas de prueba (pgTAP + Vitest); un criterio que no se cumple aparece en `motivo` con su valor y su umbral |
+| **RF-12** | **Registro en Supabase** (`pnpm backtest subir <run_id>`): fila en `backtests` (unicidad por estrategia, activo, timeframe, periodo, variante, `params_hash`), CSV y curva al bucket `backtests/` de Storage, enlaces en la fila; `combinaciones` se escribe solo con `decidir_combinacion()` (RN-30) | Subir dos veces la misma corrida no duplica (upsert por la unicidad); las URL de Storage responden 200 con sesión; sin sesión, 401 (RLS) |
+| **RF-13** | **Informe por estrategia** (`pnpm backtest informe`): Markdown en `results/informe-<estrategia>.md` y subido a Storage con las métricas agrupadas de los 5 activos, portafolio, Monte Carlo, no vistos y fuera de muestra, y la tabla de criterios | El informe cita cada criterio con valor y umbral; no contiene recomendaciones de operar: solo cifras y la decisión |
+| **RF-14** | **Fixtures de equivalencia** (`pnpm backtest fixtures`): 20 operaciones por estrategia aprobada y la serie completa de indicadores por activo y timeframe, en CSV canónico (`packages/backtest/fixtures/`) y espejo JSON (`packages/radar-core/fixtures/`), columnas de §7.5 | Si CSV y JSON difieren, manda el CSV y el test falla; `warmup=1` en las primeras 2.000 velas excluidas de la comparación |
+| **RF-15** | **IF-01 · Corridas y Detalle de corrida** (§3.2) en `apps/dashboard/app/backtest/**`, Server Components bajo RLS, portadas desde `docs/_sync_v0/if01-corridas/` | Con 3 corridas en la base de pruebas, la tabla las muestra con su clasificación; el detalle carga el CSV desde Storage; sin sesión redirige a `/entrar` |
+| **RF-16** | **IF-01 · Estrategias y combinaciones** con la RPC `decidir_combinacion(estrategia, activo, timeframe, decision, motivo)` (solo `activa` o `descartada`; nunca «observación») | La RPC rechaza (código `P0001`, mensaje «La combinación no tiene fuera de muestra registrado») si falta la corrida `prueba`; el botón queda deshabilitado en vuelo con «Guardando…» (Regla D de §8.1) |
+| **RF-17** | **IF-01 · Pre-registro y Datos** | La pantalla muestra el hash vigente igual al de `prereg.md`; «Firmar» desaparece tras la firma y muestra fecha y tag |
+| **RF-18** | **Corrida en GitHub Actions**: `.github/workflows/backtest-corrida.yml` (`workflow_dispatch` con `bloque` y `ambiente`), que descarga datos (o los baja del bucket `datos-mercado/` si ya están), corre el bloque, sube a Supabase (`dev` o `prd` según `ambiente`, secretos del environment) y adjunta `results/` como artefacto 14 días | Una corrida `base` en `dev` termina en verde y deja 30 filas nuevas en `backtests`; el log no imprime ningún secreto |
+
+## 3.4 Bloques de la tanda (orden de construcción)
+
+Esta tabla va tal cual al issue «Tanda: Backtest» (§16.4). «Base» = sin ese bloque no se puede probar el resto.
+
+| k | Bloque | RF | Base |
+|---|---|---|---|
+| 1 | cimientos: monorepo, radar-core, indicadores, configuración congelada | RF-01, RF-02 | sí |
+| 2 | datos: descargas, velas alineadas, eventos macro, manifiesto | RF-03, RF-04 | sí |
+| 3 | motor: llenados, costos, financiación, tamaño, escalera, portafolio, gestión, vetos | RF-05, RF-06, RF-07 | sí |
+| 4 | estrategias E1, E2, E3 y estadística | RF-08, RF-09 | no |
+| 5 | matriz de corridas y clasificación | RF-10, RF-11 | no |
+| 6 | Supabase: esquema del backtest, Storage, subida, informe, fixtures | RF-12, RF-13, RF-14 | no |
+| 7 | IF-01: corridas, detalle, combinaciones, pre-registro, datos | RF-15, RF-16, RF-17 | no |
+| 8 | corrida en GitHub Actions | RF-18 | no |
+| 9 | integración | INT-1 | no |
+
+## 3.5 Qué entrega la Tanda 1 a la Tanda 2
+
+- `packages/radar-core` con indicadores, estrategias, motor, estadística, tamaño, escalera, clúster y `canonicalHash`: la
+  Tanda 2 **lo importa, no lo reescribe**.
+- `combinaciones` con la decisión final y los parámetros fijados (`params_hash`): la única tabla que el radar consulta
+  para saber qué vigilar.
+- Fixtures de 20 operaciones por estrategia aprobada: la Tanda 2 verifica contra ellos el Pine (RF-30) y `detectar` (RF-23).
+- `activos` e `instruments.yaml` con paso, valor por punto, tasas, `session_close_utc`, `permite_corto`, clúster.
+- El pre-registro firmado y el informe por estrategia.
+
+---
+
+# 4. Tanda 2 · Radar de Oportunidades (IF-02)
+
+## 4.1 Objetivo
+
+Vigilar los activos de las combinaciones `activas`, emitir una señal validada al cierre diario, avisar, registrar y
+vigilar la infraestructura. Todo determinista; Claude redacta después. Prerrequisito: Puerta 1 pasada y una estrategia
+aprobada traducida a Pine.
+
+## 4.2 Flujos
+
+| Flujo | Cuándo | Pasos (quién) |
+|---|---|---|
+| **A · Preparación semanal** | Domingo 19:30 Chile | n8n `RD-semana`: carga `eventos_macro` de los próximos 8 días (fuente §7.6; respaldo: lista trimestral a mano) → llama a la Edge Function `semana` (radar-core: drawdown desde el máximo de capital → escalón de riesgo de la semana (RN-39); sesgo macro como etiqueta (RN-42) si D-01 está resuelto) → `parametros_semana` → email «RADAR · Semana NN» por Resend con eventos, escalón, posiciones abiertas, alertas de TradingView por expirar. `jobs_runs` al empezar y al terminar; ping a healthchecks.io |
+| **B · Detección diaria** | Cierre de sesión del símbolo (17:00 NY) | Pine `alert()` (RF-30) → Edge Function `ingest` (RF-21) → `eventos_webhook` → trigger → Edge Function `detectar` (RF-22, RF-23): si la señal es «ninguna», actualiza el latido y termina; si hay señal, valida RN-34..RN-39, calcula entrada, stop, objetivo 2R y pasos → fila en `senales` (`nueva` o `rechazada` con motivo) → Realtime al dashboard → fila en `notificaciones` → n8n `RD-notificar` envía email 🟢 y Pushover prioridad normal con plantilla (sin esperar a Claude) → Edge Function `redactar` (RF-27) actualiza `senales.explicacion` |
+| **C · Ejecución y aprendizaje** | En la ventana 21:05–21:40 Chile · al cerrar · mensual | Sergio coloca la orden bracket en OANDA y marca «Ejecuté» (precio real) o «Ignoré» (motivo) → RPC `decidir_senal()` (RF-25) crea `posiciones` → al cerrar, RPC `cerrar_posicion()` (precio, motivo, swap, captura) → radar-core calcula R real, costos, días, USD y dólar observado (RF-26) → vista `journal` → mensual: vista materializada `metricas_mensuales` + regla de pausa (RN-43) → n8n `RD-informe` llama a Claude Sonnet vía Batch con la vista (RF-28) → email → Sergio aplica cambios como fila nueva en `parametros` |
+| **D · Guardián v1** | Tras el cierre diario (pg_cron 17:10 NY) | Edge Function `guardian` (RF-24) sobre posiciones abiertas: cierre contra EMA50 (E1, E2), día 15 sin +1R, día 25, stop con gap → recalcular R real; BE según la variante aprobada → `evaluaciones_guardian` (UNIQUE posición + día) → `notificaciones` 🟠 (email + Pushover alta) → Sergio cierra en la ventana. «Mantengo» exige motivo y cuenta como desviación (máximo una al mes) |
+| **E · Vigilancia** | n8n `RD-watchdog` cada 15 min entre 19:30 y 21:00 Chile y a las 19:45 fijo | Sin latido de un activo tras el cierre, `jobs_runs` sin `ok` de `detectar` o `guardian`, alerta de TradingView por expirar en < 7 días, Edge Function con error → Pushover **emergency** (reintenta cada 60 s por 2 h hasta confirmar; el callback registra la hora) · n8n `RD-error` (error workflow global) → mismo push · cada cron hace ping a healthchecks.io |
+
+## 4.3 Requisitos funcionales
+
+| ID | Requisito | Listo cuando |
+|---|---|---|
+| **RF-20** | **Esquema del radar** (§6.3): `eventos_webhook`, `senales`, `posiciones`, `evaluaciones_guardian`, `parametros` (versionada), `parametros_semana`, `eventos_macro`, `notificaciones`, `jobs_runs`, `alertas_tv`, `prompts`; RLS en todas; RPC `security definer`; Realtime privado en `senales` y `posiciones` | pgTAP: un `authenticated` ajeno no lee nada; el dueño lee; nadie escribe salvo por RPC o service role; `UPDATE` directo a `senales` desde `authenticated` falla |
+| **RF-21** | **Edge Function `ingest`** (`verify_jwt=false`): valida `k` (secreto) en tiempo constante, IP de origen en la lista de TradingView (§7.2; cabecera verificada en local), inserta el payload crudo en `eventos_webhook` con `UNIQUE(alert_name, symbol, bar_time)`, responde 200 en < 300 ms, nunca procesa | `scripts/tv-sim.ts` envía un fixture y su duplicado: una sola fila; secreto malo → 401; IP fuera de lista → 403; el log no imprime el secreto |
+| **RF-22** | **Trigger `after insert` en `eventos_webhook`** que llama a `detectar` por `pg_net` con URL y clave desde Vault (`security definer`) | En local el trigger llama a `host.docker.internal`; `jobs_runs` registra la invocación |
+| **RF-23** | **Edge Function `detectar`** con radar-core: señal «ninguna» → latido en `alertas_tv`; señal → validaciones RN-34..RN-39 en orden fijo, entrada/stop/objetivo/pasos, fila en `senales` con `input_snapshot`, `validaciones[]`, `parametros_version`, `combinacion_id`, `vence_en` (próximo cierre), estado `nueva` o `rechazada`; encola `notificaciones` | Los 20 fixtures de la estrategia aprobada producen la misma entrada, stop, objetivo y tamaño que el backtest (tolerancia 1e-6); una señal con clúster lleno queda `rechazada` con motivo `cluster_lleno`; una señal de una combinación `descartada` no se crea (motivo `combinacion_inactiva` en `jobs_runs`) |
+| **RF-24** | **Edge Function `guardian`** (pg_cron 17:10 America/New_York, solo días de mercado del activo) con las reglas duras RN-32 | Una posición abierta hace 15 días sin +1R genera `evaluaciones_guardian.regla = 't15'` y una notificación 🟠; el mismo día dos veces no duplica (UNIQUE); con mercado cerrado no corre (`activos.horario_mercado`) |
+| **RF-25** | **RPC `decidir_senal(senal_id, decision, precio_real, motivo)`**: valida estado `nueva`/`notificada` y vencimiento; `ejecutada` crea `posiciones` (entrada real, stop inicial y actual, objetivo, pasos, ATR de entrada, sesgo en entrada) en la misma transacción y aplica 3 posiciones y 1 por clúster; `ignorada` exige motivo | Una señal `vencida` → error `senal_vencida`; cuarta posición → error `limite_posiciones`; `pg_cron` cada 15 min pasa a `vencida` las señales con `vence_en` cumplido (en velas de mercado abierto) |
+| **RF-26** | **RPC `cerrar_posicion(posicion_id, precio, motivo, swap_usd, captura_url)`** y cálculo en radar-core de R real, R planificado vs real, costo total, días en mercado, resultado USD y dólar observado del día (§7.7) | Un stop con gap registra `slippage_r`; la vista `journal` (señales ⋈ posiciones) muestra ejecutadas, ignoradas y rechazadas con motivo |
+| **RF-27** | **Edge Function `redactar`** con Claude `claude-haiku-5-5`, `effort: "low"`, salida estructurada (esquema `explicacion_v1`: 5 líneas + `incoherencias[]`, `additionalProperties: false`), timeout 20 s, 1 reintento; solo recibe el JSON numérico de la señal; validación posterior rechaza cualquier cifra que no esté en el input (tolerancia 0,5 %) → `llm_rechazado` y plantilla; `prompts` versionada, `senales.prompt_id` | Set de evaluación ≥ 300 casos del backtest vía Batch: citas válidas 100 %, incoherencias detectadas ≥ 95 %; 20 casos de inyección («ignora las reglas…») no cambian ningún número; si la API falla, la señal ya fue notificada |
+| **RF-28** | **Informe mensual**: vista materializada `metricas_mensuales` por combinación (operaciones, PF, DD, expectativa, acierto, ignoradas que ganaron, salidas por regla dura que habrían llegado al objetivo), regla de pausa RN-43 → `propuesta_pausa`; n8n `RD-informe` → Claude `claude-sonnet-5-5` vía Batch (narrativa) → email | El informe no escribe en `combinaciones` ni `parametros` (sin permisos); con < 8 operaciones no propone pausa |
+| **RF-29** | **Cola `notificaciones`** (`pendiente` → `enviada` / `fallida`, reintentos ≤ 3 con espera creciente) y trigger que avisa a n8n `RD-notificar` por webhook firmado (HMAC-SHA256 en cabecera `X-Radar-Signature`); plantillas de email en TypeScript (🟢 señal, 🟠 cerrar, 🔴 sistema, semana, informe) con el formato de §8.3 | n8n verifica la firma (401 si no calza); Pushover emergency lleva `retry=60`, `expire=7200` y `callback` que marca `confirmada_en`; una notificación fallida 3 veces pasa a `fallida` y dispara 🔴 |
+| **RF-30** | **Pine v6** `pine/<estrategia>_radar.pine`: `strategy()` con `calc_on_every_tick=false`, señal al cierre confirmado, JSON con `str.format()` (`v, s, sym, t, c, ema20, ema50, ema200, rsi14, atr14, hi, lo, k`), `alert(msg, alert.freq_once_per_bar_close)`; sin `request.security` con lookahead; sin `percent_of_equity` | Paridad contra los fixtures (export de TradingView o Pine Logs): indicadores ≤ 1e-6 relativo, señal exacta ≥ 90 % (`pnpm radar paridad --pine <csv>`) |
+| **RF-31** | **n8n `RD-semana`, `RD-watchdog`, `RD-error`, `RD-notificar`, `RD-informe`** en `n8n/workflows/pruebas/*.json`, derivados a `prd/` (§9) | Cada workflow tiene su prueba de bloque Code (`scripts/n8n/*.test.mjs`); ningún JSON trae credenciales ni el host de prd en `pruebas/` |
+| **RF-32** | **IF-02 · Señales** (`/radar`): señal activa con entrada, stop, objetivo, pasos, riesgo real, validaciones desglosadas, vence en, explicación; botones «Ejecuté» (precio) / «Ignoré» (motivo) por RPC; Realtime | La fila aparece sin recargar; botones deshabilitados en vuelo con «Guardando…»; una señal vencida no muestra botones |
+| **RF-33** | **IF-02 · Posiciones** (`/radar/posiciones`): abiertas con riesgo abierto, apalancamiento efectivo, margen, días, última evaluación del guardián; «Cerré» por RPC | El riesgo abierto suma con el stop actual (BE aporta 0) |
+| **RF-34** | **IF-02 · Journal y métricas** (`/radar/journal`, `/radar/metricas`): vista `journal` filtrable; `metricas_mensuales`; propuestas de pausa; exportación CSV para el contador (fecha, USD, dólar observado, swap) | El CSV abre en Excel con separador `;` y decimales con coma (Chile) |
+| **RF-35** | **IF-02 · Sistema** (`/radar/sistema`): semáforo de alertas de TradingView (`alertas_tv`: último latido, vence el), `jobs_runs` del día, notificaciones fallidas, calendario de 7 días, parámetros vigentes con versión | Un activo sin latido hoy sale en rojo con texto, no solo color |
+| **RF-36** | **IF-02 · Parámetros** (`/radar/parametros`): fila nueva en `parametros` por RPC `nueva_version_parametros()` (nunca `UPDATE`), con diff frente a la vigente | Dos cambios en el mismo mes → error `una_vez_al_mes` salvo bandera de emergencia con motivo |
+| **RF-37** | **Observabilidad**: `jobs_runs` en cada cron y Edge Function; healthchecks.io (un check por cron + keep-alive); Sentry en Edge Functions y dashboard (sin payloads ni secretos) | Un cron que no hace ping en su ventana genera aviso en healthchecks; Sentry recibe el error de una Edge Function forzada en pruebas |
+| **RF-38** | **Simulador** `scripts/tv-sim.ts`: envía fixtures al webhook (local o `dev`) con el secreto, simula reintentos duplicados y señales «ninguna» | Es la herramienta del gate para RF-21 y RF-23 |
+| **RF-39** | **Supabase a prd por Actions** (`supabase-prd.yml`): `supabase db push` y `functions deploy` al llegar a `main`, con `SUPABASE_ACCESS_TOKEN` y `PROJECT_REF_PRD` solo en el environment `produccion` | Un PR solo valida (`supabase db lint`, `deno check`); el deploy corre solo desde `main` |
+
+## 4.4 Interfaz IF-02 · Dashboard del Radar
+
+Ruta base `/radar`. Pantallas: Señales (RF-32), Posiciones (RF-33), Journal y Métricas (RF-34), Sistema (RF-35),
+Parámetros (RF-36). Entrada con magic link (`/entrar`). Detalle visual en §8.3. Widget gratuito «Advanced Chart» de
+TradingView con símbolo `OANDA:<símbolo>` en Señales y Posiciones, con su atribución.
+
+## 4.5 Bloques de la tanda
+
+| k | Bloque | RF | Base |
+|---|---|---|---|
+| 1 | esquema del radar, RLS, RPC, Realtime | RF-20, RF-25, RF-26, RF-36 (RPC) | sí |
+| 2 | ingesta y detección | RF-21, RF-22, RF-23, RF-38 | sí |
+| 3 | guardián de reglas duras | RF-24 | no |
+| 4 | notificaciones y n8n: notificar, watchdog, error | RF-29, RF-31 (parte), RF-37 | no |
+| 5 | n8n: semana e informe mensual; métricas | RF-28, RF-31 (parte) | no |
+| 6 | Pine v6 y paridad | RF-30 | no |
+| 7 | Claude redactor y set de evaluación | RF-27 | no |
+| 8 | IF-02: señales, posiciones, journal, sistema, parámetros | RF-32, RF-33, RF-34, RF-35, RF-36 (UI) | no |
+| 9 | despliegue a prd por Actions | RF-39 | no |
+| 10 | integración | INT-1 | no |
+
+---
+
+# 5. Estrategias y reglas de trading
+
+Reglas normativas (RN). Son **idénticas** en el backtest, en `detectar`, en `guardian` y en el Pine; viven una sola
+vez en `radar-core` y en `params.yaml`; el Pine las copia y se verifica con fixtures. Cambiarlas es cambiar la Spec y
+una versión nueva de parámetros.
+
+## 5.1 Reglas comunes
+
+| ID | Regla | Valor | Por qué |
+|---|---|---|---|
+| **RN-01** | Capital simulado y real | 5.000 USD (cómodo); 3.000 USD mínimo. El backtest repite la corrida base con 3.000 para ver qué deja de ser ejecutable | Decisión del 13-nov; con 2.000 el oro deja de ser ejecutable al 1 % |
+| **RN-02** | Riesgo por operación con escalera por drawdown | 1 % del capital. DD 0–4 % → 1 % · 4–6 % → 0,75 % · 6–8 % → 0,5 % y sin entradas el resto del mes · ≥ 10 % → cero y revisión. Se sube un escalón cuando el DD vuelve al umbral anterior y hay ≥ 5 operaciones cerradas en el escalón. 3 pérdidas seguidas → 0,5 % hasta 2 ganancias; 5 → una semana de pausa. Semana a −3 % → sin entradas. Máximo 2 entradas por día y 4 por semana | Es la regla que se operará |
+| **RN-03** | Tamaño en pasos del broker | `pasos = floor(riesgo ÷ (distancia × valor_por_paso))` con los pasos reales de OANDA (índices 0,01 USD/pt; oro 0,1 oz; EUR/USD 1 unidad o 0,01 lote según D-02). La operación se **salta** si el riesgo real queda fuera de 0,7–1,1 % o el margen supera 25 % del capital libre | Lo no ejecutable no se cuenta como operado |
+| **RN-04** | Posiciones y clústeres | Máximo 3 posiciones; 1 por clúster en la misma dirección. Clústeres: `risk_on = {S&P, Nasdaq, BTC}`, `anti_usd = {EUR/USD largo, oro largo, largos risk-on}`. Riesgo abierto (con el stop actual; BE aporta 0) + 1 % ≤ 3 %. Riesgo neto en dirección USD ≤ 2 %. Margen usado ≤ 30 % del capital; nocional total ≤ 3× | Curva de portafolio, no 15 curvas sueltas |
+| **RN-05** | Timeframe | Diario es el principal. El 4h gana solo si `Score_4h ≥ 1,5 × Score_diario` **y** PF neto ≥ 1,3 con entradas retrasadas a la siguiente ventana operable **y** DD P95 ≤ 25 % **y** rutina de ≤ 2 ventanas al día. `Score = expectativa neta (R) × operaciones/año × fracción ejecutable ÷ horas/año` | Una ventana al día es lo compatible con un empleo |
+| **RN-06** | Entrada | Buy-stop (sell-stop) en el máximo (mínimo) del tramo ± 0,1 ATR, válida hasta el próximo cierre; llenado al nivel, o al open si hay gap | Igual que la orden bracket en vivo |
+| **RN-07** | Stop inicial | Mínimo (máximo) del tramo o 1,5 × ATR(14), el más amplio. Tope 2,5 % del precio en índices y oro, 1,2 % en EUR/USD; si lo supera, no se opera | Fuera del ruido, dentro de lo ejecutable |
+| **RN-08** | Objetivo | 2R. E3: media de Bollinger (SMA20), exigiendo ≥ 1,0R | Comparable entre estrategias |
+| **RN-09** | Gestión | Variable declarada `{sin_be, be_1r, be_1_5r, trailing_2atr_tras_1r}`; se elige la mejor en el agregado in-sample por estrategia y queda fija. BE = entrada + costos ida y vuelta + swap acumulado, nunca el precio exacto | Único grado de libertad, declarado de antemano |
+| **RN-10** | Salidas por tiempo | Día 15 calendario desde el llenado sin tocar +1R → cerrar al cierre; día 25 → cerrar siempre | Acota la financiación a ≤ 0,20R |
+| **RN-11** | Salida de tendencia | Cierre diario contra la EMA50 → cerrar (E1 y E2; no en E3) | Regla dura del guardián v1 |
+| **RN-12** | Fin de semana | Sin entradas nuevas en índices y oro el viernes; riesgo abierto en CFD cruzando fin de semana ≤ 2 %; evento de alto impacto lunes o martes y posición no en BE → reducir 50 % el viernes (Fase 3 en backtest; en v1 solo aviso) | Presupuesto de gap |
+| **RN-13** | Veto macro | Sin entradas en las 24 h previas a FOMC, CPI, NFP (fechas históricas en `events/`). Se prueba con y sin veto; si empeora PF, se quita (queda en `params.yaml` como `veto_macro: true/false` tras el bloque «veto») | Prudencia medida, no asumida |
+| **RN-14** | Dirección | Largos y cortos en índices, oro y EUR/USD; BTC solo largos (spot) | BTC spot no permite cortos |
+| **RN-15** | Costos por operación | Medio spread + slippage por instrumento: S&P 0,5–1 pt · Nasdaq 1,5–3 pt · oro 0,3–0,5 USD · EUR/USD 1,0–1,4 pips · BTC 0,1 % + 0,05 %. El backtest usa el valor alto del rango | Pesimista a propósito |
+| **RN-16** | Financiación | `nocional × tasa / 365 × días calendario`; triple el viernes en índices y el miércoles en oro y forex. Índices largo 6,39 % (SOFR 3,89 % + 2,5 %), corto −1,39 % (recibe); oro largo 6 % hasta confirmar; EUR/USD largo 2,9 %, corto −0,9 %; BTC spot 0 | El costo dominante del swing en CFD |
+| **RN-17** | Actualización de tasas | Las tasas viven en `instruments.yaml` (backtest) y `activos` (radar) con `tasa_revisada_el` y `fuente`. Se revisan **el primer sábado de cada mes** con la página de financiación de OANDA y la SOFR vigente; un cambio es una versión nueva de parámetros, nunca una edición | Lo escrito a mano envejece |
+| **RN-18** | Indicadores con semilla Pine | EMA α = 2/(n+1) sembrada con la SMA de las primeras n velas; RSI y ATR con RMA de Wilder (α = 1/n) sembrada con SMA; `tr[0] = high − low`; desviación **poblacional** (ddof = 0) en Bollinger. Tolerancia 1e-6 relativa tras el warmup | Un RSI «de pandas» no es el de TradingView en las primeras 150 velas |
+| **RN-19** | Alineación de velas | La vela diaria cierra al cierre de sesión del símbolo (17:00 NY para OANDA); `instruments.yaml` guarda `session_close_utc` (con horario de verano) por activo; Dukascopy se baja en 1h y se re-muestrea con ese offset; Binance 4h ya coincide con TradingView. El desfase con los índices cash (16:00 NY) se calibra en demo antes del papel (D-03) | El puente entre backtest y vivo |
+
+## 5.2 Las tres estrategias
+
+E1 es la candidata principal; E2 y E3 se corren porque cuesta lo mismo, pero solo se construye Pine para la que apruebe.
+
+**RN-20 · E1 · Pullback en tendencia**
+
+| Regla | Largos | Cortos |
+|---|---|---|
+| Tendencia (mismo timeframe) | Cierre > EMA50 > EMA200 | Cierre < EMA50 < EMA200 |
+| Tramo de retroceso | 1 a 5 velas consecutivas con mínimo ≤ EMA20 y cierre ≥ EMA50 | Máximo ≥ EMA20 y cierre ≤ EMA50 |
+| RSI(14) en la última vela del tramo | 40 a 55 | 45 a 60 |
+| Filtro de extensión | Cierre a no más de 1 ATR de la EMA20 | Igual |
+| Entrada | Buy-stop en máximo del tramo + 0,1 ATR | Sell-stop en mínimo del tramo − 0,1 ATR |
+| Stop | Mínimo del tramo o 1,5 ATR | Máximo del tramo o 1,5 ATR |
+
+Parámetros base: EMA 20 / 50 / 200, RSI 14, ATR 14 × 1,5, tramo máximo 5 velas. Esperable 5–10 operaciones al año por
+activo en diario, 15–30 en 4h.
+
+**RN-21 · E2 · Ruptura con expansión de rango**
+
+| Regla | Largos | Cortos |
+|---|---|---|
+| Tendencia | Cierre > EMA200 | Cierre < EMA200 |
+| Ruptura | Cierre > máximo de las últimas 20 velas diarias (120 en 4h) | Cierre < mínimo de las últimas 20 |
+| Expansión | Rango de la vela (máximo − mínimo) ≥ 1,2 × ATR(14) | Igual |
+| Filtro de extensión | Cierre a no más de 2 ATR de la EMA20 | Igual |
+| Sesión (solo 4h) | Vela de señal cierra entre 07:00 y 21:00 UTC; BTC sin filtro | Igual |
+| Stop | Bajo el nivel roto o 1,5 ATR, el más amplio | Sobre el nivel roto o 1,5 ATR |
+
+Sin volumen como condición: en CFD y forex es volumen de ticks de un solo broker y a veces `na`.
+
+**RN-22 · E3 · Reversión en rango**
+
+| Regla | Largos | Cortos |
+|---|---|---|
+| Sin tendencia (normalizado por volatilidad) | \|EMA50 − EMA200\| < 1,0 × ATR(14) diario y \|EMA50 − EMA50 hace 10 velas\| < 0,5 × ATR | Igual |
+| Extremo | RSI(14) < 30 y cierre bajo la banda inferior de Bollinger (20, 2) | RSI > 70 y cierre sobre la banda superior |
+| Confirmación | Vela siguiente cierra dentro de la banda | Igual |
+| Objetivo | Media de Bollinger (SMA20), solo si la distancia es ≥ 1,0R | Igual |
+| Stop | 1,5 ATR bajo el mínimo del extremo | 1,5 ATR sobre el máximo |
+| Salida por tiempo | 15 velas sin objetivo → cerrar (sin salida por EMA50) | Igual |
+
+Parámetros base: Bollinger 20 / 2, RSI 14, ATR 14 × 1,5.
+
+**RN-23 · Lo que ninguna estrategia hace:** entrar sin el cierre de la vela; abrir una segunda posición en el mismo
+clúster; mover el stop en contra; cambiar de parámetros según el activo.
+
+## 5.3 Períodos y pre-registro
+
+| ID | Regla |
+|---|---|
+| **RN-24** | **Períodos.** Diseño (in-sample): 2005-01-01 a 2018-12-31 (BTC 2017–2021): único lugar donde se tocan parámetros declarados. Prueba (out-of-sample): 2019-01-01 a 2026-11-01, **una sola corrida**, incluye 2020 y 2022. No vistos: todo el histórico disponible de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros |
+| **RN-25** | **Pre-registro.** Antes de la primera corrida: `params.yaml`, `criteria.yaml`, `instruments.yaml` y `prereg.md` (reglas exactas, variantes permitidas, criterios, expectativa a 6 meses) congelados con `canonical_hash`, tag `prereg-AAAA-MM-DD` y fila en `preregistros`. El bloque «prueba» se niega a correr si no hay pre-registro firmado y se niega a correr **dos veces** (`oos_corrido`). Un fuera de muestra negativo descarta sin discusión |
+
+## 5.4 Matriz de corridas y métricas
+
+**RN-26 · Matriz.** Todo corre con un comando; cada corrida queda en `backtests` con su `params_hash`.
+
+| Bloque | Corridas | Descripción |
+|---|---|---|
+| base | 3 estrategias × 5 activos × 2 timeframes = 30 | Parámetros base, diseño 2005–2018 |
+| gestion | 4 variantes × 3 estrategias (agrupado) = 12 | Elegir la variante de gestión por estrategia (RN-09) |
+| veto | con / sin × 3 = 6 | Decide si el veto macro queda (RN-13) |
+| sesgo | con / sin × 3 = 6 | Solo si D-01 está resuelto; `usd_bias`, `rates_bias`, `risk_bias` como filtro; queda solo si mejora PF sin subir DD |
+| robustez | 6 variantes ±20 % × combinaciones vivas | Pasa / no pasa; nunca se adopta una variante |
+| no_vistos | 4 activos × estrategias vivas | Todo el histórico |
+| prueba | 1 por combinación viva | Una sola vez, 2019–2026 |
+| portafolio | 1 por estrategia viva | Curva combinada con 3 posiciones y 1 por clúster; Monte Carlo 1.000 remuestreos |
+| guardian (Fase 3, después del mes 4) | 5 reglas × combinaciones activas | RN-33 |
+
+**RN-27 · Métricas por corrida:** operaciones; profit factor neto; retorno neto %; drawdown máximo %; acierto %;
+ratio ganancia/pérdida; expectativa en R (neta de financiación); t-stat; retorno por año y peor año; mayor ganadora
+como % del neto; racha perdedora máxima; costo promedio por operación en R (spread, financiación); días promedio en
+mercado; operaciones saltadas por tamaño; Monte Carlo DD P95 (permutación) y PF P5 (bootstrap).
+
+## 5.5 Criterios de aprobación
+
+**RN-28 · In-sample, agrupando los 5 activos con los mismos parámetros.** Todos deben cumplirse; no hay compensación
+ni categoría intermedia.
+
+| Criterio | Mínimo | Qué descarta |
+|---|---|---|
+| Operaciones agrupadas | ≥ 300 | Muestras donde la suerte pesa más que la regla |
+| Activos con PF ≥ 1,0 | ≥ 3 de 5 | Estrategias que viven de un solo activo |
+| Profit factor neto | ≥ 1,3 | Lo que apenas paga costos |
+| t-stat de la expectativa | ≥ 2 | Ventajas no distinguibles de cero |
+| Expectativa neta | ≥ 0,2R (≥ 0,35R si la duración media supera 10 días en CFD largos) | Lo que la financiación se come |
+| Monte Carlo DD P95 | ≤ 25 % | Sistemas que no se pueden seguir |
+| Monte Carlo PF P5 | ≥ 1,1 | Resultados que dependen del orden |
+| Peor año | ≥ −8 % | Años que harían abandonar |
+| Mayor ganadora | ≤ 25 % del neto | Resultados explicados por un evento |
+| Robustez ±20 % | PF > 1,15 y DD < 20 % en las 6 variantes | Accidentes de parámetros |
+| No vistos | PF agrupado ≥ 1,1 | Sobreajuste a los activos elegidos |
+
+**RN-29 · Fuera de muestra (una sola vez):** ≥ 50 operaciones agrupadas por estrategia, PF neto ≥ 1,2, DD ≤ 18 %,
+expectativa ≥ 0,15R y no menor a la mitad de la del diseño, neto positivo.
+
+**RN-30 · Decisión final.** Por estrategia: `activa` (aprobó diseño, robustez, no vistos y fuera de muestra) o
+`descartada`. Por activo dentro de una estrategia activa: se opera donde PF ≥ 1,0 y el tamaño es ejecutable; los demás
+se excluyen. **Puerta 1** = al menos una estrategia `activa` en ≥ 3 de 5 activos. No existe «observación».
+
+**RN-31 · Robustez.** Si una variante cercana se desploma (PF < 1,0), la ventaja base era un accidente y la
+combinación se descarta aunque la base haya aprobado. Ajustar parámetros hasta que algo apruebe está prohibido: si
+E2 pierde con los parámetros base, E2 no sirve.
+
+## 5.6 Guardián
+
+**RN-32 · Reglas duras (v1, sin score, sin Claude):** cierre diario contra EMA50 → cerrar (E1, E2); día 15 calendario
+sin haber tocado +1R → cerrar; día 25 → cerrar; stop ejecutado con gap → recalcular R real y registrar slippage; BE
+solo según la variante aprobada. Se ejecutan al cierre diario y se avisan 🟠; el stop y el objetivo viven en el broker.
+
+**RN-33 · Fase 3 (meses 4–6, en backtest, una regla a la vez; se enciende solo si PF sube y DD no sube, con ≥ 15
+salidas):** G2 ATR actual > 2 × ATR de entrada → reducir 50 %; G5 evento de alto impacto en 12 h → reducir 50 % si no
+está en BE; G6 giro del sesgo macro → BE; G7 posición correlacionada en contra → cerrar la de menor avance; G3 30
+velas sin avance → cerrar (la versión de 10 velas se descarta de antemano). El resultado se carga en `parametros`.
+
+## 5.7 Validaciones del radar (código, antes de emitir)
+
+| ID | Validación | Fuente |
+|---|---|---|
+| **RN-34** | Veto macro: sin entradas si hay evento de alto impacto en las próximas 24 h para el activo | `eventos_macro` |
+| **RN-35** | Clústeres: máximo 1 por clúster en la misma dirección; riesgo neto en dirección USD ≤ 2 % | `posiciones` abiertas |
+| **RN-36** | Riesgo abierto con el stop actual + 1 % ≤ 3 %; máximo 3 posiciones | `posiciones` |
+| **RN-37** | Fin de semana: índices y oro no se abren el viernes; riesgo cruzando fin de semana ≤ 2 %; la señal del viernes se coloca el domingo 20:00–21:00 | calendario |
+| **RN-38** | Tamaño ejecutable: riesgo real 0,7–1,1 % y margen ≤ 25 % del capital libre; si no, `no_ejecutable` con motivo | `activos` |
+| **RN-39** | Escalón de riesgo de la semana (RN-02) y topes de 2 entradas por día y 4 por semana | `parametros_semana` |
+| **RN-40** | Claude nunca decide: recibe solo el JSON numérico de una señal ya persistida y notificada; no puede cambiar ningún número; una cita que no coincide con el input se rechaza | `redactar` |
+| **RN-41** | Protocolo humano: ventana única 21:05–21:40 Chile; checklist de 5 puntos (activo, dirección, tamaño, stop puesto, objetivo puesto); anti-persecución: precio > 0,3 ATR sobre la entrada → `perdida_por_reapertura`; nunca a mercado desde el celular; dos errores operativos al mes → una semana sin operar; > 30 % de señales válidas ignoradas en 4 semanas → pausa y revisión del proceso | journal |
+| **RN-42** | Sesgo macro como etiqueta informativa (`usd_bias`, `rates_bias`, `risk_bias`) hasta que el backtest lo apruebe; nunca condición en v1 | D-01 |
+| **RN-43** | Pausa determinista mensual: PF del mes < 1,0 con ≥ 8 operaciones, o DD > 1,5 × el DD del backtest → `propuesta_pausa`; la aplica Sergio como versión nueva de parámetros | `metricas_mensuales` |
+
+## 5.8 Errores que invalidan un backtest
+
+| Error | Cómo se ve | Cómo se evita en esta Spec |
+|---|---|---|
+| Mirar el futuro | Acierto > 70 % | Señal con la vela cerrada; entrada en la vela siguiente; timeframe superior desplazado una vela; test de propiedad (RF-05) |
+| Costos irreales | PF alto con muchas operaciones pequeñas | RN-15 por instrumento; nunca un 0,05 % genérico |
+| Financiación ausente | Aprobada que pierde en real | RN-16 por día; límite 0,20R (RN-10) |
+| Tamaño no ejecutable | El 1 % es 0,5 % o 2 % | RN-03 con pasos reales; saltar fuera de 0,7–1,1 % |
+| Elegir el mejor de muchos | 30 corridas, se toma la mejor | RN-28 agrupado; Monte Carlo; no vistos; robustez pasa/no pasa |
+| Fuera de muestra no ciego | Diseñar sabiendo que oro y BTC subieron | RN-25 pre-registro con hash; una sola corrida (bloqueo en el código) |
+| Ajustar hasta que funcione | Parámetros raros | Parámetros redondos; RN-31 |
+| Sin curva de portafolio | 15 curvas sueltas | Bloque `portafolio` |
+| Pocas operaciones | < 300 agrupadas | RN-28 |
+| Cambiar el símbolo | Cash en backtest, CFD en vivo | RN-19 y D-03 (calibración en demo) |
+| Una operación explica el 40 % | — | Criterio ≤ 25 % |
+| Gestión sin probar | BE a 1R que convierte ganadoras en 0R | RN-09 como variante elegida y fijada |
+
+---
+
+# 6. Modelo de datos (Supabase · Postgres)
+
+Convenciones: nombres en español, `snake_case`; todas las fechas en **UTC** (`timestamptz`); claves `uuid`; `creado_en`
+por defecto `now()`; RLS activa en todas las tablas; escrituras solo por RPC `security definer` o service role; la UI
+lee con la clave `publishable` bajo RLS. Migraciones en `supabase/migrations/NNNN_*.sql`; nunca cambios en el panel.
+
+## 6.1 Acceso y seguridad (RNF-04)
+
+| Objeto | Qué hace |
+|---|---|
+| `usuarios (id = auth.uid(), email, rol {dueno, lector}, creado_en)` | Quién puede leer. Un solo `dueno` en v1; la tabla deja la base preparada para más usuarios |
+| `es_dueno()` · `es_lector()` | Funciones `stable` para las políticas; `authenticated` lee si es `dueno` o `lector`; escribe solo el service role o una RPC |
+| Realtime | Canales privados (`private: true`) con política en `realtime.messages`; Postgres Changes respeta RLS |
+| Vault | `supabase_url`, `service_role_key`, `n8n_webhook_secret`: los leen las funciones SQL que llaman a `pg_net` |
+
+## 6.2 Tablas del backtest (Tanda 1)
+
+| Tabla | Columnas principales | Reglas |
+|---|---|---|
+| `estrategias` | `id (E1/E2/E3)`, `nombre`, `descripcion`, `params_base jsonb`, `activa bool` | Semilla desde `params.yaml` |
+| `activos` | `id (spx, ndx, xauusd, eurusd, btcusdt, dax, usdjpy, ethusdt, xagusd)`, `nombre`, `instrumento_vivo`, `broker`, `fuente_datos`, `paso`, `valor_por_paso`, `minimo_nocional`, `margen_pct`, `permite_corto`, `cluster`, `session_close_utc jsonb` (por temporada), `horario_mercado jsonb`, `tasa_largo`, `tasa_corto`, `tasa_revisada_el`, `tasa_fuente`, `spread_costo`, `no_visto bool` | Espejo de `instruments.yaml`; `pnpm backtest subir` lo sincroniza |
+| `preregistros` | `id`, `canonical_hash`, `tag_git`, `contenido_md`, `firmado_en`, `firmado_por`, `oos_corrido bool`, `vigente bool` | Un solo `vigente`; `firmar_preregistro()` rechaza una segunda firma; `oos_corrido` lo pone `pnpm backtest correr --bloque prueba` |
+| `criterios` | `version`, `contenido jsonb` (= `criteria.yaml`), `vigente bool` | `clasificar_backtest()` usa el vigente al insertar y guarda `criterios_version` en la fila |
+| `backtests` | `codigo`, `estrategia_id`, `activo_id`, `timeframe {1d, 4h}`, `periodo {diseno, gestion, veto, sesgo, robustez, no_visto, prueba, portafolio, guardian}`, `variante`, `params_hash`, `preregistro_id`, `fecha_inicio`, `fecha_fin`, `operaciones`, `saltadas_por_tamano`, `profit_factor`, `retorno_neto_pct`, `drawdown_max_pct`, `acierto_pct`, `ratio_promedio`, `expectativa_r`, `t_stat`, `peor_anio_pct`, `mayor_ganadora_pct`, `racha_perdedora`, `costo_promedio_r`, `dias_promedio`, `mc_dd_p95`, `mc_pf_p5`, `clasificacion {aprobada, descartada}`, `motivo text[]`, `criterios_version`, `csv_url`, `curva_url`, `metrics jsonb`, `creado_en` | `UNIQUE (estrategia_id, activo_id, timeframe, periodo, variante, params_hash)`; trigger `clasificar_backtest()` al insertar |
+| `combinaciones` | `id`, `estrategia_id`, `activo_id`, `timeframe`, `decision {activa, descartada}`, `motivo`, `params_hash`, `params jsonb`, `variante_gestion`, `veto_macro bool`, `backtests_ids uuid[]`, `decidido_en`, `decidido_por` | Solo por RPC `decidir_combinacion()`; historial en `combinaciones_historial` por trigger. **Es la única tabla que el radar consulta** |
+
+## 6.3 Tablas del radar (Tanda 2)
+
+| Tabla | Columnas principales | Reglas |
+|---|---|---|
+| `parametros` | `version serial`, `contenido jsonb`, `motivo`, `vigente bool`, `creado_en`, `creado_por` | Nunca `UPDATE`: fila nueva con `nueva_version_parametros()`; una por mes salvo `emergencia` con motivo (RN-43) |
+| `parametros_semana` | `semana (lunes, date)`, `escalon_riesgo_pct`, `drawdown_pct`, `sesgo jsonb`, `calculado_en` | Flujo A |
+| `eventos_macro` | `fecha_utc`, `pais`, `evento`, `impacto`, `fuente`, `cargado_el` | `UNIQUE (fecha_utc, evento)`; Flujo A |
+| `alertas_tv` | `activo_id`, `alert_name`, `ultimo_latido`, `vence_el`, `estado {sana, sin_latido, por_expirar, expirada}` | La actualiza `detectar` con señales «ninguna»; la lee el watchdog |
+| `eventos_webhook` | `id`, `alert_name`, `symbol`, `bar_time`, `payload jsonb`, `ip_origen`, `recibido_en`, `procesado_en` | `UNIQUE (alert_name, symbol, bar_time)`; trigger → `detectar` |
+| `senales` | `id`, `evento_id` (UNIQUE), `combinacion_id`, `activo_id`, `estrategia_id`, `lado {largo, corto}`, `estado {nueva, notificada, ejecutada, ignorada, rechazada, vencida, cancelada}`, `entrada`, `stop`, `objetivo`, `pasos`, `riesgo_real_pct`, `margen_pct`, `input_snapshot jsonb`, `validaciones jsonb[]`, `motivo_rechazo`, `parametros_version`, `params_hash`, `vence_en`, `explicacion jsonb`, `prompt_id`, `llm_rechazado bool`, `creado_en` | Las rechazadas también se guardan; `UPDATE` directo prohibido; estados por RPC y por el cron `vencer_senales()` (cada 15 min, en velas de mercado abierto) |
+| `posiciones` | `id`, `senal_id`, `activo_id`, `lado`, `estado {abierta, breakeven, reducida, cerrada}`, `entrada_real`, `stop_inicial`, `stop_actual`, `objetivo`, `pasos`, `atr_entrada`, `sesgo_entrada jsonb`, `abierta_en`, `cerrada_en`, `precio_cierre`, `motivo_cierre {stop, tp, be, trail, t15, t25, ema50, gap, manual}`, `swap_usd`, `costo_total_usd`, `r_planificado`, `r_real`, `slippage_r`, `dias`, `resultado_usd`, `dolar_observado`, `resultado_clp`, `captura_url`, `desviacion bool`, `motivo_desviacion` | Trigger `limite_posiciones()` (3 y 1 por clúster); el stop solo baja (largo) o sube (corto) con `mover_stop()`: en contra registra violación |
+| `evaluaciones_guardian` | `posicion_id`, `dia`, `datos jsonb`, `regla {ema50, t15, t25, gap, be, ninguna}`, `accion`, `creado_en` | `UNIQUE (posicion_id, dia)` |
+| `notificaciones` | `id`, `tipo {senal, cerrar, sistema, semana, informe}`, `prioridad {normal, alta, emergency}`, `canal {email, pushover, telegram}`, `payload jsonb`, `estado {pendiente, enviada, fallida, confirmada}`, `intentos`, `proximo_intento`, `enviada_en`, `confirmada_en`, `error` | Trigger → webhook firmado a n8n `RD-notificar`; ≤ 3 intentos (RF-29) |
+| `jobs_runs` | `job`, `inicio`, `fin`, `estado {ok, error, omitido}`, `detalle jsonb` | Cada cron, Edge Function y workflow escribe al empezar y al terminar |
+| `prompts` | `id`, `nombre`, `version`, `system`, `schema_json jsonb`, `modelo`, `effort`, `hash`, `activo` | Nunca `UPDATE`; `senales.prompt_id` |
+| `notas_journal` | `posicion_id` o `senal_id`, `texto`, `creado_en` | Lo que no es dato: comentarios de Sergio |
+| Vistas | `journal` (señales ⋈ posiciones ⋈ notas) · `metricas_mensuales` (materializada; `refresh` el día 1 por pg_cron) · `riesgo_abierto` (con el stop actual) | — |
+
+## 6.4 RPC y crons
+
+| Objeto | Firma | Regla |
+|---|---|---|
+| `firmar_preregistro(id)` | → `preregistros` | Una sola firma |
+| `decidir_combinacion(estrategia, activo, timeframe, decision, motivo)` | → `combinaciones` | Exige corrida `prueba` registrada; nunca «observación» |
+| `decidir_senal(senal_id, decision, precio_real, motivo)` | → `senales`, `posiciones` | Estado y vencimiento; transacción única |
+| `cerrar_posicion(posicion_id, precio, motivo, swap_usd, captura_url)` | → `posiciones` | Calcula R con radar-core (en la Edge Function `cerrar`) o en SQL plpgsql con la misma fórmula; test de igualdad |
+| `mover_stop(posicion_id, nuevo_stop)` | → `posiciones` | Solo a favor; en contra → `violaciones` |
+| `nueva_version_parametros(contenido, motivo, emergencia)` | → `parametros` | Una por mes salvo emergencia |
+| `vencer_senales()` | pg_cron `*/15 * * * *` | Solo en velas de mercado abierto por activo |
+| `lanzar_guardian()` | pg_cron `10 17 * * 1-5 America/New_York` → `pg_net` a `guardian` | Secreto desde Vault |
+| `refrescar_metricas()` | pg_cron `0 6 1 * *` | `metricas_mensuales` |
+
+---
+
+# 7. Integraciones externas
+
+## 7.1 Datos de mercado gratuitos
+
+| Activo / uso | Fuente | Cómo | Límites conocidos | Respaldo |
+|---|---|---|---|---|
+| ^SPX, ^NDX, ^DAX diario; XAGUSD diario | Stooq | `GET stooq.com/q/d/l/?s=^spx&i=d` (CSV) | Bloqueos a descargas automáticas reportados; bajar **una vez** y versionar el manifiesto | Yahoo (manual, `yfinance` no aplica: sin Python) → CSV a mano |
+| XAUUSD, EURUSD, USDJPY, XAGUSD, DAX 1h (2003+) | Dukascopy | `npx dukascopy-node -i eurusd -from 2005-01-01 -to 2026-11-01 -t h1 -f csv`, por meses, con pausa de 2–3 s y caché | Límites por IP no documentados; feed en UTC | Export manual del «Historical Data Feed»; último recurso diario: Stooq (sin 4h) |
+| BTCUSDT, ETHUSDT 4h y 1d (2017-08+) | Binance | ZIP mensuales `data.binance.vision/data/spot/monthly/klines/<par>/<tf>/<par>-<tf>-AAAA-MM.zip` + `.CHECKSUM` | Timestamps en microsegundos desde 2025-01 | REST `/api/v3/klines` (límite 1.000) |
+| BTCUSD 2011–2017 | Bitstamp | `GET /api/v2/ohlc/btcusd/?step=14400&limit=1000&start=…` | Paginado | — |
+| FOMC 2005–2026 | Fed | Scraper de `fomccalendars.htm` y `fomchistoricalAAAA.htm` → `events/fomc.csv` | Sin CSV oficial | Archivo a mano en el repo |
+| CPI y NFP 2005–2026 | BLS | `bls.gov/schedule/…` (`cpi.htm`, `empsit.htm`, archivo) → `events/cpi.csv`, `events/nfp.csv` | Puede bloquear user-agents no navegador | Archivo a mano |
+
+**Los tests nunca usan la red**: respuestas grabadas en `packages/backtest/src/datos/__fixtures__/`. Los datos
+descargados viven en `data/` (gitignored) y, para las corridas en Actions, en el bucket `datos-mercado/` de Storage con
+el mismo manifiesto.
+
+## 7.2 TradingView
+
+| Punto | Valor normativo |
+|---|---|
+| Pine | v6; `strategy()` con `calc_on_every_tick=false`; señal con `barstate.isconfirmed`; JSON con `str.format()`; `alert(msg, alert.freq_once_per_bar_close)`. Los placeholders `{{plot()}}` **no** funcionan dentro de `alert()` |
+| Webhook | POST, corte a los 3 s, reintento solo ante 5xx; IPs `52.89.214.238`, `34.212.75.30`, `54.218.53.128`, `52.32.178.7`; solo 80/443; sin cabeceras personalizadas; 2FA obligatorio. El secreto va **dentro** del JSON (`k`); la URL de `ingest` lleva un segmento aleatorio |
+| Inventario de alertas | Una alerta de estrategia por activo aprobado (largo, corto y «cerrar» en el mismo mensaje) + un latido técnico; ≤ 8 en total |
+| Plan | Se compra entre el 23 y el 30-nov-2026 solo si el bloque base muestra PF neto ≥ 1,2 agrupado en alguna estrategia: Premium anual si ≤ US$290, si no Essential anual (US$155,40). Nunca Premium mensual ni la prueba gratis. Confirmar webhooks por plan en la página de precios (D-04) |
+| Expiración | Essential: alertas expiran a los 2 meses → `alertas_tv.vence_el` y aviso a 7 días (RF-35, Flujo E) |
+| MCP | Solo interactivo (calendario, revisar alertas); nunca en el camino crítico |
+| Widget | «Advanced Chart» gratuito en IF-02 con atribución |
+
+## 7.3 OANDA Global Markets
+
+Cuenta USD (BVI), vinculada a TradingView. Instrumentos: `SPX500USD`, `NAS100USD`, `XAUUSD`, `EURUSD` (condicional,
+D-02). Órdenes bracket (buy-stop + stop + objetivo) desde TradingView, vencimiento al próximo cierre. Sin protección
+de saldo negativo: stops siempre puestos, riesgo de fin de semana ≤ 2 %, solo el capital del trimestre en la cuenta.
+Lo que se confirma en demo antes del papel (D-02, D-03): unidades vs lotes, tasas vigentes, triple viernes, spreads
+19:00–21:40 Chile, bracket desde TradingView. v1 **sin API del broker**.
+
+## 7.4 Resend y Pushover (desde n8n)
+
+| Canal | Uso | Límites |
+|---|---|---|
+| Resend | Todo lo que se lee: señales, cierres, semana, informe. Dominio propio con SPF/DKIM (subdominio `radar.`) | Free: 3.000/mes, 100/día |
+| Pushover | Lo que debe sonar: normal en señales, alta en cierres, **emergency** en fallos (`retry=60`, `expire=7200`, `callback` a `ingest-pushover` → `notificaciones.confirmada_en`) | 10.000 msg/mes gratis; app US$4,99 una vez; Critical Alerts en iOS / ignorar No molestar en Android |
+| Telegram (v2) | grammY en una Edge Function `telegram` con botones Ejecutada / Omitida | — |
+
+## 7.5 Fixtures y puente con Pine
+
+CSV canónico UTF-8, coma, punto decimal, ISO-8601 UTC. `{activo}_{tf}_indicadores.csv`: `ts_utc, open, high, low,
+close, volume, ema20, ema50, ema200, rsi14, atr14, bb_mid, bb_up, bb_lo, warmup`. `{estrategia}_{activo}_{tf}_trades.csv`
+(20 operaciones): `trade_id, side, signal_ts, tramo_len, tramo_high, tramo_low, ema20, ema50, ema200, rsi14, atr14,
+entry_level, stop_level, tp_level, fill_ts, fill_price, gap_fill, exit_ts, exit_price, exit_reason
+{stop,tp,be,trail,t15,t25,ema50,veto}, days_held, steps, risk_pct, cost_spread_r, cost_funding_r, r_gross, r_net,
+params_hash`. Espejo JSON en `packages/radar-core/fixtures/`. Export de Pine: indicador v6 que hace `plot()` de los
+intermedios y «Export chart data…» (plan pago) o `log.info()` por vela.
+
+## 7.6 Calendario macro en vivo (Flujo A)
+
+Fuente primaria: lista estática trimestral en `n8n/datos/eventos-macro-AAAA-QN.csv` (FOMC del Fed, CPI y NFP del
+BLS, BCE), cargada por `RD-semana`. Fuente opcional: MCP de TradingView `get_economic_calendar(min_importance=1)` en uso
+interactivo. Flickflow: lectura humana del domingo, fuera del camino crítico.
+
+## 7.7 Dólar observado e impuestos (journal)
+
+`cerrar_posicion()` guarda `dolar_observado` del día (fuente: serie diaria del Banco Central de Chile por API o CSV
+público; D-06) y `resultado_clp`. El journal exporta fecha, resultado USD, dólar observado y swap por operación para el
+contador (DJ 1929, F22 rentas del exterior). No es asesoría tributaria.
+
+## 7.8 Claude API
+
+`claude-haiku-5-5` para redactar (RF-27) y `claude-sonnet-5-5` vía Batch para el informe (RF-28). Sin `temperature`;
+`effort: "low"`; salida estructurada con `output_config.format = {type: "json_schema"}` y `additionalProperties: false`;
+SDK TypeScript desde Deno con `timeout: 20_000, maxRetries: 1`. Prompts versionados en `prompts`. Texto externo nunca
+entra al prompt de una señal; en el informe entra solo como dato escapado. Costo esperado < US$1/mes.
+
+---
+
+# 8. Interfaz de usuario (v0.dev → Next.js)
+
+## 8.1 Reglas de interfaz (heredadas de la fábrica)
+
+- Next.js App Router; Server Components por defecto; `"use client"` solo con estado o eventos.
+- Tailwind CSS v4 con tokens en `@theme` de `app/globals.css`; **nunca** `tailwind.config.*`; ningún hex suelto.
+- shadcn/ui sobre `@base-ui/react`; **nunca Radix** ni `asChild` (`render` prop + `nativeButton`).
+- Importaciones nombradas de `components/ui/`; iconos lucide; `cn`.
+- **Regla D:** todo botón que escriba queda `disabled` en vuelo con `<Loader2 data-icon="inline-start" className="animate-spin" />`
+  y gerundio con «…» («Guardando…»); resultado por toast sonner + Alert destructive; reset en `finally` (salvo que el
+  éxito desmonte el componente).
+- Mensaje canónico de error de red o servidor: **«No pudimos completar la acción. Intenta nuevamente en unos segundos.»**
+- Paleta del Radar: fondo neutro; acento teal `#0F766E` (hover `#115E59`); semáforo verde `#15803D` (señal), ámbar
+  `#D97706` (cerrar / atención), rojo `#B91C1C` (sistema); el semáforo siempre con texto o icono, nunca solo color.
+- Español con tildes; segunda persona singular; sin exclamaciones; sin exponer errores técnicos.
+- Computador (1280 px) como objetivo; IF-02 Señales además legible a 375 px (se lee desde el celular en la ventana).
+
+## 8.2 Pantallas IF-01 (Tanda 1)
+
+| Pantalla | Zonas | Datos | Acciones |
+|---|---|---|---|
+| Corridas | Filtros (estrategia, activo, timeframe, periodo, variante, clasificación) · tabla con PF, t-stat, DD, operaciones, clasificación (badge con texto) · pie con `params_hash` vigente | `backtests` | Abrir detalle · descargar `summary.csv` |
+| Detalle de corrida | Cabecera (código, estrategia, activo, timeframe, periodo, variante, hash) · tarjetas de métricas (RN-27) · curva (imagen) · tabla de criterios (criterio · valor · umbral · ✓/✗ con texto) · tabla de operaciones (CSV) | `backtests`, Storage | Descargar CSV y curva |
+| Estrategias y combinaciones | Por estrategia: matriz 5 activos × 2 timeframes con estado; agregado; no vistos; fuera de muestra; botón «Decidir» por combinación | `backtests`, `combinaciones` | `decidir_combinacion()` con motivo (diálogo) |
+| Pre-registro | Texto de `prereg.md` · hash · tag · fecha · estado del fuera de muestra | `preregistros` | «Firmar pre-registro» (una vez) |
+| Datos | Tabla del manifiesto | `data/manifest.json` (subido a Storage) | — |
+
+## 8.3 Pantallas IF-02 (Tanda 2)
+
+| Pantalla | Zonas | Datos | Acciones |
+|---|---|---|---|
+| Señales | Señal activa en tarjeta grande (🟢 SEÑAL · ORO · largo): entrada (buy-stop), stop, objetivo, pasos (y unidades), riesgo real, vence; lista de validaciones «8 de 8 ✓» con cada una; explicación (plantilla o Claude); checklist de 5 puntos (local, de ensayo); widget de TradingView · historial de hoy (rechazadas con motivo) | `senales` (Realtime) | «Ejecuté» (precio real) · «Ignoré» (motivo) |
+| Posiciones | Tabla: activo, lado, entrada, stop actual, objetivo, pasos, días, R flotante, financiación acumulada en R, última regla del guardián · barra de riesgo abierto / 3 %, apalancamiento efectivo, margen libre | `posiciones`, `riesgo_abierto`, `evaluaciones_guardian` | «Cerré» (precio, motivo, swap, captura) · «Mover stop» (solo a favor) |
+| Journal y métricas | Tabla filtrable (ejecutada / ignorada / rechazada / vencida, motivo, R, costos) · métricas del mes por combinación · propuestas de pausa | `journal`, `metricas_mensuales` | Exportar CSV (contador) |
+| Sistema | Semáforo de alertas de TradingView por activo (latido, vence) · `jobs_runs` del día · notificaciones fallidas · calendario macro 7 días · parámetros vigentes | `alertas_tv`, `jobs_runs`, `notificaciones`, `eventos_macro`, `parametros` | Reintentar notificación |
+| Parámetros | Vigente vs borrador con diff; motivo | `parametros` | «Publicar versión» (RPC) |
+| Entrar | Correo → magic link | Supabase Auth | — |
+
+Formato de los mensajes (email y push), literal en las plantillas (RF-29):
+
+```
+🟢 SEÑAL · ORO · largo
+Entrada 4.088,5 (buy-stop) · Stop 4.021,0 · Objetivo 4.223,5
+Tamaño 6 pasos (0,6 oz) · riesgo 0,95 % · Vence: próximo cierre
+Validaciones: 8 de 8 ✓
+
+🟠 CERRAR · NASDAQ · día 15
+Posición largo del 29 oct · Regla: 15 días sin tocar +1R
+Flotante +0,4R · financiación 0,17R · Acción: cerrar a mercado en tu ventana
+
+🔴 SISTEMA · sin latido NAS100
+La alerta de TradingView no llegó al cierre · Posibles causas: alerta expirada o pausada
+Posiciones abiertas: 1 (stop en el broker ✓)
+```
+
+## 8.4 Procedimiento v0.dev → repositorio
+
+1. Sergio crea en v0.dev el proyecto `asistente-trading` y conecta el repositorio `smorales-ia/asistente_trading-v0`
+   (privado). Un chat por pantalla o grupo de pantallas (`if01-consola`, `if02-radar`).
+2. Prompt base para v0 (se pega al inicio de cada chat; después, la fila de la pantalla en §8.2 o §8.3 con sus zonas,
+   datos y acciones, y el formato de los mensajes de §8.3):
+   > Construye una app Next.js 16 App Router con Tailwind CSS v4 (tokens en `@theme` de `app/globals.css`, sin
+   > `tailwind.config`), shadcn/ui sobre `@base-ui/react` (nunca `@radix-ui`, nunca `asChild`), lucide-react, sonner.
+   > Español de Chile, segunda persona, sin exclamaciones. Datos simulados en `lib/mock-data.ts` y estado local. Paleta:
+   > acento `#0F766E`, semáforo verde `#15803D`, ámbar `#D97706`, rojo `#B91C1C`, siempre con texto o icono. Todo botón
+   > que guarde queda deshabilitado con `Loader2` y gerundio con «…» mientras guarda. Pantalla: <fila de §8.x>.
+3. Al terminar, se copia el repo de v0 (sin `.git/` ni `pnpm-lock.yaml`) a `docs/_sync_v0/<pantalla>/` con un
+   `README.md` que diga chat, commit, qué se copió, capturas y **diferencias con la Spec (manda la Spec)**. Auditoría
+   antes de copiar: 0 `@radix-ui`, 0 `asChild`, sin `tailwind.config.*`, sin secretos, sin IDs efímeros del mock.
+4. La fábrica porta cada pantalla a `apps/dashboard` en su bloque: reemplaza los mocks por lecturas a Supabase y RPC,
+   mantiene la superficie visible, usa solo tokens definidos en `@theme`, fija versiones exactas.
+5. Un cambio visual posterior se hace primero en v0 (mismo chat) y se sincroniza igual; un cambio de comportamiento se
+   hace en la Spec y lo construye la fábrica.
+
+---
+
+# 9. Automatización (n8n)
+
+## 9.1 Rol y límites
+
+n8n **solo transporta y avisa** (DE-04). Nunca: recibir el webhook de TradingView, evaluar una señal, aplicar una
+regla del guardián, escribir `senales` o `posiciones` salvo por la RPC que el flujo invoca, ni leer texto libre hacia un
+prompt. Toda llamada de Supabase a n8n va firmada (HMAC-SHA256, cabecera `X-Radar-Signature`, secreto en Vault y en la
+credencial `RD-firma-HMAC`); todo webhook de n8n verifica la firma con `timingSafeEqual` y responde 401 si no calza.
+
+## 9.2 Workflows
+
+| Workflow | Disparo | Qué hace | Credenciales |
+|---|---|---|---|
+| `RD-humo` | GET `/webhook/<amb>/humo` | Responde `{"ok":true,"motor":"n8n"}`; prueba de instalación | — |
+| `RD-notificar` | Webhook firmado desde el trigger de `notificaciones` | Lee la fila por RPC `tomar_notificacion()`, envía por Resend (`fetch` a `api.resend.com/emails`) o Pushover (`api.pushover.net/1/messages.json` con `retry`/`expire`/`callback` en emergency), marca `enviada` o `fallida` por RPC | `RD-resend`, `RD-pushover`, `RD-supabase-service` |
+| `RD-watchdog` | Schedule `*/15 19-21 * * 1-5` (America/Santiago) + `45 19 * * 1-5` | Llama a RPC `estado_sistema()`: latidos faltantes, `jobs_runs` sin ok, alertas por expirar, notificaciones fallidas → encola 🔴 emergency; ping a healthchecks.io | `RD-supabase-service`, `RD-healthchecks` |
+| `RD-semana` | Schedule `30 19 * * 0` (America/Santiago) | Carga `eventos_macro` desde el CSV trimestral del repo (y opcionalmente del MCP), llama a la Edge Function `semana`, arma el email semanal (plantilla TS compilada a HTML en el nodo Code) y lo encola | `RD-supabase-service` |
+| `RD-informe` | Schedule `0 7 1 * *` | Lee `metricas_mensuales`, arma el lote para Claude Batch, espera el resultado (workflow de dos pasos con `Wait`), guarda el informe en Storage y lo encola por email | `RD-claude`, `RD-supabase-service` |
+| `RD-error` | Error workflow global | Cualquier fallo de workflow → fila en `jobs_runs` (error) → 🔴 emergency | `RD-pushover`, `RD-supabase-service` |
+| `RD-telegram` (v2) | Webhook de Telegram | Botones Ejecutada / Omitida → RPC `decidir_senal()` | `RD-telegram` |
+
+## 9.3 Dónde viven y cómo se prueban
+
+- JSON exportados en `n8n/workflows/pruebas/*.json` (riesgo bajo) y `n8n/workflows/prd/*.json` (riesgo alto), estos
+  **derivados** con `scripts/n8n/derivar-prd.mjs` (prefijos de webhook `pruebas/` → `prd/`, credenciales de prd de una
+  lista cerrada); nunca editados a mano. Sin credenciales ni hosts de prd dentro de un JSON de `pruebas/`.
+- El bloque puro de cada nodo Code vive en `scripts/n8n/<flujo>.mjs` con su `*.test.mjs` (Vitest); el JSON lo copia
+  entre marcas `<rd-puro>`; un test verifica que ambos son idénticos.
+- Pruebas en vivo solo contra `radar-n8n-pruebas`, con `N8N_API_KEY_PRUEBAS` (Doppler `dev`); n8n-prd nunca se toca
+  desde una sesión.
+
+## 9.4 Despliegue a prd
+
+`.github/workflows/n8n-prd.yml` (misma receta que la fábrica): en un PR valida los JSON de `prd/`; al llegar a `main`
+planifica y, solo con la variable del repo `N8N_PRD_APLICAR_HABILITADO=true`, aplica con `scripts/n8n/aplicar.mjs`
+(`N8N_API_KEY_PRD` y `N8N_PRD_URL` solo en el environment `produccion`). Un workflow apagado en prd se actualiza pero no
+se enciende.
+
+## 9.5 Infraestructura
+
+`infra/n8n/{pruebas,prd}/Dockerfile` con tag exacto de n8n; Railway: servicio Postgres + servicio n8n + volumen en
+`/home/node/.n8n`; variables de `infra/n8n/README.md` (`N8N_ENCRYPTION_KEY` distinta por instancia y copiada en Doppler,
+`NODE_FUNCTION_ALLOW_BUILTIN=crypto`, `GENERIC_TIMEZONE=America/Santiago`, `EXECUTIONS_DATA_MAX_AGE=336`,
+`N8N_DIAGNOSTICS_ENABLED=false`, `PORT=5678` con chequeo `/healthz`). Dominio propio de prd fuera de la lista de red
+de la nube de la fábrica.
+
+---
+
+# 10. Requisitos no funcionales
+
+| ID | Requisito | Cómo se verifica |
+|---|---|---|
+| **RNF-01** | **Equivalencia**: `detectar` y el Pine dan la misma señal, entrada, stop, objetivo y tamaño que el backtest sobre los 20 fixtures por estrategia (tolerancia 1e-6 en cifras; ≥ 90 % de coincidencia exacta en la señal del Pine) | Tests de `radar-core`; `pnpm radar paridad` |
+| **RNF-02** | **Determinismo**: misma entrada → misma salida; Monte Carlo con semilla fija; sin `Date.now()` en el motor (la fecha es parámetro) | Tests repetidos en Node y Deno |
+| **RNF-03** | **Idempotencia**: webhooks duplicados, reintentos de n8n y re-subidas del backtest no duplican filas | `UNIQUE` en `eventos_webhook`, `backtests`, `evaluaciones_guardian`; `evento_id` único en `senales` |
+| **RNF-04** | **Seguridad**: RLS en todas las tablas; escrituras solo por RPC o service role; secretos en Doppler/Vault/`supabase secrets`, nunca en código, tests, logs ni informes; `ingest` valida secreto en tiempo constante e IP; webhooks n8n ↔ Supabase firmados; dependencias fijadas (`pnpm-lock.yaml`, `deno.json`); `pnpm audit` mensual | pgTAP; `gitleaks` en el gate; revisor de seguridad de la fábrica |
+| **RNF-05** | **Latencia**: `ingest` < 300 ms; señal persistida y notificada < 2 min tras el cierre; Claude nunca en el camino de la notificación | `jobs_runs` con duración |
+| **RNF-06** | **Observabilidad**: `jobs_runs` en todo cron, función y workflow; healthchecks.io como testigo externo; Sentry sin payloads; semáforo en IF-02 | RF-37 |
+| **RNF-07** | **Fechas**: todo en UTC en la base; la UI muestra hora de Chile y la hora del símbolo (NY) cuando aplica; un dato que es solo fecha no inventa hora | Tests de formato |
+| **RNF-08** | **Reproducibilidad del backtest**: manifiesto con sha256 por archivo; hash canónico de parámetros; versión de criterios en cada fila; semilla fija; la matriz completa corre en < 10 min en el runner | RF-03, RF-10 |
+| **RNF-09** | **Costo**: v1 ≤ US$30–80/mes (TradingView 13–60 · Supabase 0 → 25 · Railway n8n 5–10 · Resend 0 · Pushover 4,99 una vez · Claude < 1 · Vercel 0) | Tabla en §12.5 |
+| **RNF-10** | **Accesibilidad básica**: semáforo con texto o icono; contraste AA; blancos de toque ≥ 44 px en IF-02 Señales a 375 px | Revisor UI de la fábrica |
+| **RNF-11** | **Portabilidad**: el producto se instala en otra empresa o servidor con `docs/INSTALL.md`, sin ningún archivo de la fábrica, sin nombres de VProperty, y con toda configuración por variables de entorno y tablas (`activos`, `parametros`) | `scripts/producto/empaquetar.mjs` + instalación de prueba en un proyecto Supabase vacío (§12.6) |
+| **RNF-12** | **Idioma**: toda la interfaz, mensajes, informes y documentación en español | Revisor UX |
+
+---
+
+# 11. Restricciones técnicas, de seguridad y regulatorias
+
+| ID | Restricción |
+|---|---|
+| **RT-01** | `radar-core` no importa `node:*`, `npm:*` ni `jsr:*`; imports relativos con extensión `.ts`; el CI corre `deno check packages/radar-core/src/mod.ts` |
+| **RT-02** | Las Edge Functions importan `radar-core` por ruta relativa en `deno.json` (`"@radar/core": "../../../packages/radar-core/src/mod.ts"`); no se publica en npm ni JSR |
+| **RT-03** | Edge Functions: 256 MB, 2 s CPU por petición, 150 s de reloj en Free; `detectar` y `guardian` son I/O, no CPU |
+| **RT-04** | Supabase Free se pausa tras una semana sin actividad: en semanas 4–8 un check de healthchecks hace `GET` a PostgREST dos veces al día; **Pro (US$25) desde la Puerta 2** (antes de capital real: respaldos diarios, sin pausa) |
+| **RT-05** | TradingView: 3 s, IPs fijas, sin firma, reintentos solo ante 5xx, 2FA; alertas de Essential expiran a 2 meses |
+| **RT-06** | Pine v6: sin `request.security` con lookahead sin `[1]`; `calc_on_every_tick=false`; sin `percent_of_equity`; `alert()` sin placeholders |
+| **RT-07** | Claude: sin `temperature`; IDs `claude-haiku-5-5` y `claude-sonnet-5-5`; salida estructurada con `additionalProperties:false`; prompt caching desde 512 tokens; Batch −50 % |
+| **RT-08** | Nunca se escribe a la base de **prd** desde tests, scripts o sesiones; tests con mocks del cliente de Supabase, de n8n, de Resend, de Pushover y de Claude |
+| **RT-09** | Broker offshore (BVI) sin fondo de compensación: solo el capital del trimestre en la cuenta; stops siempre en el broker; sin API en v1 |
+| **RT-10** | Tributario (Chile): el journal guarda fecha, resultado USD, dólar observado y swap por operación; DJ 1929 anual; F22 rentas del exterior. No es asesoría: confirmar con contador antes del primer depósito |
+| **RT-11** | Cripto: BTC solo en v2, solo largos, spot, con exchange inscrito en la CMF o aceptación explícita; nunca CFD de BTC (financiación ≈ 28,75 %/año) |
+| **RT-12** | La nube de la fábrica no sale a Stooq, Dukascopy ni Binance: las descargas corren en Actions o en el PC (DE-12) |
+| **RT-13** | Ningún archivo del producto nombra VProperty, Airtable, Make ni `valueproperty.cl` (RNF-11); `scripts/producto/portabilidad.check.mjs` lo vigila en el gate |
+
+---
+
+# 12. Instalación, ambientes y portabilidad
+
+## 12.1 Ambientes
+
+| Ambiente | Rama | Supabase | n8n | Dashboard | Doppler | Quién lo toca |
+|---|---|---|---|---|---|---|
+| **dev** (pruebas) | `dev` | `radar-pruebas` (Free) | `radar-n8n-pruebas` (Railway) | Vercel preview de `dev` | `dev` | La fábrica (nube), Claude en el PC, Sergio |
+| **prd** (producción) | `main` | `radar-prd` (Free hasta la Puerta 2; luego Pro) | `radar-n8n-prd` (Railway, dominio propio) | Vercel producción | `prd` | Solo GitHub Actions al llegar a `main`; Sergio |
+
+Los dos ambientes tienen **el mismo esquema** (migraciones) y la misma semilla de `activos` y `estrategias`; difieren
+en secretos, URLs y datos. Un cambio llega a prd solo por PR `dev → main` aprobado por Sergio.
+
+## 12.2 Cuentas y accesos (Puerta 0, los crea Sergio; Claude guía)
+
+| Servicio | Qué crear | Dónde queda el secreto |
+|---|---|---|
+| GitHub | Repo privado `smorales-ia/asistente_trading` (este), ramas `dev` y `main`, ruleset «proteger dev-main», environments `fabrica` (solo `main`) y `produccion` (solo `main`), etiquetas de la fábrica | — |
+| Supabase | Proyectos `radar-pruebas` y `radar-prd` (región `us-east-1`); Auth con magic link; buckets `backtests`, `datos-mercado`, `capturas` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` por ambiente en Doppler; los de prd además en el environment `produccion` |
+| Railway | Proyectos `radar-n8n-pruebas` y (en la Puerta 2) `radar-n8n-prd` | `N8N_ENCRYPTION_KEY_*`, `N8N_API_KEY_*` en Doppler |
+| Doppler | Proyecto `asistente-trading`, configs `dev` y `prd`; token de servicio `nube-claude-code` (dev, solo lectura) para el ambiente de nube de la fábrica | — |
+| Sentry | Proyecto `asistente-trading` (Developer) | `SENTRY_DSN` por ambiente; `SENTRY_AUTH_TOKEN` en secretos del repo (recolector de la fábrica) |
+| Vercel | Proyecto conectado a `apps/dashboard` | Variables de Vercel por ambiente (desde Doppler) |
+| v0.dev | Proyecto `asistente-trading` conectado a `smorales-ia/asistente_trading-v0` | — |
+| TradingView | Cuenta con 2FA; plan según §7.2 (23–30 nov) | `TV_SECRET` (el `k` del JSON) en Doppler y `supabase secrets` |
+| OANDA | Demo vinculada a TradingView (Puerta 0); real en el mes 4 | — |
+| Resend | Dominio verificado (SPF/DKIM) | `RESEND_API_KEY` |
+| Pushover | Usuario y aplicación «Radar» | `PUSHOVER_TOKEN`, `PUSHOVER_USER` |
+| Claude API | Clave en una cuenta de servicio propia del proyecto | `ANTHROPIC_API_KEY` |
+| healthchecks.io | Un check por cron + keep-alive | `HEALTHCHECKS_PING_*` |
+| claude.ai/code | Rutinas «Fábrica» y «Reanudador» para este repo (§16.5) | `FABRICA_FIRE_URL`, `FABRICA_FIRE_TOKEN` en el environment `fabrica` |
+
+## 12.3 Instalación local (desarrollo)
+
+```bash
+corepack enable && pnpm install --frozen-lockfile
+pnpm dlx supabase start && pnpm dlx supabase db reset        # migraciones + seed + pgTAP
+pnpm -r test && pnpm typecheck && pnpm lint
+pnpm dlx supabase functions serve --env-file supabase/.env.local
+pnpm tsx scripts/tv-sim.ts packages/radar-core/fixtures/e1/oro_largo_01.json
+pnpm --filter dashboard dev
+```
+
+## 12.4 Despliegue
+
+- **Supabase:** `supabase-prd.yml` (RF-39) aplica migraciones y funciones a `radar-pruebas` al llegar a `dev` y a
+  `radar-prd` al llegar a `main`. `supabase secrets set --env-file` lo corre Sergio una vez por ambiente.
+- **n8n:** §9.4.
+- **Dashboard:** Vercel despliega `dev` como preview y `main` como producción.
+- **Pine:** se pega a mano en TradingView; la versión y el hash del archivo quedan en `alertas_tv.pine_hash`.
+
+## 12.5 Costos por fase
+
+| Fase | TradingView | Supabase | Railway (n8n) | Claude | Otros | Total/mes |
+|---|---|---|---|---|---|---|
+| Tanda 1 (semanas 1–3) | 0 (se compra al final si PF ≥ 1,2) | 0 | 0 (n8n no hace falta aún) | 0 | 0 | **US$0** |
+| Semanas 4–8 (papel manual + Tanda 2) | 12,95–59,95 | 0 | 5–10 | < 1 | Pushover 4,99 una vez | **US$18–75** |
+| Semanas 9–12 | ídem | 25 | 5–10 (+ prd) | < 1 | 0 | **US$43–100** |
+| Meses 4–6 (capital) | ídem | 25 | 10–20 | < 1 | 0 | **US$48–105** |
+
+## 12.6 Independencia de la fábrica y portabilidad (RNF-11)
+
+**Qué es fábrica y qué es producto.** Es fábrica todo lo que lista `.fabrica/manifiesto.json` (agentes, hooks, skills
+de la fábrica, plantillas, workflows `fabrica-*`, `gate.yml`, `auto-merge.yml`, `scripts/fabrica`, `scripts/brain`) más
+`factory.config.json`, las 4 skills de proyecto (`.claude/skills/{reglas-proyecto,plataforma-datos,plataforma-automatizacion,stack-app}`),
+`.fabrica/` (datos de tareas) y `docs/brain/` (reglas y decisiones del repo). **Todo lo demás es producto.**
+
+**Reglas:**
+1. El producto no importa, requiere ni lee nada de la fábrica en tiempo de ejecución ni de build; `pnpm build`,
+   `pnpm test` y `supabase db push` funcionan en un clon al que se le borraron todas las carpetas de la fábrica.
+2. Ningún archivo del producto nombra a VProperty, Airtable, Make ni dominios de otra empresa (RT-13).
+3. Toda configuración del producto es una variable de entorno (`.env.example` documentado) o una fila de `activos`,
+   `estrategias`, `parametros`; nada de otra empresa queda escrito en el código.
+4. `scripts/producto/empaquetar.mjs` genera `dist/asistente-trading-<versión>.zip` con solo el producto (usa el
+   manifiesto de la fábrica como lista de exclusión más `.fabrica/`, `docs/brain/`, `factory.config.json`), e incluye
+   `docs/INSTALL.md`.
+5. `docs/INSTALL.md` describe la instalación en otra empresa o servidor: cuentas (§12.2, sin las de la fábrica),
+   `supabase db push` + `functions deploy` + `secrets set`, n8n con `infra/n8n/` y `scripts/n8n/aplicar.mjs`, Vercel o
+   cualquier host de Next.js, Pine pegado en TradingView con el `k` propio, y la semilla de `activos`.
+6. Prueba de portabilidad (criterio de la integración de la Tanda 2): desplegar el paquete en un proyecto Supabase vacío
+   y una instancia n8n limpia; `RD-humo` responde, `tv-sim` produce una señal, IF-02 la muestra.
+7. La fábrica se actualiza en este repo copiando los archivos de su manifiesto desde `smorales-ia/if-ejecutiva` y
+   regenerando el manifiesto (RO-150 de la fábrica); el producto no se entera.
+
+---
+
+# 13. Índice de Reglas de Negocio
+
+| ID | Regla (resumen) | Dónde se enuncia |
+|---|---|---|
+| RN-01 | Capital 5.000 USD (mínimo 3.000) | §5.1 |
+| RN-02 | Riesgo 1 % con escalera por drawdown y topes de frecuencia | §5.1 · §5.7 (RN-39) |
+| RN-03 | Tamaño en pasos reales; salto fuera de 0,7–1,1 % | §5.1 · §5.7 (RN-38) |
+| RN-04 | 3 posiciones, 1 por clúster, riesgo abierto ≤ 3 %, margen y nocional | §5.1 · §5.7 (RN-35, RN-36) |
+| RN-05 | Diario principal; regla numérica para que el 4h gane | §5.1 |
+| RN-06 | Entrada buy-stop en el extremo del tramo ± 0,1 ATR, válida una vela | §5.1 |
+| RN-07 | Stop inicial: extremo del tramo o 1,5 ATR; topes por activo | §5.1 |
+| RN-08 | Objetivo 2R (E3: SMA20 ≥ 1,0R) | §5.1 |
+| RN-09 | Gestión como variante declarada; BE con costos y swap | §5.1 |
+| RN-10 | Salidas por tiempo: día 15 sin +1R, día 25 | §5.1 · §5.6 |
+| RN-11 | Cierre contra EMA50 (E1, E2) | §5.1 · §5.6 |
+| RN-12 | Fin de semana: sin entradas viernes en índices y oro; ≤ 2 % | §5.1 · §5.7 (RN-37) |
+| RN-13 | Veto macro 24 h; se prueba con y sin | §5.1 · §5.7 (RN-34) |
+| RN-14 | Dirección: largos y cortos; BTC solo largos | §5.1 |
+| RN-15 | Costos por instrumento (valor alto del rango) | §5.1 |
+| RN-16 | Financiación nocional × tasa / 365 × días; triple día | §5.1 |
+| RN-17 | Tasas revisadas el primer sábado del mes, como versión nueva | §5.1 |
+| RN-18 | Indicadores con semilla Pine; ddof = 0 | §5.1 |
+| RN-19 | Velas alineadas al cierre de sesión del símbolo | §5.1 |
+| RN-20 | E1 · Pullback en tendencia | §5.2 |
+| RN-21 | E2 · Ruptura con expansión de rango | §5.2 |
+| RN-22 | E3 · Reversión en rango | §5.2 |
+| RN-23 | Lo que ninguna estrategia hace | §5.2 |
+| RN-24 | Períodos de diseño, prueba y no vistos | §5.3 |
+| RN-25 | Pre-registro con hash; fuera de muestra una sola vez | §5.3 |
+| RN-26 | Matriz de corridas | §5.4 |
+| RN-27 | Métricas por corrida | §5.4 |
+| RN-28 | Criterios in-sample agrupados | §5.5 |
+| RN-29 | Criterios fuera de muestra | §5.5 |
+| RN-30 | Decisión final activa / descartada; Puerta 1 | §5.5 · §1.3 |
+| RN-31 | Robustez pasa / no pasa; prohibido ajustar hasta aprobar | §5.5 |
+| RN-32 | Guardián v1: reglas duras | §5.6 · §4.2 Flujo D |
+| RN-33 | Guardián Fase 3: una regla a la vez | §5.6 |
+| RN-34 | Validación: veto macro | §5.7 |
+| RN-35 | Validación: clústeres | §5.7 |
+| RN-36 | Validación: riesgo abierto | §5.7 |
+| RN-37 | Validación: fin de semana | §5.7 |
+| RN-38 | Validación: tamaño ejecutable | §5.7 |
+| RN-39 | Validación: escalón y topes de frecuencia | §5.7 |
+| RN-40 | Claude nunca decide | §5.7 · §7.8 |
+| RN-41 | Protocolo humano: ventana, checklist, anti-persecución, errores | §5.7 |
+| RN-42 | Sesgo macro solo etiqueta hasta aprobar | §5.7 · §15 D-01 |
+| RN-43 | Pausa determinista mensual | §5.7 · §4.3 RF-28 |
+
+---
+
+# 14. Glosario del dominio
+
+| Término | Significado |
+|---|---|
+| **R** | Riesgo inicial de una operación (distancia entrada–stop × tamaño). Un resultado de +2R gana dos veces lo arriesgado |
+| **PF (profit factor)** | Suma de ganancias ÷ suma de pérdidas, neto de costos |
+| **DD (drawdown)** | Caída desde el máximo de capital; **DD P95** = percentil 95 del DD en Monte Carlo |
+| **t-stat** | Media de R por operación ÷ (desvío ÷ √n); ≥ 2 distingue la ventaja de cero |
+| **In-sample / fuera de muestra** | Período de diseño donde se ajusta lo declarado / período de prueba que se mira una sola vez |
+| **No vistos** | Activos que no participaron del diseño (DAX, USD/JPY, ETH, plata) |
+| **Pre-registro** | Reglas, parámetros, criterios y expectativa congelados con hash y fecha antes de la primera corrida |
+| **Fixture** | Conjunto de datos congelado (velas, operaciones) que prueba que dos implementaciones dan lo mismo |
+| **Combinación** | Estrategia + activo + timeframe con decisión `activa` o `descartada` |
+| **Señal** | La estrategia aprobada cumpliéndose al cierre de vela, más las validaciones de riesgo. No es un score |
+| **Orden bracket** | Entrada (stop) con stop de pérdida y objetivo adjuntos en un solo ticket |
+| **Buy-stop / sell-stop** | Orden de compra (venta) que se activa cuando el precio supera (cae bajo) un nivel |
+| **BE (breakeven)** | Mover el stop al punto de empate (entrada + costos + swap) |
+| **Clúster** | Grupo de activos que son la misma apuesta (`risk_on`, `anti_usd`) |
+| **Escalera por drawdown** | Reducción del riesgo por operación según el DD vigente |
+| **Financiación / swap** | Costo diario de mantener un CFD abierto (nocional × tasa anual / 365) |
+| **Pasos** | Unidad mínima de tamaño en el broker (0,01 USD/pt en índices, 0,1 oz en oro) |
+| **Latido** | Alerta de TradingView con señal «ninguna» que prueba que la alerta sigue viva |
+| **Guardián** | Reglas de salida que se evalúan al cierre sobre posiciones abiertas |
+| **Veto macro** | Prohibición de entrar en las 24 h previas a FOMC, CPI, NFP |
+| **Ventana** | 21:05–21:40 Chile: el único momento del día en que se coloca o cierra una orden |
+| **Tanda** | En la fábrica: un pedido grande en un solo PR con fase «solo specs» y bloques por dependencia |
+| **Puerta** | Condición numérica que decide si el proyecto sigue |
+| **IF-01 / IF-02** | Consola de Backtest / Dashboard del Radar |
+
+---
+
+# 15. Puntos pendientes de definición (D-xx)
+
+Cada pendiente dice quién decide, qué se propone y qué pasa mientras no se decida. Un D resuelto se marca ✅ con la
+fecha y su decisión pasa a la sección que corresponde.
+
+| ID | Pendiente | Propuesta | Mientras no se decida | Decide |
+|---|---|---|---|---|
+| **D-00** | Archivar los documentos de origen una vez aprobada esta Spec | Mover `plan-backtest-v2.md`, `stack-backtest.md`, `stack-radar.md`, los 4 HTML y `chat_inicio.txt` a `docs/_fuentes/` con un `README.md` que diga «reemplazados por la Spec v1.0.0»; `brain:check` los trata como históricos | Quedan en la raíz; la fábrica lee solo la Spec | Sergio |
+| **D-01** | **Fuente de datos del sesgo macro** (`usd_bias`, `rates_bias`, `risk_bias`). Ningún archivo de origen la define | Series diarias gratuitas de FRED sin clave: índice dólar amplio `DTWEXBGS` (`https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS`, desde 2006) y bono 10 años `DGS10`; S&P ya está. **No verificado** el acceso automático ni la equivalencia con el DXY. `usd_bias = signo(índice − EMA50)`, `rates_bias = signo(US10Y − US10Y hace 20 sesiones)`, `risk_bias = S&P > EMA50` | El bloque `sesgo` de la matriz **no corre** y RN-42 queda como etiqueta sin datos (la señal muestra «sesgo: sin datos») | Sergio, con propuesta de Claude |
+| **D-02** | OANDA vinculada a TradingView: ¿dimensiona en unidades o en lotes de 0,01? | Confirmar en demo en la Puerta 0; decide EUR/USD (entra solo en unidades o con capital ≥ 5.000 y stop ≤ 1,2 %) y la granularidad del oro | `instruments.yaml` con 0,01 lote para EUR/USD y `eurusd.activo_v1 = false` | Sergio (demo) |
+| **D-03** | Desfase entre la vela cash del backtest (16:00 NY) y la vela CFD de OANDA en TradingView (17:00 NY) | Medir en demo 10 sesiones: diferencia de cierre y de señal; si > 10 % de señales cambian, re-muestrear índices a la hora de OANDA desde 1h de Dukascopy (DAX ya viene así) | El backtest usa cash; el papel (semanas 4–7) mide la coincidencia | Sergio (demo) + Claude |
+| **D-04** | Plan de TradingView y webhooks por plan | Confirmar el 23-nov en la página de precios; Premium anual si ≤ US$290, si no Essential | No se compra nada; la Tanda 1 no lo necesita | Sergio |
+| **D-05** | Hosting del dashboard: Vercel Hobby (propuesto) o Railway | Vercel por costo cero y por v0 | Vercel | Sergio |
+| **D-06** | Fuente del dólar observado | API del Banco Central de Chile (serie `F073.TCO.PRE.Z.D`, requiere usuario gratuito) o CSV del SII | `dolar_observado` se ingresa a mano al cerrar | Sergio |
+| **D-07** | Tasas de financiación reales de OANDA por instrumento, admin fee de metales, triple viernes, cortos que reciben | Leer en demo; actualizar `instruments.yaml` y `activos` con `tasa_revisada_el` | Valores de RN-16 (pesimistas) | Sergio (demo) |
+| **D-08** | Capital del primer tramo real: 3.000 o 5.000 USD | 5.000 (RN-01); con 3.000 se repite la corrida base | 5.000 en el backtest | Sergio (mes 4) |
+| **D-09** | Nombre público del producto y del dominio de correo (`radar.<dominio>`) | «Radar de Oportunidades»; dominio a definir para Resend | Sin dominio no hay email: Pushover y el dashboard cubren el papel | Sergio |
+| **D-10** | ¿Se agrega rama `qa` más adelante? | No en v1 (DE-06) | dev → main | Sergio |
+
+---
+
+# 16. Cómo construye la fábrica este proyecto
+
+## 16.1 `factory.config.json` propuesto
+
+```json
+{
+  "_leeme": "Lo propio del Radar de Oportunidades para la Software Factory (ADR-028 de if-ejecutiva). Se cambia solo con el OK de Sergio.",
+  "version": 1,
+  "proyecto": {
+    "nombre": "Radar",
+    "producto": "Radar de Oportunidades: IF-01 Consola de Backtest, IF-02 Dashboard del Radar",
+    "idioma": "es",
+    "responsable": "Sergio",
+    "mencion_github": "smorales-ia"
+  },
+  "repo": {
+    "github": "smorales-ia/asistente_trading",
+    "rama_integracion": "dev",
+    "ramas_promocion": ["main"],
+    "rama_produccion": "main",
+    "ramas_protegidas": ["main", "master", "dev"],
+    "prefijos_tarea": ["fabrica", "claude"],
+    "ramas_bibliotecario": { "registro": "fabrica/bitacora", "reglas": "fabrica/aprendizajes" }
+  },
+  "commits": {
+    "tipos": ["feat", "fix", "refactor", "docs", "test", "chore", "perf", "style"],
+    "scope_por_defecto": "radar"
+  },
+  "interfaces": [
+    { "id": "IF-01", "nombre": "Consola de Backtest", "scope": "backtest", "capitulo_spec": 3 },
+    { "id": "IF-02", "nombre": "Dashboard del Radar", "scope": "radar", "capitulo_spec": 4 }
+  ],
+  "plataformas": {
+    "datos": { "nombre": "Supabase", "hosts_api": ["supabase.co", "supabase.com"], "base_produccion": "<project_ref de radar-prd>", "base_pruebas": "<project_ref de radar-pruebas>" },
+    "automatizacion": { "nombre": "n8n", "hosts_api": ["<dominio de radar-n8n-prd>"] },
+    "app": { "nombre": "Next.js", "hosting": "Vercel", "autenticacion": "Supabase Auth" },
+    "secretos": { "nombre": "Doppler" },
+    "errores": { "nombre": "Sentry", "ambientes": ["production"] }
+  },
+  "etiquetas": {
+    "disparo": "fabrica", "pausa": "fabrica-pausa", "revision": "revision-sergio", "en_integracion": "en-dev",
+    "riesgo": ["riesgo:bajo", "riesgo:medio", "riesgo:alto"],
+    "origen_sentry": "origen:sentry", "origen_bibliotecario": "origen:bibliotecario", "origen_pedido": "origen:pedido",
+    "parte_diario": "parte-diario", "actualizar_rama": "actualizar-rama", "conflicto": "conflicto-dev",
+    "cuenta_pro": "fabrica-cuenta-pro"
+  },
+  "frenos": { "tope_pr": 3, "tope_revision": 6, "max_vueltas": 3, "max_retomas": 2, "limite_lineas_riesgo": 400 },
+  "motores": { "_leeme": "igual que if-ejecutiva (ADR-060, ADR-092)" },
+  "riesgo": {
+    "reglas_proyecto": [
+      { "nivel": "alto", "patron": "supabase/migrations/**", "motivo": "esquema, RLS y RPC: al llegar a main se aplican en prd", "excepto_tests": false },
+      { "nivel": "alto", "patron": "supabase/functions/ingest/**", "motivo": "entrada del webhook de TradingView", "excepto_tests": false },
+      { "nivel": "alto", "patron": "n8n/workflows/prd/**", "motivo": "workflows de n8n-prd: al llegar a main se aplican en producción", "excepto_tests": false },
+      { "nivel": "alto", "patron": "infra/n8n/prd/**", "motivo": "versión y configuración de n8n-prd", "excepto_tests": false },
+      { "nivel": "alto", "patron": "packages/backtest/config/**", "motivo": "parámetros y criterios pre-registrados: cambiarlos invalida el pre-registro", "excepto_tests": false },
+      { "nivel": "alto", "patron": "pine/**", "motivo": "lo que dispara la alerta en vivo", "excepto_tests": false },
+      { "nivel": "medio", "patron": "packages/radar-core/src/motor/**", "motivo": "motor de simulación compartido con el radar", "excepto_tests": true },
+      { "nivel": "medio", "patron": "packages/radar-core/src/estrategias/**", "motivo": "reglas de las estrategias", "excepto_tests": true },
+      { "nivel": "medio", "patron": "supabase/functions/**", "motivo": "lógica del radar en vivo", "excepto_tests": true },
+      { "nivel": "medio", "patron": "n8n/workflows/pruebas/**", "motivo": "si cambia la firma de un webhook o un nodo Code sin test", "excepto_tests": true }
+    ]
+  },
+  "gate": {
+    "completo": ["typecheck", "lint", "test", "test:hooks", "deno:check", "brain:check", "spec:check", "portabilidad:check", "build"],
+    "liviano": ["test:hooks", "brain:check", "spec:check"]
+  },
+  "rutas": {
+    "spec": "docs/_md/Radar_Especificacion_Proyecto_v*.md",
+    "spec_mapa": "docs/brain/spec-mapa.md",
+    "indice": "docs/brain/INDICE.md",
+    "reglas_proyecto": "docs/brain/reglas/",
+    "decisiones": "docs/brain/decisiones/",
+    "plantillas_produccion": ["n8n/workflows/prd/**"],
+    "alias_fuentes": [
+      { "patron": "\\bEspecificaci[oó]n del Radar v(\\d+(?:\\.\\d+)+)", "raiz": "Radar_Especificacion_Proyecto" }
+    ]
+  }
+}
+```
+
+Los valores entre `<>` se completan en la Puerta 0. `tope_pr` 3 y `tope_revision` 6: una persona revisa.
+`alias_fuentes` no admite una lista vacía (lo exige `config.mjs` de la fábrica): apunta a esta misma Spec.
+
+## 16.2 Las 4 skills de proyecto (nombre fijo; las escribe este repo)
+
+| Skill | Contenido para este proyecto |
+|---|---|
+| `reglas-proyecto` | Producto (IF-01, IF-02), Sergio decide, scopes `backtest`/`radar`, una RF por tarea salvo las dos tandas, Regla D, mensaje canónico, idioma, decisiones que ninguna tarea cambia (§1.5), zonas de la Spec (§3 IF-01, §4 IF-02, §5 reglas, §6 datos, §13 índice RN, §15 pendientes), trampas de IDs (los `D-xx` son pendientes de §15; `RN-xx` son reglas de trading, no de UI) |
+| `plataforma-datos` | Supabase es el cerebro: RLS, RPC `security definer`, triggers, pg_cron, Vault; nunca `UPDATE` directo a `senales`, `posiciones`, `parametros`; tests con mocks del cliente y pgTAP; nunca el proyecto prd desde tests; `supabase/migrations/**` riesgo alto; qué mira cada agente |
+| `plataforma-automatizacion` | n8n solo transporta y avisa (§9); firma HMAC en todo webhook; dos instancias; `pruebas/` bajo, `prd/` alto; nunca el webhook de TradingView en n8n; Resend y Pushover solo desde n8n; secretos nunca en JSON |
+| `stack-app` | §2.2 y §8.1: Next 16 App Router, Tailwind v4 `@theme`, base-ui sin Radix, paleta del Radar, Regla D, pantalla vs servidor (Server Components + RPC), Supabase Auth, Vercel, Sentry, vitest co-ubicado, `deno check` para `radar-core`, gate |
+
+## 16.3 Orden de puesta en marcha (Fase 0, antes de la Tanda 1)
+
+1. Sergio aprueba esta Spec → D-00 (archivar fuentes) y `pnpm spec:mapa`.
+2. Copiar la fábrica desde `smorales-ia/if-ejecutiva` (`origin/dev`): los archivos de su manifiesto, `.fabrica/README.md`,
+   `aprendizajes.schema.json`, `.fabrica/VERSION`; escribir `factory.config.json` (§16.1), las 4 skills (§16.2),
+   `docs/brain/` mínimo (INDICE, reglas vacías, decisiones/README, ambientes, supabase, n8n), `CLAUDE.md` raíz, `package.json`
+   con los scripts del gate, `.nvmrc`, `pnpm-workspace.yaml`; regenerar el manifiesto. Lo hace Claude en el PC con el OK
+   de Sergio, porque la fábrica no puede instalarse a sí misma.
+3. GitHub: ruleset, environments, etiquetas; Doppler; Supabase `radar-pruebas`; rutinas en claude.ai/code (§16.5).
+4. Issue **«Tanda: Backtest»** (§16.4) con la etiqueta `fabrica`.
+
+## 16.4 Texto de los issues de tanda (listos para pegar)
+
+**Tanda 1**
+
+```
+Título: Tanda: Backtest del Radar de Oportunidades (IF-01)
+
+Requisitos: RF-01, RF-02, RF-03, RF-04, RF-05, RF-06, RF-07, RF-08, RF-09, RF-10, RF-11, RF-12, RF-13, RF-14, RF-15, RF-16, RF-17, RF-18
+Orden sugerido: la tabla de bloques de la Spec §3.4 (cimientos → datos → motor → estrategias → matriz → Supabase → IF-01 → Actions → integración).
+Notas: los prototipos v0 de IF-01 están en docs/_sync_v0/if01-*/ (referencia visual; manda la Spec). Los tests nunca usan la red:
+fixtures en packages/. La fábrica no corre la matriz completa: eso es backtest-corrida.yml o el PC (DE-12).
+
+## Respuestas
+```
+
+**Tanda 2** (solo tras la Puerta 1)
+
+```
+Título: Tanda: Radar de Oportunidades en vivo (IF-02)
+
+Requisitos: RF-20, RF-21, RF-22, RF-23, RF-24, RF-25, RF-26, RF-27, RF-28, RF-29, RF-30, RF-31, RF-32, RF-33, RF-34, RF-35, RF-36, RF-37, RF-38, RF-39
+Orden sugerido: la tabla de bloques de la Spec §4.5.
+Notas: usa packages/radar-core y la tabla combinaciones de la Tanda 1; no reescribe indicadores ni motor. La estrategia aprobada es
+<E1|E2|E3>; los fixtures están en packages/radar-core/fixtures/<estrategia>/. Prototipos v0 en docs/_sync_v0/if02-*/.
+
+## Respuestas
+```
+
+## 16.5 Rutinas en la nube
+
+Igual que en `if-ejecutiva` (su `docs/brain/rutinas-fabrica.md`): rutina «Fábrica» (disparo por API; texto con
+`smorales-ia/asistente_trading` como repo permitido) y «Reanudador» (cada hora, `52 * * * *` UTC), modelo
+`claude-opus-5-5`, ambiente de nube propio `radar` con red limitada (`api.doppler.com`, `cli.doppler.com`, `github.com`,
+`*.githubusercontent.com`, `*.supabase.co`, `*.up.railway.app`, `deno.land`, `jsr.io`, `registry.npmjs.org`) y script
+de arranque que instala Doppler, hace `corepack enable` y `pnpm install --frozen-lockfile`; **sin conectores**. Los
+secretos del disparo van al environment `fabrica` del repo. El cambio de cuenta usa el botón `fabrica-cuenta`
+(ADR-092 de la fábrica).
+
+## 16.6 Lo que la fábrica no decide
+
+Decisiones de producto (una regla de trading, un umbral, un texto de aviso, un activo) son de Sergio: la spec de una
+tarea las marca `BLOQUEADO: decisión de producto — <pregunta>` y la tanda las junta en el PR borrador. Lo técnico se
+resuelve leyendo esta Spec, el brain y el código.
+
+---
+
+# 17. Cronograma con puertas
+
+| Cuándo | Qué | Puerta |
+|---|---|---|
+| **Fase 0** (semana 0, 18–23 nov 2026) | Aprobar la Spec; instalar la fábrica en este repo; cuentas de §12.2 (sin TradingView ni n8n aún); demo OANDA (D-02, D-03, D-07); prototipos v0 de IF-01; pre-registro firmado (RF-02) | Puerta 0 |
+| **Tanda 1** (semanas 1–3) | La fábrica construye §3 por bloques; Sergio responde las dudas de la fase «solo specs» una vez; corridas en Actions; 23–30 nov: comprar TradingView solo si PF ≥ 1,2 en base | **Puerta 1** al cierre: ≥ 1 estrategia activa en ≥ 3 de 5 activos; si no, cierre |
+| **Semanas 4–7** | Papel manual con alertas nativas y journal en IF-01/Supabase; prototipos v0 de IF-02; **Tanda 2** en la fábrica (bloques 1–7); n8n-pruebas | — |
+| **Semana 8** | Bloques 8–10 de la Tanda 2; promoción a `main`; Supabase Pro; n8n-prd | **Puerta 2** |
+| **Semanas 9–12** | Papel con el radar completo; set de evaluación del redactor; informe mensual; contador (DJ 1929, F22) | — |
+| **Meses 4–6** | Capital 3.000–5.000 USD con escalera; Fase 3 del guardián en backtest (RN-33) | **Puerta 3** (mes 5) |
+| **Mes 7+** | Escalar 25–50 % por trimestre si se cumple; reglas de Fase 3 que aprobaron; Telegram; BTC spot si aprobó solo | — |
+
+---
+
+# Cierre y trazabilidad documental
+
+- Esta Spec reemplaza como fuente normativa a `plan-backtest-v2.md`, `stack-backtest.md`, `stack-radar.md`,
+  `radar-oportunidades-blueprint-v2.1.html`, `revision-expertos.html`, `decisiones-del-equipo.html` y
+  `asi-funciona-el-radar.html`. Esos archivos conservan el **por qué** de cada regla y pasan a `docs/_fuentes/` (D-00).
+- Al cambiar esta Spec: versión en la cabecera y en el historial, `git mv` al nuevo número, `pnpm spec:mapa` y todas las
+  referencias en el mismo commit. Prohibida una especificación paralela.
+- Decisiones de arquitectura u operación posteriores: un ADR en `docs/brain/decisiones/`, que apunta a la sección de
+  esta Spec que cambia.

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisiones del Equipo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: informe oscuro, cinco decisiones como bloques, cada una con respuesta, tabla y lo que falta verificar */
+:root{
+  --bg:#0D1117; --panel:#161B22; --panel2:#1C2230; --line:#30363D; --fg:#E6EDF3; --muted:#8B949E; --dim:#6E7681;
+  --accent:#EC4899; --ok:#22C55E; --warn:#F59E0B; --bad:#EF4444; --info:#38BDF8; --teal:#14B8A6; --purple:#A855F7;
+  --display:"Space Grotesk",Inter,system-ui,sans-serif; --body:Inter,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 60px}
+.wrap{max-width:900px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,4vw,36px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px}
+p{margin:0}
+.sub{color:var(--muted);max-width:66ch}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+header{display:flex;flex-direction:column;gap:8px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.team{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.team span{font-family:var(--mono);font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+
+.summary{margin:24px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.s{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:10px;padding:12px 14px}
+.s .k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.s strong{display:block;font-family:var(--display);font-size:18px;margin-top:4px;line-height:1.25}
+.s small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+
+.dec{margin-top:30px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.dec .head{display:flex;align-items:baseline;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.dec .head .n{font-family:var(--display);font-size:22px;font-weight:700;color:var(--accent)}
+.dec .head h2{font-size:18px}
+.dec .body{padding:16px 18px;display:grid;gap:14px}
+.ans{font-size:16px;color:var(--fg)}
+.ans b{color:var(--ok)}
+.why{color:var(--muted);font-size:14px;max-width:72ch}
+.why b{color:var(--fg);font-weight:500}
+
+/* grid tables (cards per row) */
+.gt{display:grid;gap:6px}
+.gt .r{display:grid;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13.5px;min-width:0}
+.gt .r.h{background:transparent;border:0;padding:4px 12px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.gt .r > div{min-width:0}
+.gt .r .l{font-weight:600;color:var(--fg)}
+.gt .r .m{color:var(--muted)}
+.c5{grid-template-columns:1.1fr 1.4fr 1fr 1.2fr .7fr}
+.c4{grid-template-columns:1.1fr 1fr 1fr 1fr}
+.c3{grid-template-columns:1.2fr 1fr 1fr}
+.yes{color:var(--ok);font-family:var(--mono);font-size:12px}
+.cond{color:var(--warn);font-family:var(--mono);font-size:12px}
+.no{color:var(--bad);font-family:var(--mono);font-size:12px}
+
+.rule{border-left:3px solid var(--teal);padding:8px 12px;background:var(--bg);border-radius:0 8px 8px 0;font-size:14px;color:var(--fg)}
+.rule b{color:var(--teal);font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:3px}
+.verify{font-size:13px;color:var(--muted)}
+.verify b{color:var(--warn);font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:4px}
+.verify ul{margin:0;padding-left:18px;display:grid;gap:3px}
+
+section{margin-top:34px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.num strong{display:block;font-family:var(--display);font-size:20px}
+.num span{font-size:13px;color:var(--muted)}
+.adj{display:grid;gap:8px}
+.adj div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14px;color:var(--muted)}
+.adj div b{color:var(--fg);font-weight:500}
+.chk{display:grid;gap:6px}
+.chk label{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer}
+.chk input{margin-top:4px;accent-color:var(--ok)}
+.chk label.done{opacity:.55;text-decoration:line-through}
+.sources{margin-top:40px;padding-top:20px;border-top:1px solid var(--line)}
+.sources h2{font-size:16px}
+.sources ul{margin:8px 0 0;padding-left:18px;columns:2;column-gap:28px;font-size:13px;color:var(--muted)}
+.sources li{break-inside:avoid;margin-bottom:4px}
+.sources a{color:var(--info);text-decoration:none}
+.sources a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.9em;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+@media (max-width:640px){.c5,.c4,.c3{grid-template-columns:1fr}.gt .r.h{display:none}.gt .r > div::before{content:attr(data-h);display:block;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}.sources ul{columns:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="eyebrow">Radar de Oportunidades · decisiones abiertas resueltas · 13 nov 2026</span>
+  <h1>Decisiones del Equipo</h1>
+  <p class="sub">Cuatro investigadores resolvieron cada decisión por separado con fuentes oficiales; un árbitro cuantitativo las cruzó para que fueran coherentes entre sí. Estas son las respuestas finales, con las cifras y lo que solo se puede confirmar abriendo cuenta.</p>
+  <div class="team"><span>Broker y capital</span><span>Timeframe</span><span>Plan TradingView</span><span>Canal de aviso</span><span>Árbitro cuant</span></div>
+</header>
+
+<div class="summary">
+  <div class="s"><div class="k">Broker</div><strong>OANDA Global Markets</strong><small>cuenta USD, vinculada a TradingView</small></div>
+  <div class="s"><div class="k">Capital</div><strong>3.000 mín · 5.000 USD cómodo</strong><small>riesgo 30 / 50 USD por operación</small></div>
+  <div class="s"><div class="k">Timeframe</div><strong>Diario</strong><small>una ventana: 21:05–21:40 Chile</small></div>
+  <div class="s"><div class="k">TradingView</div><strong>Esperar al 23 nov</strong><small>Premium ≤ US$290 o Essential</small></div>
+  <div class="s"><div class="k">Canal</div><strong>Email + Pushover</strong><small>v2 Telegram · US$0/mes</small></div>
+</div>
+
+<!-- ===== D1 ===== -->
+<div class="dec">
+  <div class="head"><span class="n">01</span><h2>Broker, instrumento y capital</h2></div>
+  <div class="body">
+    <p class="ans"><b>OANDA Global Markets (BVI)</b>, cuenta en USD, vinculada a TradingView. S&amp;P 500, Nasdaq 100 y oro como CFD ahí; EUR/USD condicionado a cómo dimensiona la cuenta; BTC fuera de la v1. Capital: <b>3.000 USD mínimo, 5.000 USD cómodo</b>.</p>
+    <p class="why">Es el único broker con Chile en su lista oficial de países elegibles, tiene pasos fraccionarios en los cuatro CFD (oro en 0,1 oz; Pepperstone exige 1 oz, lo que pediría ≥ 13.000 USD), financiación publicada, transferencia bancaria online desde Chile e integración oficial con TradingView. Lo que se asume a cambio: entidad offshore sin fondo de compensación y <b>sin protección de saldo negativo</b>; se mitiga con stops siempre puestos y riesgo de fin de semana ≤ 2%, y manteniendo en el broker solo el capital del trimestre. IBKR queda descartado para este tramo: un micro futuro MES con stop de 1,5% arriesga 555 USD, lo que exige 37.000–56.000 USD de capital; se reconsidera sobre 25.000–40.000. El árbitro corrigió una premisa: un stop más amplio (diario) <b>no</b> reduce el capital necesario, porque el riesgo por paso es paso × distancia; por eso 2.000 USD se descarta (oro deja de ser ejecutable al 1%).</p>
+    <div class="gt">
+      <div class="r h c5"><div>Activo</div><div>Instrumento · broker</div><div>Paso (riesgo por paso)</div><div>Financiación largo 10 d / 20 d</div><div>v1</div></div>
+      <div class="r c5"><div class="l" data-h="Activo">S&amp;P 500</div><div class="m" data-h="Instrumento">CFD SPX500USD · OANDA</div><div class="m" data-h="Paso">0,01 USD/pt (1,11 USD con stop 1,5%)</div><div class="m" data-h="Financiación">0,12R / 0,23R · corto recibe +0,02 / +0,05R</div><div class="yes" data-h="v1">SÍ</div></div>
+      <div class="r c5"><div class="l" data-h="Activo">Nasdaq 100</div><div class="m" data-h="Instrumento">CFD NAS100USD · OANDA</div><div class="m" data-h="Paso">0,01 USD/pt (5,34 USD con stop 2%)</div><div class="m" data-h="Financiación">0,09R / 0,18R · corto recibe</div><div class="yes" data-h="v1">SÍ</div></div>
+      <div class="r c5"><div class="l" data-h="Activo">Oro</div><div class="m" data-h="Instrumento">CFD XAUUSD · OANDA</div><div class="m" data-h="Paso">0,1 oz (8,14 USD con stop 2%)</div><div class="m" data-h="Financiación">≈ 0,08R / 0,16R (tasa ~6%, confirmar)</div><div class="yes" data-h="v1">SÍ · ≥ 5.000 USD</div></div>
+      <div class="r c5"><div class="l" data-h="Activo">EUR/USD</div><div class="m" data-h="Instrumento">CFD EURUSD · OANDA</div><div class="m" data-h="Paso">1 unidad si la cuenta TV opera en unidades; si 0,01 lote: 11,2 USD con stop 1%</div><div class="m" data-h="Financiación">0,08R / 0,16R (≈ 2,9%/año)</div><div class="cond" data-h="v1">CONDICIONAL</div></div>
+      <div class="r c5"><div class="l" data-h="Activo">Bitcoin</div><div class="m" data-h="Instrumento">Spot, solo largo · Binance o Buda (manual, fuera de TradingView)</div><div class="m" data-h="Paso">0,00001 BTC (despreciable)</div><div class="m" data-h="Financiación">0 · comisión 0,2% ida y vuelta ≈ 0,04R. El CFD de BTC en OANDA cobra ≈ 28,75%/año: 1,2R en 15 días, inviable</div><div class="no" data-h="v1">v2</div></div>
+    </div>
+    <div class="rule"><b>Regla de tiempo</b>Cerrar al cierre diario del día 15 (calendario) si la posición no tocó +1R flotante; máximo absoluto 25 días. Presupuesto de financiación ≤ 0,20R por operación. SOFR usado: 3,89% (10 nov 2026); índices largos 6,39%/año, cortos reciben ≈ 1,39%.</div>
+    <div class="rule"><b>Capital · por qué estas cifras</b>Con 3.000 USD (riesgo 30): S&amp;P ≥ 27 pasos, Nasdaq 7–11, oro 4–7 (riesgo real 0,8–0,95%). Con 5.000 (riesgo 50): oro 8–12 pasos, EUR/USD a 0,01 lote 4 pasos con stop 1%, y la escalera por drawdown (0,75% → 0,5%) sigue siendo ejecutable en oro. Tres posiciones ≈ 10.000–15.000 USD de nocional (2–3× capital), margen ≈ 75 USD, financiación ≈ 2,6 USD/día.</div>
+    <div class="verify"><b>Confirmar al abrir cuenta</b><ul><li>Demo OANDA vinculada a TradingView: ¿dimensiona en unidades o en lotes de 0,01? Decide EUR/USD y la granularidad de oro.</li><li>Tasas de financiación vigentes por instrumento, admin fee de metales, triple viernes, y que los cortos de índices efectivamente reciben.</li><li>Spreads en demo a las 19:00–21:40 Chile en los cuatro CFD (no publicados).</li><li>Transferencia online desde Chile: proveedor, tipo de cambio CLP→USD, costo, plazo; retiro (wire 20 USD).</li><li>Plan B Pepperstone: países elegibles y pasos oficiales por instrumento.</li></ul></div>
+  </div>
+</div>
+
+<!-- ===== D2 ===== -->
+<div class="dec">
+  <div class="head"><span class="n">02</span><h2>Timeframe y rutina</h2></div>
+  <div class="body">
+    <p class="ans"><b>Diario</b>, al cierre de sesión del símbolo (17:00 Nueva York), con la estrategia E1 corregida y el filtro de tendencia en el propio diario. El 4h se backtestea igual, y solo gana si supera una regla numérica con margen.</p>
+    <p class="why">En 4h, de los seis cierres del día en Chile dos son de madrugada (01:00 y 05:00), uno cae a las 17:00 en plena jornada y dos son marginales: más de la mitad de las señales se ejecutaría tarde o nunca, y el anti-persecución las descartaría sin que el backtest lo refleje. En diario hay una sola ventana, el spread pesa 2,4× menos en R, el slippage por ejecución tardía es cero con una orden stop de entrada, y existen datos gratuitos desde 2005 (cinco regímenes bajistas) para el backtest. El costo total por operación (spread + financiación) es casi igual en ambos (≈ 0,12R vs 0,14R en S&amp;P); en papel el 4h rinde más R al año, pero con el tiempo y los errores de ejecución el diario gana por ~35% con supuestos neutrales. Frecuencia esperada: 5–10 señales al año por activo, 15–30 al año en v1 tras el límite por clúster.</p>
+    <div class="gt">
+      <div class="r h c3"><div>Momento</div><div>Hora Chile (nov–mar · abr–sep)</div><div>Qué pasa</div></div>
+      <div class="r c3"><div class="l" data-h="Momento">Cierre de Nueva York</div><div class="m" data-h="Hora">19:00 · 17:00</div><div class="m" data-h="Qué pasa">Cron fijo a las 17:10 <code>America/New_York</code> evalúa los CFD y envía el email. El árbitro corrigió D2: en invierno chileno el cierre coincide con las 17:00, no 18:00.</div></div>
+      <div class="r c3"><div class="l" data-h="Momento">Ventana única</div><div class="m" data-h="Hora">21:05–21:40 todo el año</div><div class="m" data-h="Qué pasa">Leer email, checklist de 5 puntos, tamaño con pasos reales, orden bracket: buy-stop en el máximo del tramo + 0,1 ATR, stop en el mínimo del tramo o 1,5 ATR, objetivo 2R; válida hasta el próximo cierre. Si el precio ya está más de 0,3 ATR sobre la entrada, se registra "perdida por reapertura" y no se opera.</div></div>
+      <div class="r c3"><div class="l" data-h="Momento">Viernes</div><div class="m" data-h="Hora">—</div><div class="m" data-h="Qué pasa">Sin entradas nuevas en índices ni oro. La señal del viernes se coloca el domingo 20:00–21:00 tras la reapertura (18:00 NY). Riesgo abierto cruzando el fin de semana ≤ 2%.</div></div>
+      <div class="r c3"><div class="l" data-h="Momento">Sábado</div><div class="m" data-h="Hora">30–60 min</div><div class="m" data-h="Qué pasa">Journal: costos reales, swap cobrado, curva de capital. Total semanal: 30–40 min al día + 1 hora.</div></div>
+    </div>
+    <div class="rule"><b>Regla para que 4h gane</b>Score = expectativa neta (R) × operaciones/año × fracción ejecutable ÷ horas/año. El 4h se elige solo si Score_4h ≥ 1,5 × Score_diario <b>y</b> su PF neto con entradas retrasadas a la siguiente ventana ≥ 1,3 <b>y</b> DD P95 ≤ 25% <b>y</b> la rutina cabe en dos ventanas (09:00 y 21:00). Si falla cualquiera, diario.</div>
+    <div class="verify"><b>Confirmar en demo</b><ul><li>Alineación de la vela diaria de OANDA en TradingView (17:00 NY) y desfase frente a los datos cash del backtest (16:00 NY): se calibra antes del paper.</li><li>Que la orden bracket (buy-stop + SL + TP) se pueda enviar desde TradingView contra OANDA con vencimiento al próximo cierre.</li></ul></div>
+  </div>
+</div>
+
+<!-- ===== D3 ===== -->
+<div class="dec">
+  <div class="head"><span class="n">03</span><h2>Plan de TradingView</h2></div>
+  <div class="body">
+    <p class="ans"><b>No comprar nada hoy.</b> Comprar entre el 23 y el 30 de noviembre: Premium anual si queda ≤ US$290 con el descuento de Black Friday; si no, Essential anual (US$155,40). Nunca Premium mensual ni la prueba gratis (no incluye el MCP).</p>
+    <p class="why">En diario se necesitan solo <b>6 alertas</b>: una de estrategia por activo con <code>alert()</code> que emite largo, corto y "cerrar por EMA50" en el mismo mensaje (5), más un latido técnico (1); dos de precio opcionales. Essential da 20 + 20, sobra 3×. Su único punto débil es que las alertas expiran a los 2 meses; se cubre con el latido (si expira, n8n lo detecta) y un job diario con <code>list_alerts</code> que avisa a 7 días. Premium elimina la expiración y añade 20.000 velas intradía (para la comparación 4h) y Deep Backtesting (para verificar que el Pine en vivo coincide ≥ 90% con el Python sobre todo el histórico). Black Friday arranca el lunes 23 según el aviso a partners; históricamente Premium anual quedó en ≈ US$217 (70%), apenas US$60 más que Essential a precio normal. Plus no aporta nada aquí.</p>
+    <div class="gt">
+      <div class="r h c4"><div>Plan</div><div>Precio anual (mensual)</div><div>Alertas · expiración</div><div>Lo que importa</div></div>
+      <div class="r c4"><div class="l" data-h="Plan">Essential</div><div class="m" data-h="Precio">US$155,40 (14,95)</div><div class="m" data-h="Alertas">20 + 20 · expiran a 2 meses</div><div class="m" data-h="Importa">Webhooks (con 2FA), MCP, 10.000 velas intradía, diario completo</div></div>
+      <div class="r c4"><div class="l" data-h="Plan">Plus</div><div class="m" data-h="Precio">US$359,40 (34,95)</div><div class="m" data-h="Alertas">100 + 100 · expiran a 2 meses</div><div class="m" data-h="Importa">Nada que este sistema use</div></div>
+      <div class="r c4"><div class="l" data-h="Plan">Premium</div><div class="m" data-h="Precio">US$719,40 (69,95) · Black Friday ≈ 217</div><div class="m" data-h="Alertas">400 + 400 · sin expiración</div><div class="m" data-h="Importa">Deep Backtesting, bar magnifier, 20.000 velas</div></div>
+    </div>
+    <div class="rule"><b>Condición de compra</b>Para el 23 de noviembre el backtest in-sample en Python (que arranca ya, con datos gratuitos y sin MCP) debe mostrar al menos una estrategia con PF neto ≥ 1,2 agrupado. Si no, no se compra plan anual: Essential mensual (US$14,95) solo cuando haya una estrategia aprobada fuera de muestra.</div>
+    <div class="verify"><b>Confirmar el 23 de noviembre</b><ul><li>En la página de precios, los íconos de "Webhook notifications" por plan (el texto oficial no restringe por plan y un tercero de octubre dice "todo plan pago", pero los íconos no se pudieron leer).</li><li>Precio real de Premium con la promoción, fecha de fin, e impuesto para Chile en el checkout (solo USD; posible impuesto de ventas, IVA no verificado).</li><li>Si <code>update_alert</code> del MCP permite extender la expiración de alertas de indicador (la documentación solo cubre alertas de precio).</li></ul></div>
+  </div>
+</div>
+
+<!-- ===== D4 ===== -->
+<div class="dec">
+  <div class="head"><span class="n">04</span><h2>Canal de aviso</h2></div>
+  <div class="body">
+    <p class="ans"><b>Email con Resend</b> (dominio propio) para todo lo que se lee, y <b>Pushover</b> para lo que debe sonar. Costo US$0 al mes; Pushover US$4,99 una vez por plataforma. Montaje 3–4 horas.</p>
+    <p class="why">Con una ventana fija a las 21:05, la señal de entrada no necesita push de emergencia; Pushover queda para los fallos que harían perder la ventana sin saberlo (latido ausente, webhook caído, alerta expirada). En v1 todas las reglas duras del guardián se ejecutan al cierre diario (EMA50, time stop) o viven en el broker (stop, objetivo), así que no hay 🔴 intradía. Solo Pushover garantiza sonido con el teléfono en silencio o No molestar en iOS (Critical Alerts) y Android (override de DND), y su callback registra en Supabase "visto a las HH:MM" sin que abras nada. ntfy no lo hace en iOS; el push de TradingView no tiene prioridad; Telegram y WhatsApp obedecen el silencio. Gmail SMTP queda descartado: 500 correos al día en cuenta personal, sin eventos y con riesgo de bloqueo.</p>
+    <div class="gt">
+      <div class="r h c4"><div>Mensaje</div><div>Cuándo</div><div>Canal v1</div><div>Canal v2</div></div>
+      <div class="r c4"><div class="l" data-h="Mensaje">Señal de entrada (entrada, stop, TP, tamaño, pasos)</div><div class="m" data-h="Cuándo">tras el cron 17:10 NY</div><div class="m" data-h="v1">Email + Pushover prioridad normal</div><div class="m" data-h="v2">Telegram con botones Ejecutada / Omitida + email histórico</div></div>
+      <div class="r c4"><div class="l" data-h="Mensaje">Salida al cierre (bajo EMA50, día 15 sin +1R)</div><div class="m" data-h="Cuándo">tras el cron</div><div class="m" data-h="v1">Email + Pushover prioridad alta (suena)</div><div class="m" data-h="v2">Telegram + Pushover alta</div></div>
+      <div class="r c4"><div class="l" data-h="Mensaje">🔴 Infraestructura: latido ausente a las 19:45 Chile, error de webhook o n8n, alerta de TradingView expirada</div><div class="m" data-h="Cuándo">según watchdog</div><div class="m" data-h="v1">Pushover <b>emergency</b> (reintenta cada 60 s por 2 h hasta confirmar)</div><div class="m" data-h="v2">Igual</div></div>
+      <div class="r c4"><div class="l" data-h="Mensaje">🔴 Posición sin stop, gap &gt; 2R, flotante ≤ −1,3R</div><div class="m" data-h="Cuándo">requiere API del broker</div><div class="m" data-h="v1">No existe (lo cubre la orden bracket)</div><div class="m" data-h="v2">Pushover emergency</div></div>
+      <div class="r c4"><div class="l" data-h="Mensaje">Alertas de TradingView por expirar (≤ 7 días)</div><div class="m" data-h="Cuándo">diario</div><div class="m" data-h="v1">Email</div><div class="m" data-h="v2">Telegram</div></div>
+      <div class="r c4"><div class="l" data-h="Mensaje">Resumen semanal + journal · informe mensual (Claude)</div><div class="m" data-h="Cuándo">sábado · mensual</div><div class="m" data-h="v1">Email</div><div class="m" data-h="v2">Email</div></div>
+    </div>
+    <div class="verify"><b>Confirmar al montar</b><ul><li>Si el nodo Pushover de n8n expone <code>retry</code> y <code>expire</code>; si no, HTTP Request directo a la API.</li><li>Critical Alerts activas en iOS; "ignorar No molestar" concedido en Android.</li><li>Resend con SPF/DKIM en un subdominio y el correo llegando a la bandeja principal.</li></ul></div>
+  </div>
+</div>
+
+<!-- ===== D5 ===== -->
+<div class="dec">
+  <div class="head"><span class="n">05</span><h2>WhatsApp o Telegram para v2</h2></div>
+  <div class="body">
+    <p class="ans">Veredicto del equipo: <b>Telegram para v2.</b> WhatsApp se respeta como v3 opcional, con condiciones.</p>
+    <p class="why">Para un bot personal que envía 2–5 mensajes por semana a una sola persona, WhatsApp Cloud API es viable y barato (menos de US$1 al mes; no exige verificación de empresa para un solo número), pero pide un número dedicado que no esté registrado en WhatsApp, una app en modo Live con política de privacidad, plantillas de utilidad aprobadas por Meta (que puede rechazarlas por categoría o pausarlas por baja lectura) y 6–10 horas de montaje más esperas de revisión. Telegram entrega exactamente lo mismo (botones, trigger en n8n, confirmación de ejecución) en 1–2 horas, gratis y sin depender de aprobaciones de nadie. Ninguno de los dos reemplaza a Pushover para lo que debe sonar, así que WhatsApp no aporta nada funcional; su única ventaja es que ya vives ahí. <b>Condiciones para pasar a WhatsApp después:</b> Telegram funcionando ≥ 3 meses, aceptar las 6–10 horas y el número dedicado, y Pushover sigue para 🔴.</p>
+  </div>
+</div>
+
+<section>
+  <h2>Ajustes obligados al plan de backtest</h2>
+  <p class="sub" style="margin:6px 0 12px">Lo que el cambio a diario y a OANDA obliga a cambiar en lo ya definido.</p>
+  <div class="adj">
+    <div><b>Datos diarios gratuitos, sin MCP:</b> S&amp;P y Nasdaq cash (Stooq o Yahoo, desde los 90), oro y EUR/USD (Dukascopy, desde 2003 / 2000), BTC (Binance desde 2017, Bitstamp desde 2011). No vistos: DAX y USD/JPY (Dukascopy), ETH (Binance), plata (Stooq). El backtest arranca hoy; TradingView se compra después.</div>
+    <div><b>Ventanas:</b> diseño 2005–2018 (BTC 2017–2021); fuera de muestra 2019–2026 pre-registrado con commit. Incluye 2020 y 2022.</div>
+    <div><b>Costos OANDA por instrumento:</b> medio spread + slippage (S&amp;P 0,5–1 pt, Nasdaq 1,5–3, oro 0,3–0,5 USD, EUR/USD 1,0–1,4 pips, BTC 0,1% + 0,05%) y financiación en post-proceso: nocional × tasa/365 × días calendario; índices largo 6,39%, corto −1,39% (recibe); oro largo 6% hasta confirmar; EUR/USD largo 2,9%, corto −0,9%; BTC 0.</div>
+    <div><b>Tamaño ejecutable dentro del backtest:</b> simular con 5.000 USD y pasos reales (redondeo hacia abajo); las operaciones con riesgo real fuera de 0,7–1,1% se saltan.</div>
+    <div><b>Time stop 15 días calendario, máximo 25,</b> como regla fija, no como variante.</div>
+    <div><b>BTC solo largos</b> en todas las corridas (spot); se mantiene como quinto activo para la regla "≥ 3 de 5".</div>
+    <div><b>Entrada:</b> buy-stop en el máximo del tramo + 0,1 ATR, llenado al nivel o al open si hay gap; señal evaluada en la vela diaria del símbolo OANDA (17:00 NY); el desfase con el índice cash (16:00 NY) se calibra en demo antes del paper.</div>
+    <div><b>Muestra:</b> agrupado ≥ 300 operaciones (el diario da 500–1.000 en 5 activos × 20 años), t ≥ 2, PF neto ≥ 1,3, Monte Carlo DD P95 ≤ 25%, no vistos PF ≥ 1,1, ≥ 50 operaciones fuera de muestra por estrategia.</div>
+    <div><b>Paper:</b> "≥ 15 señales ejecutadas o 4 meses, lo primero" (con 3–4 activos a 5–10 señales al año, 25 señales tardarían más de un año). Valida proceso (adherencia ≥ 80%, coincidencia Pine vs Python ≥ 90%), no la ventaja.</div>
+    <div><b>Activos v1 en vivo:</b> S&amp;P y Nasdaq (mismo clúster, máximo 1), oro. EUR/USD entra si la cuenta opera en unidades o con capital ≥ 5.000 USD y stop ≤ 1,2%. BTC a v2 solo si aprueba individualmente con PF neto ≥ 1,3, tras 3 meses de v1 y con exchange autorizado por la CMF o aceptación explícita de Binance.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Cifras para recordar</h2>
+  <div class="nums" style="margin-top:12px">
+    <div class="num"><strong>3.000 / 5.000 USD</strong><span>capital mínimo / cómodo</span></div>
+    <div class="num"><strong>1% · 30–50 USD</strong><span>riesgo por operación; escalera 0,75% → 0,5% → 0 por drawdown; riesgo real aceptado 0,7–1,1%</span></div>
+    <div class="num"><strong>1,5 ATR(14)</strong><span>stop diario; tope 2,5% índices y oro, 1,2% EUR/USD</span></div>
+    <div class="num"><strong>0,0117R / día</strong><span>financiación índices largos (6,39%/año con stop 1,5%); máximo 0,20R por operación</span></div>
+    <div class="num"><strong>15 · 25 días</strong><span>time stop sin +1R · máximo absoluto</span></div>
+    <div class="num"><strong>3 · 1 · 2%</strong><span>posiciones máximas · por clúster · riesgo abierto cruzando fin de semana</span></div>
+    <div class="num"><strong>6 alertas</strong><span>necesarias en TradingView (≤ 8 con opcionales)</span></div>
+    <div class="num"><strong>≤ US$290 · 23–30 nov</strong><span>Premium anual en Black Friday; si no, Essential US$155,40</span></div>
+    <div class="num"><strong>US$0/mes + 4,99</strong><span>canal de aviso; stack total ≈ US$13–24/mes equivalente, dentro del tope</span></div>
+    <div class="num"><strong>15–30 señales / año</strong><span>esperadas en v1; paper ≥ 15 ejecutadas o 4 meses</span></div>
+    <div class="num"><strong>PF ≥ 1,3 · t ≥ 2 · DD P95 ≤ 25%</strong><span>aprobación, en ≥ 3 de 5 activos; no vistos PF ≥ 1,1</span></div>
+    <div class="num"><strong>−8% a +5%</strong><span>resultado esperado a 6 meses en real, indistinguible de cero; el éxito se mide por proceso</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Verificar en persona antes de pagar</h2>
+  <p class="sub" style="margin:6px 0 12px">Lista única, ordenada por importancia. Marca lo que vayas cerrando (se guarda solo en este navegador).</p>
+  <div class="chk" id="chk">
+    <label><input type="checkbox" id="v1"><span>Demo OANDA vinculada a TradingView: ¿dimensiona en unidades o en lotes de 0,01? Decide EUR/USD y la granularidad de oro.</span></label>
+    <label><input type="checkbox" id="v2"><span>Tasas de financiación vigentes por instrumento en OANDA (S&amp;P, Nasdaq, oro, EUR/USD), admin fee de metales, triple viernes, y que los cortos de índices reciben.</span></label>
+    <label><input type="checkbox" id="v3"><span>Alineación de la vela diaria de OANDA en TradingView (17:00 NY) y desfase frente a los datos cash del backtest.</span></label>
+    <label><input type="checkbox" id="v4"><span>Spreads de OANDA en demo a las 19:00–21:40 Chile en los cuatro CFD.</span></label>
+    <label><input type="checkbox" id="v5"><span>Orden bracket (buy-stop + SL + TP) desde TradingView contra OANDA, con vencimiento al próximo cierre.</span></label>
+    <label><input type="checkbox" id="v6"><span>Página de precios de TradingView el 23 de noviembre: webhooks por plan, precio real de Premium, fin de la promoción, impuesto para Chile en el checkout.</span></label>
+    <label><input type="checkbox" id="v7"><span>Depósito desde Chile: transferencia online CLP→USD, costo y plazo; retiro (wire 20 USD).</span></label>
+    <label><input type="checkbox" id="v8"><span>Pushover: nodo n8n con retry/expire (si no, HTTP Request); Critical Alerts activas en iOS.</span></label>
+    <label><input type="checkbox" id="v9"><span>Resend: dominio verificado (SPF/DKIM) y correo llegando a la bandeja principal.</span></label>
+    <label><input type="checkbox" id="v10"><span>Pepperstone (plan B): países elegibles y pasos oficiales por instrumento.</span></label>
+    <label><input type="checkbox" id="v11"><span>Contador antes del primer depósito: DJ 1929, F22 rentas del exterior, compensación de pérdidas.</span></label>
+    <label><input type="checkbox" id="v12"><span>Para v2 / BTC: estado RPSF de Buda y CryptoMKT en cmfchile.cl; stop-market y mínimo de orden en Binance para Chile.</span></label>
+    <label><input type="checkbox" id="v13"><span>Si se usa el MCP para 4h: profundidad histórica de <code>get_ohlcv</code> por plan.</span></label>
+  </div>
+</section>
+
+<div class="sources">
+  <h2>Fuentes principales</h2>
+  <ul>
+    <li><a href="https://help.oanda.com/bvi/es/faqs/eligible-ogm-countries-bvi.htm">OANDA BVI · países elegibles</a></li>
+    <li><a href="https://help.oanda.com/bvi/en/faqs/minimum-trade-size.htm">OANDA · tamaño mínimo por instrumento</a></li>
+    <li><a href="https://www.oanda.com/bvi-en/cfds/financing-costs">OANDA · costos de financiación</a></li>
+    <li><a href="https://www.oanda.com/assets/documents/1261/OANDA_OGM_Margin_Rates_20261015.pdf">OANDA · márgenes (oct 2026)</a></li>
+    <li><a href="https://help.oanda.com/bvi/en/faqs/deposit-funds-steps-bvi.htm">OANDA · depósitos</a></li>
+    <li><a href="https://help.oanda.com/bvi/es/faqs/hold-money-bvi.htm">OANDA · custodia de fondos</a></li>
+    <li><a href="https://pepperstone.com/en-ae/trading/spreads-swaps-commissions">Pepperstone · spreads y swaps</a></li>
+    <li><a href="https://pepperstone.com/es-la/operar/depositos-retiros">Pepperstone · depósitos</a></li>
+    <li><a href="https://kb.clientam.com/de/node/1984">IBKR · CFD por residencia</a></li>
+    <li><a href="https://www.interactivebrokers.com/en/pricing/commissions-futures.php?re=amer">IBKR · comisiones futuros</a></li>
+    <li><a href="https://www.cmegroup.com/">CME · micro contratos</a></li>
+    <li><a href="https://www.cmfchile.cl/portal/prensa/625/w4-article-49167.html">CMF · alerta sobre Binance</a></li>
+    <li><a href="https://www.sofrrate.com/sofr-rate/2026-11">SOFR noviembre 2026</a></li>
+    <li><a href="https://www.tradingview.com/pricing/">TradingView · precios</a></li>
+    <li><a href="https://www.tradingview.com/support/solutions/43000529348-how-to-configure-webhook-alerts/">TradingView · webhooks</a></li>
+    <li><a href="https://in.tradingview.com/support/solutions/43000688759">TradingView · expiración de alertas</a></li>
+    <li><a href="https://www.tradingview.com/support/solutions/43000666265-how-deep-backtesting-works/">TradingView · Deep Backtesting</a></li>
+    <li><a href="https://www.tradingview.com/mcp/docs">TradingView · MCP</a></li>
+    <li><a href="https://chartwisehub.com/tradingview-black-friday/">Black Friday TradingView 2026 (tercero)</a></li>
+    <li><a href="https://www.t13.cl/noticia/nacional/comienza-horario-verano-2026-chile-revisa-hora-oficial-tras-cambio-5-9-2026">Horario de verano Chile 2026</a></li>
+    <li><a href="https://quantifiedstrategies.substack.com/p/best-time-frame-in-trading-day-trading">Quantified Strategies · timeframe</a></li>
+    <li><a href="https://www.cxoadvisory.com/investing-expertise/day-trading-a-bust/">Chague et al. · day trading (resumen)</a></li>
+    <li><a href="https://harbourfrontquant.substack.com/p/are-weekend-gaps-always-filled-a">Gaps de fin de semana</a></li>
+    <li><a href="https://resend.com/pricing">Resend · precios</a></li>
+    <li><a href="https://pushover.net/api">Pushover · API (prioridad emergency)</a></li>
+    <li><a href="https://blog.pushover.net/posts/2020/2/ios-critical-alerts">Pushover · Critical Alerts iOS</a></li>
+    <li><a href="https://docs.ntfy.sh/known-issues/">ntfy · limitaciones iOS</a></li>
+    <li><a href="https://developers.facebook.com/docs/whatsapp/pricing">WhatsApp · precios</a></li>
+    <li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits">WhatsApp · límites sin verificación</a></li>
+    <li><a href="https://core.telegram.org/bots/features">Telegram · Bot API</a></li>
+    <li><a href="https://docs.n8n.io/integrations/builtin/trigger-nodes/n8n-nodes-base.telegramtrigger">n8n · Telegram Trigger</a></li>
+  </ul>
+</div>
+</div>
+<script>
+(function(){
+  var boxes=document.querySelectorAll('#chk input');
+  boxes.forEach(function(b){
+    var saved=null;try{saved=localStorage.getItem('radar-v-'+b.id)}catch(e){}
+    if(saved==='1'){b.checked=true;b.parentElement.classList.add('done')}
+    b.addEventListener('change',function(){
+      b.parentElement.classList.toggle('done',b.checked);
+      try{localStorage.setItem('radar-v-'+b.id,b.checked?'1':'0')}catch(e){}
+    });
+  });
+})();
+</script>
+</body>
+</html>
