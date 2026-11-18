@@ -131,7 +131,7 @@ repositorio) y hereda sus principios de arquitectura, traducidos a sus plataform
 | Tests | Vitest | 4.1.x | Co-ubicados (`*.test.ts`), sin carpetas `tests/`; `node --test` para los `*.check.mjs` de la fábrica |
 | Núcleo | `packages/radar-core` | — | TS puro, **cero dependencias**, imports relativos con extensión `.ts`; lo importan el harness, las Edge Functions (Deno) y el dashboard. El CI corre `deno check` sobre `src/mod.ts` |
 | Backtest | `packages/backtest` | — | CLI Node (`pnpm backtest <orden>`): descarga, construye velas, corre la matriz, calcula métricas, escribe Supabase y exporta fixtures. Usa `radar-core` |
-| Datos | Supabase | CLI 2.x (la que instale `pnpm dlx supabase`; fijada en `package.json`) | Postgres + Auth (magic link) + Storage + Edge Functions (Deno) + pg_cron + pg_net + Vault + Realtime (canales privados) |
+| Datos | Supabase | CLI 3.2.0 (fijada en `package.json`, script `pnpm supabase`; se sube a propósito, nunca `latest`) | Postgres + Auth (magic link) + Storage + Edge Functions (Deno) + pg_cron + pg_net + Vault + Realtime (canales privados) |
 | Orquestación | n8n Community autoalojado en Railway | tag exacto en `infra/n8n/*/Dockerfile` (misma receta que la fábrica; nunca `latest`) | Workflows en `n8n/workflows/{pruebas,prd}/*.json`, aplicados por GitHub Actions (§9) |
 | UI | Next.js App Router · React 19 · Tailwind CSS v4 · shadcn/ui sobre `@base-ui/react` · lucide-react · react-hook-form + zod 4 · sonner | Next 16.2.x · React 19.2 | Generada en **v0.dev** desde §8 y portada por la fábrica a `apps/dashboard`. **Nunca Radix** |
 | Hosting UI | Vercel Hobby | — | Gratis, nativo de v0/Next. Alternativa: Railway (D-05) |

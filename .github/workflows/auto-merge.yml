@@ -1,0 +1,311 @@
+# auto-merge · decide si un PR de la factory entra solo a dev (F6 · ADR-006 · contrato de la factory).
+#
+# Corre con `pull_request_target`: este archivo, `scripts/fabrica/riesgo.mjs` y `scripts/fabrica/auditoria-vigente.mjs`
+# salen SIEMPRE de la rama base (dev), nunca del PR, así un PR no puede cambiar las reglas con que se juzga a sí
+# mismo. El código del PR no se ejecuta: solo se leen su diff, su `07-riesgo.json` y su `08-auditoria.md` como datos.
+#
+# Regla del responsable del proyecto (30-oct-2026, ADR-016): lo que pasó por la fábrica llega a dev SIN su autorización;
+# qa y producción esperan su OK en el último paso. Por eso nadie pone una etiqueta a mano: un PR es de la
+# fábrica si viene de una rama `fabrica/*` o `claude/*` del mismo repo y trae su carpeta de tarea
+# (`.fabrica/tareas/<id>/estado.json`); este workflow le pone la etiqueta `fabrica` solo.
+#
+# Auto-merge solo si TODO se cumple: PR de la fábrica, base `dev`, no es borrador, sin etiqueta
+# `revision-sergio`, riesgo efectivo «bajo» o «medio» (ADR-057: el MAYOR entre riesgo.mjs y el `nivel` de
+# `.fabrica/tareas/<id>/07-riesgo.json` del revisor-riesgo; nunca baja; «alto» siempre lo decide el responsable),
+# auditoría `VEREDICTO: PASA` vigente (sin código después; una mezcla de dev que git rehace igual no la envejece,
+# ADR-057) y en commits que no tocan nada fuera de la carpeta de la tarea (AM2), y el ruleset de
+# dev exige `gate` y `secretos`. Aun así GitHub mergea recién cuando
+# `gate` y `secretos` quedan verdes. Si algo deja de cumplirse (un push que sube el riesgo, se pone
+# `revision-sergio`, pasa a borrador), el auto-merge se apaga.
+#
+# Borrador = PR en curso: solo se ponen `fabrica` y `riesgo:*` y un comentario; NUNCA `revision-sergio`
+# (quedaría puesta y frenaría el auto-merge al pasar a listo, ensayo #27). Se evalúa al pasar a listo.
+#
+# Repo, ramas, etiquetas y responsable salen de factory.config.json de la BASE (AA11 · ADR-031), en el paso
+# «Leer la config». Quedan literales solo `branches:` y el `if:` del job: GitHub los evalúa antes del checkout
+# (config.check.mjs los compara con la config).
+#
+# OJO: GitHub toma los workflows `pull_request_target` SIEMPRE de la rama por defecto del repo (`main`),
+# no de `dev`: un cambio a este archivo rige recién cuando llega a `main` (ADR-016).
+# Todo dato del evento entra por `env:`; nada se interpola dentro de `run:`.
+
+name: auto-merge
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review, converted_to_draft]
+    branches: [dev]
+
+permissions:
+  contents: write # gh pr merge --auto
+  pull-requests: write # auto-merge, etiquetas y comentario
+  issues: write # las etiquetas y comentarios de un PR van por la API de issues
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    name: auto-merge
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (startsWith(github.event.pull_request.head.ref, 'fabrica/') || startsWith(github.event.pull_request.head.ref, 'claude/'))
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR_NUMERO: ${{ github.event.pull_request.number }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      ES_BORRADOR: ${{ github.event.pull_request.draft }}
+      ETIQUETAS_PR: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+      AUTO_ACTIVO: ${{ github.event.pull_request.auto_merge != null }}
+    steps:
+      - name: Traer la rama base (de aquí sale el script de riesgo)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+
+      # AA11 · ADR-031: de la base, nunca del PR (el PR no elige su propia config). Si no se puede leer, el run
+      # falla aquí y no hay auto-merge.
+      - name: Leer la config de la factory (de la base)
+        run: |
+          set -euo pipefail
+          cfg() { node scripts/fabrica/config.mjs ver --clave "$1"; }
+          integracion=$(cfg repo.rama_integracion)
+          registro=$(cfg repo.ramas_bibliotecario.registro)
+          responsable=$(cfg proyecto.responsable)
+          disparo=$(cfg etiquetas.disparo)
+          revision=$(cfg etiquetas.revision)
+          riesgo=$(cfg etiquetas.riesgo)
+          tiene=$(jq -r --arg e "$revision" 'index($e) != null' <<<"$ETIQUETAS_PR")
+          {
+            echo "INTEGRACION=$integracion"
+            echo "RAMA_REGISTRO=$registro"
+            echo "RESPONSABLE=$responsable"
+            echo "ETQ_DISPARO=$disparo"
+            echo "ETQ_REVISION=$revision"
+            echo "ETQ_RIESGO_BAJO=$(jq -r '.[0]' <<<"$riesgo")"
+            echo "ETQ_RIESGO_MEDIO=$(jq -r '.[1]' <<<"$riesgo")"
+            echo "ETQ_RIESGO_ALTO=$(jq -r '.[2]' <<<"$riesgo")"
+            echo "TIENE_REVISION=$tiene"
+          } >> "$GITHUB_ENV"
+
+      - name: Traer la cabeza del PR (solo como datos, no se ejecuta)
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --quiet origin "$HEAD_SHA"
+          git cat-file -e "${HEAD_SHA}^{commit}"
+
+      # Sin etiqueta manual. Dos clases de PR de la fábrica:
+      # - carril «registro» del bibliotecario: la rama repo.ramas_bibliotecario.registro (solo bitácora, libro mayor y
+      #   datos fechados; lo comprueba scripts/fabrica/carril-registro.mjs);
+      # - «tarea»: el PR trae la carpeta de su tarea (.fabrica/tareas/<id>/estado.json).
+      # Un PR de una rama `claude/*` que no es ninguna de las dos (trabajo normal de una sesión) no se toca.
+      - name: ¿Es un PR de la fábrica? (carril registro o carpeta de tarea)
+        id: tarea
+        run: |
+          set -uo pipefail
+          if [ "$HEAD_REF" = "$RAMA_REGISTRO" ]; then
+            carril=registro
+          elif git diff --name-only "${BASE_SHA}...${HEAD_SHA}" -- '.fabrica/tareas/*/estado.json' | grep -q .; then
+            carril=tarea
+          else
+            carril=ninguno
+            echo "El PR no es del carril registro ni trae una carpeta de tarea de la fábrica: este workflow no hace nada."
+          fi
+          echo "carril=$carril" >> "$GITHUB_OUTPUT"
+          if [ "$carril" = "ninguno" ]; then echo "es=false" >> "$GITHUB_OUTPUT"; else echo "es=true" >> "$GITHUB_OUTPUT"; fi
+
+      # Antes de recalcular se apaga: si este run termina mal o a medias, el PR no queda con un auto-merge viejo.
+      - name: Apagar el auto-merge mientras se recalcula
+        if: ${{ steps.tarea.outputs.es == 'true' && env.AUTO_ACTIVO == 'true' }}
+        run: gh pr merge --disable-auto "$PR_URL" || echo "::warning::No se pudo apagar el auto-merge (quizá ya estaba apagado)."
+
+      # Carril registro: en vez de riesgo y auditoría, el chequeo «solo agrega» (RO-03: no cambia reglas).
+      - name: Revisar el carril registro con el script de la base
+        id: registro
+        if: ${{ steps.tarea.outputs.carril == 'registro' }}
+        run: |
+          set -uo pipefail
+          crudo="$RUNNER_TEMP/carril.json"
+          if ! node scripts/fabrica/carril-registro.mjs "$BASE_SHA" "$HEAD_SHA" > "$crudo"; then
+            echo "::warning::carril-registro.mjs falló o no existe en la base: no hay auto-merge."
+          fi
+          cat "$crudo"
+          if jq -e '.ok == true' "$crudo" >/dev/null 2>&1; then nivel=bajo; else nivel=alto; fi
+          # Mismo formato que riesgo.json, para el comentario del PR.
+          jq --arg n "$nivel" '{nivel: $n, motivos: [(.motivos // [])[] | {archivo, nivel: "alto", regla}]}' "$crudo" \
+            > "$RUNNER_TEMP/riesgo.json" 2>/dev/null \
+            || echo '{"nivel":"alto","motivos":[{"archivo":"*","nivel":"alto","regla":"no se pudo revisar el carril registro"}]}' > "$RUNNER_TEMP/riesgo.json"
+          echo "nivel=$nivel" >> "$GITHUB_OUTPUT"
+
+      - name: Calcular el riesgo con el script de la base
+        id: riesgo
+        if: ${{ steps.tarea.outputs.carril == 'tarea' }}
+        run: |
+          set -uo pipefail
+          salida="$RUNNER_TEMP/riesgo.json"
+          if ! node scripts/fabrica/riesgo.mjs "$BASE_SHA" "$HEAD_SHA" > "$salida"; then
+            echo "::warning::riesgo.mjs falló o no existe en la base: se trata como riesgo alto."
+          fi
+          nivel=$(jq -r '.nivel // "alto"' "$salida" 2>/dev/null || echo alto)
+          case "$nivel" in bajo|medio|alto) ;; *) nivel=alto ;; esac
+          if [ "$nivel" = "alto" ] && ! jq -e '.motivos | length > 0' "$salida" >/dev/null 2>&1; then
+            echo '{"nivel":"alto","auto_merge":false,"motivos":[{"archivo":"*","nivel":"alto","regla":"no se pudo calcular el riesgo"}],"lineas":0}' > "$salida"
+          fi
+          cat "$salida"
+
+          # ADR-057: el juicio del revisor-riesgo (`nivel` de 07-riesgo.json en el HEAD, leído como dato) solo puede
+          # SUBIR el nivel. Si falta, no se lee o no es bajo|medio|alto, queda el del script.
+          orden() { case "$1" in bajo) echo 0 ;; medio) echo 1 ;; alto) echo 2 ;; *) echo -1 ;; esac; }
+          juicio=ninguno
+          mapfile -t informes < <(git diff --name-only "${BASE_SHA}...${HEAD_SHA}" -- '.fabrica/tareas/*/estado.json' \
+            | sed -E 's#/estado\.json$#/07-riesgo.json#')
+          for f in "${informes[@]}"; do
+            n=$(git show "${HEAD_SHA}:${f}" 2>/dev/null | jq -r 'if type == "object" then (.nivel // "") else "" end' 2>/dev/null || true)
+            case "$n" in
+              bajo|medio|alto) echo "$f → juicio «$n»"; [ "$(orden "$n")" -gt "$(orden "$juicio")" ] && juicio=$n ;;
+              *) echo "::notice::$f falta o no trae un nivel válido: queda el nivel del script." ;;
+            esac
+          done
+          efectivo=$nivel
+          if [ "$(orden "$juicio")" -gt "$(orden "$nivel")" ]; then
+            efectivo=$juicio
+            jq --arg n "$juicio" '.motivos = [{archivo: ".fabrica/tareas/<id>/07-riesgo.json", nivel: $n, regla: "juicio del revisor-riesgo (solo sube el nivel, ADR-057)"}] + (.motivos // [])' \
+              "$salida" > "$salida.tmp" && mv "$salida.tmp" "$salida"
+          fi
+          echo "Nivel: script «$nivel» · juicio «$juicio» · efectivo «$efectivo»"
+          {
+            echo "nivel=$efectivo"
+            echo "script=$nivel"
+            echo "juicio=$juicio"
+          } >> "$GITHUB_OUTPUT"
+
+      # La auditoría debe venir en el PR, decir PASA y seguir vigente: un commit de código después del auditor la deja
+      # vieja; una mezcla de dev posterior, solo si git no la rehace igual (conflicto resuelto o algo a mano, ADR-057).
+      # AM2: la auditoría no viaja en el mismo commit que código de fuera de su tarea («mezclada»).
+      # La lógica vive en scripts/fabrica/auditoria-vigente.mjs (con pruebas), de la base como riesgo.mjs.
+      - name: Revisar la auditoría ciega con el script de la base (08-auditoria.md)
+        id: auditoria
+        if: ${{ steps.tarea.outputs.carril == 'tarea' }}
+        run: |
+          set -uo pipefail
+          crudo="$RUNNER_TEMP/auditoria.json"
+          if ! node scripts/fabrica/auditoria-vigente.mjs "$BASE_SHA" "$HEAD_SHA" > "$crudo"; then
+            echo "::warning::auditoria-vigente.mjs falló o no existe en la base: no hay auto-merge."
+          fi
+          cat "$crudo"
+          estado=$(jq -r '.estado // "error"' "$crudo" 2>/dev/null || echo error)
+          case "$estado" in falta|falla|vieja|mezclada|pasa|error) ;; *) estado=error ;; esac
+          echo "estado=$estado" >> "$GITHUB_OUTPUT"
+
+      - name: Revisar que el ruleset de la rama de integración exija gate y secretos
+        id: ruleset
+        if: ${{ steps.tarea.outputs.es == 'true' }}
+        run: |
+          set -uo pipefail
+          exige=$(gh api "repos/$REPO/rules/branches/$INTEGRACION" --jq \
+            '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context] as $c
+             | ($c | any(. == "gate")) and ($c | any(. == "secretos"))' 2>/dev/null || echo false)
+          echo "exige=$exige" >> "$GITHUB_OUTPUT"
+
+      - name: Etiquetar, comentar y decidir
+        if: ${{ steps.tarea.outputs.es == 'true' }}
+        env:
+          CARRIL: ${{ steps.tarea.outputs.carril }}
+          NIVEL: ${{ steps.riesgo.outputs.nivel || steps.registro.outputs.nivel }} # efectivo (ADR-057)
+          NIVEL_SCRIPT: ${{ steps.riesgo.outputs.script || steps.registro.outputs.nivel }}
+          NIVEL_JUICIO: ${{ steps.riesgo.outputs.juicio }}
+          AUDITORIA: ${{ steps.auditoria.outputs.estado }}
+          EXIGE_CHECKS: ${{ steps.ruleset.outputs.exige }}
+        run: |
+          set -uo pipefail
+          NIVEL="${NIVEL:-alto}"; AUDITORIA="${AUDITORIA:-falta}"
+          NIVEL_SCRIPT="${NIVEL_SCRIPT:-$NIVEL}"; NIVEL_JUICIO="${NIVEL_JUICIO:-ninguno}"
+          case "$NIVEL" in bajo|medio|alto) ;; *) NIVEL=alto ;; esac
+          if [ "$CARRIL" = "registro" ]; then AUDITORIA=no-aplica; NIVEL_JUICIO=no-aplica; fi # la bitácora no pasa por el auditor ni por el revisor-riesgo
+          # Motivo del script de auditoría (dato: una línea, sin comillas invertidas) para el comentario.
+          motivo_auditoria=$(jq -r '.motivo // ""' "$RUNNER_TEMP/auditoria.json" 2>/dev/null | head -n 1 | tr -d '`' | cut -c1-300 || true)
+
+          crear() { gh label create "$1" --color "$2" --description "$3" >/dev/null 2>&1 || true; }
+          crear "$ETQ_DISPARO" 075899 "PR abierto por la Software Factory"
+          crear "$ETQ_RIESGO_BAJO" 15803D "Riesgo bajo: auto-merge a $INTEGRACION permitido"
+          crear "$ETQ_RIESGO_MEDIO" D97706 "Riesgo medio: auto-merge a $INTEGRACION permitido (ADR-057)"
+          crear "$ETQ_RIESGO_ALTO" B91C1C "Riesgo alto: nunca auto-merge"
+          crear "$ETQ_REVISION" F5A213 "Necesita la revisión de $RESPONSABLE"
+
+          poner() { gh api --method POST "repos/$REPO/issues/$PR_NUMERO/labels" -f "labels[]=$1" >/dev/null; }
+          quitar() { gh api --method DELETE "repos/$REPO/issues/$PR_NUMERO/labels/${1//:/%3A}" >/dev/null 2>&1 || true; }
+          etq() { case "$1" in bajo) echo "$ETQ_RIESGO_BAJO" ;; medio) echo "$ETQ_RIESGO_MEDIO" ;; *) echo "$ETQ_RIESGO_ALTO" ;; esac; }
+          poner "$ETQ_DISPARO" # la pone el workflow: nadie tiene que etiquetar a mano (ADR-016)
+          for n in bajo medio alto; do [ "$n" = "$NIVEL" ] || quitar "$(etq "$n")"; done
+          poner "$(etq "$NIVEL")"
+
+          elegible=no
+          if [ "$ES_BORRADOR" = "true" ]; then
+            # PR en curso: sin la etiqueta de revisión ni auto-merge; la decisión real llega con ready_for_review.
+            decision="PR en curso (borrador): se evalúa al pasar a listo."
+          else
+            if [ "$NIVEL" = "alto" ] || [ "$AUDITORIA" = "falta" ] || [ "$AUDITORIA" = "falla" ] || [ "$AUDITORIA" = "mezclada" ] || [ "$AUDITORIA" = "error" ]; then
+              poner "$ETQ_REVISION"
+              TIENE_REVISION=true
+            fi
+            case "$AUDITORIA" in
+              falta) decision="Sin auto-merge: el PR no trae \`.fabrica/tareas/<id>/08-auditoria.md\`. Lo revisa $RESPONSABLE." ;;
+              falla) decision="Sin auto-merge: el auditor ciego dejó \`VEREDICTO: FALLA\` (o un veredicto ilegible). Lo revisa $RESPONSABLE." ;;
+              vieja) decision="Sin auto-merge: la auditoría quedó vieja (${motivo_auditoria:-hubo cambios de código después de la auditoría}). Hay que volver a auditar." ;;
+              mezclada) decision="Sin auto-merge: un mismo commit trae la auditoría y archivos de fuera de la tarea; no se puede saber quién escribió el veredicto. Lo revisa $RESPONSABLE." ;;
+              error) decision="Sin auto-merge: no se pudo revisar la auditoría (${motivo_auditoria:-auditoria-vigente.mjs no respondió}). Lo revisa $RESPONSABLE." ;;
+              *)
+                if [ "$CARRIL" = "registro" ] && [ "$NIVEL" = "alto" ]; then decision="Sin auto-merge: el PR del carril registro toca algo más que la bitácora, el libro mayor o un dato fechado. Lo revisa $RESPONSABLE."
+                elif [ "$NIVEL" = "alto" ]; then decision="Sin auto-merge: riesgo alto. Lo revisa y mergea $RESPONSABLE."
+                elif [ "$BASE_REF" != "$INTEGRACION" ]; then decision="Sin auto-merge: el PR no va a $INTEGRACION."
+                elif [ "$TIENE_REVISION" = "true" ]; then decision="Sin auto-merge: tiene la etiqueta $ETQ_REVISION (quítala para reintentar)."
+                elif [ "$EXIGE_CHECKS" != "true" ]; then decision="Sin auto-merge: el ruleset de $INTEGRACION todavía no exige los checks gate y secretos."
+                elif [ "$CARRIL" = "registro" ]; then elegible=si; decision="Carril registro (solo bitácora, libro mayor y datos fechados): auto-merge activado. GitHub mergea a $INTEGRACION cuando gate y secretos estén en verde."
+                elif [ "$NIVEL" = "medio" ]; then elegible=si; decision="Riesgo medio y auditoría PASA: auto-merge activado (ADR-057). GitHub mergea a $INTEGRACION cuando gate y secretos estén en verde; antes de promover a qa, $RESPONSABLE lo prueba en $INTEGRACION."
+                else elegible=si; decision="Riesgo bajo y auditoría PASA: auto-merge activado. GitHub mergea a $INTEGRACION cuando gate y secretos estén en verde."
+                fi ;;
+            esac
+          fi
+
+          if [ "$elegible" = "si" ]; then
+            if ! gh pr merge --auto --merge --match-head-commit "$HEAD_SHA" "$PR_URL"; then
+              decision="No se pudo activar el auto-merge (¿«Allow auto-merge» apagado en el repo?). Lo revisa $RESPONSABLE."
+              echo "::warning::$decision"
+            fi
+          else
+            # Por si un run anterior (cancelado a medias) lo dejó encendido después del evento.
+            gh pr merge --disable-auto "$PR_URL" >/dev/null 2>&1 || true
+          fi
+
+          cuerpo="$RUNNER_TEMP/comentario.md"
+          {
+            echo "<!-- fabrica-auto-merge -->"
+            echo "**Auto-merge de la fábrica** · riesgo **${NIVEL}** (script ${NIVEL_SCRIPT} · juicio ${NIVEL_JUICIO} · efectivo ${NIVEL}) · auditoría **${AUDITORIA}**"
+            echo
+            echo "$decision"
+            if jq -e '.motivos | length > 0' "$RUNNER_TEMP/riesgo.json" >/dev/null 2>&1; then
+              echo
+              echo "Motivos:"
+              jq -r '.motivos[:15][] | "- `\(.archivo)` → \(.nivel): \(.regla)"' "$RUNNER_TEMP/riesgo.json"
+            fi
+            echo
+            if [ "$CARRIL" = "registro" ]; then script=carril-registro.mjs; else script="riesgo.mjs y auditoria-vigente.mjs"; fi
+            echo "<sub>Calculado con scripts/fabrica/${script} de la base ${BASE_SHA:0:7} sobre ${HEAD_SHA:0:7}.</sub>"
+          } > "$cuerpo"
+          id=$(gh api --paginate "repos/$REPO/issues/$PR_NUMERO/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- fabrica-auto-merge -->"))) | .id' | sed -n 1p)
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F "body=@$cuerpo" >/dev/null
+          else
+            gh api --method POST "repos/$REPO/issues/$PR_NUMERO/comments" -F "body=@$cuerpo" >/dev/null
+          fi
+          echo "$decision"

@@ -1,0 +1,34 @@
+# Reglas · comandos y entorno
+
+Lo que se lee **antes del primer comando de terminal** de cada sesión (RO-131): dónde corre cada cosa, git, pnpm,
+Supabase CLI, secretos. Corto a propósito. Las reglas RO que aplican a comandos son las heredadas de la fábrica en
+[fabrica](fabrica.md) (RO-16, RO-46, RO-131, RO-135, RO-137, RO-138, RO-141, RO-146); este repo aún no tiene propias.
+
+**Datos del entorno** (hechos, no reglas):
+- **PC de Sergio:** Windows 11 + PowerShell 5.1 (sin `&&`; en la Bash del arnés sí). Git for Windows 2.56 en el PATH
+  con Git Credential Manager y la identidad `smorales-ia`; `gh` 2.x autenticado como `smorales-ia`. Node 22.23 y pnpm
+  9.15.9. **No hay Python** ni Deno. El navegador integrado de la app no copia con los botones «Copy» de Supabase ni
+  Doppler: Sergio copia con Ctrl+A / Ctrl+C (verificado 2026-11-17 · local · entorno-maquina).
+- Lo que sí corre en el PC: `pnpm test:hooks`, `pnpm brain:check`, `pnpm spec:check`, `pnpm spec:mapa`,
+  `node scripts/fabrica/config.mjs validar`, `node scripts/fabrica/manifiesto.mjs verificar`, `pnpm portabilidad:check`.
+  `typecheck`, `lint`, `test`, `deno:check` y `build` corren en el gate de CI o en la nube (RO-46); mientras no haya
+  paquetes salen en verde con un aviso (`scripts/producto/gate-paso.mjs`).
+- **Supabase CLI** siempre fijada: `pnpm supabase <orden>` (= `pnpm dlx supabase@<versión>` de `package.json`), nunca
+  `supabase` global ni `latest`. Base local: `pnpm supabase start`, `pnpm supabase db reset` (migraciones + semilla),
+  `pnpm supabase test db` (pgTAP); necesita Docker. `db push`, `db reset --linked`, `link` y `functions deploy` contra
+  un proyecto remoto **nunca desde una sesión**: los corre GitHub Actions con los secretos del environment
+  (`.github/README.md` §Supabase); en `.claude/settings.json` están denegados.
+- **Secretos:** viven en Doppler (`iapro`) y en los environments de GitHub ([ambientes](../ambientes.md)). Nunca
+  `doppler` por terminal, nunca leer `.env*`, nunca imprimir un valor: se verifica por nombre y largo.
+- Cada comando de terminal vuelve a la raíz del proyecto (`CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1`): un `cd` no
+  pasa al comando siguiente; para otra carpeta, nombrarla en cada comando (`git -C <carpeta>`). En un worktree, los
+  chequeos van con `pnpm -C <worktree> spec:check` (igual `test:hooks`).
+- El guardia de comandos (`.claude/hooks/guardia-comandos.mjs`) lee `factory.config.json` de `origin/dev`: en un clon
+  nuevo, primero `git fetch origin` y `git remote set-head origin --auto`. Escribe las rutas de los scripts completas y
+  literales (con variables no las puede abrir y bloquea).
+- Ramas: trabajo en `fabrica/<N>-<slug>` o `claude/<slug>` desde `dev`; PR a `dev`; nunca push a `dev`, `qa` ni
+  `main` (ruleset y guardia). El merge lo pide Sergio o el auto-merge con gate verde.
+- Después de tocar `package.json`: `pnpm install --lockfile-only` y `pnpm install --frozen-lockfile`, donde se compile.
+- Mensajes de commit multilínea por archivo o con `-F -`; cada commit con el `Co-Authored-By` que pide la sesión.
+
+Numeración y forma de citar: [README](README.md).

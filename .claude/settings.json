@@ -1,0 +1,149 @@
+{
+  "env": {
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1",
+    "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(pnpm *)",
+      "Bash(git *)",
+      "Bash(node *)",
+      "Bash(gh *)"
+    ],
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push --force-with-lease *)",
+      "Bash(git push origin main*)",
+      "Bash(git push origin qa*)",
+      "Bash(git push origin dev*)",
+      "Bash(git push * *:main*)",
+      "Bash(git push * *:qa*)",
+      "Bash(git push * *:dev*)",
+      "Bash(gh pr merge *)",
+      "Bash(doppler *)",
+      "Bash(cat .env*)",
+      "Bash(supabase db push*)",
+      "Bash(pnpm dlx supabase db push*)",
+      "Bash(pnpm supabase db push*)",
+      "Bash(npx supabase db push*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./supabase/.env.local)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/remoto-al-dia.mjs",
+            "timeout": 90
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/doppler-env.mjs"
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/deps-nube.mjs",
+            "timeout": 300
+          },
+          {
+            "type": "command",
+            "command": "node -e \"import(require('url').pathToFileURL(require('path').join(process.env.CLAUDE_PROJECT_DIR||process.cwd(),'.claude','hooks','memoria-pendiente.mjs')).href).then(m=>m.principal()).catch(()=>{})\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/guardia-comandos.mjs",
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Grep|Bash|PowerShell|NotebookRead",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/ceguera.mjs",
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/candado.mjs",
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/nube-sin-preguntas.mjs"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/nube-sin-permisos.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/resumir-salida.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "constructor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/cierre-constructor.mjs",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/cierre-director.mjs",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

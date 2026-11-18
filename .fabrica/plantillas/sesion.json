@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "origen": "sesion",
+  "nombre": "2026-10-31-fase1-autoaprendizaje",
+  "titulo": "Fase 1 del autoaprendizaje (AM1, AA1–AA3)",
+  "contexto": "Pasos AM1, AA1+AM4, AA2+AM5 y AA3+AM2 del plan «Factory 100% nube», sesión en el PC del responsable.",
+  "agente": "sesion-local",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-10-31T21:00:00Z",
+  "paso": "cierre",
+  "pr": "https://github.com/<repo>/pull/83",
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "En PowerShell 5.1, «git commit -F -» con un here-string no lee el mensaje: escribirlo a un archivo del scratchpad y usar -F <archivo>.",
+      "sintoma": "git respondió «pathspec … did not match any file(s)» con todo el mensaje como ruta.",
+      "causa_raiz": "PowerShell pasa el here-string como argumento, no por la entrada estándar.",
+      "solucion": "Mensaje en un archivo fuera del repo y git commit -F <archivo>.",
+      "prevencion": "Regla en docs/brain/reglas/comandos.md.",
+      "firma": "comandos/commit-mensaje-archivo",
+      "fuga": false,
+      "evidencia": [{ "comando": "git commit -q -F - @'…'@", "extracto": "error: pathspec 'feat(<scope>): …' did not match any file(s) known to git" }],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/comandos.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+# fabrica-al-dia · los PR de la factory no quedan atrasados ni con un conflicto en silencio (F9 · F10 · F14 · ADR-066).
+#
+# Cuándo corre:
+#   - push a dev (entró algo): revisa TODOS los PR abiertos de la factory hacia dev;
+#   - un PR de la factory se abre, se reabre, recibe un push o una etiqueta: revisa solo ese PR. Con la etiqueta
+#     `actualizar-rama` (etiquetas.actualizar_rama) el responsable pide actualizarlo, también si es borrador (F10:
+#     GitHub no muestra «Update branch» en un borrador);
+#   - a mano (workflow_dispatch).
+# Qué hace con cada PR lo decide scripts/fabrica/al-dia.mjs (de la base, con pruebas); este workflow solo junta los
+# datos con `gh api` y aplica la decisión:
+#   - conflicto con dev → comentario «por eso no corre el gate» y etiqueta `conflicto-dev` (F14). No resuelve nada:
+#     lo intenta el Reanudador con mezcla.mjs (skill fabrica, reanudador.md §1.3) y, si no puede, decide el responsable;
+#   - atrasado y la tarea ya cerrada (etapa `cerrada` en su estado.json; o `bloqueada` si se pidió con la etiqueta) →
+#     API «update-branch» (mezcla dev en la rama, como el botón) y lanza `gate.yml` sobre la rama (F9). Una tarea en
+#     curso no se toca: un push ajeno le haría rechazar el suyo al director (SKILL.md §2);
+#   - si el push a dev trajo un cambio de la propia fábrica (`.claude/`, `.github/`, `scripts/fabrica/`,
+#     `factory.config.json`), también los PR de tareas `bloqueada`: así un arreglo de una prueba o del CI llega a las
+#     tareas que se habían bloqueado por la versión vieja (F11 · ADR-067). Los archivos del push salen de la API
+#     «compare» (antes...después) y van al script con `--cambios`.
+#
+# Por qué se lanza el gate a mano: un push hecho con GITHUB_TOKEN (el de «update-branch») no dispara otros workflows,
+# así que el PR quedaría sin `gate` ni `secretos`. `gate.yml` acepta `workflow_dispatch`; sus checks quedan en el
+# commit nuevo y el ruleset los cuenta. GitHub exige que ese disparador esté en la rama por defecto (main): mientras
+# no llegue, el paso «¿Se puede lanzar el gate?» dice «no» y el PR solo recibe un comentario (nunca queda sin gate).
+#
+# Corre con `pull_request_target` para que un PR no cambie con qué se juzga: el script y la config salen de la base;
+# del PR solo se leen datos (su estado.json, con jq). Todo dato del evento entra por `env:`; nada se interpola en `run:`.
+# Repo, rama y etiquetas salen de factory.config.json (AA11 · ADR-031); quedan literales solo `branches:`.
+# OJO: GitHub toma los workflows `pull_request_target` de la rama por defecto (`main`): esa parte rige al llegar a main.
+
+name: fabrica-al-dia
+
+on:
+  push:
+    branches: [dev]
+  pull_request_target:
+    types: [opened, reopened, synchronize, labeled]
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write # update-branch
+  pull-requests: write # leer el PR, update-branch
+  issues: write # etiquetas y comentario del PR
+  actions: write # lanzar gate.yml sobre la rama del PR
+
+concurrency:
+  group: fabrica-al-dia-${{ github.event.pull_request.number || 'todos' }}
+  cancel-in-progress: false
+
+jobs:
+  al-dia:
+    name: al-dia
+    if: >-
+      github.event_name != 'pull_request_target' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       (startsWith(github.event.pull_request.head.ref, 'fabrica/') || startsWith(github.event.pull_request.head.ref, 'claude/')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      EVENTO: ${{ github.event_name }}
+      ACCION: ${{ github.event.action }}
+      PR_NUMERO: ${{ github.event.pull_request.number }}
+      ETIQUETA: ${{ github.event.label.name }}
+      ANTES: ${{ github.event.before }}
+      DESPUES: ${{ github.sha }}
+    steps:
+      - name: Traer la rama base (de aquí salen el script y la config)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Leer la config de la factory (de la base)
+        run: |
+          set -euo pipefail
+          cfg() { node scripts/fabrica/config.mjs ver --clave "$1"; }
+          {
+            echo "INTEGRACION=$(cfg repo.rama_integracion)"
+            echo "PRODUCCION=$(cfg repo.rama_produccion)"
+            echo "PREFIJOS=$(cfg repo.prefijos_tarea | jq -c .)"
+            echo "ETQ_ACTUALIZAR=$(cfg etiquetas.actualizar_rama)"
+            echo "ETQ_CONFLICTO=$(cfg etiquetas.conflicto)"
+            echo "RESPONSABLE=$(cfg proyecto.responsable)"
+          } >> "$GITHUB_ENV"
+
+      # GitHub solo acepta workflow_dispatch si el disparador está en la rama por defecto: sin él no se actualiza nada.
+      - name: ¿Se puede lanzar el gate? (gate.yml de la rama por defecto con workflow_dispatch)
+        id: gate
+        run: |
+          set -uo pipefail
+          defecto=$(gh api "repos/$REPO" --jq .default_branch 2>/dev/null || echo "$PRODUCCION")
+          if gh api "repos/$REPO/contents/.github/workflows/gate.yml?ref=$defecto" --jq .content 2>/dev/null \
+            | base64 -d 2>/dev/null | grep -qE '^\s*workflow_dispatch:'; then puede=si; else puede=no; fi
+          echo "Gate lanzable desde la fábrica: $puede (rama por defecto: $defecto)"
+          echo "puede=$puede" >> "$GITHUB_OUTPUT"
+
+      - name: Juntar los datos de los PR (solo lectura)
+        run: |
+          set -uo pipefail
+          if [ "$EVENTO" = "pull_request_target" ]; then
+            numeros="$PR_NUMERO"
+          else
+            numeros=$(gh api --paginate "repos/$REPO/pulls?state=open&base=$INTEGRACION&per_page=100" \
+              --jq ".[] | select(.head.repo.full_name == \"$REPO\") | select(.head.ref as \$r | $PREFIJOS | any(. as \$p | \$r | startswith(\$p + \"/\"))) | .number")
+          fi
+          salida="$RUNNER_TEMP/prs.json"
+          echo '[]' > "$salida"
+          for n in $numeros; do
+            # mergeable lo calcula GitHub en segundo plano: tras un push a dev viene null unos segundos.
+            for intento in 1 2 3 4 5 6; do
+              pr=$(gh api "repos/$REPO/pulls/$n") || continue 2
+              [ "$(jq -r '.mergeable' <<<"$pr")" != "null" ] && break
+              sleep 10
+            done
+            sha=$(jq -r '.head.sha' <<<"$pr")
+            estado=$(gh api --paginate "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' \
+              | grep -E '^\.fabrica/tareas/[^/]+/estado\.json$' | head -n 1 || true)
+            etapa=null
+            if [ -n "$estado" ]; then
+              etapa=$(gh api "repos/$REPO/contents/$estado?ref=$sha" --jq .content 2>/dev/null | base64 -d 2>/dev/null \
+                | jq -c 'if type == "object" and (.etapa | type) == "string" then .etapa else null end' 2>/dev/null || echo null)
+              [ -n "$etapa" ] || etapa=null
+            fi
+            atras=$(gh api "repos/$REPO/compare/$INTEGRACION...$sha" --jq .behind_by 2>/dev/null || echo 0)
+            jq --argjson pr "$pr" --argjson etapa "$etapa" --argjson atras "${atras:-0}" \
+              '. + [{numero: $pr.number, titulo: $pr.title, borrador: $pr.draft, rama: $pr.head.ref, sha: $pr.head.sha,
+                     etiquetas: [$pr.labels[].name], mergeable: $pr.mergeable, estado_mezcla: $pr.mergeable_state,
+                     atras: $atras, etapa: $etapa}]' "$salida" > "$salida.tmp" && mv "$salida.tmp" "$salida"
+          done
+          jq -c '.[] | {numero, rama, mergeable, estado_mezcla, atras, etapa}' "$salida"
+
+      # F11 · ADR-067: qué archivos trajo el push a dev (solo en el push; si no se pueden leer, la lista queda vacía y
+      # las tareas bloqueadas no se tocan, como antes).
+      - name: Archivos que trajo el push a la rama de integración (solo lectura)
+        run: |
+          set -uo pipefail
+          : > "$RUNNER_TEMP/cambios.txt"
+          if [ "$EVENTO" = "push" ] && [[ "$ANTES" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$ANTES" =~ ^0+$ ]]; then
+            gh api "repos/$REPO/compare/$ANTES...$DESPUES" --jq '.files[].filename' > "$RUNNER_TEMP/cambios.txt" 2>/dev/null \
+              || : > "$RUNNER_TEMP/cambios.txt"
+          fi
+          echo "Archivos del push: $(wc -l < "$RUNNER_TEMP/cambios.txt")"
+
+      - name: Decidir con el script de la base
+        env:
+          PUEDE_GATE: ${{ steps.gate.outputs.puede }}
+        run: |
+          set -euo pipefail
+          case "$EVENTO" in
+            push|workflow_dispatch) ev=push ;;
+            *) if [ "$ACCION" = "labeled" ]; then ev=etiqueta; else ev=pr; fi ;;
+          esac
+          node scripts/fabrica/al-dia.mjs decidir --prs "$RUNNER_TEMP/prs.json" --evento "$ev" \
+            --etiqueta "${ETIQUETA:-ninguna}" --puede-gate "${PUEDE_GATE:-no}" --cambios "$RUNNER_TEMP/cambios.txt" > "$RUNNER_TEMP/decision.json"
+          jq -c '.[] | {numero, accion, motivo}' "$RUNNER_TEMP/decision.json"
+
+      - name: Aplicar (etiquetas, comentario, update-branch y gate)
+        run: |
+          set -uo pipefail
+          gh label create "$ETQ_CONFLICTO" --color B91C1C --description "Choca con $INTEGRACION: el gate no corre hasta resolverlo" >/dev/null 2>&1 || true
+          gh label create "$ETQ_ACTUALIZAR" --color 075899 --description "Pide traer lo último de $INTEGRACION a este PR" >/dev/null 2>&1 || true
+          comentar() { # $1 = número, $2 = archivo con el cuerpo; un solo comentario de este workflow por PR
+            id=$(gh api --paginate "repos/$REPO/issues/$1/comments" \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- fabrica-al-dia -->"))) | .id' | sed -n 1p)
+            if [ -n "$id" ]; then gh api --method PATCH "repos/$REPO/issues/comments/$id" -F "body=@$2" >/dev/null
+            else gh api --method POST "repos/$REPO/issues/$1/comments" -F "body=@$2" >/dev/null; fi
+          }
+          reintentar=0
+          while IFS= read -r d; do
+            n=$(jq -r .numero <<<"$d"); accion=$(jq -r .accion <<<"$d")
+            sha=$(jq -r --argjson n "$n" '.[] | select(.numero == $n) | .sha' "$RUNNER_TEMP/prs.json")
+            rama=$(jq -r --argjson n "$n" '.[] | select(.numero == $n) | .rama' "$RUNNER_TEMP/prs.json")
+            cuerpo="$RUNNER_TEMP/comentario-$n.md"
+            if [ "$accion" = "reintentar" ]; then reintentar=1; echo "::notice::PR #$n: GitHub no terminó de calcular el conflicto; lo revisa la próxima corrida."; continue; fi
+            if [ "$accion" = "actualizar" ]; then
+              if ! gh api --method PUT "repos/$REPO/pulls/$n/update-branch" -f expected_head_sha="$sha" >/dev/null; then
+                echo "::warning::PR #$n: update-branch falló (¿la rama cambió?); queda para la próxima corrida."
+                continue
+              fi
+              # update-branch es asíncrono: el gate se lanza recién cuando la cabeza del PR cambió.
+              nuevo="$sha"
+              for i in $(seq 1 12); do
+                sleep 5
+                nuevo=$(gh api "repos/$REPO/pulls/$n" --jq .head.sha 2>/dev/null || echo "$sha")
+                [ "$nuevo" != "$sha" ] && break
+              done
+              if [ "$nuevo" = "$sha" ]; then
+                printf '%s\n**Rama al día** · se pidió traer lo último de `%s`, pero GitHub no lo terminó en 1 minuto. La próxima corrida lo revisa.\n' \
+                  "<!-- fabrica-al-dia -->" "$INTEGRACION" > "$cuerpo"
+                comentar "$n" "$cuerpo"; continue
+              fi
+              if ! gh api --method POST "repos/$REPO/actions/workflows/gate.yml/dispatches" -f ref="$rama" >/dev/null; then
+                printf '%s\n**Rama al día** · se mezcló `%s`, pero no se pudo lanzar el gate. Pídele a %s que lo lance en Actions → gate → «Run workflow» sobre `%s`.\n' \
+                  "<!-- fabrica-al-dia -->" "$INTEGRACION" "$RESPONSABLE" "$rama" > "$cuerpo"
+                comentar "$n" "$cuerpo"; continue
+              fi
+            fi
+            for e in $(jq -r '.poner[]' <<<"$d"); do gh api --method POST "repos/$REPO/issues/$n/labels" -f "labels[]=$e" >/dev/null || true; done
+            for e in $(jq -r '.quitar[]' <<<"$d"); do gh api --method DELETE "repos/$REPO/issues/$n/labels/${e//:/%3A}" >/dev/null 2>&1 || true; done
+            if [ "$(jq -r '.comentario // ""' <<<"$d")" != "" ]; then
+              jq -r .comentario <<<"$d" > "$cuerpo"
+              comentar "$n" "$cuerpo"
+            fi
+            echo "PR #$n: $accion · $(jq -r .motivo <<<"$d")"
+          done < <(jq -c '.[]' "$RUNNER_TEMP/decision.json")
+          [ "$reintentar" = 0 ] || echo "Hubo PR sin calcular: el próximo push a $INTEGRACION o la etiqueta $ETQ_ACTUALIZAR los revisa."

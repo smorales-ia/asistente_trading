@@ -1,0 +1,73 @@
+# fabrica-disparo · enciende la factory cuando un issue recibe la etiqueta `fabrica` (F8 · ADR-021).
+#
+# Corre scripts/fabrica/disparo.mjs: revisa que la etiqueta la puso el dueño o un colaborador con escritura,
+# que el issue esté abierto y que no tenga ya una rama `fabrica/<N>-*` (sin sesiones duplicadas), y llama a
+# la rutina «Fábrica» de claude.ai/code por su API. Excepción (ADR-051): si esa rama es la única y su tarea está
+# EN ESPERA, la sesión que la dejó así ya terminó: re-etiquetar llama a la rutina para retomarla (lee su estado.json
+# con el token del workflow, que ya tiene `contents: read`). Comenta en el issue lo que hizo y, si el issue trae archivos
+# adjuntos, sus nombres («Veo N archivos: …», AD6 · ADR-037), leídos de los enlaces sin descargar nada (el cuerpo
+# lo lee el script del archivo del evento, GITHUB_EVENT_PATH: una variable de entorno tiene tope de tamaño).
+#
+# - Los secretos FABRICA_FIRE_URL y FABRICA_FIRE_TOKEN viven en el environment `fabrica`, que solo acepta la
+#   rama `main`: una rama de trabajo no puede leerlos. Sin ellos el job avisa y termina en verde.
+# - GitHub corre los workflows de `issues` desde la rama por defecto (`main`): este archivo rige recién al
+#   llegar a `main`. Una etiqueta puesta por otro workflow (GITHUB_TOKEN) no dispara nada: es a propósito.
+# - Todo dato del evento y todo secreto entra por `env:`; nada se interpola dentro de `run:`.
+# - Motor de respaldo (ADR-060): si el repo tiene la etiqueta `fabrica-motor-respaldo`, no llama a la rutina sino
+#   que lanza el workflow fabrica-motor (modo issue) con el token de este workflow: por eso `actions: write`.
+# - Cuenta gemela (ADR-062 · ADR-092): si el repo tiene la etiqueta `fabrica-cuenta-pro`, el script llama a la rutina
+#   «Fábrica (Pro)» de la otra cuenta de Claude (secretos FABRICA_FIRE_URL_PRO y FABRICA_FIRE_TOKEN_PRO del mismo
+#   environment); si no, a la de la cuenta Max. La etiqueta la pone o la borra el workflow fabrica-cuenta (el botón de
+#   cambio de cuenta); la variable FABRICA_CUENTA ya no se usa.
+
+name: fabrica-disparo
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  issues: write # comentar en el issue
+  actions: write # lanzar el motor de respaldo (ADR-060)
+
+concurrency:
+  # Un disparo por issue a la vez; uno nuevo espera (no se cancela a medias: la API no es idempotente).
+  group: fabrica-disparo-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  disparo:
+    name: disparo
+    if: ${{ github.event.label.name == 'fabrica' && !github.event.issue.pull_request }}
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 5
+    environment: fabrica
+    steps:
+      - name: Traer la rama por defecto (de aquí sale el script)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Encender la factory para el issue
+        env:
+          ETIQUETA: ${{ github.event.label.name }}
+          ISSUE_NUMERO: ${{ github.event.issue.number }}
+          ISSUE_ESTADO: ${{ github.event.issue.state }}
+          ES_PR: ${{ github.event.issue.pull_request && 'true' || 'false' }}
+          REMITENTE: ${{ github.event.sender.login }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          # Las rutinas de las dos cuentas de Claude: el script elige por la etiqueta `fabrica-cuenta-pro` (ADR-092).
+          FABRICA_FIRE_URL: ${{ secrets.FABRICA_FIRE_URL }}
+          FABRICA_FIRE_TOKEN: ${{ secrets.FABRICA_FIRE_TOKEN }}
+          FABRICA_FIRE_URL_PRO: ${{ secrets.FABRICA_FIRE_URL_PRO }}
+          FABRICA_FIRE_TOKEN_PRO: ${{ secrets.FABRICA_FIRE_TOKEN_PRO }}
+          DISPARO_SIMULAR: ${{ vars.FABRICA_DISPARO_SIMULAR }}
+        run: node scripts/fabrica/disparo.mjs

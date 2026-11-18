@@ -1,0 +1,70 @@
+name: Algo no funciona
+description: La app hizo algo raro, mostró un error o no dejó terminar una tarea.
+title: '[error] '
+labels: [error]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cuéntalo con tus palabras, como se lo contarías a una persona. No pongas RUT, correos ni teléfonos de clientes.
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: ¿Qué pasó?
+      description: Lo que hiciste y lo que viste. Si hubo un mensaje en pantalla, cópialo.
+      placeholder: Apreté «Ejecuté» en una señal y apareció «No pudimos completar la acción».
+    validations:
+      required: true
+  - type: textarea
+    id: que-esperabas
+    attributes:
+      label: ¿Qué esperabas que pasara?
+      placeholder: Que se guardara y volviera a la lista.
+    validations:
+      required: true
+  - type: input
+    id: donde
+    attributes:
+      label: ¿Dónde?
+      description: La pantalla o el enlace, y el código de la corrida o de la señal si lo sabes (por ejemplo E1-xauusd-1d-prueba).
+      placeholder: Dashboard del Radar, pantalla Señales
+    validations:
+      required: true
+  # Campo de subida de GitHub (type: upload, AD1). Los nombres de abajo los leen la factory y el plan: no cambiarlos sin revisar .github/README.md §Formularios.
+  - type: upload
+    id: archivos
+    attributes:
+      label: Archivos adjuntos
+      description: Una captura de pantalla de lo que viste ayuda mucho (Win+Shift+S y pegar). También sirven Word, Excel, PDF o txt. Hasta 5 archivos de 25 MB cada uno (las imágenes, hasta 10 MB). Desde el celular, usa el navegador (github.com), no la app.
+    validations:
+      required: false
+      accept: '.docx,.xlsx,.txt,.pdf,.pptx,.png,.jpg,.jpeg,.gif'
+  - type: dropdown
+    id: ambiente
+    attributes:
+      label: ¿En qué ambiente?
+      options:
+        - Producción (la app real)
+        - QA (pruebas antes de producción)
+        - Dev (pruebas)
+        - No sé
+    validations:
+      required: true
+  - type: dropdown
+    id: urgencia
+    attributes:
+      label: ¿Qué tan urgente es?
+      options:
+        - Urgente — no se puede trabajar
+        - Importante — se puede trabajar, pero cuesta
+        - Puede esperar
+    validations:
+      required: true
+  - type: checkboxes
+    id: cuidado-datos
+    attributes:
+      label: Cuidado con los datos
+      description: Es un recordatorio. Lo que adjuntas queda guardado en GitHub aunque después borres el enlace.
+      options:
+        - label: Mis archivos no tienen claves ni datos reales de clientes (RUT, correos, teléfonos, direcciones); las imágenes van pegadas como PNG/JPG; si una captura mostraba datos, los tapé.
+          required: true

@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "app/api/x/route.ts",
+      "linea": 18,
+      "detalle": "El handler escribe sin comprobar la sesión del usuario.",
+      "sugerencia": "Llamar auth() al inicio y responder 401 sin sesión, como el route.ts vecino."
+    }
+  ]
+}

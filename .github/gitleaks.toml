@@ -1,0 +1,118 @@
+# gitleaks · asistente_trading — reglas por defecto de gitleaks + reglas y excepciones heredadas de la fábrica.
+# Lo usa el job «secretos» de .github/workflows/gate.yml (solo revisa commits nuevos).
+# Antes de agregar una excepción: debe ser un marcador o un identificador público, nunca un valor real.
+# Las excepciones son estrechas a propósito: ninguna ignora una línea o una carpeta entera.
+
+title = "gitleaks · asistente_trading"
+
+[extend]
+useDefault = true
+
+# Reglas heredadas de la fábrica (AM2, 31-oct-2026): scripts/fabrica/gitleaks.check.mjs (job «secretos» del gate)
+# exige que existan la de Clerk y las excepciones de Dropbox aunque este proyecto no use esas plataformas. Detectar
+# más formatos de secreto nunca daña. Regla propia de este proyecto: la clave secreta de Supabase.
+[[rules]]
+id = "supabase-secret-key"
+description = "Clave secreta de Supabase (sb_secret_…); la publishable (sb_publishable_…) no es secreta"
+regex = '''\bsb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
+
+# URL de un webhook de Make: quien la tenga puede dispararlo (la red de la nube permite hook.eu1.make.com).
+[[rules]]
+id = "make-webhook-url"
+description = "URL de webhook de Make con su token"
+regex = '''hook\.[a-z0-9]+\.make\.com/[a-z0-9]{20,}'''
+keywords = ["make.com"]
+
+# Clave secreta de Clerk (la publishable «pk_» no es secreta; la «sk_» sí).
+[[rules]]
+id = "clerk-secret-key"
+description = "Clave secreta de Clerk"
+regex = '''\bsk_(?:test|live)_[A-Za-z0-9]{20,}'''
+keywords = ["sk_test_", "sk_live_"]
+
+# Tokens de Doppler (servicio, personal, cuenta de servicio, CLI, SCIM, auditoría).
+[[rules]]
+id = "doppler-token"
+description = "Token de Doppler"
+regex = '''\bdp\.(?:st|pt|sa|ct|scim|audit)\.[A-Za-z0-9_.-]{20,}'''
+keywords = ["dp."]
+
+# Marcadores que reemplazan credenciales en los blueprints de Make saneados
+# (***REINYECTAR***, ***REINYECTAR_DESDE_DOPPLER***, ***REINYECTAR-DESDE-.env.local-AL-IMPORTAR***).
+# Se compara contra el hallazgo completo, no contra la línea.
+[[allowlists]]
+description = "Marcadores de credencial saneada"
+regexTarget = "match"
+regexes = [
+  '''\*\*\*REINYECTAR[A-Za-z0-9_.\-]*\*\*\*''',
+]
+
+# IDs de Airtable (app/tbl/fld/rec/viw/sel… + 14 caracteres = 17): son identificadores, no claves,
+# pero calzan con la regla genérica «airtable-api-key» (17 alfanuméricos). Un token real de Airtable
+# empieza con «pat» y lo cubre otra regla que sigue activa.
+[[allowlists]]
+description = "Identificadores de Airtable (no son secretos)"
+regexes = [
+  '''^(app|tbl|fld|rec|viw|sel|usr|wsp|ent|ach|att)[A-Za-z0-9]{14}$''',
+]
+
+# Menciones del prefijo de Anthropic sin clave: «sk-ant-» suelto o truncado (… / ... / xxx / ***),
+# como la bitácora archivada en docs/_archivo/ que cita «sk-ant-api03-m…». No se excluye la carpeta:
+# se excluye el valor. Una clave completa (≈100 caracteres) no calza con este patrón anclado.
+[[allowlists]]
+description = "Prefijo sk-ant- sin clave o truncado"
+regexes = [
+  '''^sk-ant-(?:api\d{2}-)?[A-Za-z0-9]{0,20}$''',
+]
+
+# Nombres de módulos de Make como «"module": "dropbox:uploadLargeFile"»: la regla «dropbox-api-token» toma las
+# 15 letras tras «dropbox:» por una clave (31-oct-2026, exportación de producción, PR #73). Se compara contra el
+# la LÍNEA y solo cuando la línea entera es el campo «module» de un blueprint (nunca lleva credenciales): el
+# hallazgo de la regla empieza en «dropbox:» y no basta para saber que es un nombre de módulo.
+[[allowlists]]
+description = "Nombre de módulo Dropbox de Make (no es un token)"
+regexTarget = "line"
+regexes = [
+  '''^\s*"module":\s*"dropbox:[A-Za-z]{1,40}",?\s*$''',
+]
+
+# Los mismos nombres de módulo citados en texto (specs, auditorías e informes de la factory: «`dropbox:createShareLink`»).
+# Esa regla captura exactamente 15 caracteres; los módulos Dropbox de Make de 15 letras que usa el proyecto son estos
+# tres. Se compara contra el SECRETO capturado, que debe ser exactamente uno de esos nombres: un token real (aleatorio,
+# con dígitos) no calza. 6-nov-2026, PR #305 (#265); `getFileMetadata` el 7-nov-2026 (F8 · ADR-068, la bitácora).
+[[allowlists]]
+description = "Nombre de módulo Dropbox de Make citado en texto (no es un token)"
+regexTarget = "secret"
+regexes = [
+  '''^(?:createShareLink|getFileMetadata|uploadLargeFile)$''',
+]
+
+# F8 · ADR-068 (7-nov-2026): cualquier OTRO módulo Dropbox de Make citado en un informe de la propia factory. Lista
+# cerrada de nombres no alcanza: «getFileMetadata» (bitácora) no estaba y el próximo módulo nuevo volvería a dejar rojo
+# `secretos`. Valen las TRES condiciones juntas (condition = "AND"), nunca una sola:
+#   1. solo la regla «dropbox-api-token» (todas las demás reglas siguen activas en esos archivos);
+#   2. solo los informes de la factory: `.fabrica/tareas/<número>/…` (.md y .json) y la bitácora `docs/aprendizajes.md`;
+#   3. el secreto capturado es un nombre camelCase de solo letras (`getFileMetadata`): minúscula al inicio, palabras con
+#      mayúscula, sin dígitos. Un token real de Dropbox es aleatorio y lleva dígitos: no calza.
+# Fuera de esas rutas (app/, components/, lib/, scripts/…) la regla actúa igual que antes: lo prueba
+# scripts/fabrica/gitleaks.check.mjs con el binario de gitleaks (en el job `secretos` del gate).
+[[allowlists]]
+description = "Módulo Dropbox de Make citado en un informe de la factory (no es un token)"
+targetRules = ["dropbox-api-token"]
+condition = "AND"
+paths = [
+  '''^\.fabrica/tareas/[0-9]+/(?:[^/]+/)?[^/]+\.(?:md|json)$''',
+  '''^docs/aprendizajes\.md$''',
+]
+regexTarget = "secret"
+regexes = [
+  '''^[a-z]+(?:[A-Z][a-z]+)+$''',
+]
+
+# Publishable key FICTICIA del paso de build del CI (pk_test_ + base64 de «clerk.example.com$»).
+[[allowlists]]
+description = "Clave ficticia de Clerk del CI"
+regexes = [
+  '''^pk_test_Y2xlcmsuZXhhbXBsZS5jb20k$''',
+]

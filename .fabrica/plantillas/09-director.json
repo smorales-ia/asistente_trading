@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "issue": 74,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukAN2tMKZJR3oBNtYaf",
+  "fecha": "2026-10-31T16:23:30Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 14,
+    "relanzados": [
+      { "agente": "constructor", "motivo": "volvió sin dejar 03-construccion.md; git status mostraba docs/brain/rutinas-fabrica.md cambiado: se relanzó con «Reintento: completa el informe de los cambios que ya hiciste»" }
+    ],
+    "bloqueos_guardia": [
+      { "motivo": "push con la rama en una variable: el guardia exige la ruta literal", "comando": "git push -u origin <rama en variable>" }
+    ]
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "El push con la rama en una variable lo bloquea el guardia; escribir el nombre de la rama literal.",
+      "firma": "comandos/push-rama-literal",
+      "reglas_relacionadas": ["ADR-008"],
+      "fuga": false,
+      "evidencia": [{ "comando": "git push -u origin <rama en variable>", "extracto": "Bloqueado por el guardia de comandos" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

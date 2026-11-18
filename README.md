@@ -15,7 +15,7 @@ estrategia aprueba fuera de muestra, un **radar** que vigila, avisa y registra (
 | Hito | Estado |
 |---|---|
 | Spec v1.0.1 | Redactada el 17-nov-2026 (v1.0.1: ambientes dev → qa → prd con los proyectos Supabase `iapro-dev` e `iapro-qa`); pendiente de aprobación de Sergio |
-| Fase 0 (instalar la fábrica, cuentas, pre-registro) | Pendiente (Spec §16.3) |
+| Fase 0 (instalar la fábrica, cuentas, pre-registro) | En curso: fábrica 1.0.0 instalada y configurada para Supabase (`docs/brain/fabrica.md`); faltan los botones de Sergio (`docs/brain/supabase.md` §Lo que hace Sergio) y el pre-registro (Spec §16.3) |
 | Tanda 1 · Backtest | No iniciada |
 | Tanda 2 · Radar | No iniciada (depende de la Puerta 1) |
 

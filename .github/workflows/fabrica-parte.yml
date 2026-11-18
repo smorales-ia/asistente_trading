@@ -1,0 +1,84 @@
+# fabrica-parte · el parte diario de la factory (AA9).
+#
+# Cada mañana corre scripts/fabrica/parte-diario.mjs: junta lo que ya calculan frenos.mjs (tareas vivas, en
+# espera y bloqueadas en las ramas; PR abiertos contra el tope de 5, ADR-020), recolectar-senales.mjs (totales
+# de señales y salud con flechas, AA2) e issues-pedidos.mjs (dudas que esperan el clic del responsable, AA7), más los
+# PR mergeados en las últimas 24 h. Lo deja como comentario en el issue fijo «Parte diario de la factory»
+# (etiquetas.parte_diario; si no existe lo crea) con @mención al responsable, que le llega por email, y en el
+# resumen del run. Solo lee y comenta: no cambia tareas, etiquetas de otros issues ni PR, y nunca pone la de disparo.
+#
+# Horario: GitHub se salta o atrasa corridas programadas cuando está cargado, así que el parte sale «en la mañana»
+# de Chile, no a una hora exacta. 11:07 UTC = 8:07 con horario de verano (UTC-3) y 7:07 en invierno (UTC-4).
+# Si hace falta puntualidad, que el Reanudador lo dispare (pendiente: hoy el guardia no le deja lanzar workflows).
+# OJO: `schedule` y «Run workflow» solo corren desde `main`: rige al llegar a `main`.
+# El script sale de `main` (rama por defecto, con todas las ramas para ver las tareas) y el libro mayor y las
+# tareas terminadas de la rama de integración (solo como dato, nunca se ejecuta); cuál es la dice
+# factory.config.json de la rama por defecto (AA11 · ADR-031). Todo dato entra por `env:`; nada se interpola en `run:`.
+
+name: fabrica-parte
+
+on:
+  schedule:
+    - cron: '7 11 * * *' # una vez al día (minuto 7: lejos del Reanudador :52, el vigía :22, issues :47 y recolector :15)
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: 'Solo mirar: dejar el parte en el resumen del run, sin comentar en el issue'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  issues: write # el comentario del parte y, la primera vez, el issue fijo y su etiqueta
+  pull-requests: read # PR abiertos (tope) y mergeados en 24 h
+
+concurrency:
+  # Una corrida a la vez: dos juntas podrían crear dos issues fijos.
+  group: fabrica-parte
+  cancel-in-progress: false
+
+jobs:
+  parte:
+    name: parte
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 5
+    steps:
+      - name: Traer la rama por defecto con todas las ramas (de aquí sale el script)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0 # trae todas las ramas (integración y tareas): el registro de tareas son las ramas
+          persist-credentials: false
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Leer la config de la factory
+        id: cfg
+        run: |
+          set -euo pipefail
+          integracion=$(node scripts/fabrica/config.mjs ver --clave repo.rama_integracion)
+          echo "integracion=$integracion" >> "$GITHUB_OUTPUT"
+
+      - name: Traer el libro mayor y las tareas de la rama de integración (solo como dato)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ steps.cfg.outputs.integracion }}
+          path: datos-dev
+          sparse-checkout: .fabrica
+          persist-credentials: false
+
+      - name: Armar y publicar el parte
+        env:
+          DATOS_DEV: datos-dev
+          PARTE_SIMULAR: ${{ inputs.simular && '1' || '' }}
+          # No son secretos: variables del repo si existen; si no, proyecto.mencion_github (parte-diario.mjs) y el
+          # issue que se busca por etiqueta.
+          PARTE_MENCION: ${{ vars.FABRICA_PARTE_MENCION || '' }}
+          PARTE_ISSUE: ${{ vars.FABRICA_PARTE_ISSUE || '' }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/fabrica/parte-diario.mjs

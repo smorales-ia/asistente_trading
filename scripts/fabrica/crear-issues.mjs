@@ -1,0 +1,232 @@
+// Crea los issues que pidió el bibliotecario (AA7 · ADR-026). Node puro, `fetch` global, sin dependencias.
+//
+//   node scripts/fabrica/crear-issues.mjs
+//
+// Lo corre SOLO `.github/workflows/fabrica-issues.yml` (por horario y con «Run workflow»): escribe en GitHub,
+// así que una sesión no puede correrlo por su nombre (guardia, ADR-024). La lógica (qué crear, topes, textos)
+// está en `issues-pedidos.mjs`, que solo lee; aquí van las llamadas a la API. `separarEnHijos` (AD7 · ADR-040) la
+// usa además `avance.mjs` en `.github/workflows/fabrica-avance.yml`: un issue hijo por punto de un documento.
+//
+// Variables de entorno (ningún valor se imprime):
+//   REGISTRO            ruta al libro mayor de `dev` (el workflow lo saca de dev; el script, de main).
+//   GITHUB_TOKEN        el token del workflow (`issues: write`): lo que crea no dispara otros workflows, y el
+//                       disparo de la factory y `issue.mjs` rechazan una etiqueta puesta por un bot.
+//   GITHUB_REPOSITORY   «dueño/repo».
+//   CREAR_SIMULAR       «1» → lee todo y dice qué crearía, sin escribir nada.
+//
+// Pasos: (1) lista TODOS los issues `origen:bibliotecario` (abiertos y cerrados); si no puede, no crea nada;
+// (2) crea los pedidos cuya huella no está, con tope diario; (3) en el PR abierto «Aprendizajes · reglas»
+// (rama repo.ramas_bibliotecario.reglas) deja o actualiza un comentario «Dudas para <responsable>» con los
+// issues que esperan su clic. Nunca pone la etiqueta de disparo. Rama, etiqueta y responsable salen de
+// factory.config.json (AA11 · ADR-031).
+// Salida JSON: { pedidos, creados, duplicados, omitidos_por_tope, invalidos, esperando_clic, dudas, errores }.
+import fs from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+import { enlacesDelCuerpo } from './adjuntos.mjs'
+import { configFactory } from './config.mjs'
+import {
+  ETIQUETA_FABRICA, ETIQUETA_HIJO, ETIQUETA_ORIGEN, ETIQUETAS, ETIQUETAS_HIJO, cuerpoHijo, cuerpoIssue,
+  esperandoClic, etiquetasHijo, etiquetasIssue, leerPedidos, marcoCuidado, parteDocumento, pedidosEncontrados, pideSeparar, planificar,
+  planificarHijos, textoPunto, tituloHijo, tituloIssue,
+} from './issues-pedidos.mjs'
+
+const API = 'https://api.github.com'
+const REPO = /^[\w.-]+\/[\w.-]+$/
+const MAX_PAGINAS = 20
+const CFG = configFactory()
+const RESPONSABLE = CFG.proyecto.responsable
+export const RAMA_REGLAS = CFG.repo.ramas_bibliotecario.reglas
+export const MARCA_DUDAS = '<!-- fabrica-issues-dudas -->'
+
+const cabeceras = (token, conCuerpo = false) => ({
+  Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
+  'User-Agent': 'vproperty-fabrica-issues', ...(conCuerpo ? { 'Content-Type': 'application/json' } : {}),
+})
+
+function siguiente(link) {
+  for (const parte of String(link || '').split(',')) {
+    const m = parte.match(/<([^>]+)>\s*;\s*rel="next"/)
+    if (m) return m[1]
+  }
+  return null
+}
+
+/** Cliente mínimo de la API de GitHub: `pedir` (una llamada) y `todas` (todas las páginas). Lo reusa parte-diario.mjs. */
+export function crearGh(fetchFn, token) {
+  const pedir = async (ruta, { metodo = 'GET', cuerpo } = {}) => {
+    const url = ruta.startsWith('http') ? ruta : `${API}/${ruta}`
+    const r = await fetchFn(url, { method: metodo, headers: cabeceras(token, !!cuerpo), ...(cuerpo ? { body: JSON.stringify(cuerpo) } : {}) })
+    if (!r.ok) { const e = new Error(`GitHub ${metodo} ${ruta.replace(API, '').split('?')[0]} respondió ${r.status}`); e.status = r.status; throw e }
+    return { datos: r.status === 204 ? null : await r.json(), link: r.headers?.get?.('link') || '' }
+  }
+  const todas = async (ruta) => {
+    const out = []
+    let url = ruta
+    for (let p = 0; url; p++) {
+      if (p >= MAX_PAGINAS) throw new Error(`demasiadas páginas en ${ruta.split('?')[0]}`)
+      const { datos, link } = await pedir(url)
+      if (!Array.isArray(datos)) throw new Error('GitHub devolvió algo que no es una lista')
+      out.push(...datos)
+      url = siguiente(link)
+    }
+    return out
+  }
+  return { pedir, todas }
+}
+
+async function asegurarEtiquetas(gh, repo, etiquetas = ETIQUETAS) {
+  for (const e of etiquetas) {
+    try { await gh.pedir(`repos/${repo}/labels/${encodeURIComponent(e.name)}`); continue } catch (err) { if (err.status !== 404) throw err }
+    try { await gh.pedir(`repos/${repo}/labels`, { metodo: 'POST', cuerpo: e }) } catch (err) { if (err.status !== 422) throw err } // 422 = ya existe
+  }
+}
+
+/** Texto del comentario «Dudas para <responsable>» en el PR de reglas. */
+export function textoDudas(espera) {
+  const l = [MARCA_DUDAS, `**Dudas para ${RESPONSABLE} · issues que esperan tu clic** (los pidió el bibliotecario; AA7)`, '']
+  if (!espera.length) l.push(`Nada esperando: no hay issues del bibliotecario abiertos sin la etiqueta \`${ETIQUETA_FABRICA}\`.`)
+  else {
+    l.push(`Si quieres que la factory construya uno, ponle la etiqueta \`${ETIQUETA_FABRICA}\`. Si no, ciérralo como «not planned».`, '')
+    for (const e of espera) l.push(`- #${e.numero} · ${e.titulo}`)
+  }
+  l.push('', '<sub>Lo actualiza `fabrica-issues.yml` en cada corrida.</sub>')
+  return l.join('\n')
+}
+
+/** Deja o actualiza el comentario de dudas en el PR abierto de la rama de reglas. { pr, accion } o null si no hay PR. */
+async function actualizarDudas(gh, repo, espera) {
+  const dueno = repo.split('/')[0]
+  const { datos: prs } = await gh.pedir(`repos/${repo}/pulls?state=open&head=${encodeURIComponent(`${dueno}:${RAMA_REGLAS}`)}&per_page=10`)
+  const pr = (Array.isArray(prs) ? prs : []).find((p) => p?.head?.ref === RAMA_REGLAS)
+  if (!pr) return null
+  const comentarios = await gh.todas(`repos/${repo}/issues/${pr.number}/comments?per_page=100`)
+  const previo = comentarios.find((c) => c?.user?.login === 'github-actions[bot]' && String(c.body ?? '').startsWith(MARCA_DUDAS))
+  const body = textoDudas(espera)
+  if (previo?.body === body) return { pr: pr.number, accion: 'sin cambios' }
+  if (previo) await gh.pedir(`repos/${repo}/issues/comments/${previo.id}`, { metodo: 'PATCH', cuerpo: { body } })
+  else await gh.pedir(`repos/${repo}/issues/${pr.number}/comments`, { metodo: 'POST', cuerpo: { body } })
+  return { pr: pr.number, accion: previo ? 'actualizado' : 'creado' }
+}
+
+const mensaje = (e) => String(e?.message || e).split('\n')[0].slice(0, 200)
+
+/** Corre una vez. Nunca lanza: los problemas van en `errores`. `fetchFn`, `env`, `ahora` y `leer` se inyectan en las pruebas. */
+export async function principal({ fetchFn = globalThis.fetch, env = process.env, ahora = new Date(), leer = (r) => fs.readFileSync(r, 'utf8') } = {}) {
+  const res = { pedidos: 0, creados: [], duplicados: 0, omitidos_por_tope: 0, invalidos: [], esperando_clic: [], dudas: null, errores: [] }
+  const repo = String(env.GITHUB_REPOSITORY || '').trim()
+  const simular = env.CREAR_SIMULAR === '1' || env.CREAR_SIMULAR === 'true'
+  if (!REPO.test(repo)) res.errores.push('GITHUB_REPOSITORY vacío o no tiene la forma dueño/repo')
+  if (!env.GITHUB_TOKEN) res.errores.push('falta GITHUB_TOKEN')
+  let registro = null
+  try { registro = JSON.parse(String(leer(env.REGISTRO || '')).replace(/^﻿/, '')) } catch (e) { res.errores.push(`no pude leer el libro mayor (${mensaje(e)})`) }
+  if (res.errores.length) return res
+
+  const { validos, invalidos } = leerPedidos(registro)
+  res.pedidos = validos.length
+  res.invalidos = invalidos
+  const gh = crearGh(fetchFn, env.GITHUB_TOKEN)
+
+  // 1. Lo que ya existe. Sin esta lista no se crea nada (mejor perder una corrida que duplicar).
+  let existentes
+  try {
+    existentes = await gh.todas(`repos/${repo}/issues?${new URLSearchParams({ labels: ETIQUETA_ORIGEN, state: 'all', per_page: '100' })}`)
+  } catch (e) { res.errores.push(`GitHub (leer issues existentes): ${mensaje(e)}`); return res }
+
+  // 2. Crear lo nuevo, con tope.
+  const plan = planificar({ pedidos: validos, existentes, ahora })
+  res.duplicados = plan.duplicados
+  res.omitidos_por_tope = plan.omitidos_por_tope
+  if (simular) res.simulados = plan.aCrear.map((p) => ({ clave: p.clave, titulo: tituloIssue(p), etiquetas: etiquetasIssue(p) }))
+  else if (plan.aCrear.length) {
+    try { await asegurarEtiquetas(gh, repo) } catch (e) {
+      res.errores.push(`GitHub (etiquetas): ${mensaje(e)}`)
+      res.omitidos_por_tope += plan.aCrear.length
+      plan.aCrear = []
+    }
+    for (const p of plan.aCrear) {
+      try {
+        const { datos } = await gh.pedir(`repos/${repo}/issues`, { metodo: 'POST', cuerpo: { title: tituloIssue(p), body: cuerpoIssue(p), labels: etiquetasIssue(p) } })
+        res.creados.push(datos.number)
+        existentes.push(datos)
+      } catch (e) { res.errores.push(`GitHub (crear el issue de ${p.clave}): ${mensaje(e)}`) }
+    }
+  }
+
+  // 3. «Dudas para <responsable>» en el PR de reglas (si hay uno abierto).
+  res.esperando_clic = esperandoClic(existentes)
+  if (!simular) {
+    try { res.dudas = await actualizarDudas(gh, repo, res.esperando_clic) } catch (e) { res.errores.push(`GitHub (dudas en el PR de reglas): ${mensaje(e)}`) }
+  }
+  return res
+}
+
+/**
+ * Un documento con varios pedidos → un issue hijo por punto (AD7 · ADR-040). Lo llama `avance.mjs` (workflow
+ * `fabrica-avance.yml`) cuando la recepción de la tarea #padre se frenó para separar. Solo actúa si las TRES cosas
+ * calzan: el cuerpo del issue padre dice «Son varias cosas: sepáralas» (lo eligió el responsable, no el documento),
+ * la línea BLOQUEADO de la recepción es la de separar y hay 2 o más pedidos en «## Pedidos que encontré».
+ * Sin duplicar: la huella `hijo:<padre>/<k>` se busca en TODOS los issues con la etiqueta de hijos (abiertos y
+ * cerrados); si esa lista no se puede leer, no crea nada. Nunca pone la etiqueta de disparo.
+ * Devuelve null si no corresponde separar, o { hijos: [{ k, numero, titulo, nuevo }], sobran, simulados?, errores }.
+ */
+export async function separarEnHijos({ fetchFn = globalThis.fetch, token, repo, padre, recepcion, simular = false }) {
+  if (!padre || padre.pull_request || parteDocumento(padre.body) !== 'separar') return null
+  if (!pideSeparar(recepcion)) return null
+  const { puntos, sobran } = pedidosEncontrados(recepcion)
+  if (puntos.length < 2) return null
+  if (!REPO.test(String(repo ?? ''))) throw new Error('repo vacío o sin la forma dueño/repo')
+  const gh = crearGh(fetchFn, token)
+  const n = Number(padre.number)
+  // 1. Lo que ya existe. Sin esta lista no se crea nada (mejor un job en rojo que un issue repetido).
+  const existentes = await gh.todas(`repos/${repo}/issues?${new URLSearchParams({ labels: ETIQUETA_HIJO, state: 'all', per_page: '100' })}`)
+  const plan = planificarHijos({ padre: n, puntos, existentes })
+  const texto = (k) => textoPunto(puntos.find((p) => p.k === k)?.texto)
+  const res = { hijos: plan.ya.map((x) => ({ ...x, texto: texto(x.k), nuevo: false })), sobran, errores: [] }
+  const datos = (p) => ({
+    title: tituloHijo({ padre: n, ...p }),
+    body: cuerpoHijo({ padre: n, k: p.k, total: puntos.length, texto: p.texto, enlaces: enlacesDelCuerpo(padre.body).enlaces, cuidado: marcoCuidado(padre.body) }),
+    labels: etiquetasHijo(),
+  })
+  if (simular) { res.simulados = plan.aCrear.map((p) => ({ k: p.k, ...datos(p) })); return res }
+  // 2. Crear lo que falta, en orden.
+  if (plan.aCrear.length) await asegurarEtiquetas(gh, repo, ETIQUETAS_HIJO)
+  for (const p of plan.aCrear) {
+    try {
+      const d = datos(p)
+      const { datos: nuevo } = await gh.pedir(`repos/${repo}/issues`, { metodo: 'POST', cuerpo: d })
+      res.hijos.push({ k: p.k, numero: nuevo.number, texto: texto(p.k), nuevo: true })
+    } catch (e) { res.errores.push(`GitHub (crear el punto ${p.k} de #${n}): ${mensaje(e)}`) }
+  }
+  res.hijos.sort((a, b) => a.k - b.k)
+  return res
+}
+
+/** Resumen en español para la página del run (GITHUB_STEP_SUMMARY); lo leerá también el parte diario (AA9). */
+export function resumen(res) {
+  const l = ['## Issues del bibliotecario', '',
+    `- Pedidos en el libro mayor: ${res.pedidos} · creados ahora: ${res.creados.length ? res.creados.map((n) => `#${n}`).join(', ') : 'ninguno'}`,
+    `- Ya existían: ${res.duplicados} · esperan al tope diario: ${res.omitidos_por_tope}`]
+  if (res.simulados) l.push(`- (simulado) crearía: ${res.simulados.map((s) => s.titulo).join(' · ') || 'nada'}`)
+  if (res.dudas) l.push(`- Comentario «Dudas para ${RESPONSABLE}» en el PR #${res.dudas.pr}: ${res.dudas.accion}`)
+  l.push('', res.esperando_clic.length ? '**Esperan tu clic (etiqueta `fabrica`):**' : 'Nada espera tu clic.')
+  for (const e of res.esperando_clic) l.push(`- #${e.numero} · ${e.titulo}`)
+  for (const x of res.invalidos) l.push(`- ⚠️ pedido mal escrito «${x.clave}»: ${x.motivo}`)
+  for (const x of res.errores) l.push(`- ❌ ${x}`)
+  return l.join('\n')
+}
+
+/** Código de salida: 1 si hubo algún error (la corrida queda en rojo y se ve), 0 si no. */
+export const codigoSalida = (res) => (res.errores.length ? 1 : 0)
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const res = await principal().catch((e) => ({
+    pedidos: 0, creados: [], duplicados: 0, omitidos_por_tope: 0, invalidos: [], esperando_clic: [], dudas: null, errores: [`inesperado: ${mensaje(e)}`],
+  }))
+  for (const x of res.invalidos) console.error(`::warning::pedido mal escrito «${x.clave}»: ${x.motivo}`)
+  for (const e of res.errores) console.error(`::warning::${e}`)
+  if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${resumen(res)}\n`) } catch { /* sin resumen */ } }
+  console.log(JSON.stringify(res, null, 2))
+  process.exitCode = codigoSalida(res)
+}

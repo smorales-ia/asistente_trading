@@ -1,0 +1,38 @@
+{
+  "id": "77",
+  "titulo": "Tanda: ejemplo de 3 bloques",
+  "rama": "<prefijo>/77-tanda-ejemplo",
+  "etapa": "gate",
+  "vueltas": 1,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    { "etapa": "recepcion", "resultado": "iniciada (tanda)", "fecha": "2026-11-03T12:00:00.000Z" },
+    { "etapa": "recepcion", "resultado": "ok", "fecha": "2026-11-03T12:04:00.000Z" },
+    { "etapa": "spec", "resultado": "ok", "fecha": "2026-11-03T12:20:00.000Z" },
+    { "etapa": "pruebas", "resultado": "tanda: empieza la construcción (3 bloques)", "fecha": "2026-11-04T09:00:00.000Z" },
+    { "etapa": "pruebas", "resultado": "bloque 1/3 «acceso y rol»: empieza", "fecha": "2026-11-04T09:00:00.000Z" },
+    { "etapa": "pruebas", "resultado": "rojo", "fecha": "2026-11-04T09:15:00.000Z" },
+    { "etapa": "construccion", "resultado": "ok", "fecha": "2026-11-04T09:40:00.000Z" },
+    { "etapa": "gate", "resultado": "verde", "fecha": "2026-11-04T09:52:00.000Z" },
+    { "etapa": "revision", "resultado": "aprobado 4", "fecha": "2026-11-04T10:05:00.000Z" },
+    { "etapa": "aprobacion", "resultado": "listo", "fecha": "2026-11-04T10:10:00.000Z" },
+    { "etapa": "pruebas", "resultado": "bloque 2/3 «lista»: empieza", "fecha": "2026-11-04T10:10:00.000Z" },
+    { "etapa": "pruebas", "resultado": "rojo", "fecha": "2026-11-04T10:22:00.000Z" },
+    { "etapa": "construccion", "resultado": "ok", "fecha": "2026-11-04T10:50:00.000Z" }
+  ],
+  "tanda": {
+    "fase": "construccion",
+    "rfs": ["RF-60", "RF-61", "RF-62"],
+    "bloque_actual": 2,
+    "bloques": [
+      { "k": 1, "nombre": "acceso y rol", "rfs": ["RF-60"], "base": true, "etapa": "cerrada", "resultado": "listo",
+        "vueltas": 1, "causa": null, "commit": "<sha del commit «cierra el bloque 1/3 de #77»>", "archivos": ["lib/acceso.ts", "lib/acceso.test.ts"] },
+      { "k": 2, "nombre": "lista", "rfs": ["RF-61"], "base": false, "etapa": "gate", "resultado": null,
+        "vueltas": 1, "causa": null, "commit": null, "archivos": ["components/lista.tsx", "components/lista.test.tsx"] },
+      { "k": 3, "nombre": "detalle", "rfs": ["RF-62"], "base": false, "etapa": "bloqueada", "resultado": "parcial",
+        "vueltas": 0, "causa": "spec: RF-62 BLOQUEADA — decisión de producto — <pregunta>", "commit": null, "archivos": [] }
+    ]
+  }
+}

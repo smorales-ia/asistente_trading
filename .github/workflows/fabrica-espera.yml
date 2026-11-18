@@ -1,0 +1,61 @@
+# fabrica-espera · avisa en el issue que la factory dejó la tarea EN ESPERA (ADR-047).
+#
+# Cuando el director deja una tarea en espera (sin cupo de PR, o archivos reservados por otra tarea o una tanda:
+# ADR-020 · ADR-042), sube un commit «chore(<scope>): #<N> en espera». La sesión de la factory no puede comentar
+# (ADR-021): este workflow corre scripts/fabrica/avance.mjs espera, que le dice al responsable en simple por qué
+# espera y qué la destraba. El relevo de sesión de una tanda no se avisa (es interno: la factory sigue sola).
+#
+# - Mismas reglas que fabrica-avance.yml: solo leer el repo y comentar issues; sin secretos ni environment; el
+#   script sale SIEMPRE de la rama por defecto y lee estado.json por la API como dato.
+# - `paths` deja pasar casi todo push de una tarea (estado.json cambia en cada etapa): el `if` del job mira el
+#   mensaje del último commit, así que los demás pushes quedan «skipped» sin gastar minutos de Actions.
+# - Sin duplicados: el comentario lleva la huella de la espera (desde cuándo y por qué).
+# - Todo dato del evento entra por `env:`; nada se interpola dentro de `run:`.
+
+name: fabrica-espera
+
+on:
+  push:
+    paths:
+      - '.fabrica/tareas/*/estado.json'
+
+permissions:
+  contents: read # traer el script y leer estado.json del commit
+  issues: write # el comentario en el issue
+
+concurrency:
+  group: fabrica-espera-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  espera:
+    name: espera
+    if: ${{ !github.event.deleted && contains(github.event.head_commit.message, ' en espera') }}
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 5
+    steps:
+      - name: Traer la rama por defecto (de aquí sale el script)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Avisar en el issue que la tarea quedó en espera
+        env:
+          RAMA: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          # No es un secreto: con la variable del repo FABRICA_AVANCE_SIMULAR=1 solo dice qué comentaría.
+          AVANCE_SIMULAR: ${{ vars.FABRICA_AVANCE_SIMULAR }}
+        run: |
+          # Mientras `main` no traiga el aviso de espera, verde y nada.
+          if ! grep -q 'avisarEspera' scripts/fabrica/avance.mjs 2>/dev/null; then
+            echo "La rama por defecto aún no trae el aviso de espera: no aviso nada."; exit 0
+          fi
+          node scripts/fabrica/avance.mjs espera

@@ -1,0 +1,216 @@
+// Revisión de forma de los workflows de GitHub (.github/workflows/*.yml). Node puro, sin dependencias:
+//   node --test scripts/fabrica/workflows.check.mjs
+//
+// Nació el 1-nov-2026: al quitar una línea de fabrica-disparo.yml quedaron dos claves en la misma línea
+// («DISPARO_SIMULAR: … run: node …»). El YAML quedó inválido, GitHub dejó de disparar la factory y el gate
+// no lo vio. Sin un parser de YAML (no hay dependencias nuevas), se buscan los errores que sí se pueden ver
+// por línea: dos claves pegadas, tabuladores y un bloque `steps` sin `run` ni `uses`.
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { test } from 'node:test'
+
+const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.github', 'workflows')
+const CLAVES = '(?:run|uses|with|env|name|if|id|shell|timeout-minutes|environment|runs-on|steps|needs|permissions|concurrency)'
+// «clave: valor   otraClave: …» en una misma línea (lo que dejó roto fabrica-disparo.yml).
+const CLAVE_PEGADA = new RegExp(`^\\s*-?\\s*[\\w-]+:\\s+\\S.*?\\s{2,}${CLAVES}:(\\s|$)`)
+
+/** Problemas de forma de un workflow (lista vacía = bien). */
+export function revisarWorkflow(texto) {
+  const p = []
+  const lineas = String(texto).split(/\r?\n/)
+  let enBloque = null // sangría del `run: |` en curso: dentro de un script no se revisan claves
+  lineas.forEach((l, i) => {
+    const n = i + 1
+    const sangria = l.match(/^\s*/)[0].length
+    if (enBloque !== null) {
+      if (l.trim() === '' || sangria > enBloque) return
+      enBloque = null
+    }
+    if (/\t/.test(l)) p.push(`línea ${n}: tiene un tabulador (YAML solo admite espacios)`)
+    if (CLAVE_PEGADA.test(l)) p.push(`línea ${n}: dos claves en la misma línea («${l.trim().slice(0, 80)}»)`)
+    if (/^\s*-?\s*run:\s*[|>][-+]?\s*$/.test(l)) enBloque = sangria
+  })
+  // cada paso (`- name:` dentro de steps) debe tener `run:` o `uses:` antes del paso siguiente
+  const pasos = texto.split(/\n(?=\s*- name:)/).slice(1)
+  for (const paso of pasos) {
+    const cuerpo = paso.split(/\n\s{0,4}[\w-]+:\s*\n/)[0] // hasta la siguiente clave de nivel job
+    if (/^\s*- name:/.test(cuerpo) && !/\n?\s*(run|uses):/.test(cuerpo.split('\n').slice(1).join('\n')) && !/^\s*- name:.*\b(run|uses):/.test(cuerpo))
+      p.push(`el paso «${cuerpo.split('\n')[0].replace(/^\s*- name:\s*/, '').slice(0, 60)}» no tiene run ni uses`)
+  }
+  return p
+}
+
+test('detecta dos claves pegadas en una línea y tabuladores (el error de fabrica-disparo.yml del 1-nov)', () => {
+  const malo = [
+    'jobs:', '  disparo:', '    steps:', '      - name: Encender', '        env:',
+    '          DISPARO_SIMULAR: ${{ vars.FABRICA_DISPARO_SIMULAR }}        run: node scripts/fabrica/disparo.mjs',
+  ].join('\n')
+  assert.ok(revisarWorkflow(malo).some((x) => /dos claves en la misma línea/.test(x)))
+  assert.ok(revisarWorkflow('jobs:\n\tgate: x').some((x) => /tabulador/.test(x)))
+  assert.ok(revisarWorkflow('jobs:\n  a:\n    steps:\n      - name: Sin nada\n        env:\n          X: y\n').some((x) => /no tiene run ni uses/.test(x)))
+})
+
+test('no confunde el texto de un script `run: |` con claves', () => {
+  const bien = [
+    'jobs:', '  a:', '    steps:', '      - name: Script', '        run: |',
+    '          echo "algo: valor   run: no es una clave"', '          gh api x --jq \'.a\'', '      - name: Otro', '        uses: actions/checkout@abc',
+  ].join('\n')
+  assert.deepEqual(revisarWorkflow(bien), [])
+})
+
+// ADR-057 (5-nov-2026, PR #254): la vigencia de la auditoría la decide auditoria-vigente.mjs (de la base); el nivel
+// efectivo es el mayor entre riesgo.mjs y el juicio de 07-riesgo.json; medio entra solo a la integración, alto nunca.
+test('auto-merge.yml: auditoría con auditoria-vigente.mjs, juicio de 07-riesgo.json y auto-merge con bajo o medio (ADR-057)', () => {
+  const t = readFileSync(join(DIR, 'auto-merge.yml'), 'utf8')
+  const codigo = t.split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join('\n') // sin comentarios
+  assert.match(codigo, /node scripts\/fabrica\/auditoria-vigente\.mjs "\$BASE_SHA" "\$HEAD_SHA"/)
+  assert.doesNotMatch(codigo, /diff-tree --cc/)
+  assert.doesNotMatch(codigo, /--name-only[^\n]*--cc|--cc[^\n]*--name-only/)
+  // el juicio se lee del HEAD como dato y se valida
+  assert.match(codigo, /07-riesgo\.json/)
+  assert.match(codigo, /git show "\$\{HEAD_SHA\}:\$\{f\}"/)
+  assert.match(codigo, /case "\$n" in\s*\n?\s*bajo\|medio\|alto\)/)
+  // el nivel efectivo: el mayor; el comentario dice los tres
+  assert.match(codigo, /efectivo=\$juicio/)
+  assert.match(codigo, /script \$\{NIVEL_SCRIPT\} · juicio \$\{NIVEL_JUICIO\} · efectivo \$\{NIVEL\}/)
+  // medio activa el auto-merge; alto nunca
+  assert.match(codigo, /"\$NIVEL" = "medio" \]; then elegible=si/)
+  assert.doesNotMatch(codigo, /"\$NIVEL" = "alto" \]; then elegible=si/)
+  assert.match(codigo, /elif \[ "\$NIVEL" = "alto" \]; then decision="Sin auto-merge: riesgo alto/)
+  const alto = codigo.indexOf('elif [ "$NIVEL" = "alto" ]; then decision=')
+  const medio = codigo.indexOf('"$NIVEL" = "medio" ]; then elegible=si')
+  const checks = codigo.indexOf('"$EXIGE_CHECKS" != "true" ]; then decision=')
+  assert.ok(alto > 0 && checks > alto && medio > checks, 'medio se decide después de alto, la etiqueta de revisión y los checks')
+  // nada del evento interpolado dentro de run: (la regla del repo)
+  let enRun = null
+  t.split(/\r?\n/).forEach((l, i) => {
+    const sangria = l.match(/^\s*/)[0].length
+    if (enRun !== null && l.trim() !== '' && sangria <= enRun) enRun = null
+    if (enRun !== null) assert.doesNotMatch(l, /\$\{\{/, `línea ${i + 1}: \${{ … }} dentro de run:`)
+    if (/^\s*-?\s*run:\s*[|>][-+]?\s*$/.test(l)) enRun = sangria
+  })
+})
+
+// ── ADR-060 · motor de respaldo y vigía (C13) ──────────────────────────────────────────────────
+const sinComentarios = (t) => t.split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join('\n')
+/** Bloque de nivel superior `clave:` (hasta la siguiente clave sin sangría). */
+const bloque = (t, clave) => (new RegExp(`^${clave}:[^\\n]*\\n((?:[ \\t]+[^\\n]*\\n|\\s*\\n)*)`, 'm').exec(t + '\n') ?? [, ''])[1]
+/** Pasos del workflow: texto de cada `- name:` hasta el siguiente. */
+const pasos = (t) => t.split(/\n(?=\s*- name:)/).slice(1)
+/** Env de un paso (las líneas con más sangría que `env:`). */
+function envDelPaso(paso) {
+  const l = paso.split('\n')
+  const i = l.findIndex((x) => /^\s*env:\s*$/.test(x))
+  if (i < 0) return ''
+  const s = l[i].match(/^\s*/)[0].length
+  const out = []
+  for (const x of l.slice(i + 1)) { if (x.trim() && x.match(/^\s*/)[0].length <= s) break; out.push(x) }
+  return out.join('\n')
+}
+/** Problemas de `${{ … }}` dentro de un `run: |` (la regla del repo: datos y secretos por `env:`). */
+function interpolacionEnRun(t) {
+  const p = []
+  let enRun = null
+  t.split(/\r?\n/).forEach((l, i) => {
+    const sangria = l.match(/^\s*/)[0].length
+    if (enRun !== null && l.trim() !== '' && sangria <= enRun) enRun = null
+    if (enRun !== null && /\$\{\{/.test(l)) p.push(`línea ${i + 1}: \${{ … }} dentro de run:`)
+    if (/^\s*-?\s*run:\s*[|>][-+]?\s*$/.test(l)) enRun = sangria
+    else if (/^\s*-?\s*run:\s*\S/.test(l) && /\$\{\{/.test(l)) p.push(`línea ${i + 1}: \${{ … }} dentro de run:`)
+  })
+  return p
+}
+const PROHIBIDO = [/pull_request_target/, /issue_comment/, /bypassPermissions/, /dangerously-skip-permissions/, /--bare\b/, /RETRY_WATCHDOG/]
+const SECRETOS_FUERA_DE_CLAUDE = [/DOPPLER_TOKEN/, /RESPALDO_APP_KEY/, /GITHUB_TOKEN/, /github\.token/]
+
+export function revisarMotor(texto) {
+  const p = []
+  const t = sinComentarios(texto)
+  const on = bloque(t, 'on')
+  if (!/^\s+workflow_dispatch:/m.test(on)) p.push('fabrica-motor: se lanza solo con workflow_dispatch')
+  for (const ev of ['push', 'pull_request', 'pull_request_target', 'issues', 'issue_comment', 'schedule', 'workflow_run'])
+    if (new RegExp(`^\\s+${ev}:`, 'm').test(on)) p.push(`fabrica-motor: no debe dispararse por «${ev}»`)
+  if (!/^\s+environment:\s*fabrica-respaldo\s*$/m.test(t)) p.push('fabrica-motor: falta environment: fabrica-respaldo')
+  if (!/^concurrency:\s*\n\s+group:\s*fabrica-respaldo\s*\n\s+cancel-in-progress:\s*false/m.test(t)) p.push('fabrica-motor: falta la fila única (concurrency fabrica-respaldo, sin cancelar)')
+  for (const re of PROHIBIDO) if (re.test(t)) p.push(`fabrica-motor: aparece ${re.source}`)
+  for (const m of t.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) if (!/@[0-9a-f]{40}$/.test(m[1])) p.push(`fabrica-motor: acción sin SHA «${m[1]}»`)
+  for (const m of t.matchAll(/timeout-minutes:\s*(\d+)/g)) if (Number(m[1]) > 60) p.push(`fabrica-motor: timeout-minutes ${m[1]} > 60`)
+  if (!/timeout-minutes:\s*\d+/.test(t)) p.push('fabrica-motor: falta timeout-minutes')
+  // el env del job vale para todos los pasos: ahí no puede ir ningún secreto
+  const job = /\n {4}env:\s*\n((?: {6,}[^\n]*\n)+)/.exec(t)?.[1] ?? ''
+  if (/secrets\./.test(job)) p.push('fabrica-motor: el env del job no puede tener secretos (llegarían al paso de claude)')
+  const conClaude = pasos(t).filter((x) => /(^|\s)claude -p\b/m.test(x))
+  if (!conClaude.length) p.push('fabrica-motor: ningún paso corre claude -p')
+  for (const paso of conClaude) {
+    const nombre = paso.split('\n')[0].replace(/^\s*- name:\s*/, '')
+    const env = envDelPaso(paso)
+    for (const re of SECRETOS_FUERA_DE_CLAUDE) if (re.test(env)) p.push(`fabrica-motor: el paso «${nombre}» corre claude y recibe ${re.source}`)
+    if (!/FABRICA_SIN_HUMANO:\s*'1'/.test(env)) p.push(`fabrica-motor: el paso «${nombre}» no marca FABRICA_SIN_HUMANO`)
+  }
+  const trabajo = conClaude.find((x) => /--max-budget-usd/.test(x))
+  if (!trabajo) p.push('fabrica-motor: falta el paso de trabajo con --max-budget-usd')
+  else {
+    for (const re of [/--permission-mode acceptEdits/, /--disallowedTools "[^"]*AskUserQuestion/, /--strict-mcp-config/, /timeout [^\n]*claude -p/, /FABRICA_MOTOR:\s*respaldo/, /FABRICA_SESION:/])
+      if (!re.test(trabajo)) p.push(`fabrica-motor: al paso de trabajo le falta ${re.source}`)
+  }
+  p.push(...interpolacionEnRun(texto).map((x) => `fabrica-motor: ${x}`))
+  return p
+}
+
+export function revisarVigia(texto) {
+  const p = []
+  const t = sinComentarios(texto)
+  const on = bloque(t, 'on')
+  if (!/^\s+schedule:/m.test(on) || !/cron:\s*'22 \* \* \* \*'/.test(on)) p.push('fabrica-vigia: falta el schedule «22 * * * *»')
+  for (const ev of ['push', 'pull_request', 'pull_request_target', 'issues', 'issue_comment', 'workflow_run'])
+    if (new RegExp(`^\\s+${ev}:`, 'm').test(on)) p.push(`fabrica-vigia: no debe dispararse por «${ev}»`)
+  if (/secrets\./.test(t)) p.push('fabrica-vigia: no puede tener secretos (no lleva credencial de Claude)')
+  if (/^\s+environment:/m.test(t)) p.push('fabrica-vigia: no usa environment')
+  if (/(^|\s)claude\s+-p\b/m.test(t)) p.push('fabrica-vigia: no corre Claude')
+  for (const re of PROHIBIDO) if (re.test(t)) p.push(`fabrica-vigia: aparece ${re.source}`)
+  for (const m of t.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) if (!/@[0-9a-f]{40}$/.test(m[1])) p.push(`fabrica-vigia: acción sin SHA «${m[1]}»`)
+  const tm = /timeout-minutes:\s*(\d+)/.exec(t)
+  if (!tm || Number(tm[1]) > 10) p.push('fabrica-vigia: timeout-minutes ≤ 10')
+  if (!/^concurrency:\s*\n\s+group:\s*fabrica-vigia/m.test(t)) p.push('fabrica-vigia: falta concurrency fabrica-vigia')
+  if (!/node scripts\/fabrica\/motor\.mjs vigia/.test(t)) p.push('fabrica-vigia: no corre motor.mjs vigia')
+  p.push(...interpolacionEnRun(texto).map((x) => `fabrica-vigia: ${x}`))
+  return p
+}
+
+test('ADR-060 (C13): fabrica-motor solo por workflow_dispatch, con environment, fila única, SHAs y sin secretos en el paso de claude', () => {
+  assert.deepEqual(revisarMotor(readFileSync(join(DIR, 'fabrica-motor.yml'), 'utf8')), [])
+})
+
+test('ADR-060: fabrica-vigia cada hora a los :22, sin secretos ni Claude, corto y en fila', () => {
+  assert.deepEqual(revisarVigia(readFileSync(join(DIR, 'fabrica-vigia.yml'), 'utf8')), [])
+})
+
+test('ADR-060: fabrica-disparo puede lanzar el motor de respaldo (actions: write)', () => {
+  const t = sinComentarios(readFileSync(join(DIR, 'fabrica-disparo.yml'), 'utf8'))
+  assert.match(bloque(t, 'permissions'), /^\s+actions:\s*write/m)
+})
+
+test('ADR-060: las reglas del motor detectan lo prohibido', () => {
+  const bueno = readFileSync(join(DIR, 'fabrica-motor.yml'), 'utf8')
+  const con = (a, b) => bueno.replace(a, b)
+  const hay = (t, re) => revisarMotor(t).some((x) => re.test(x))
+  assert.ok(hay(con('on:\n  workflow_dispatch:', 'on:\n  pull_request_target:\n  workflow_dispatch:'), /pull_request_target/))
+  assert.ok(hay(con('--permission-mode acceptEdits \\\n            --allowedTools "Bash,', '--permission-mode bypassPermissions \\\n            --allowedTools "Bash,'), /bypassPermissions/))
+  assert.ok(hay(con('environment: fabrica-respaldo', 'environment: fabrica'), /environment/))
+  assert.ok(hay(con('timeout-minutes: 60', 'timeout-minutes: 300'), /> 60/))
+  assert.ok(hay(con('step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2', 'step-security/harden-runner@v2'), /sin SHA/))
+  // un secreto que no es de Claude, metido en el paso de trabajo
+  assert.ok(hay(con("          FABRICA_MOTOR: respaldo\n          FABRICA_SESION:", "          FABRICA_MOTOR: respaldo\n          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_RESPALDO }}\n          FABRICA_SESION:"), /recibe DOPPLER_TOKEN/))
+  assert.ok(hay(con('      REPO: ${{ github.repository }}\n', '      REPO: ${{ github.repository }}\n      CLAVE: ${{ secrets.FABRICA_CLAUDE_CREDENCIAL }}\n'), /env del job/))
+  assert.ok(hay(con('run: node scripts/fabrica/token-app.mjs', 'run: echo ${{ secrets.RESPALDO_APP_KEY }}'), /dentro de run/))
+  const vigia = readFileSync(join(DIR, 'fabrica-vigia.yml'), 'utf8')
+  assert.ok(revisarVigia(vigia.replace('GITHUB_TOKEN: ${{ github.token }}', 'CLAVE: ${{ secrets.FABRICA_CLAUDE_CREDENCIAL }}')).some((x) => /secretos/.test(x)))
+})
+
+test('todos los workflows del repo están bien formados', () => {
+  const archivos = readdirSync(DIR).filter((f) => /\.ya?ml$/.test(f))
+  assert.ok(archivos.length >= 6)
+  for (const f of archivos) assert.deepEqual(revisarWorkflow(readFileSync(join(DIR, f), 'utf8')), [], f)
+})

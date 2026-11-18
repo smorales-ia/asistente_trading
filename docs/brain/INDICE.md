@@ -1,0 +1,60 @@
+# Índice del brain · «si tocas X, lee Y»
+
+Punto de entrada para cualquier sesión, local o en la nube. `CLAUDE.md` tiene las reglas que aplican siempre; aquí
+está **qué leer antes de tocar cada cosa**. Si algo choca, manda la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_0_1.md`).
+
+## Antes de empezar cualquier tarea
+
+1. [reglas/comandos](reglas/comandos.md) — antes de proponer cualquier comando de terminal.
+2. Este índice → la fila de lo que vas a tocar → sus reglas RO-xx en [reglas/](reglas/README.md).
+3. Las decisiones vigentes: [decisiones/](decisiones/README.md) (un ADR nuevo toma el número siguiente a la última
+   fila de «Decisiones de este repo»; los heredados de la fábrica conservan su número).
+
+La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de incidentes y estado de tareas.
+
+## Qué leer según lo que toques
+
+| Si tocas… | Lee primero |
+|---|---|
+| Requisitos de cualquier interfaz o regla de trading | **[spec-mapa](spec-mapa.md)** (ver «Cómo leer la Spec» abajo). Zonas: Spec §1.5 (reglas fijas) · §2.3 (decisiones DE-xx) · §3 (IF-01 Backtest) · §4 (IF-02 Radar) · §5 (estrategias y RN) · §6 (datos) · §13 (índice de RN) · §15 (pendientes D-xx) |
+| El núcleo `packages/radar-core` (indicadores, estrategias, motor, riesgo, tamaño, guardián, estadística) | Spec §2.2, §3.4 bloques 1–4, §5 entera por el mapa · skill `stack-app` §Paquetes · [ADR-002](decisiones/ADR-002-backtest-en-typescript.md) (TypeScript, una sola implementación; propiedades que todo motor prueba) · RT-01 (sin `node:*`, `deno check`) |
+| El backtest `packages/backtest` (descargas, matriz, informe, pre-registro) | Spec §3 (RF-01…RF-18) y §5.3–§5.8 · DE-12 (las corridas completas van en Actions o en el PC; la fábrica solo prueba con fixtures) · `packages/backtest/config/**` es riesgo alto (pre-registro) |
+| Una tabla, una RPC, un trigger, una política RLS o una migración (`supabase/**`) | Spec §6 · [supabase](supabase.md) · skill `plataforma-datos` · `.github/README.md` §Supabase (cómo se aplica a dev, qa y prd) |
+| El dashboard `apps/dashboard` (IF-01 e IF-02), un prototipo de v0.dev | Spec §8 (§8.1 reglas, §8.2 IF-01, §8.3 IF-02, §8.4 procedimiento v0) · skill `stack-app` §Innegociables · skill `reglas-proyecto` §Regla D y §Mensajes · `docs/_sync_v0/<pantalla>/` (referencia visual) |
+| Un workflow de n8n, Resend, Pushover, el calendario macro | Spec §9 y §7.4 · skill `plataforma-automatizacion` (n8n solo transporta; nunca el webhook de TradingView) |
+| TradingView, Pine, el webhook `ingest`, OANDA | Spec §7.2, §7.3, §7.5, DE-05 · RT-05, RT-06 · `pine/**` y `supabase/functions/ingest/**` son riesgo alto |
+| Claude API (redactor de señales, informe mensual) | Spec §7.8 · RT-07 · RN-40 (Claude no cambia ningún número) |
+| Variables, secretos, Doppler, GitHub Environments, la nube | [ambientes](ambientes.md) · [ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md) |
+| Ramas, PR, permisos, hooks (`.claude/**`) | [fabrica](fabrica.md) · `.claude/hooks/CLAUDE.md` · ADR-006 y ADR-008 de la fábrica (heredados) |
+| El chequeo de cada PR (CI, `.github/**`) | `.github/README.md` · ADR-014 de la fábrica (heredado) · los pasos del producto: `scripts/producto/gate-paso.mjs` |
+| La fábrica instalada aquí (versión, qué se adaptó, qué pruebas no corren, cómo actualizarla) | [fabrica](fabrica.md) · `.fabrica/README.md` · ADR-028 y ADR-039 de la fábrica (heredados) · RO-150 en [reglas/fabrica](reglas/fabrica.md) |
+| Lo propio del proyecto dentro de la fábrica (`factory.config.json`, las 4 skills de proyecto) | Spec §16.1 y §16.2 · skill `fabrica` (`.claude/skills/fabrica/referencia.md`) · `factory.config.json` es riesgo alto y bajo candado |
+| Factory en la nube (etiqueta `fabrica`, rutinas «Fábrica» y «Reanudador», disparo) | [rutinas-fabrica](rutinas-fabrica.md) · `.github/README.md` §Auto-merge |
+| Un pedido grande en un solo PR (issue «Tanda:», fase «solo specs», bloques) | Spec §16.4 (texto de los dos issues) · §3.4 y §4.5 (bloques) · skill `fabrica` §Tanda · ADR-041 de la fábrica (heredado) |
+| Aprendizaje de la fábrica (capturas, bibliotecario, libro mayor, batería ciega) | `.fabrica/README.md` · `.claude/agents/bibliotecario.md` · [pruebas/bateria-ciega.json](pruebas/bateria-ciega.json) |
+| Portabilidad del producto (instalarlo en otra empresa sin la fábrica) | Spec §12.6 y RNF-11 · `scripts/producto/portabilidad.check.mjs` (RT-13) · `docs/INSTALL.md` (cuando exista, Tanda 2) |
+| Documentos de `docs/` (Spec, bitácora, fuentes) | `docs/CLAUDE.md` |
+| Tests | skill `stack-app` §Tests y gate · RO-06, RO-97 y RO-134 en [reglas/fabrica](reglas/fabrica.md) |
+
+## Cómo leer la Spec (nunca entera)
+
+1. Busca en el mapa sin leerlo entero: `Grep "^\| RF-05" docs/brain/spec-mapa.md` (un ID) o
+   `Grep "^\| §6.2 " docs/brain/spec-mapa.md` (una sección). Da la línea inicial y cuántas líneas tiene.
+2. Lee solo ese tramo de la Spec: `Read` con `offset` = línea inicial y `limit` = nº de líneas. Para una RN usa la
+   columna §13 del mapa (dónde se enuncia).
+3. No leas la portada ni el historial (líneas 1–40) salvo que la tarea sea de versiones.
+
+Trampas de IDs: los `D-xx` son **pendientes** de §15, no decisiones (las decisiones son `DE-xx`, §2.3); las `RN-xx` son
+reglas de **trading**, no de interfaz; `INT-1` es el bloque de integración de una tanda, no una RF.
+
+## Mantener el brain
+
+- Al cambiar la Spec: `pnpm spec:mapa` y commitear el mapa en el mismo commit. `pnpm spec:check` falla si el mapa
+  quedó viejo o si brain o código citan un § o un nombre de Spec que no existe.
+- `pnpm brain:check` revisa enlaces, rutas, versiones, numeración de reglas y ADR, datos con fecha vieja y tamaños.
+  Errores cortan; avisos informan. Los avisos «falta RO-xx» y «falta ADR-xxx» son esperados: las reglas y decisiones
+  heredadas de la fábrica conservan su número ([fabrica](fabrica.md) §Lo heredado).
+- Una decisión nueva → un ADR ([formato](decisiones/README.md)). Un dato que cambia → se corrige en el archivo del
+  tema. Lo que solo vale para una carpeta va en el `CLAUDE.md` de esa carpeta.
+- La memoria local de Claude en el PC de Sergio **no la ve la nube**: lo que deba saber una sesión en la nube se
+  escribe aquí.

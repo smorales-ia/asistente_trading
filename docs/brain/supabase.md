@@ -1,0 +1,73 @@
+# Supabase · proyectos, migraciones y lo que hace Sergio
+
+> Norma: Spec §6 (modelo de datos), RNF-04, RF-39, §12. Decisión: [ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md).
+> Reglas para los agentes: skill `plataforma-datos`. Nombres y dónde vive cada secreto: [ambientes](ambientes.md).
+> Aquí ningún valor secreto.
+
+## Proyectos (verificado 2026-11-17 · pantalla · cuentas-y-accesos)
+
+| Proyecto | Ref | Rama | Región · tamaño | Para qué |
+|---|---|---|---|---|
+| `iapro-dev` | `vhqszrayahmkgaeofhvr` | `dev` | São Paulo · Nano (Free) | integración: lo que ve la fábrica, las sesiones y los tests de humo |
+| `iapro-qa` | `dhlwmeqvybuzncdsmpxd` | `qa` | São Paulo · Nano (Free) | pruebas de Sergio antes de producción; solo lo escribe Actions |
+| prd | — | `main` | se crea en la Puerta 2, org Pro aparte | producción; hasta entonces el paso a `main` no despliega nada |
+
+Org `iapro` (Free). Token de acceso **`fabrica-iapro-dev-qa`**: alcance solo esos dos proyectos; lectura en todo salvo
+Database y Migrations (lectura/escritura); vence el **1-nov-2027** (anotar su renovación en octubre de 2027).
+
+## Qué vive dónde
+
+| Dónde | Qué |
+|---|---|
+| `supabase/config.toml` | configuración del proyecto local (CLI 3.2.0 fijada en `package.json`): puertos, Auth con email, sin registro abierto |
+| `supabase/migrations/NNNN_*.sql` | el esquema, **única fuente**: nunca cambios en el panel. `0001_base.sql` (`usuarios`, `es_dueno()`, `es_lector()`, RLS) · `0002_backtest.sql` (`estrategias`, `activos`, RLS) |
+| `supabase/seed.sql` | semilla de `estrategias` (E1, E2, E3) y `activos` (los 9 ids de la Spec §6.2); solo columnas que la Spec fija hoy; lo demás lo sincroniza la orden «subir» del backtest desde su archivo de instrumentos (Tanda 1, RF-14) |
+| `supabase/tests/*.sql` | pgTAP, uno por tabla: tabla existe, RLS activa, políticas esperadas, nadie escribe salvo el service role |
+| carpeta de funciones (`supabase/functions/`, no existe todavía) | Edge Functions (Deno), llegan con la Tanda 2 (`ingest`, `detectar`, `guardian`, `redactar`) |
+| Vault (en cada proyecto) | `supabase_url`, `service_role_key`, `n8n_webhook_secret` para las funciones SQL que llaman `pg_net` (Tanda 2) |
+| Doppler `iapro` | las variables ([ambientes](ambientes.md)) |
+| GitHub Environments `dev` / `qa` / `produccion` | copias para `supabase-deploy.yml`: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` |
+
+## Cómo llega una migración a cada proyecto (RF-39)
+
+1. La fábrica (o una sesión) escribe `supabase/migrations/NNNN_<nombre>.sql` + su pgTAP, en una rama, y abre PR a `dev`.
+2. En el PR, `supabase-deploy.yml` job `validar` (sin red): numeración única y correlativa, SQL legible, `config.toml`
+   presente. El gate corre aparte. `supabase/migrations/**` es riesgo alto: lo mergea Sergio.
+3. Al llegar a `dev`, job `desplegar` con el environment `dev`: `supabase link --project-ref $SUPABASE_PROJECT_REF` y
+   `supabase db push` → `iapro-dev`. Al llegar a `qa` (PR `dev → qa`), lo mismo con el environment `qa` → `iapro-qa`.
+   Al llegar a `main`, el environment `produccion`: hoy avisa «prd no existe» y termina en verde.
+4. Una migración ya aplicada en `dev` no se edita: el cambio siguiente es otra migración.
+5. **La primera migración (`0001_base.sql`) se aplica en `iapro-dev` cuando Sergio mergea el PR de la Fase 0 a `dev`**
+   con los secretos del environment `dev` ya pegados. Si el environment está vacío, el job avisa y queda en verde; se
+   repite con «Re-run jobs» después de pegar los secretos.
+
+Pruebas locales (cuando haya Docker): `pnpm supabase start` · `pnpm supabase db reset` (migraciones + semilla) ·
+`pnpm supabase test db` (pgTAP). Nunca `db push` ni `db reset --linked` desde una sesión.
+
+## Panel de Supabase: lo que hay que revisar una vez (pendiente de verificar en vivo)
+
+Mismo checklist en `iapro-dev` y en `iapro-qa` (Spec §12.2). Claude lo revisa con Sergio conectado en el navegador de
+la app; lo que falte se activa desde el panel y se anota aquí con fecha. Nada de esto vive en una migración salvo las
+extensiones, que la migración puede crear (`create extension if not exists …`), pero la que requiere plan o botón se
+marca aquí.
+
+| Qué | Dónde en el panel | Estado |
+|---|---|---|
+| Extensiones `pg_cron`, `pg_net`, `supabase_vault`, `pgtap` | Database → Extensions | sin verificar en vivo desde 2026-11-17 · cuentas-y-accesos |
+| Auth: proveedor Email con **magic link** (sin registro abierto: `enable_signup = false`; el dueño se invita) | Authentication → Providers → Email | sin verificar en vivo desde 2026-11-17 · cuentas-y-accesos |
+| Buckets `backtests`, `datos-mercado`, `capturas` (privados) | Storage → New bucket | sin verificar en vivo desde 2026-11-17 · cuentas-y-accesos |
+| Fila del dueño en `usuarios` (`rol = dueno`, con el `id` de `auth.users` de Sergio) | SQL Editor (service role) tras invitar al usuario | pendiente: después de aplicar `0001_base.sql` |
+
+## Lo que hace Sergio (un paso a la vez; Claude le marca el botón)
+
+1. **GitHub → Settings → Environments → New environment** `dev` → «Configure environment» → Deployment branches and
+   tags → «Selected branches and tags» → Add → `dev`. En «Environment secrets» → «Add environment secret»:
+   `SUPABASE_ACCESS_TOKEN` (en Doppler `iapro` → `dev` → la fila → Ctrl+A / Ctrl+C del valor), `SUPABASE_DB_PASSWORD`
+   (Doppler `dev`) y `SUPABASE_PROJECT_REF` = `vhqszrayahmkgaeofhvr`.
+2. Lo mismo para `qa`: rama `qa`; `SUPABASE_ACCESS_TOKEN` (el mismo token), `SUPABASE_DB_PASSWORD` (Doppler `qa`),
+   `SUPABASE_PROJECT_REF` = `dhlwmeqvybuzncdsmpxd`.
+3. `produccion`: rama `main`, sin secretos por ahora. `fabrica`: rama `main`; sus secretos salen de la rutina
+   «Fábrica» ([rutinas-fabrica](rutinas-fabrica.md)).
+4. Mergear el PR de la Fase 0 a `dev` → Actions → `supabase-deploy` → el run debe decir «aplicado en iapro-dev». Si dice
+   «sin secretos», pegar los del paso 1 y «Re-run jobs».
+5. Panel de Supabase: iniciar sesión en el navegador de la app y recorrer con Claude la tabla de arriba.

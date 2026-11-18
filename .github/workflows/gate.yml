@@ -1,0 +1,246 @@
+# gate · verificación de cada PR y de cada push a dev/qa/main (F6 · ADR-006 · ADR-011 · RO-46).
+#
+# Un push a una rama de tarea (`fabrica/**`) ya no corre el gate (ADR-022, 31-oct-2026): la factory
+# solo corre en la nube, donde `probador-gate` compila en la sesión, y el gate de GitHub corre una
+# sola vez por tarea, en su PR. Antes corría también en cada push para el modo «desde el PC del
+# responsable», que se retiró. Las ramas de `on:` quedan literales: YAML no lee factory.config.json
+# (config.check.mjs las compara con la config, AA11 · ADR-031).
+#
+# Dos checks, ambos deben quedar como «requeridos» en el ruleset «proteger dev-qa-main»:
+#   - gate      → typecheck, lint, test, test:hooks, deno:check, brain:check, spec:check, portabilidad:check y build.
+#                 (El auto-merge de la factory vive aparte, en auto-merge.yml, y espera a estos dos.)
+#   - secretos  → gitleaks solo sobre lo nuevo (commits del PR o del push), nunca la historia entera.
+#
+# Alcance (ADR-071, para cuidar los minutos de Actions): el job `gate` corre COMPLETO salvo dos casos, en que corre
+# LIVIANO (test:hooks, brain:check y spec:check, sin instalar dependencias ni compilar):
+#   - push a la rama de integración: es el merge de un PR que ya pasó el gate completo sobre ese contenido;
+#   - PR o push a qa/main cuyos archivos son todos .md (la regla del carril sin-codigo, `alcance.mjs gate`).
+# Ante cualquier duda (no se pudo leer la lista, más de 300 archivos en un push) corre completo. `secretos` no cambia.
+#
+# Ningún paso usa secretos del repo (`secrets.*`): las variables de entorno del build son
+# valores FICTICIOS y públicos, explicados en su paso. Nada aquí habla con la base de datos, el orquestador
+# ni la autenticación del proyecto.
+
+name: gate
+
+on:
+  pull_request:
+    branches: [dev, qa, main]
+  push:
+    branches: [dev, qa, main]
+    # Un push que solo trae informes de `.fabrica/**` no corre el gate (ahorra minutos).
+    # Los PR no se filtran: el check requerido `gate` corre siempre en pull_request.
+    paths-ignore: ['.fabrica/**']
+  # La lanza fabrica-al-dia.yml sobre la rama de un PR después de mezclarle dev con «update-branch» (F9 · ADR-066):
+  # ese push lo hace GITHUB_TOKEN y no dispara `pull_request`. Los checks quedan en el commit nuevo del PR.
+  # `secretos` revisa entonces los commits de la rama que no están en dev (tercer caso de su rango).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read # lista de archivos del PR para decidir el alcance (ADR-071)
+
+concurrency:
+  # Un PR recibe otro push → se cancela la corrida vieja.
+  # En dev/qa/main (push tras un merge) no se cancela: cada merge deja su resultado.
+  group: gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gate:
+    name: gate
+    # Imagen fija (no `ubuntu-latest`): que el entorno del gate no cambie solo.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Traer el código
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          persist-credentials: false
+
+      # Sin `version:` → toma pnpm@9.15.9 de `packageManager` en package.json (una sola fuente).
+      - name: Instalar pnpm (versión de packageManager)
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4 (por SHA, AM2)
+
+      # Node 22 LTS, desde `.nvmrc` (una sola fuente): 22 cumple Next 16 (>= 20.9) y
+      # Vite 8/Vitest 4 (^20.19 || >= 22.12) y es el default del hosting (Railpack).
+      - name: Instalar Node (versión de .nvmrc) con caché de pnpm
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # ADR-071: completo o liviano. Los datos del evento entran solo por env (nunca interpolados en el script).
+      - name: Decidir alcance (completo o liviano)
+        id: alcance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          RAMA: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          ANTES: ${{ github.event.before }}
+          DESPUES: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          lista="$RUNNER_TEMP/archivos.txt"
+          : > "$lista"
+          modo=completo
+          integracion=$(node scripts/fabrica/config.mjs ver --clave repo.rama_integracion) || integracion=""
+          if [ "$EVENTO" = "push" ] && [ -n "$integracion" ] && [ "$RAMA" = "$integracion" ]; then
+            modo=liviano
+            echo "Push a $integracion: es el merge de un PR que ya pasó el gate completo."
+          elif [ "$EVENTO" = "pull_request" ] && [ -n "${PR:-}" ]; then
+            if gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' > "$lista"; then
+              modo=$(node scripts/fabrica/alcance.mjs gate --archivos "$lista") || modo=completo
+            fi
+          elif [ "$EVENTO" = "push" ] && [ -n "${ANTES:-}" ] && [ "$ANTES" != "0000000000000000000000000000000000000000" ]; then
+            if gh api "repos/$REPO/compare/$ANTES...$DESPUES" --jq '.files[].filename' > "$lista" && [ "$(wc -l < "$lista")" -lt 300 ]; then
+              modo=$(node scripts/fabrica/alcance.mjs gate --archivos "$lista") || modo=completo
+            fi
+          fi
+          [ "$modo" = "liviano" ] || modo=completo
+          echo "Archivos revisados: $(wc -l < "$lista") · alcance: $modo"
+          echo "modo=$modo" >> "$GITHUB_OUTPUT"
+
+      - name: Instalar dependencias (lockfile congelado, igual que el hosting)
+        id: instalar
+        if: ${{ steps.alcance.outputs.modo == 'completo' }}
+        run: pnpm install --frozen-lockfile
+
+      # Cada verificación corre aunque falle la anterior (si la instalación salió bien): un solo
+      # run muestra TODOS los rojos. El job igual termina en rojo si cualquier paso falló.
+
+      # Adaptación de este repo (docs/brain/fabrica.md §Desvíos): sin el paso «next typegen» del proyecto de origen;
+      # aquí la app vive en apps/* y cada paquete genera lo suyo dentro de su propio `typecheck`.
+      # Primero: es el motivo del gate (el build del hosting tiene ignoreBuildErrors y no valida tipos).
+      - name: Tipos (pnpm typecheck)
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: pnpm typecheck
+
+      # Los avisos de react-hooks son deuda conocida (0 errores): ESLint sale 0 con avisos.
+      - name: Lint (pnpm lint)
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: pnpm lint
+
+      - name: Tests (pnpm test)
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: pnpm test
+
+      # Todas las pruebas `*.check.mjs` de .claude/hooks/ (guardia, candado, ceguera) y de
+      # scripts/fabrica/ (riesgo, estado): runner de Node, sin dependencias.
+      # Estos tres corren también en el alcance liviano (ADR-071): no necesitan dependencias instaladas.
+      - name: Tests de hooks y scripts de la fábrica (pnpm test:hooks)
+        if: ${{ !cancelled() && (steps.instalar.outcome == 'success' || steps.alcance.outputs.modo == 'liviano') }}
+        run: pnpm test:hooks
+
+      # Sale 0 con avisos; solo los ERRORES lo ponen en rojo (ADR-011).
+      - name: Brain (pnpm brain:check)
+        if: ${{ !cancelled() && (steps.instalar.outcome == 'success' || steps.alcance.outputs.modo == 'liviano') }}
+        run: pnpm brain:check
+
+      - name: Mapa de la Spec (pnpm spec:check)
+        if: ${{ !cancelled() && (steps.instalar.outcome == 'success' || steps.alcance.outputs.modo == 'liviano') }}
+        run: pnpm spec:check
+
+      # Pasos propios del producto (Spec §16.1 `gate.completo`): radar-core en Deno (RT-01) y RT-13.
+      - name: Deno (pnpm deno:check)
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: pnpm deno:check
+
+      - name: Portabilidad del producto (pnpm portabilidad:check)
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: pnpm portabilidad:check
+
+      # Caché de compilación de Next (ADR-071): el build reusa lo que no cambió. Solo se guarda con el contenido
+      # de la rama protegida o del PR; la clave incluye el lockfile para no mezclar dependencias distintas.
+      - name: Caché de compilación de Next
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 (por SHA, AM2)
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      # Último: es el paso más lento. El build no llama a servicios externos: la app lee Supabase por pedido
+      # y las variables que necesite al compilar son públicas (NEXT_PUBLIC_SUPABASE_URL de iapro-dev, cuando exista la app).
+      - name: Build (pnpm build)
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: pnpm build
+
+  secretos:
+    name: secretos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Binario oficial de gitleaks (licencia MIT, sin GITLEAKS_LICENSE), fijado por versión y sha256
+      # publicado en gitleaks_8.30.1_checksums.txt del release.
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - name: Traer el código con historia (para calcular el rango)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Instalar gitleaks (binario verificado)
+        run: |
+          set -euo pipefail
+          url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" "$url"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" version
+
+      # F8 · ADR-068: la configuración se prueba con el detector real antes de usarla. Un informe de la factory que
+      # cita un nombre de módulo del orquestador pasa; una clave real se detecta en código de la app y dentro de un informe.
+      # GITLEAKS_OBLIGATORIO=1: sin binario la prueba falla en vez de saltarse.
+      - name: Probar la configuración de gitleaks (falsas alarmas fuera, claves reales dentro)
+        env:
+          GITLEAKS_OBLIGATORIO: '1'
+        run: GITLEAKS="$RUNNER_TEMP/gitleaks" node --test scripts/fabrica/gitleaks.check.mjs
+
+      # Solo lo nuevo: PR → commits entre la base y la cabeza; push → commits entre before y after.
+      # Primer push de una rama nueva (before = ceros, p. ej. `fabrica/<N>-<slug>`): sus commits que no
+      # están en dev; si no hay dev, solo el último. La historia vieja (con una clave ya revocada) no se escanea.
+      - name: Buscar secretos en lo nuevo (gitleaks)
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          CABEZA_PR: ${{ github.event.pull_request.head.sha }}
+          ANTES: ${{ github.event.before }}
+          DESPUES: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENTO" = "pull_request" ]; then
+            rango="${BASE_PR}..${CABEZA_PR}"
+          elif [ -n "${ANTES:-}" ] && [ "$ANTES" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${ANTES}^{commit}" 2>/dev/null; then
+            rango="${ANTES}..${DESPUES}"
+          elif integracion=$(node scripts/fabrica/config.mjs ver --clave repo.rama_integracion) &&
+            git rev-parse --verify -q "refs/remotes/origin/${integracion}^{commit}" >/dev/null; then
+            # Rama recién creada: todos sus commits que todavía no están en la de integración (fetch-depth 0 la trae).
+            rango="refs/remotes/origin/${integracion}..${DESPUES}"
+          else
+            # «before» desconocido y sin dev: solo el último commit.
+            rango="-1 ${DESPUES}"
+          fi
+          echo "Rango revisado: $rango"
+          cuantos=$(git rev-list --count $rango)
+          echo "Commits en el rango: $cuantos"
+          if [ "$cuantos" = "0" ]; then
+            echo "No hay commits nuevos que revisar."
+            exit 0
+          fi
+          "$RUNNER_TEMP/gitleaks" git \
+            --config .github/gitleaks.toml \
+            --log-opts="$rango" \
+            --redact \
+            --no-banner \
+            --verbose \
+            --exit-code 1 \
+            .
