@@ -4,8 +4,9 @@
 //
 // Qué es producto: todo archivo versionado menos (1) los de la fábrica (.fabrica/manifiesto.json), (2) lo que la
 // Spec §12.6 deja del lado de la fábrica (factory.config.json, las 4 skills de proyecto, .fabrica/, docs/brain/),
-// (3) la Spec y las fuentes históricas (docs/_md, docs/_fuentes y los archivos de origen en la raíz hasta D-00),
-// que explican de dónde viene cada decisión, y (4) las excepciones de abajo, cada una con su motivo.
+// (3) la Spec, las fuentes históricas (docs/_md, docs/_fuentes) y los planes y asesorías con fecha (docs/_planes), que
+// explican de dónde viene cada decisión y hablan de la fábrica y de sus otros proyectos, y (4) las excepciones de abajo,
+// cada una con su motivo.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -28,15 +29,14 @@ export const PROHIBIDAS = [
 export const NO_PRODUCTO = [
   /^\.fabrica\//, /^docs\/brain\//, /^factory\.config\.json$/, /^docs\/_md\//, /^docs\/_fuentes\//,
   /^\.claude\/skills\/(reglas-proyecto|plataforma-datos|plataforma-automatizacion|stack-app)\//,
-  // Archivos de origen de la Spec: siguen en la raíz hasta que Sergio apruebe la Spec (D-00) y pasen a docs/_fuentes/.
-  /^(plan-backtest-v2\.md|stack-backtest\.md|stack-radar\.md|chat_inicio\.txt|asi-funciona-el-radar\.html|decisiones-del-equipo\.html|radar-oportunidades-blueprint-v2\.1\.html|revision-expertos\.html)$/,
+  // Planes y asesorías con fecha: historia de cómo se decidió, no producto (los archivos de origen ya están en docs/_fuentes/, D-00).
+  /^docs\/_planes\//,
 ]
 
 /** Excepciones con motivo: { ruta, motivo }. Una excepción que no perdona nada hace fallar la prueba. */
 export const EXCEPCIONES = [
   { ruta: 'scripts/producto/portabilidad.check.mjs', motivo: 'esta prueba nombra las palabras que busca' },
   { ruta: '.github/gitleaks.toml', motivo: 'las reglas de secretos de Clerk y Make las exige gitleaks.check.mjs de la fábrica (job «secretos» del gate); detectar más formatos de secreto no daña al producto' },
-  { ruta: 'scripts/producto/test-hooks.mjs', motivo: 'explica por qué cada prueba de la fábrica queda fuera, nombrando lo que esas pruebas buscan' },
 ]
 
 export function archivosDelProducto(raiz = RAIZ) {
