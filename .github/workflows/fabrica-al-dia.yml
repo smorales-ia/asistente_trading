@@ -1,4 +1,4 @@
-# fabrica-al-dia · los PR de la factory no quedan atrasados ni con un conflicto en silencio (F9 · F10 · F14 · ADR-066).
+# fabrica-al-dia · los PR de la factory no quedan atrasados ni con un conflicto en silencio (F9 · F10 · F14 · DF-066).
 #
 # Cuándo corre:
 #   - push a dev (entró algo): revisa TODOS los PR abiertos de la factory hacia dev;
@@ -15,7 +15,7 @@
 #     curso no se toca: un push ajeno le haría rechazar el suyo al director (SKILL.md §2);
 #   - si el push a dev trajo un cambio de la propia fábrica (`.claude/`, `.github/`, `scripts/fabrica/`,
 #     `factory.config.json`), también los PR de tareas `bloqueada`: así un arreglo de una prueba o del CI llega a las
-#     tareas que se habían bloqueado por la versión vieja (F11 · ADR-067). Los archivos del push salen de la API
+#     tareas que se habían bloqueado por la versión vieja (F11 · DF-067). Los archivos del push salen de la API
 #     «compare» (antes...después) y van al script con `--cambios`.
 #
 # Por qué se lanza el gate a mano: un push hecho con GITHUB_TOKEN (el de «update-branch») no dispara otros workflows,
@@ -25,7 +25,7 @@
 #
 # Corre con `pull_request_target` para que un PR no cambie con qué se juzga: el script y la config salen de la base;
 # del PR solo se leen datos (su estado.json, con jq). Todo dato del evento entra por `env:`; nada se interpola en `run:`.
-# Repo, rama y etiquetas salen de factory.config.json (AA11 · ADR-031); quedan literales solo `branches:`.
+# Repo, rama y etiquetas salen de factory.config.json (AA11 · DF-031); quedan literales solo `branches:`.
 # OJO: GitHub toma los workflows `pull_request_target` de la rama por defecto (`main`): esa parte rige al llegar a main.
 
 name: fabrica-al-dia
@@ -132,7 +132,7 @@ jobs:
           done
           jq -c '.[] | {numero, rama, mergeable, estado_mezcla, atras, etapa}' "$salida"
 
-      # F11 · ADR-067: qué archivos trajo el push a dev (solo en el push; si no se pueden leer, la lista queda vacía y
+      # F11 · DF-067: qué archivos trajo el push a dev (solo en el push; si no se pueden leer, la lista queda vacía y
       # las tareas bloqueadas no se tocan, como antes).
       - name: Archivos que trajo el push a la rama de integración (solo lectura)
         run: |

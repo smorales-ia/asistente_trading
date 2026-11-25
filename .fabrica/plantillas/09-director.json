@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 3,
   "issue": 74,
   "agente": "director",
   "modelo": "claude-opus-5-5",
@@ -22,7 +22,8 @@
       "tipo": "leccion",
       "resumen": "El push con la rama en una variable lo bloquea el guardia; escribir el nombre de la rama literal.",
       "firma": "comandos/push-rama-literal",
-      "reglas_relacionadas": ["ADR-008"],
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-008"],
       "fuga": false,
       "evidencia": [{ "comando": "git push -u origin <rama en variable>", "extracto": "Bloqueado por el guardia de comandos" }],
       "destino_sugerido": "ninguno",

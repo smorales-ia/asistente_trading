@@ -1,4 +1,4 @@
-// Pruebas de scripts/fabrica/base-vigente.mjs (F12 · ADR-066) con el runner de Node (sin dependencias). Corre en
+// Pruebas de scripts/fabrica/base-vigente.mjs (F12 · DF-066) con el runner de Node (sin dependencias). Corre en
 // test:hooks. El caso real: la v2 del correo al tasador se armó desde una copia sin el logo (#265, 6-nov-2026).
 // Cada prueba con git usa un repo temporal: nunca toca el repo ni .fabrica/.
 import assert from 'node:assert/strict'
@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import {
-  borradosFueraDeAlcance, elementos, esPlantilla, hermanas, lineasPerdidas, principal, revisar, versionDe, vigenteDe,
+  borradosFueraDeAlcance, elementos, esPlantilla, hermanas, lineasPerdidas, PLANTILLAS, principal, revisar, versionDe, vigenteDe,
 } from './base-vigente.mjs'
 import { verificar } from './alcance.mjs'
 import { configFactory } from './config.mjs'
@@ -20,8 +20,13 @@ const GIT = elegirGit()
 const sinGit = { skip: spawnSync(GIT, ['--version'], { stdio: 'ignore' }).error ? 'sin git' : false }
 const INT = configFactory().repo.rama_integracion
 const ID = ['-c', 'user.name=prueba', '-c', 'user.email=prueba@ejemplo.invalid', '-c', 'core.autocrlf=false']
-const DIR = 'docs/_artefactos/airtable'
-const V = (n, fecha = '20260803') => `${DIR}/C_NotificacionesConfig__email_asignacion_tasador__v${n}_${fecha}.html`
+// FB-02 · C3: la carpeta de las plantillas sale de `rutas.plantillas_produccion` de la config del repo donde corre (la
+// primera de la forma «<carpeta>/**»), no de la del origen; los archivos son de juguete, en un repo temporal.
+const CARPETA = PLANTILLAS.find((p) => /^[^*?]+\/\*\*$/.test(p))
+const DIR = CARPETA ? CARPETA.slice(0, -3) : null
+const conCarpeta = CARPETA ? {} : { skip: 'rutas.plantillas_produccion no trae ningún patrón «<carpeta>/**» donde armar la plantilla de juguete' }
+const sinGitOCarpeta = sinGit.skip ? sinGit : conCarpeta
+const V =(n, fecha = '20260803') => `${DIR}/C_NotificacionesConfig__email_asignacion_tasador__v${n}_${fecha}.html`
 
 const SIN_LOGO = '<html>\n<p>Estimado/a [[nombre_tasador]]</p>\n<table><tr><th>Nombre</th><th>Rol</th></tr></table>\n</html>\n'
 const CON_LOGO = SIN_LOGO.replace('<p>', '<img src="cid:logo-vproperty" alt="Value Property">\n<p>')
@@ -40,7 +45,7 @@ test('versionDe y hermanas: reconoce …__v<N>_<fecha>.<ext> y separa .html de .
   assert.equal(vigenteDe(`${DIR}/otra__v1_20260101.html`, archivos), null)
 })
 
-test('esPlantilla: usa rutas.plantillas_produccion de la config', () => {
+test('esPlantilla: usa rutas.plantillas_produccion de la config', conCarpeta, () => {
   assert.ok(esPlantilla(V(2)))
   assert.ok(!esPlantilla('lib/airtable-client.ts'))
   assert.ok(esPlantilla('x/y.html', ['x/**']))
@@ -79,7 +84,7 @@ function armar(inicial) {
   return { raiz, tarea, git: crearGit(GIT, raiz) }
 }
 
-test('revisar · caso #265: la v2 copiada de una versión sin logo → HALLAZGOS contra la vigente (la que tiene logo)', sinGit, () => {
+test('revisar · caso #265: la v2 copiada de una versión sin logo → HALLAZGOS contra la vigente (la que tiene logo)', sinGitOCarpeta, () => {
   const { tarea, git } = armar({ [V(0)]: SIN_LOGO, [V(1)]: CON_LOGO })
   tarea({ [V(2, '20261105')]: TITULOS_NUEVOS(SIN_LOGO) }) // partió de la v0, no de la vigente v1
   const r = revisar({ git, textoSpec: 'La v2 cambia solo la fila de títulos de la tabla de contactos.' })
@@ -88,7 +93,7 @@ test('revisar · caso #265: la v2 copiada de una versión sin logo → HALLAZGOS
   assert.ok(r.avisos.some((a) => /compárala con el valor vigente en producción/.test(a)))
 })
 
-test('revisar: la v2 que parte de la vigente y cambia solo lo pedido → OK, con el aviso de producción', sinGit, () => {
+test('revisar: la v2 que parte de la vigente y cambia solo lo pedido → OK, con el aviso de producción', sinGitOCarpeta, () => {
   const { tarea, git } = armar({ [V(0)]: SIN_LOGO, [V(1)]: CON_LOGO })
   tarea({ [V(2, '20261105')]: TITULOS_NUEVOS(CON_LOGO) })
   const r = revisar({ git, textoSpec: 'fila de títulos' })
@@ -97,7 +102,7 @@ test('revisar: la v2 que parte de la vigente y cambia solo lo pedido → OK, con
   assert.ok(r.avisos.some((a) => /producción/.test(a)))
 })
 
-test('revisar: una plantilla cambiada que pierde una variable fuera de alcance; una versión que no sube; un borrado', sinGit, () => {
+test('revisar: una plantilla cambiada que pierde una variable fuera de alcance; una versión que no sube; un borrado', sinGitOCarpeta, () => {
   const { tarea, git } = armar({ [V(1)]: CON_LOGO, [V(2, '20261105')]: CON_LOGO, [`${DIR}/C_otra__v1_20260101.html`]: CON_LOGO })
   tarea({ [V(1)]: CON_LOGO.replace('[[nombre_tasador]]', 'tasador') })
   let r = revisar({ git, textoSpec: '' })
@@ -116,7 +121,7 @@ test('revisar: sin plantillas no corre git más allá del diff', () => {
   assert.deepEqual(llamadas, ['diff'])
 })
 
-test('alcance.mjs verificar mide CE4 (FALLA en el caso #265; no aparece si la rama no toca plantillas)', sinGit, () => {
+test('alcance.mjs verificar mide CE4 (FALLA en el caso #265; no aparece si la rama no toca plantillas)', sinGitOCarpeta, () => {
   const { raiz, tarea, git } = armar({ [V(0)]: SIN_LOGO, [V(1)]: CON_LOGO })
   const spec = `# Spec\n\n## 4. Archivos a tocar\n| Ruta | Acción | Qué |\n|---|---|---|\n| \`${V(2, '20261105')}\` | crear | v2 |\n`
   tarea({ '.fabrica/tareas/265/01-spec.md': spec, [V(2, '20261105')]: TITULOS_NUEVOS(SIN_LOGO) })
@@ -130,7 +135,7 @@ test('alcance.mjs verificar mide CE4 (FALLA en el caso #265; no aparece si la ra
   assert.equal(verificar(limpio.raiz, '7', { git: limpio.git }).criterios.find((c) => c.id === 'CE4'), undefined)
 })
 
-test('CLI: vigente dice la versión más alta de la rama de integración; uso incorrecto lanza', sinGit, () => {
+test('CLI: vigente dice la versión más alta de la rama de integración; uso incorrecto lanza', sinGitOCarpeta, () => {
   const { git } = armar({ [V(0)]: SIN_LOGO, [V(1)]: CON_LOGO })
   const r = principal(['vigente', V(5, '20270101')], { git })
   assert.equal(r.codigo, 0)

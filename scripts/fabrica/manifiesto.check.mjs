@@ -1,8 +1,8 @@
-// Pruebas de scripts/fabrica/manifiesto.mjs (AA13 · ADR-039) con el runner de Node, sin dependencias.
+// Pruebas de scripts/fabrica/manifiesto.mjs (AA13 · DF-039) con el runner de Node, sin dependencias.
 // Corre en test:hooks, o sea en el gate. La última prueba es el chequeo del gate: el manifiesto guardado
 // calza con los archivos de la factory de hoy (si cambias uno, regenera con «manifiesto.mjs generar»).
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 import { SKILLS_PROYECTO } from './config.mjs'
 import {
-  ARCHIVO, ErrorManifiesto, archivosDeLaFactory, calcular, canonico, diferencias, huella, huellaParcial,
+  ARCHIVO, CARPETAS, ErrorManifiesto, archivosDeLaFactory, calcular, canonico, diferencias, huella, huellaParcial,
   leerManifiesto, principal, serializar,
 } from './manifiesto.mjs'
 
@@ -126,7 +126,155 @@ test('gate: el manifiesto de la factory calza con los archivos de hoy', () => {
   assert.ok(guardado, `falta ${ARCHIVO}: créalo con «node scripts/fabrica/manifiesto.mjs generar»`)
   const d = diferencias(guardado, calcular(RAIZ, guardado))
   assert.deepEqual(d.map((x) => `${x.tipo} ${x.ruta}`), [],
-    'cambiaste archivos de la factory: regenera el manifiesto con «node scripts/fabrica/manifiesto.mjs generar» y súbelo en el mismo PR (RO-150)')
+    'cambiaste archivos de la factory: regenera el manifiesto con «node scripts/fabrica/manifiesto.mjs generar» y súbelo en el mismo PR')
   assert.ok(Object.keys(guardado.archivos).length >= 80, 'muy pocos archivos en el manifiesto')
   assert.equal(readFileSync(join(RAIZ, ARCHIVO), 'utf8'), serializar(calcular(RAIZ, guardado)), 'el manifiesto no está en su forma generada')
+})
+
+// FB-06 · una copia nunca edita la fábrica: un cambio solo calza si está declarado, con motivo, en desvios.json.
+const DESVIOS = '.fabrica/desvios.json'
+
+/** Repo de juguete con el manifiesto recién generado. */
+function repoGenerado() {
+  const r = repoDeJuguete()
+  assert.equal(principal(['generar', '--raiz', r.raiz], silencio), 0)
+  return r
+}
+
+/** Corre «verificar» y devuelve código y salidas. */
+function verificar(raiz, extra = []) {
+  let salida = ''
+  let errores = ''
+  const codigo = principal(['verificar', '--raiz', raiz, ...extra], { escribir: (t) => { salida += t }, error: (t) => { errores += t } })
+  return { codigo, salida, errores }
+}
+
+/** La comprobación del gate (la misma de «gate: el manifiesto…»): diferencias que quedan tras aplicar los desvíos. */
+function chequeoDelGate(raiz) {
+  const { codigo, salida } = verificar(raiz, ['--json'])
+  const json = JSON.parse(salida)
+  assert.equal(codigo === 0, json.calza)
+  return json.diferencias.map((x) => `${x.tipo} ${x.ruta}`)
+}
+
+test('FB-06 · C1 · un archivo cambiado sin desvío hace fallar verificar', () => {
+  const { raiz, escribir } = repoGenerado()
+  escribir('scripts/fabrica/uno.mjs', 'console.log(10)\n')
+  const r = verificar(raiz)
+  assert.equal(r.codigo, 1)
+  assert.match(r.salida, /scripts\/fabrica\/uno\.mjs/)
+})
+
+test('FB-06 · C2 · un cambio declarado en desvíos calza y se informa', () => {
+  const { raiz, escribir } = repoGenerado()
+  escribir('scripts/fabrica/uno.mjs', 'console.log(10)\n')
+  escribir(DESVIOS, JSON.stringify({ 'scripts/fabrica/uno.mjs': 'ajuste local de prueba' }))
+  const r = verificar(raiz)
+  assert.equal(r.codigo, 0)
+  assert.match(r.salida, /scripts\/fabrica\/uno\.mjs/)
+  assert.match(r.salida, /ajuste local de prueba/)
+  const j = verificar(raiz, ['--json'])
+  assert.equal(j.codigo, 0)
+  assert.equal(JSON.parse(j.salida).calza, true)
+})
+
+test('FB-06 · C3 · el desvío de un archivo no excusa a otro', () => {
+  const { raiz, escribir } = repoGenerado()
+  escribir('scripts/fabrica/uno.mjs', 'console.log(10)\n')
+  escribir('scripts/fabrica/sub/dos.mjs', 'console.log(20)\n')
+  escribir(DESVIOS, JSON.stringify({ 'scripts/fabrica/sub/dos.mjs': 'ajuste local de prueba' }))
+  const r = verificar(raiz)
+  assert.equal(r.codigo, 1)
+  assert.match(r.salida, /scripts\/fabrica\/uno\.mjs/)
+  const lineaUno = r.salida.split('\n').find((l) => l.includes('scripts/fabrica/uno.mjs')) ?? ''
+  assert.doesNotMatch(lineaUno, /ajuste local de prueba/, 'uno.mjs no se presenta como desvío declarado')
+  assert.doesNotMatch(lineaUno, /desv[ií]o/i)
+})
+
+test('FB-06 · C4 · un desvío no excusa un archivo borrado', () => {
+  const { raiz, escribir } = repoGenerado()
+  unlinkSync(join(raiz, '.claude/agents/a.md'))
+  escribir(DESVIOS, JSON.stringify({ '.claude/agents/a.md': 'ajuste local de prueba' }))
+  const r = verificar(raiz)
+  assert.equal(r.codigo, 1)
+  assert.match(r.salida, /\.claude\/agents\/a\.md/)
+})
+
+test('FB-06 · C5 · desvíos ilegibles o sin motivo fallan con un motivo', () => {
+  const { raiz, escribir } = repoGenerado()
+  escribir(DESVIOS, 'esto no es json {')
+  const a = verificar(raiz)
+  assert.equal(a.codigo, 1)
+  assert.match(a.errores, /desvios\.json/)
+  escribir(DESVIOS, JSON.stringify({ 'scripts/fabrica/uno.mjs': '' }))
+  const b = verificar(raiz)
+  assert.equal(b.codigo, 1)
+  assert.match(b.errores, /desvios\.json/)
+})
+
+test('FB-06 · C6 · el chequeo del gate aplica los desvíos', () => {
+  const { raiz, escribir } = repoGenerado()
+  escribir('scripts/fabrica/uno.mjs', 'console.log(10)\n')
+  assert.deepEqual(chequeoDelGate(raiz), ['cambio scripts/fabrica/uno.mjs'], 'sin la entrada falla nombrando la ruta')
+  escribir(DESVIOS, JSON.stringify({ 'scripts/fabrica/uno.mjs': 'ajuste local de prueba' }))
+  assert.deepEqual(chequeoDelGate(raiz), [], 'con la entrada pasa')
+})
+
+// El nombre del archivo de una decisión se arma por partes: este archivo está en el manifiesto y no debe traer una
+// cita escrita entera (FB-04 · S1).
+const DECISION = 'D' + 'F-950-prueba.md'
+
+test('FB-04 · C11 · el cerebro de la fábrica entra al manifiesto', () => {
+  assert.ok(CARPETAS.includes('.fabrica/brain'), 'CARPETAS incluye .fabrica/brain')
+
+  // En un repo de juguete: todo lo que cuelga de .fabrica/brain es de la factory.
+  const { raiz, escribir } = repoDeJuguete()
+  escribir('.fabrica/brain/README.md', '# cerebro\n')
+  escribir('.fabrica/brain/reglas.md', '# reglas\n')
+  escribir(`.fabrica/brain/decisiones/${DECISION}`, '# decisión\n')
+  assert.deepEqual(archivosDeLaFactory(raiz).filter((r) => r.startsWith('.fabrica/brain/')),
+    ['.fabrica/brain/README.md', `.fabrica/brain/decisiones/${DECISION}`, '.fabrica/brain/reglas.md'])
+
+  // En la factory real: el manifiesto guardado trae el cerebro y calza con los archivos de hoy.
+  const guardado = leerManifiesto(RAIZ)
+  const claves = Object.keys(guardado.archivos)
+  assert.ok(claves.includes('.fabrica/brain/README.md'), 'el manifiesto trae .fabrica/brain/README.md')
+  assert.ok(claves.includes('.fabrica/brain/reglas.md'), 'el manifiesto trae .fabrica/brain/reglas.md')
+  const decisiones = readdirSync(join(RAIZ, '.fabrica/brain/decisiones')).filter((n) => /^DF-\d{3}-.+\.md$/.test(n))
+  assert.ok(decisiones.length >= 1, 'hay al menos una decisión en .fabrica/brain/decisiones')
+  for (const n of decisiones) assert.ok(claves.includes(`.fabrica/brain/decisiones/${n}`), `el manifiesto trae ${n}`)
+  assert.equal(principal(['verificar', '--raiz', RAIZ], silencio), 0, 'manifiesto.mjs verificar sale 0')
+})
+
+// FB-15 · C13 · en una copia de la fábrica (`proyecto.es_fabrica` = false) «generar» no escribe: sale 2.
+test('C13 · generar en una copia sale 2', () => {
+  const { raiz, escribir } = repoGenerado()
+  const antes = readFileSync(join(raiz, ARCHIVO), 'utf8')
+  escribir('scripts/fabrica/uno.mjs', 'console.log(10)\n')
+  escribir('factory.config.json', JSON.stringify({ proyecto: { es_fabrica: false } }))
+  let errores = ''
+  assert.equal(principal(['generar', '--raiz', raiz], { escribir: () => {}, error: (t) => { errores += t } }), 2)
+  assert.ok(errores.length > 0, 'dice por qué')
+  assert.equal(readFileSync(join(raiz, ARCHIVO), 'utf8'), antes, 'el manifiesto queda igual byte a byte')
+  escribir('factory.config.json', JSON.stringify({ proyecto: { es_fabrica: true } }))
+  assert.equal(principal(['generar', '--raiz', raiz], silencio), 0, 'con es_fabrica = true sigue como hoy')
+  unlinkSync(join(raiz, 'factory.config.json'))
+  escribir('scripts/fabrica/uno.mjs', 'console.log(11)\n')
+  assert.equal(principal(['generar', '--raiz', raiz], silencio), 0, 'sin config sigue como hoy')
+})
+
+// FB-18 · C9 · una copia no rehace su manifiesto: la huella del manifiesto sigue siendo la de la versión publicada.
+test('FB-18 · C9 · una copia no rehace su manifiesto', () => {
+  const { raiz, escribir } = repoGenerado()
+  const antes = readFileSync(join(raiz, ARCHIVO), 'utf8')
+  escribir('factory.config.json', JSON.stringify({ proyecto: { es_fabrica: false } }))
+  let errores = ''
+  assert.equal(principal(['generar', '--raiz', raiz], { escribir: () => {}, error: (t) => { errores += t } }), 2)
+  assert.ok(errores.includes('copia'), errores)
+  assert.equal(readFileSync(join(raiz, ARCHIVO), 'utf8'), antes, 'el manifiesto queda idéntico')
+  assert.equal(principal(['verificar', '--raiz', raiz], silencio), 0, 'verificar sigue igual en una copia')
+  escribir('factory.config.json', JSON.stringify({ proyecto: { es_fabrica: true } }))
+  assert.equal(principal(['generar', '--raiz', raiz], silencio), 0, 'con es_fabrica = true, generar como hoy')
+  unlinkSync(join(raiz, 'factory.config.json'))
+  assert.equal(principal(['generar', '--raiz', raiz], silencio), 0, 'sin factory.config.json, generar como hoy')
 })

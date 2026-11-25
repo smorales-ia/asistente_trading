@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Carril de una tarea de la Software Factory (AM7 · ADR-023). Node puro, sin dependencias. Lo decide este
+// Carril de una tarea de la Software Factory (AM7 · DF-023). Node puro, sin dependencias. Lo decide este
 // script y no el modelo: mira los archivos de la tarea y dice qué etapas y revisores le tocan.
 //
 //   node scripts/fabrica/alcance.mjs ver       <id> [--desde recepcion|spec] [--json]   carril de la tarea
 //   node scripts/fabrica/alcance.mjs verificar <id> [--json] [--sin-brain]              criterios estándar CE1–CE4
-//                                    (en una tanda, CE1 usa la unión de las §4 de todas sus specs · ADR-047)
+//                                    (en una tanda, CE1 usa la unión de las §4 de todas sus specs · DF-047)
 //   node scripts/fabrica/alcance.mjs gate --archivos <lista.txt>                        «liviano» o «completo» para el
-//                                    gate de GitHub con la lista de archivos de un PR o push (ADR-071): la misma regla
+//                                    gate de GitHub con la lista de archivos de un PR o push (DF-071): la misma regla
 //                                    del carril sin-codigo; lista vacía o ilegible = completo.
 // Opciones: --raiz <dir> · --git <ruta> · --base <ref> (por defecto origin/<repo.rama_integracion>).
 // Sin --raiz, la raíz es la carpeta más cercana hacia arriba que tiene factory.config.json: se puede correr desde
@@ -21,6 +21,7 @@
 // Seguridad, código, aprobador, riesgo y auditor corren SIEMPRE.
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -29,7 +30,7 @@ import { configFactory } from './config.mjs'
 import { crearGit } from './frenos.mjs'
 import { elegirGit, globARegex } from './riesgo.mjs'
 
-// Pasos del gate y rama base salen de factory.config.json (AA11 · ADR-031).
+// Pasos del gate y rama base salen de factory.config.json (AA11 · DF-031).
 const CFG = configFactory()
 const BASE = `origin/${CFG.repo.rama_integracion}`
 export const REVISORES_SIEMPRE = ['seguridad', 'codigo']
@@ -72,10 +73,25 @@ const TITULO_RECEPCION = /^##\s*archivos probables/i
 
 // ── Clasificación ───────────────────────────────────────────────────────────────────────────────
 export const esDoc = (r) => /\.md$/i.test(r)
-/** Pantalla: componentes, páginas (app/ salvo app/api), estilos, JSX, ganchos del navegador y public/. */
-export function esPantalla(r) {
-  return /\.(tsx|jsx|css)$/i.test(r) || /^components\//i.test(r) || /^public\//i.test(r) || /^hooks\//i.test(r) ||
-    (/^app\//i.test(r) && !/^app\/api\//i.test(r)) || /(^|\/)use-[^/]*\.[cm]?[jt]s$/i.test(r)
+const compiladas = new WeakMap()
+/** Patrones de `rutas.pantallas` compilados: [{ excluye, re }]. Se guardan por lista (la de la config es una sola). */
+function compilarPantallas(patrones) {
+  let c = compiladas.get(patrones)
+  if (!c) {
+    c = patrones.map((p) => ({ excluye: p.startsWith('!'), re: globARegex(p.startsWith('!') ? p.slice(1) : p) }))
+    compiladas.set(patrones, c)
+  }
+  return c
+}
+/**
+ * Pantalla según `rutas.pantallas` de la config (FB-03; hoy: componentes, páginas de app/ salvo app/api, estilos, JSX,
+ * ganchos del navegador y public/). Gana el último patrón que calza; uno con «!» delante dice «no es pantalla».
+ * `patrones` = otra lista (las pruebas, o un proyecto con otras carpetas).
+ */
+export function esPantalla(r, patrones = CFG.rutas.pantallas) {
+  let pantalla = false
+  for (const { excluye, re } of compilarPantallas(patrones)) if (re.test(r)) pantalla = !excluye
+  return pantalla
 }
 /** Rutas del servidor: sus respuestas son textos que ve el usuario de la app (el revisor UX los mira). */
 export const esMensajes = (r) => /^app\/api\//i.test(r)
@@ -90,7 +106,7 @@ export function clasificar(rutas, { dudosas = [] } = {}) {
   let completo = false
   if (dudosas.length) { completo = true; motivos.push(`la lista de archivos tiene filas sin ruta exacta: ${dudosas.slice(0, 3).join(' · ')}`) }
   if (!propias.length) { completo = true; motivos.push('no hay archivos que clasificar') }
-  const pantallas = propias.filter(esPantalla)
+  const pantallas = propias.filter((r) => esPantalla(r)) // sin pasar el índice de filter como lista de patrones
   const mensajes = propias.filter(esMensajes)
   const codigo = propias.filter((r) => !esDoc(r))
   const sinCodigo = !completo && codigo.length === 0
@@ -185,12 +201,12 @@ export function fueraDeSpec(diff, rutasSpec, id) {
   })
 }
 
-// Specs de una tarea: 01-spec.md y, en una tanda, una por RF (01-spec-<RF>.md · ADR-041).
+// Specs de una tarea: 01-spec.md y, en una tanda, una por RF (01-spec-<RF>.md · DF-041).
 const RE_SPEC = /^01-spec(?:-[^/\\]+)?\.md$/
 
 /**
  * Tabla §4 que vale para CE1. Tarea suelta: la de 01-spec.md. Tanda (estado.json trae `tanda`): la UNIÓN de las §4
- * de todas sus specs, porque el diff es el de toda la rama y 01-spec.md es solo la del último bloque (ADR-047; el
+ * de todas sus specs, porque el diff es el de toda la rama y 01-spec.md es solo la del último bloque (DF-047; el
  * ensayo T8 falló CE1 en la integración por eso). → { spec (texto de 01-spec.md o null), rutas, dudosas, specs }.
  */
 export function tablaParaVerificar(raiz, id) {
@@ -230,7 +246,7 @@ export function verificar(raiz, id, { git = null, base = BASE, brain = null } = 
       ? { id: 'CE2', ok: false, detalle: `posible secreto: ${hallados.map((h) => `${h.nombre} en ${h.archivo}`).join(', ')}` }
       : { id: 'CE2', ok: true, detalle: 'ninguna línea agregada calza con un patrón de secreto' })
   }
-  // CE4 (F12 · ADR-066): una plantilla copia de producción parte de la vigente y no borra nada fuera de alcance.
+  // CE4 (F12 · DF-066): una plantilla copia de producción parte de la vigente y no borra nada fuera de alcance.
   // Solo hace git si la rama toca alguna (`rutas.plantillas_produccion`); los avisos van al PR («Pendientes»).
   let avisos = []
   if (diff && diff.some((r) => esPlantilla(r))) {
@@ -286,10 +302,13 @@ export function textoVerificar(v) {
 
 // ── CLI ─────────────────────────────────────────────────────────────────────────────────────────
 /** La raíz del repo que contiene `desde`: la carpeta más cercana hacia arriba con factory.config.json (o `desde`). */
-export function raizDesde(desde) {
+export function raizDesde(desde, { tope = os.tmpdir() } = {}) {
+  // No sube más allá de la carpeta temporal del sistema: una carpeta temporal no pertenece al proyecto que la contiene
+  // (en el proyecto mínimo, la carpeta temporal cuelga de él · FA-187, tanda #894).
+  const limite = path.resolve(tope)
   for (let d = path.resolve(desde); ; d = path.dirname(d)) {
     if (fs.existsSync(path.join(d, 'factory.config.json'))) return d
-    if (path.dirname(d) === d) return path.resolve(desde)
+    if (d === limite || path.dirname(d) === d) return path.resolve(desde)
   }
 }
 
@@ -313,7 +332,7 @@ function leerArgs(argv, cwd) {
 }
 
 /**
- * Alcance del gate de GitHub (ADR-071) con la lista de archivos de un PR o push, una ruta por línea: «liviano» solo
+ * Alcance del gate de GitHub (DF-071) con la lista de archivos de un PR o push, una ruta por línea: «liviano» solo
  * si todo es .md (la regla del carril sin-codigo, `clasificar`); vacía o ilegible → «completo».
  */
 export function modoGate(texto) {

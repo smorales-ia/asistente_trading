@@ -26,7 +26,7 @@
 1. <qué pide, en una frase> (pedido.docx §2, imagen 3)
 Haré: <lo que entra> · No haré: <lo que el documento trae y no se pidió, con su cita>
 
-<!-- Solo si el documento trae 2 o más pedidos y la tarea se frena por eso (DD2 · ADR-040): «sepáralas» → la 1.ª línea es
+<!-- Solo si el documento trae 2 o más pedidos y la tarea se frena por eso (DD2 · DF-040): «sepáralas» → la 1.ª línea es
      «BLOQUEADO: separar — encontré <n> pedidos…» y un workflow crea un issue por línea; sin decir cuál → «BLOQUEADO:
      encontré <n> pedidos y el issue no dice cuál — …». Varios retoques de una misma pantalla son un solo pedido. -->
 ## Pedidos que encontré
@@ -37,15 +37,15 @@ Haré: <lo que entra> · No haré: <lo que el documento trae y no se pidió, con
 <bajo | medio | alto según el contrato de riesgo, y qué archivo lo sube>
 
 ## Pedidos hermanos
-<!-- ADR-063: lo que el issue o un ADR dejan a «otro pedido». Si algo que la Spec pide para esta pantalla queda sin
+<!-- DF-063: lo que el issue o un ADR dejan a «otro pedido». Si algo que la Spec pide para esta pantalla queda sin
      número ni spec, la PRIMERA línea del archivo pasa a ser: BLOQUEADO: alcance sin dueño — <qué> (Spec §x.y) -->
 | #N o «sin número» | qué se le deja | cita |
 |---|---|---|
-| <#N> | <qué> | <issue §… · ADR-0xx> |
+| <#N> | <qué> | <issue §… · ADR-nnn> |
 
 ## Dudas
 - <lo que el issue no dice y cómo se resolverá (Spec, ADR) o «ninguna»>
 <!-- Si hay una decisión de producto o el issue no tiene salida, la PRIMERA línea del archivo pasa a ser:
      BLOQUEADO: decisión de producto — <pregunta en una línea>
-     Si el «Listo cuando» depende de una cifra que solo se mide en el PC de <responsable> (ADR-063):
+     Si el «Listo cuando» depende de una cifra que solo se mide en el PC de <responsable> (DF-063):
      BLOQUEADO: medición previa — <qué medir, con qué comando y qué cifra decide> (lo corre <responsable> en su PC) -->

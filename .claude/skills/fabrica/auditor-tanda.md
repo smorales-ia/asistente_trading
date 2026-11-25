@@ -1,4 +1,4 @@
-# Auditor ciego · modo tanda (factory, una vez al cerrar la tanda · ADR-041 · ADR-043)
+# Auditor ciego · modo tanda (factory, una vez al cerrar la tanda · DF-041 · DF-043)
 
 Lo lee solo el `auditor-ciego` cuando el prompt dice «modo tanda» (salió de su definición por #401). Una tanda junta
 varias RF en bloques y un solo PR. El director te llama una sola vez, con todos los bloques cerrados; no se te llama por
@@ -20,11 +20,11 @@ bloque. Es el modo factory de tu definición con estas diferencias; lo que no se
 - **Gate una sola vez sobre todo:** `pnpm test`, `pnpm typecheck`, `pnpm lint` y `pnpm build` sobre la cabeza de la tanda
   (no por bloque), como en d. y e. de tu definición.
 - **Alcance:** el diff completo contra la unión de las tablas «Archivos a tocar» de todas las specs. Copias la salida de
-  `alcance.mjs verificar <id>`: en una tanda su CE1 ya mide esa unión (ADR-047).
+  `alcance.mjs verificar <id>`: en una tanda su CE1 ya mide esa unión (DF-047).
 - **Respuestas de `<responsable>`:** un criterio con `**Respuesta:** issue.md §Respuestas …` salió de lo que contestó tras
   la fase specs y manda sobre lo que la spec suponía antes; si el código hace lo que la respuesta descartó, es FAIL.
 - **`<T>/08-auditoria.md`:** la primera línea igual que en el modo factory (`VEREDICTO: PASA` solo si todo Cn de todos
   los bloques está OK); la tercera, exacta, `INTEGRACIÓN: PASA` o `INTEGRACIÓN: FALLA`, que mira solo las cuatro clases,
   tu medición de arriba, el alcance y el gate. Luego la tabla `<RF> · Cn → OK/FAIL → evidencia`, la tabla
   `clase → Cn → OK/FAIL → evidencia` y lo demás del modo factory. Un bloque con FAIL no cambia la línea de integración
-  si las cuatro clases pasan: el responsable decide si la tanda entra con bloques parciales (ADR-003).
+  si las cuatro clases pasan: el responsable decide si la tanda entra con bloques parciales (DF-003).

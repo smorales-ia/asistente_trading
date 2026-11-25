@@ -1,7 +1,7 @@
 # fabrica-parte · el parte diario de la factory (AA9).
 #
 # Cada mañana corre scripts/fabrica/parte-diario.mjs: junta lo que ya calculan frenos.mjs (tareas vivas, en
-# espera y bloqueadas en las ramas; PR abiertos contra el tope de 5, ADR-020), recolectar-senales.mjs (totales
+# espera y bloqueadas en las ramas; PR abiertos contra el tope de 5, DF-020), recolectar-senales.mjs (totales
 # de señales y salud con flechas, AA2) e issues-pedidos.mjs (dudas que esperan el clic del responsable, AA7), más los
 # PR mergeados en las últimas 24 h. Lo deja como comentario en el issue fijo «Parte diario de la factory»
 # (etiquetas.parte_diario; si no existe lo crea) con @mención al responsable, que le llega por email, y en el
@@ -13,7 +13,7 @@
 # OJO: `schedule` y «Run workflow» solo corren desde `main`: rige al llegar a `main`.
 # El script sale de `main` (rama por defecto, con todas las ramas para ver las tareas) y el libro mayor y las
 # tareas terminadas de la rama de integración (solo como dato, nunca se ejecuta); cuál es la dice
-# factory.config.json de la rama por defecto (AA11 · ADR-031). Todo dato entra por `env:`; nada se interpola en `run:`.
+# factory.config.json de la rama por defecto (AA11 · DF-031). Todo dato entra por `env:`; nada se interpola en `run:`.
 
 name: fabrica-parte
 
@@ -62,18 +62,24 @@ jobs:
           set -euo pipefail
           integracion=$(node scripts/fabrica/config.mjs ver --clave repo.rama_integracion)
           echo "integracion=$integracion" >> "$GITHUB_OUTPUT"
+          # El libro mayor es estado de la fábrica: en su repo vive bajo rutas.fuente; sin esa clave, en la raíz.
+          fuente=$(node scripts/fabrica/config.mjs ver --clave rutas.fuente 2>/dev/null || true)
+          echo "aprendizajes=${fuente:+$fuente/}.fabrica/aprendizajes" >> "$GITHUB_OUTPUT"
 
       - name: Traer el libro mayor y las tareas de la rama de integración (solo como dato)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
         with:
           ref: ${{ steps.cfg.outputs.integracion }}
           path: datos-dev
-          sparse-checkout: .fabrica
+          sparse-checkout: |
+            .fabrica
+            ${{ steps.cfg.outputs.aprendizajes }}
           persist-credentials: false
 
       - name: Armar y publicar el parte
         env:
           DATOS_DEV: datos-dev
+          REGISTRO_DEV: datos-dev/${{ steps.cfg.outputs.aprendizajes }}/registro.json
           PARTE_SIMULAR: ${{ inputs.simular && '1' || '' }}
           # No son secretos: variables del repo si existen; si no, proyecto.mencion_github (parte-diario.mjs) y el
           # issue que se busca por etiqueta.

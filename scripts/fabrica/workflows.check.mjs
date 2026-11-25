@@ -60,9 +60,9 @@ test('no confunde el texto de un script `run: |` con claves', () => {
   assert.deepEqual(revisarWorkflow(bien), [])
 })
 
-// ADR-057 (5-nov-2026, PR #254): la vigencia de la auditoría la decide auditoria-vigente.mjs (de la base); el nivel
+// DF-057 (5-nov-2026, PR #254): la vigencia de la auditoría la decide auditoria-vigente.mjs (de la base); el nivel
 // efectivo es el mayor entre riesgo.mjs y el juicio de 07-riesgo.json; medio entra solo a la integración, alto nunca.
-test('auto-merge.yml: auditoría con auditoria-vigente.mjs, juicio de 07-riesgo.json y auto-merge con bajo o medio (ADR-057)', () => {
+test('auto-merge.yml: auditoría con auditoria-vigente.mjs, juicio de 07-riesgo.json y auto-merge con bajo o medio (DF-057)', () => {
   const t = readFileSync(join(DIR, 'auto-merge.yml'), 'utf8')
   const codigo = t.split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join('\n') // sin comentarios
   assert.match(codigo, /node scripts\/fabrica\/auditoria-vigente\.mjs "\$BASE_SHA" "\$HEAD_SHA"/)
@@ -93,7 +93,42 @@ test('auto-merge.yml: auditoría con auditoria-vigente.mjs, juicio de 07-riesgo.
   })
 })
 
-// ── ADR-060 · motor de respaldo y vigía (C13) ──────────────────────────────────────────────────
+// DF-107 (llave de tanda): una tanda sigue siendo «alto» y nunca entra sola, salvo la que nombra una llave que está
+// en la BASE del PR y solo si el juez de la base (llave.mjs juzgar) dice que todo calza.
+test('auto-merge.yml: la llave de tanda se juzga con el script de la base y nunca convierte «alto» en elegible por el nivel (DF-107)', () => {
+  const t = readFileSync(join(DIR, 'auto-merge.yml'), 'utf8')
+  const codigo = t.split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join('\n')
+  // el juez sale de la base, mira la llave de la base y recibe todo como datos
+  assert.match(codigo, /git cat-file -e "\$\{BASE_SHA\}:\.fabrica\/llave\.json"/)
+  assert.match(codigo, /node scripts\/fabrica\/llave\.mjs juzgar "\$BASE_SHA" "\$HEAD_SHA" --rama "\$HEAD_REF" --issue "\$issue" --auditoria "\$\{AUDITORIA:-error\}"/)
+  assert.match(codigo, /gh api "repos\/\$REPO\/issues\/\$ids" > "\$issue"/, 'el issue de la tarea se lee de la API, como dato')
+  // sin llave en la base o si el juez falla, no aplica (la salida parte en «no aplica»)
+  assert.match(codigo, /echo '\{"aplica":false,"entra":false,"en_curso":false,"motivos":\[\]\}' > "\$salida"/)
+  assert.match(codigo, /aplica=\$\(jq -r '\.aplica == true' "\$salida" 2>\/dev\/null \|\| echo false\)/)
+  assert.match(codigo, /entra=\$\(jq -r '\.aplica == true and \.entra == true' "\$salida" 2>\/dev\/null \|\| echo false\)/)
+  // el carril de la llave va después del borrador y antes del camino de siempre
+  const borrador = codigo.indexOf('if [ "$ES_BORRADOR" = "true" ]; then')
+  const llave = codigo.indexOf('elif [ "$LLAVE_APLICA" = "true" ]; then')
+  const alto = codigo.indexOf('elif [ "$NIVEL" = "alto" ]; then decision=')
+  assert.ok(borrador > 0 && llave > borrador && alto > llave)
+  const carril = codigo.slice(llave, codigo.indexOf('\n          else\n', llave))
+  // dentro del carril: entra solo con el juez en «entra», sin la etiqueta de revisión y con el ruleset exigiendo los checks
+  assert.match(carril, /if \[ "\$LLAVE_ENTRA" = "true" \]; then/)
+  assert.match(carril, /elif \[ "\$TIENE_REVISION" = "true" \]; then decision="Sin auto-merge/)
+  assert.match(carril, /elif \[ "\$EXIGE_CHECKS" = "true" \]; then elegible=si/)
+  assert.equal((carril.match(/elegible=si/g) ?? []).length, 1, 'una sola puerta de entrada en el carril de la llave')
+  // si no entra y no está en curso: etiqueta de revisión y el motivo
+  assert.match(carril, /elif \[ "\$LLAVE_EN_CURSO" = "true" \]; then/)
+  assert.match(carril, /else\s+poner "\$ETQ_REVISION"\s+TIENE_REVISION=true\s+decision="Sin auto-merge: [^"]*no cumple lo que pide la llave/)
+  // el carril no mira el nivel de riesgo (ni lo usa para entrar)
+  assert.doesNotMatch(carril, /\$NIVEL/)
+  // y el paso que juzga no lleva nada del evento interpolado en su script
+  const paso = t.split(/\n(?=\s*- name:)/).find((p) => /Juzgar la llave de tanda/.test(p))
+  assert.ok(paso && /if: \$\{\{ steps\.tarea\.outputs\.carril == 'tarea' \}\}/.test(paso))
+  assert.doesNotMatch(paso.split('run: |')[1], /\$\{\{/)
+})
+
+// ── DF-060 · motor de respaldo y vigía (C13) ──────────────────────────────────────────────────
 const sinComentarios = (t) => t.split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join('\n')
 /** Bloque de nivel superior `clave:` (hasta la siguiente clave sin sangría). */
 const bloque = (t, clave) => (new RegExp(`^${clave}:[^\\n]*\\n((?:[ \\t]+[^\\n]*\\n|\\s*\\n)*)`, 'm').exec(t + '\n') ?? [, ''])[1]
@@ -179,20 +214,20 @@ export function revisarVigia(texto) {
   return p
 }
 
-test('ADR-060 (C13): fabrica-motor solo por workflow_dispatch, con environment, fila única, SHAs y sin secretos en el paso de claude', () => {
+test('DF-060 (C13): fabrica-motor solo por workflow_dispatch, con environment, fila única, SHAs y sin secretos en el paso de claude', () => {
   assert.deepEqual(revisarMotor(readFileSync(join(DIR, 'fabrica-motor.yml'), 'utf8')), [])
 })
 
-test('ADR-060: fabrica-vigia cada hora a los :22, sin secretos ni Claude, corto y en fila', () => {
+test('DF-060: fabrica-vigia cada hora a los :22, sin secretos ni Claude, corto y en fila', () => {
   assert.deepEqual(revisarVigia(readFileSync(join(DIR, 'fabrica-vigia.yml'), 'utf8')), [])
 })
 
-test('ADR-060: fabrica-disparo puede lanzar el motor de respaldo (actions: write)', () => {
+test('DF-060: fabrica-disparo puede lanzar el motor de respaldo (actions: write)', () => {
   const t = sinComentarios(readFileSync(join(DIR, 'fabrica-disparo.yml'), 'utf8'))
   assert.match(bloque(t, 'permissions'), /^\s+actions:\s*write/m)
 })
 
-test('ADR-060: las reglas del motor detectan lo prohibido', () => {
+test('DF-060: las reglas del motor detectan lo prohibido', () => {
   const bueno = readFileSync(join(DIR, 'fabrica-motor.yml'), 'utf8')
   const con = (a, b) => bueno.replace(a, b)
   const hay = (t, re) => revisarMotor(t).some((x) => re.test(x))

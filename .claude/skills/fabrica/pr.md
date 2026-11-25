@@ -4,7 +4,7 @@ El director lo arma en un archivo temporal fuera del repo y lo pasa con `--body-
 simple: lo lee `<responsable>`. Todo dato sale de los informes de la carpeta; nada se inventa ni se resume
 de memoria. En el cuerpo de un PR los enlaces relativos no funcionan: `<B>` se reemplaza por la URL
 completa `https://github.com/<repo>/blob/<rama>/.fabrica/tareas/<N>` (valores del proyecto: [referencia.md](referencia.md)).
-En «Informes» van solo los que existen: el carril corto omite pruebas en rojo y revisores (ADR-023).
+En «Informes» van solo los que existen: el carril corto omite pruebas en rojo y revisores (DF-023).
 
 ## Normal
 
@@ -39,9 +39,9 @@ El issue se cierra solo cuando este cambio llegue a producción (rama <producci�
 ## Pendientes para <responsable>
 <lo que 01-spec.md dejó en «Fuera de la Spec» o «Preguntas abiertas», los `descartes` de 06-aprobacion.json,
 los hallazgos `baja` que nadie atendió y cada línea «Aviso (CE4…)» de `alcance.mjs verificar` (una plantilla copia de
-producción: «antes de pegarla, compárala con el valor vigente en producción», ADR-066); si no hay, «Ninguno».>
+producción: «antes de pegarla, compárala con el valor vigente en producción», DF-066); si no hay, «Ninguno».>
 
-Si este PR queda atrás de <integración> o choca con ella, lo cuida `fabrica-al-dia` (ADR-066): ver el comentario
+Si este PR queda atrás de <integración> o choca con ella, lo cuida `fabrica-al-dia` (DF-066): ver el comentario
 «Rama al día» o «Conflicto con <integración>». Para traer lo último a mano, pon la etiqueta `<etiquetas.actualizar_rama>`.
 
 Hecho por la Software Factory (skill `fabrica`). Nadie de la factory mergea este PR.
@@ -49,7 +49,7 @@ Hecho por la Software Factory (skill `fabrica`). Nadie de la factory mergea este
 
 ## Tanda
 
-Si `estado.json` trae `tanda` (varias RF en bloques, un solo PR · ADR-041 · ADR-043). El borrador se abre tras la
+Si `estado.json` trae `tanda` (varias RF en bloques, un solo PR · DF-041 · DF-043). El borrador se abre tras la
 fase «solo specs» con tanda.md de cuerpo; al cerrar la tanda, este cuerpo **reemplaza** al de tanda.md (`SKILL.md`
 §Tanda, fase 3) y lo completa sin repetirlo:
 - La tabla «Bloques» de tanda.md no se copia: la reemplaza la salida de `node scripts/fabrica/tabla-tanda.mjs <N>`, tal
@@ -85,7 +85,7 @@ El issue se cierra solo cuando este cambio llegue a producción (rama <producci�
 
 ## Qué decides tú
 Primero aprieta «Ready for review»: el robot de capturas saca entonces las fotos (en borrador no corre).
-<Si hay bloques parciales o bloqueados: «Quedaron parciales: k · <nombre> (<causa>)… ¿Entra así o esperas?» (ADR-003);
+<Si hay bloques parciales o bloqueados: «Quedaron parciales: k · <nombre> (<causa>)… ¿Entra así o esperas?» (DF-003);
 si todos están listos: «Todos los bloques listos: mira la tabla y las fotos del robot, y mergea».>
 
 ## Informes (viajan con el código)
@@ -99,6 +99,24 @@ si no hay nada, «Ninguno».>
 Hecho por la Software Factory (skill `fabrica`). Nadie de la factory mergea este PR.
 ```
 
+### Con llave (tanda de una llave de tanda · DF-107)
+
+Si `issue.md` de la tarea lleva la línea «Llave de tanda» (`SKILL.md` §Con llave). El cuerpo es el de §Tanda, con estos
+cambios; el título no lleva `[TANDA]` y el PR no es borrador ni lleva la etiqueta de revisión (salvo que la tanda se
+haya detenido tras «solo specs»: entonces es el borrador de siempre):
+- En «Resultado»: `- **Riesgo:** alto (una tanda siempre lo es) · **Llave de tanda:** <id> · tanda <letra> · vence el
+  <fecha>` y `- **Auto-merge:** lo decide el workflow con la llave: entra solo a <integración> si todo calza (auditoría
+  e integración PASA, todos los bloques listos, nada fuera de lo que la llave abre<, y este PR borra la llave: solo en
+  la última tanda>); si no, queda con la etiqueta de revisión y el motivo en un comentario.`
+- «Qué decides tú» pasa a ser: `Nada, si entra solo: no rige en la nube hasta que promuevas a <producción>. Si queda con
+  la etiqueta de revisión, el comentario «Auto-merge de la fábrica» dice qué no calzó: mergear así o cerrar.` y, debajo,
+  cada motivo que listó `llave.mjs juzgar` aparte de los tres esperados (una línea por motivo; si no hubo, «El juez de
+  la llave no encontró nada más»).
+- «Pendientes para <responsable>» lleva además: cada pregunta abierta de las specs **con el supuesto que tomó la spec**
+  (no hubo pausa para responderlas) y cada criterio que quedó fuera por ser del núcleo, con su archivo.
+- En la última tanda, una línea al inicio de «Resultado»: `- **Llave:** este PR borra .fabrica/llave.json: al entrar,
+  los candados vuelven a regir.`
+
 ## Bloqueado
 
 Mismo cuerpo, pero empieza así y omite las secciones de etapas que no corrieron:
@@ -108,8 +126,10 @@ Mismo cuerpo, pero empieza así y omite las secciones de etapas que no corrieron
 > **Qué necesita de ti:** <la pregunta en una línea, si es decisión de producto; o «revisar el error
 > técnico» con el archivo y la línea donde se ve>
 
-Este PR es un borrador: no se mergea. Responde **editando el texto del issue** #<N> (la factory no lee comentarios);
-luego cierra este PR sin mergear y vuelve a poner la etiqueta <etiquetas.disparo> en el issue: la tarea empieza de cero.
+Este PR es un borrador: no se mergea, y **no lo cierres** (cerrarlo borra la rama y lo avanzado). Si es de producto,
+responde **editando el texto del issue** #<N> (la factory no lee comentarios). Después, una sesión arregla la causa y
+la desbloquea (`estado.mjs desbloquear`, SKILL.md §Desbloqueo · DF-108): la tarea sigue desde donde quedó, con lo
+hecho intacto. Solo si quieres que empiece de cero, ciérralo sin mergear y vuelve a poner la etiqueta <etiquetas.disparo>.
 ```
 
 ## Frenado

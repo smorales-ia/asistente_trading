@@ -1,4 +1,4 @@
-// Pruebas de scripts/fabrica/avance.mjs (AD6 · ADR-037) con el runner de Node, sin dependencias ni red:
+// Pruebas de scripts/fabrica/avance.mjs (AD6 · DF-037) con el runner de Node, sin dependencias ni red:
 //   node --test scripts/fabrica/avance.check.mjs
 // GitHub se simula con un fetch falso que anota cada llamada.
 import assert from 'node:assert/strict'
@@ -10,8 +10,12 @@ import { fileURLToPath } from 'node:url'
 import {
   avisar, avisarEspera, explicarEspera, loQueEntendi, marca, marcaEspera, MAX_LINEAS, numeroDeRama, ramaSinNumero, textoComentario, textoEspera,
 } from './avance.mjs'
+import { configFactory } from './config.mjs'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+// FB-02 · C6: la rama de integración de la config del repo donde corre (la que usa avance.mjs).
+const INT = configFactory().repo.rama_integracion
+const sinRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const workflow = (f) => readFileSync(join(RAIZ, '.github', 'workflows', f), 'utf8')
 
 const BLOB = 'a'.repeat(40)
@@ -58,7 +62,7 @@ const PLANTILLA = [
 const COMENTARIO_PLANTILLA = ['<!-- Si hay una decisión de producto o el issue no tiene salida, la PRIMERA línea del archivo pasa a ser:',
   '     BLOQUEADO: decisión de producto — <pregunta en una línea> -->'].join('\n')
 
-test('numeroDeRama: solo <prefijo>/<N>-<slug>, con cualquier prefijo de repo.prefijos_tarea (ADR-075)', () => {
+test('numeroDeRama: solo <prefijo>/<N>-<slug>, con cualquier prefijo de repo.prefijos_tarea (DF-075)', () => {
   assert.equal(numeroDeRama('fabrica/12-boton-guardar'), '12')
   assert.equal(numeroDeRama('fabrica/bitacora'), null)
   assert.equal(numeroDeRama('dev'), null)
@@ -111,7 +115,7 @@ test('loQueEntendi: sin sección, un resumen de los campos fijos (interfaz, tipo
   assert.deepEqual(loQueEntendi(''), { tipo: 'pedido', lineas: [] })
 })
 
-// ADR-047 · el 3-nov el aviso salió vacío en #198, #200 y #190: la recepción escribió «Lo que entendí…» como una
+// DF-047 · el 3-nov el aviso salió vacío en #198, #200 y #190: la recepción escribió «Lo que entendí…» como una
 // línea suelta (sin «##»), «**Interfaz:**» sin viñeta, Requisitos en lista y Dudas numeradas. Forma real de #198 y #190.
 const RECEPCION_198 = [
   '# Recepción · tarea 198 · #198 Diálogo Asignar tasador: aviso de cobertura en ámbar y campo Motivo',
@@ -157,7 +161,7 @@ const RECEPCION_190 = [
   '2. El aviso «DEV» se monta en el layout raíz.',
 ].join('\n')
 
-test('loQueEntendi (ADR-047): «Lo que entendí» como línea suelta, sin título, también se copia (#198)', () => {
+test('loQueEntendi (DF-047): «Lo que entendí» como línea suelta, sin título, también se copia (#198)', () => {
   const r = loQueEntendi(RECEPCION_198)
   assert.equal(r.tipo, 'documento')
   assert.deepEqual(r.lineas, [
@@ -173,7 +177,7 @@ test('loQueEntendi (ADR-047): «Lo que entendí» como línea suelta, sin títul
   assert.equal(loQueEntendi('**Interfaz:** IF-02\nLo que entendí:\n\n## Dudas\n- una').tipo, 'pedido')
 })
 
-test('loQueEntendi (ADR-047): sin sección, el resumen lee campos sin viñeta, requisitos en lista y dudas numeradas (#190)', () => {
+test('loQueEntendi (DF-047): sin sección, el resumen lee campos sin viñeta, requisitos en lista y dudas numeradas (#190)', () => {
   assert.deepEqual(loQueEntendi(RECEPCION_190), {
     tipo: 'pedido',
     lineas: [
@@ -206,11 +210,11 @@ test('textoComentario: título según el caso, qué hacer y la huella al final',
   assert.match(t, /quita la etiqueta `fabrica`/)
   assert.ok(t.endsWith(marca(BLOB)))
   const b = textoComentario({ tipo: 'bloqueado', lineas: ['BLOQUEADO: x'] }, { rama: RAMA, blob: BLOB })
-  assert.match(b, /^\*\*La factory se frenó al leer tu pedido\*\*[\s\S]*BLOQUEADO: x[\s\S]*ciérralo sin mergear/)
+  assert.match(b, /^\*\*La factory se frenó al leer tu pedido\*\*[\s\S]*BLOQUEADO: x[\s\S]*no lo cierres[\s\S]*sin perder lo hecho/)
   assert.match(textoComentario({ tipo: 'pedido', lineas: [] }, { rama: RAMA, blob: BLOB }), /la recepción no dejó un resumen/)
 })
 
-test('ramaSinNumero: la rama de la sesión en la nube (claude/<nombre>), no las del bibliotecario ni las ajenas (ADR-075)', () => {
+test('ramaSinNumero: la rama de la sesión en la nube (claude/<nombre>), no las del bibliotecario ni las ajenas (DF-075)', () => {
   assert.equal(ramaSinNumero('claude/adoring-dijkstra-gc59a2'), true)
   assert.equal(ramaSinNumero('claude/12-x'), false) // trae el número en el nombre
   assert.equal(ramaSinNumero('fabrica/bitacora'), false)
@@ -228,7 +232,7 @@ function fetchFalso({ estado = { rama: RAMA }, recepcion = RECEPCION, blob = BLO
   const llamadas = []
   const f = async (url, op = {}) => {
     llamadas.push({ url, metodo: op.method ?? 'GET', cuerpo: op.body ? JSON.parse(op.body) : null, cabeceras: op.headers })
-    if (diff && url.includes('/compare/dev...')) return resp(200, { files: diff.map((filename) => ({ filename })) })
+    if (diff && url.includes(`/compare/${INT}...`)) return resp(200, { files: diff.map((filename) => ({ filename })) })
     if (url.includes('/contents/.fabrica/tareas/12/estado.json?ref=')) return estado ? resp(200, contenido(JSON.stringify(estado), 'e'.repeat(40))) : resp(404)
     if (url.includes('/contents/.fabrica/tareas/12/00-recepcion.md?ref=')) return recepcion ? resp(200, contenido(recepcion, blob)) : resp(404)
     if (url.endsWith('/issues/12')) return issue ? resp(200, issue) : resp(404)
@@ -292,14 +296,14 @@ test('avisar: no hace nada fuera de una tarea, sin informe o con el issue cerrad
   assert.equal(llamadas.length, 0, 'fuera de una tarea ni siquiera lee')
 })
 
-test('ADR-075: en una rama claude/<nombre> el número sale de la carpeta de tarea que trae respecto de dev', async () => {
+test('DF-075: en una rama claude/<nombre> el número sale de la carpeta de tarea que trae respecto de dev', async () => {
   const NUBE = 'claude/adoring-dijkstra-gc59a2'
   const env = { ...BASE, RAMA: NUBE }
   const tarea = ['.fabrica/tareas/12/estado.json', '.fabrica/tareas/12/00-recepcion.md', 'lib/x.ts']
   let { f, llamadas } = fetchFalso({ diff: tarea, estado: { rama: NUBE } })
   const r = await avisar(env, { fetch: f, log: callar })
   assert.equal(r.accion, 'comentado')
-  assert.match(llamadas[0].url, new RegExp(`/compare/dev\\.\\.\\.${SHA}$`))
+  assert.match(llamadas[0].url, new RegExp(`/compare/${sinRe(INT)}\\.\\.\\.${SHA}$`))
   assert.match(posts(llamadas)[0].url, /\/issues\/12\/comments$/)
   assert.match(r.cuerpo, /rama `claude\/adoring-dijkstra-gc59a2`/)
   // una rama claude/* que no es de la fábrica (sin carpeta de tarea, o el estado.json es de otra rama) no se toca
@@ -321,7 +325,7 @@ test('ADR-075: en una rama claude/<nombre> el número sale de la carpeta de tare
   assert.equal(llamadas.length, 0)
 })
 
-// ── AD7 · documento con varios pedidos (ADR-040) ──────────────────────────────────────────────────
+// ── AD7 · documento con varios pedidos (DF-040) ──────────────────────────────────────────────────
 const SEPARAR = [
   'BLOQUEADO: separar — encontré 3 pedidos y pediste «Son varias cosas: sepáralas»',
   '# Recepción · tarea 12 · Pedido con documento',
@@ -419,7 +423,7 @@ test('fabrica-cierre.yml: también corre al cerrar sin mergear (borra la rama, q
   assert.match(y, /\[\[ "\$ultima" > "\$CERRADO_EN" \]\]/)
 })
 
-// ── Aviso de espera (ADR-047) ───────────────────────────────────────────────────────────────────
+// ── Aviso de espera (DF-047) ───────────────────────────────────────────────────────────────────
 const ESPERA_RESERVA = { motivo: 'archivos reservados por #189 (tanda): components/console/solicitud-detail.tsx', desde: '2026-11-03T14:51:00Z', ultima: '2026-11-03T14:51:00Z' }
 const enEspera = (espera = ESPERA_RESERVA) => ({ rama: RAMA, etapa: 'pruebas', espera, historial: [{ fecha: '2026-11-03T14:00:00Z' }] })
 
@@ -427,12 +431,12 @@ test('explicarEspera: sin cupo y archivos reservados en palabras simples, con qu
   const c = explicarEspera('sin cupo: 5 PR abiertos de la factory (tope 5)')
   assert.match(c.porque, /5 PR activos de la factory[\s\S]*tope es 5/)
   assert.match(c.destraba, /entre \(merge\) o se cierre alguno/)
-  const s = explicarEspera('sin cupo: 10 PR esperan la revisión de Sergio (tope 10)') // ADR-063
+  const s = explicarEspera('sin cupo: 10 PR esperan la revisión de Sergio (tope 10)') // DF-063
   assert.match(s.porque, /parada hasta que revises 10 PR[\s\S]*tope es 10/)
   assert.match(s.destraba, /mergees, o cierres sin mergear/)
   const r = explicarEspera(ESPERA_RESERVA.motivo)
   assert.match(r.porque, /#189 \(una tanda\) \(components\/console\/solicitud-detail\.tsx\)/)
-  assert.match(r.destraba, /que el PR de #189 \(una tanda\) entre a `dev`[\s\S]*una tanda gana/)
+  assert.match(r.destraba, new RegExp(`que el PR de #189 \\(una tanda\\) entre a \`${sinRe(INT)}\`[\\s\\S]*una tanda gana`))
   const muchos = explicarEspera('archivos reservados por #12, #15: a.ts, b.ts, c.ts, d.ts, e.ts, f.ts, g.ts')
   assert.match(muchos.porque, /#12, #15 \(a\.ts, b\.ts, c\.ts, d\.ts, e\.ts y 2 más\)/)
   assert.doesNotMatch(muchos.destraba, /tanda/)
@@ -507,7 +511,7 @@ test('avisar: si no puede leer los comentarios falla (sin aviso doble); simular 
 
 // #572 · si la recepción dejó su informe, el aviso «Lo que entendí de tu pedido» nunca sale vacío.
 const REAL_190 = join(RAIZ, '.fabrica', 'tareas', '190', '00-recepcion.md')
-test('#572 · loQueEntendi: un informe real de la factory con otros rótulos igual da al menos una línea', { skip: !existsSync(REAL_190) && 'ya no está la tarea 190' }, () => {
+test('#572 · loQueEntendi: un informe real de la factory con otros rótulos igual da al menos una línea', { skip: !existsSync(REAL_190) && 'no aplica · falta .fabrica/tareas/190/00-recepcion.md: ya no está la tarea 190' }, () => {
   const real = readFileSync(REAL_190, 'utf8')
   // la misma recepción sin los rótulos que busca el resumen (como si la plantilla hubiera cambiado)
   const sinRotulos = real.replace(/\*\*(Interfaz|Tipo|Scope):\*\*/g, '$1:').replace(/^## (Requisitos|Dudas)/gm, '## Notas')
@@ -523,7 +527,10 @@ test('#572 · loQueEntendi: «**Requisitos:**» en una línea cuenta como requis
   assert.deepEqual(loQueEntendi('# Recepción · tarea 9\n\n**Requisitos:** RF-05 (§1.1)\n').lineas, ['- **Requisitos:** RF-05 (§1.1)'])
 })
 
-test('#572 · loQueEntendi: ninguna recepción guardada en .fabrica/tareas deja el aviso vacío', () => {
+// Mira las recepciones guardadas del repo donde corre, a propósito; un proyecto sin tareas todavía no tiene ninguna.
+test('#572 · loQueEntendi: ninguna recepción guardada en .fabrica/tareas deja el aviso vacío', {
+  skip: !existsSync(join(RAIZ, '.fabrica', 'tareas')) && 'no aplica · falta .fabrica/tareas: este repo aún no tiene tareas',
+}, () => {
   const dir = join(RAIZ, '.fabrica', 'tareas')
   const vacias = readdirSync(dir).filter((d) => existsSync(join(dir, d, '00-recepcion.md')))
     .filter((d) => !loQueEntendi(readFileSync(join(dir, d, '00-recepcion.md'), 'utf8')).lineas.length)

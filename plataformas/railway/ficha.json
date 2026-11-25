@@ -1,0 +1,18 @@
+{
+  "_leeme": "Ficha de plataforma (FB-14): lo general de la herramienta, sin datos de un proyecto. La revisa node scripts/fabrica/fichas.mjs revisar.",
+  "version": 1,
+  "clave": "railway",
+  "nombre": "Railway",
+  "tipo": "hosting",
+  "skill": "stack-app",
+  "hosts_api": ["backboard.railway.com", "backboard.railway.app"],
+  "patron_produccion": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+  "_patron_produccion": "ids de proyecto, de ambiente y de servicio: UUID; el de producción lo escribe el proyecto en su config",
+  "dominios_nube": ["*.up.railway.app"],
+  "secretos": ["RAILWAY_TOKEN"],
+  "riesgo": [
+    { "nivel": "alto", "patron": "railway.json", "motivo": "configuración del despliegue: build, arranque y chequeo de salud", "excepto_tests": false },
+    { "nivel": "alto", "patron": "railway.toml", "motivo": "configuración del despliegue: build, arranque y chequeo de salud", "excepto_tests": false },
+    { "nivel": "alto", "patron": "nixpacks.toml", "motivo": "cómo se construye la imagen que corre en producción", "excepto_tests": false }
+  ]
+}

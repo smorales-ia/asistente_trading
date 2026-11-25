@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Batería ciega del brain (ADR-011 · ADR-012 · AA1). Node puro, sin dependencias; nunca escribe en el repo.
+// Batería ciega del brain (DF-011 · DF-012 · AA1). Node puro, sin dependencias; nunca escribe en el repo.
 //
 //   node scripts/fabrica/bateria.mjs preguntas                                         id + texto de cada pregunta (JSON)
 //   node scripts/fabrica/bateria.mjs calificar --respuestas <archivo> --salida <archivo> [--fecha AAAA-MM-DD]

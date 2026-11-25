@@ -1,0 +1,44 @@
+# Modelo de adaptador (DF-019) para n8n. No corre: vive fuera de .github/workflows/. El proyecto lo copia y cambia
+# «<integración>» y «<producción>» por sus ramas.
+# Pruebas: el push a la rama de integración aplica los JSON de pruebas/ en la instancia de pruebas. Producción: el
+# merge a la rama de producción aplica los de prd/ en la instancia de producción, solo con la variable
+# N8N_PRD_APLICAR_HABILITADO en «true». Ninguna sesión alcanza producción. Un PR nunca alcanza un secreto.
+name: adaptador n8n
+
+on:
+  push:
+    branches: ['<integración>', '<producción>']
+    paths:
+      - 'n8n/workflows/**'
+      - 'scripts/n8n/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adaptador-n8n
+  cancel-in-progress: false
+
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == '<producción>' && 'produccion' || 'pruebas' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+      - name: Aplicar los workflows
+        env:
+          N8N_API_KEY: ${{ github.ref_name == '<producción>' && secrets.N8N_API_KEY_PRD || secrets.N8N_API_KEY_PRUEBAS }}
+          N8N_HOST: ${{ vars.N8N_HOST }}
+          HABILITADO: ${{ vars.N8N_PRD_APLICAR_HABILITADO }}
+          RAMA: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$RAMA" = '<producción>' ]; then
+            if [ "$HABILITADO" != 'true' ]; then echo "Producción deshabilitada."; exit 0; fi
+            node scripts/n8n/aplicar.mjs --carpeta n8n/workflows/prd
+          else
+            node scripts/n8n/aplicar.mjs --carpeta n8n/workflows/pruebas
+          fi

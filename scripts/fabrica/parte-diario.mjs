@@ -4,22 +4,24 @@
 //   node scripts/fabrica/parte-diario.mjs
 //
 // Lo corre SOLO `.github/workflows/fabrica-parte.yml` (cada mañana y con «Run workflow»): comenta en GitHub,
-// así que una sesión no puede correrlo por su nombre (guardia, ADR-024). Sirve para saber en 5 minutos qué se
+// así que una sesión no puede correrlo por su nombre (guardia, DF-024). Sirve para saber en 5 minutos qué se
 // mergeó, qué espera, qué se atascó y si la factory aprende. No decide ni calcula nada nuevo: junta lo que ya
-// dicen frenos.mjs (tareas en ramas y cupo de PR, ADR-020), recolectar-senales.mjs (señales y salud, AA2) e
+// dicen frenos.mjs (tareas en ramas y cupo de PR, DF-020), recolectar-senales.mjs (señales y salud, AA2) e
 // issues-pedidos.mjs (issues que esperan el clic del responsable, AA7), y lo deja como comentario en el issue fijo
 // «Parte diario de la factory» (etiquetas.parte_diario), con @mención al responsable para que le llegue por email,
 // y en el resumen del run.
 //
 // Variables de entorno (ningún valor se imprime):
 //   DATOS_DEV          carpeta con el `.fabrica/` de `dev` (libro mayor y tareas que entraron; solo como dato).
+//   REGISTRO_DEV       (opcional) ruta al libro mayor de `dev`. El libro mayor es estado de la fábrica: en su repo vive
+//                      bajo `rutas.fuente` y el workflow pasa esa ruta; sin la variable, `<DATOS_DEV>/.fabrica/aprendizajes/registro.json`.
 //   GITHUB_TOKEN       el token del workflow (`issues: write`, `pull-requests: read`).
 //   GITHUB_REPOSITORY  «dueño/repo».
 //   PARTE_MENCION      usuario de GitHub a mencionar (por defecto proyecto.mencion_github).
 //   PARTE_ISSUE        número del issue fijo (opcional: si falta, se busca por etiqueta y huella; si no hay, se crea).
 //   PARTE_SIMULAR      «1» → arma el parte y lo deja solo en el resumen del run, sin comentar ni crear nada.
 // Las tareas vivas salen de las ramas remotas con prefijo de tarea del checkout (el workflow trae todas).
-// Etiquetas, mención y ramas salen de factory.config.json (AA11 · ADR-031).
+// Etiquetas, mención y ramas salen de factory.config.json (AA11 · DF-031).
 // Salida JSON: { issue, comentario, simulado, avisos, errores }. Código 1 si algo no se pudo leer o publicar.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -30,6 +32,7 @@ import { crearGh } from './crear-issues.mjs'
 import { MAX_VUELTAS } from './estado.mjs'
 import { CLASE_TEXTO, contarCupo, crearGit, esPrDeFabrica, esperaLiberada, listarTareas, paraRetomar } from './frenos.mjs'
 import { ETIQUETA_ORIGEN, esperandoClic, textoSeguro } from './issues-pedidos.mjs'
+import { ARCHIVO_LLAVE, resumenRemoto } from './llave.mjs'
 import { carpetasTareas, compararSalud, fotoBateria, fotosPrevias, indiceFirmas, senalesTarea, totales, VENTANA_DIAS, VENTANA_TAREAS, ventana } from './recolectar-senales.mjs'
 import { elegirGit } from './riesgo.mjs'
 
@@ -84,7 +87,7 @@ export function clasificarTareas(tareas, ahora = Date.now()) {
   const quietas = new Set(paraRetomar(trabajando, { horas: HORAS_QUIETA, ahora }).map((t) => t.id))
   return {
     trabajando: trabajando.map((t) => ({ ...t, quieta: quietas.has(t.id) })),
-    // ADR-067 (F5): `liberada` = el motivo guardado ya no vale (lo que esperaba entró o se bloqueó).
+    // DF-067 (F5): `liberada` = el motivo guardado ya no vale (lo que esperaba entró o se bloqueó).
     enEspera: vivas.filter((t) => t.espera).map((t) => ({ ...t, liberada: esperaLiberada(t, tareas) })),
     bloqueadas: pendientes.filter((t) => t.etapa === 'bloqueada'),
     conPr: pendientes.filter((t) => t.etapa === 'cerrada'),
@@ -169,6 +172,12 @@ export const INDICADORES = [
 ]
 const valorSalud = (s, k) => (k === 'bateria_ciega' ? s?.bateria_ciega?.puntaje : s?.[k])
 
+/** FB-12: lo que el proyecto mandó a la fábrica y lo que volvió (`salud.fabrica`, la calcula nuevaSalud). */
+export function lineaFabrica(f) {
+  if (!f || typeof f !== 'object') return 'Lecciones para la fábrica: sin cuenta todavía (la saca el barrido).'
+  return `Lecciones para la fábrica: enviadas **${fmt(f.enviadas)}** · respondidas **${fmt(f.respondidas)}** · fugas de FA **${fmt(f.fugas_fa)}**.`
+}
+
 /** Una frase con lo que dicen las flechas: ¿la factory aprende? */
 export function veredictoSalud(flechas) {
   const v = Object.values(flechas ?? {})
@@ -181,9 +190,27 @@ export function veredictoSalud(flechas) {
 }
 
 /**
+ * Aviso «llave abierta» (DF-107): mientras la rama de integración tenga una llave de tanda, el parte lo dice cada
+ * mañana, hasta que desaparece. `ll` = resumenRemoto() de llave.mjs (o null). → líneas del aviso ([] si no hay llave).
+ */
+export function avisoLlave(ll) {
+  if (!ll?.llave) return []
+  const { id, vence } = ll.llave
+  const cierre = `Para cerrarla antes: un PR que borre \`${ARCHIVO_LLAVE}\`, o la etiqueta \`${PAUSA}\` para detener todo.`
+  if (ll.estado === 'vencida') return [`> ⚠️ **La llave de tanda «${una(id, 80)}» venció el ${vence}** y sigue en \`${INTEGRACION}\`: ya no abre nada y deja el gate en rojo hasta que un PR borre \`${ARCHIVO_LLAVE}\`.`, '']
+  if (!ll.sabe) return [`> 🔑 **Llave de tanda abierta** («${una(id, 80)}») · vence el ${vence} · no pude leer en qué tanda va. ${cierre}`, '']
+  if (ll.agotada) return [`> ⚠️ **La llave de tanda «${una(id, 80)}» ya cerró todas sus tandas** y sigue en \`${INTEGRACION}\`: falta el PR que borre \`${ARCHIVO_LLAVE}\` (el gate queda en rojo hasta entonces).`, '']
+  const actual = ll.tandas.find((x) => x.letra === ll.toca)
+  const hechas = ll.tandas.filter((x) => x.entro).map((x) => x.letra)
+  const donde = actual?.tarea ? `tanda ${ll.toca} en curso (issue #${una(actual.tarea, 12)})` : `toca la tanda ${ll.toca} (su issue lo crea \`fabrica-issues\` en su próxima corrida)`
+  return [`> 🔑 **Llave de tanda abierta** («${una(id, 80)}»): ${donde}${hechas.length ? ` · ya entraron: ${hechas.join(', ')}` : ''} · vence el ${vence}. ${cierre}`, '']
+}
+
+/**
  * Texto del parte (Markdown). `d` trae lo leído; un campo en null = no se pudo leer (lo dice, no inventa).
  * { ahora, mencion, pausa, tareas (clasificarTareas), mergeados, cupo (contarCupo), otrosAbiertos,
- *   senales (totales de la ventana), salud (del libro mayor), hayRegistro, dudas: { issues, revision, bloqueadas }, avisos }
+ *   senales (totales de la ventana), salud (del libro mayor), hayRegistro, dudas: { issues, revision, bloqueadas }, avisos,
+ *   llave (resumenRemoto de llave.mjs, DF-107) }
  */
 export function armarParte(d) {
   const ahora = d.ahora instanceof Date ? d.ahora : new Date(d.ahora ?? Date.now())
@@ -193,6 +220,7 @@ export function armarParte(d) {
   const t = d.tareas
   const l = [MARCA_PARTE, `${mencion}**Parte diario de la factory** · ${fechaChile(ahora)}`, '']
   if (d.pausa === true) l.push(`> ⏸️ **La factory está en pausa** (etiqueta \`${PAUSA}\`): no empieza ni retoma tareas.`, '')
+  l.push(...avisoLlave(d.llave))
 
   // En 5 segundos
   const dudasN = (d.dudas?.issues?.length ?? 0) + (d.dudas?.revision?.length ?? 0) + (d.dudas?.bloqueadas?.length ?? 0)
@@ -211,7 +239,7 @@ export function armarParte(d) {
     if (!t.trabajando.length) l.push('- Ninguna.')
     else l.push(...lista(t.trabajando, (x) => `- #${x.id} · ${una(x.titulo, 90)} — etapa **${x.etapa}** · vuelta ${x.vueltas}/${MAX_VUELTAS}` +
       ` · último avance ${x.ultimoCommit ? hace(x.ultimoCommit, ms) : 'sin fecha'}${x.quieta ? ' · ⚠️ quieta (la retoma el Reanudador)' : ''}`))
-    l.push('', `**En espera (${t.enEspera.length})** — frenos, ADR-020: sin cupo o archivos tomados por otra tarea`)
+    l.push('', `**En espera (${t.enEspera.length})** — frenos, DF-020: sin cupo o archivos tomados por otra tarea`)
     if (!t.enEspera.length) l.push('- Ninguna.')
     else l.push(...lista(t.enEspera, (x) => `- #${x.id} · ${una(x.titulo, 90)} — en **${x.etapa}** · ` +
       `${x.liberada ? '**ya liberada** (lo que esperaba entró o se bloqueó; la retoma el Reanudador en su próxima vuelta) · antes: ' : ''}` +
@@ -238,14 +266,14 @@ export function armarParte(d) {
   else {
     const c = d.cupo
     const cola = c.esperanRevision ?? []
-    l.push(`### 3. PR abiertos de la factory: ${c.abiertos.length} de ${c.tope} (tope de frenos, ADR-020)`,
+    l.push(`### 3. PR abiertos de la factory: ${c.abiertos.length} de ${c.tope} (tope de frenos, DF-020)`,
       c.hayCupo ? `Hay cupo para ${c.tope - c.abiertos.length} más.`
         : c.abiertos.length >= c.tope ? '**Sin cupo:** las tareas nuevas esperan hasta que entre o se cierre uno.'
           : `**Sin cupo:** la factory está parada hasta que revises ${cola.length} PR (tope ${c.topeRevision}).`)
     l.push(...lista(c.abiertos, (p) => `- PR #${p.numero} · \`${una(p.rama, 60)}\` · ${una(p.titulo)}`))
     if (cola.length) {
       const bloqueados = cola.filter((p) => p.clase === 'bloqueado').length
-      l.push(`Esperan tu revisión (no ocupan el cupo de trabajo, ADR-063): ${cola.length} de ${c.topeRevision}${bloqueados ? `, de ellos ${bloqueados} bloqueados` : ''}.`)
+      l.push(`Esperan tu revisión (no ocupan el cupo de trabajo, DF-063): ${cola.length} de ${c.topeRevision}${bloqueados ? `, de ellos ${bloqueados} bloqueados` : ''}.`)
       l.push(...lista(cola, (p) => `- PR #${p.numero} · \`${una(p.rama, 60)}\` · ${una(p.titulo)}${CLASE_TEXTO[p.clase] ? ` · ${CLASE_TEXTO[p.clase]}` : ''}`))
     }
     if (Number.isInteger(d.otrosAbiertos)) l.push(`Otros PR abiertos (no cuentan para el tope): ${d.otrosAbiertos}.`)
@@ -283,7 +311,7 @@ export function armarParte(d) {
       `${sa.bateriaMasNueva ? ` La batería ciega es la medida el ${sa.bateriaMasNueva}, después de ese barrido.` : ''}`, '',
       '| Indicador | Antes | Ahora | Tendencia |', '|---|---|---|---|',
       ...INDICADORES.map(([k, nombre]) => `| ${nombre} | ${fmt(valorSalud(sa.anterior, k))} | ${fmt(valorSalud(sa, k))} | ${sa.flechas?.[k] ?? '·'} |`),
-      '', `**${veredictoSalud(sa.flechas)}**`)
+      '', `**${veredictoSalud(sa.flechas)}**`, '', lineaFabrica(sa.fabrica))
   }
   l.push('')
 
@@ -336,7 +364,7 @@ export async function issueFijo(gh, repo, numero = '') {
  * Corre una vez. Nunca lanza: lo que no se pudo leer va en `avisos` (y en el parte); lo que no se pudo publicar,
  * en `errores`. `fetchFn`, `env`, `ahora` y `leerTareas` se inyectan en las pruebas.
  */
-export async function principal({ fetchFn = globalThis.fetch, env = process.env, ahora = new Date(), leerTareas = null } = {}) {
+export async function principal({ fetchFn = globalThis.fetch, env = process.env, ahora = new Date(), leerTareas = null, leerLlave = null } = {}) {
   const res = { issue: null, comentario: null, simulado: false, avisos: [], errores: [], texto: '' }
   const repo = String(env.GITHUB_REPOSITORY || '').trim()
   res.simulado = env.PARTE_SIMULAR === '1' || env.PARTE_SIMULAR === 'true'
@@ -349,6 +377,10 @@ export async function principal({ fetchFn = globalThis.fetch, env = process.env,
 
   // 1. Tareas en las ramas remotas (el registro de tareas son las ramas, frenos.mjs).
   const tareas = await leerA('las ramas de tareas', () => (leerTareas ?? (() => listarTareas(crearGit(elegirGit(), process.cwd()))))())
+  // 1b. Llave de tanda (DF-107): de la rama de integración del remoto, como las tareas. Sin llave no dice nada.
+  const llave = await leerA('la llave de tanda', () => (leerLlave ?? (() => resumenRemoto({
+    git: crearGit(elegirGit(), process.cwd()), integracion: INTEGRACION, hoy: ahora.toISOString().slice(0, 10),
+  })))())
   // 2. GitHub: PR abiertos y cerrados, issues del bibliotecario y la pausa.
   const abiertos = await leerA('los PR abiertos', () => gh.todas(`repos/${repo}/pulls?state=open&per_page=100`))
   const cerrados = await leerA('los PR cerrados', async () => {
@@ -363,7 +395,7 @@ export async function principal({ fetchFn = globalThis.fetch, env = process.env,
   // 3. Libro mayor y tareas terminadas, de dev (solo datos).
   const datos = path.resolve(String(env.DATOS_DEV || '.'))
   const registro = await leerA(`el libro mayor de ${INTEGRACION}`, () =>
-    JSON.parse(fs.readFileSync(path.join(datos, '.fabrica', 'aprendizajes', 'registro.json'), 'utf8').replace(/^﻿/, '')))
+    JSON.parse(fs.readFileSync(env.REGISTRO_DEV ? path.resolve(String(env.REGISTRO_DEV)) : path.join(datos, '.fabrica', 'aprendizajes', 'registro.json'), 'utf8').replace(/^﻿/, '')))
   const senales = await leerA(`las tareas de ${INTEGRACION}`, () => carpetasTareas(datos).map((dir) => senalesTarea(dir, { indice: indiceFirmas(registro) })))
 
   const bateria = await leerA(`la batería ciega de ${INTEGRACION}`, () => ultimaBateria(datos))
@@ -378,7 +410,7 @@ export async function principal({ fetchFn = globalThis.fetch, env = process.env,
     senales: senales ? totales(ventana(senales, ahora.toISOString().slice(0, 10))) : null,
     salud: registro?.salud ?? null, bateria, hayRegistro: registro !== null,
     dudas: { issues: biblio ? esperandoClic(biblio) : null, revision: abiertos ? conRevision(abiertos) : null, bloqueadas: t ? t.bloqueadas : [] },
-    avisos: res.avisos,
+    avisos: res.avisos, llave,
   })
   if (res.simulado) return res
 

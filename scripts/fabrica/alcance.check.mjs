@@ -9,6 +9,7 @@ import {
   alcanceDeTarea, buscarSecretos, clasificar, esPantalla, fueraDeSpec, leerTabla, lineasAgregadas,
   modoGate, PASOS_COMPLETOS, PASOS_LIVIANOS, principal, raizDesde, verificar,
 } from './alcance.mjs'
+import { POR_DEFECTO } from './config.mjs'
 import { tmpLimpio } from './tmp-limpio.mjs'
 
 const spec = (filas) => `# Spec\n\n## 3. Alcance\n- x\n\n## 4. Archivos a tocar\n| Ruta | Acción | Qué |\n|---|---|---|\n${filas.map((f) => `| ${f} | modificar | |`).join('\n')}\n\n## 5. Criterios\n- **C1** · x\n`
@@ -48,6 +49,25 @@ test('esPantalla: componentes, páginas, tsx, css y ganchos; no app/api ni lib p
     assert.ok(esPantalla(r), r)
   for (const r of ['app/api/solicitudes/route.ts', 'lib/avisar-error.ts', 'docs/a.md', 'scripts/fabrica/x.mjs'])
     assert.ok(!esPantalla(r), r)
+})
+
+test('C4 · rutas.pantallas por defecto da las mismas pantallas de hoy', () => {
+  const lista = POR_DEFECTO.rutas.pantallas
+  assert.ok(Array.isArray(lista) && lista.length > 0, 'rutas.pantallas debe ser una lista no vacía')
+  assert.ok(lista.every((p) => typeof p === 'string' && p.length > 0), 'cada patrón es un texto')
+  const pantalla = ['components/x/a.ts', 'app/(ejecutiva)/page.tsx', 'app/globals.css', 'app/layout.ts', 'lib/use-catalogos.ts',
+    'lib/x/use-forma.mjs', 'public/logo.svg', 'lib/a.tsx', 'hooks/b.mjs', 'scripts/a.jsx', 'app/api/x/vista.tsx']
+  const noPantalla = ['app/api/solicitudes/route.ts', 'lib/avisar-error.ts', 'docs/a.md', 'scripts/fabrica/x.mjs',
+    'lib/user-datos.ts', 'lib/use-datos.json']
+  for (const r of pantalla) assert.equal(esPantalla(r), true, `${r} es pantalla`)
+  for (const r of noPantalla) assert.equal(esPantalla(r), false, `${r} no es pantalla`)
+})
+
+test('C5 · otra lista de pantallas cambia qué es pantalla', () => {
+  const patrones = ['src/ui/**']
+  assert.equal(esPantalla('src/ui/boton.ts', patrones), true)
+  assert.equal(esPantalla('components/a.tsx', patrones), false)
+  assert.equal(esPantalla('app/page.tsx', patrones), false)
 })
 
 test('clasificar: solo .md → sin-codigo, gate liviano, Sonnet, sin UI ni UX', () => {
@@ -139,7 +159,7 @@ test('verificar: sin git o sin spec falla cerrado; CE3 usa el resultado de brain
   assert.equal(verificar(tarea(), '7', { git: gitFalso() }).ok, false)
 })
 
-test('verificar en una tanda (ADR-047): CE1 usa la unión de las §4 de todas las specs, no solo la del último bloque', () => {
+test('verificar en una tanda (DF-047): CE1 usa la unión de las §4 de todas las specs, no solo la del último bloque', () => {
   // Así quedó el ensayo T8 (#189) en la integración: 01-spec.md es la del bloque INT-1 y el diff es el de toda la rama.
   const estado = JSON.stringify({ id: '7', rama: 'fabrica/7-x', etapa: 'auditoria', tanda: { fase: 'integracion', rfs: ['RN-51', 'RF-53', 'INT-1'], bloques: [] } })
   const archivos = {
@@ -192,7 +212,7 @@ test('#353 · sin --raiz encuentra la tarea aunque se corra desde .fabrica/tarea
   } finally { console.log = log; console.error = err }
 })
 
-test('ADR-071 · modoGate: solo .md → liviano; cualquier otro archivo, vacío o ilegible → completo', () => {
+test('DF-071 · modoGate: solo .md → liviano; cualquier otro archivo, vacío o ilegible → completo', () => {
   assert.equal(modoGate('docs/brain/n8n.md\ndocs/brain/decisiones/README.md\n'), 'liviano')
   assert.equal(modoGate('docs\\brain\\n8n.md\r\n'), 'liviano')
   assert.equal(modoGate('docs/brain/n8n.md\ninfra/n8n/pruebas/Dockerfile'), 'completo')
@@ -204,7 +224,7 @@ test('ADR-071 · modoGate: solo .md → liviano; cualquier otro archivo, vacío 
   assert.equal(modoGate(null), 'completo')
 })
 
-test('ADR-071 · principal gate: imprime el modo y valida el uso', () => {
+test('DF-071 · principal gate: imprime el modo y valida el uso', () => {
   const raiz = tmpLimpio('fabrica-alcance-gate-')
   const lista = join(raiz, 'archivos.txt')
   writeFileSync(lista, 'docs/brain/n8n.md\n')

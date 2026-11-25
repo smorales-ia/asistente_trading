@@ -11,16 +11,22 @@ import { test } from 'node:test'
 import {
   archivosDeSpec, BLOQUES_POR_SESION, claseDePr, compararIds, contarCupo, esperaLiberada, ETIQUETA_CONFLICTO, HORAS_SIN_ENTRAR, MINUTOS_SIN_AUTO_MERGE, decidirBarrido, DIAS_COMPLETO_FORZADO, empezoAntes, esPrDeFabrica, ESPERA, esRelevo, ganador,
   ETIQUETA_REVISION, esperaRespuestas, marcarDuplicadas, MOTIVO_RELEVO, paraRetomar, principal, resumenTanda, revisarReservas, senalConstruir, SIGUE, siguienteBloque, sinEmpezar,
+  sinPausaTrasSpecs, specsQueDetienen,
 } from './frenos.mjs'
 import { tmpLimpio } from './tmp-limpio.mjs'
 import { elegirGit } from './riesgo.mjs'
+import { configFactory } from './config.mjs'
+
+// FB-02 · C3 y C6: la rama de integración y los topes son los de la config del repo donde corre, no los del origen.
+const INT = configFactory().repo.rama_integracion
+const TOPE_CONFIG = configFactory().frenos.tope_pr
 
 const SCRIPT = fileURLToPath(new URL('./frenos.mjs', import.meta.url))
 const SPEC = (...rutas) => [
   '# Spec', '## 3. Alcance', '| `no/cuenta.ts` | x | x |', '## 4. Archivos a tocar', '| Ruta | Acción | Qué |', '|---|---|---|',
   ...rutas.map((r) => `| ${r} | modificar | algo |`), '', 'Nada más.', '## 5. Criterios', '| `tampoco.ts` | C1 |',
 ].join('\n')
-const pr = (numero, rama, extra = {}) => ({ number: numero, state: 'open', base: { ref: 'dev' }, head: { ref: rama }, labels: [], ...extra })
+const pr = (numero, rama, extra = {}) => ({ number: numero, state: 'open', base: { ref: INT }, head: { ref: rama }, labels: [], ...extra })
 // estado.json de ejemplo con el contrato «tanda» de estado.mjs (T2): bloques con k, nombre, rfs, base, etapa,
 // resultado (null | listo | parcial | bloqueado), vueltas, causa, commit y archivos.
 const bloqueEj = (k, nombre, extra = {}) => ({ k, nombre, rfs: [`RF-${k}`], base: k === 1, etapa: 'recepcion', resultado: null,
@@ -49,15 +55,16 @@ test('cupo con la lista de GitHub: cuenta PR abiertos de la factory hacia dev, s
     pr(9, 'fabrica/9-e'), pr(10, 'fabrica/10-f'),
   ]
   assert.equal(esPrDeFabrica(prs[4]), false)
-  let c = contarCupo({ prs })
+  let c = contarCupo({ prs, tope: 5 })
   assert.deepEqual(c.abiertos.map((x) => x.numero), [1, 2, 3, 9, 10])
   assert.equal(c.hayCupo, false) // 5 de 5
-  c = contarCupo({ prs, propia: 'fabrica/10-f' }) // la tarea que reanuda con su PR ya abierto no se cuenta a sí misma
+  assert.equal(contarCupo({ prs }).hayCupo, 5 < TOPE_CONFIG, 'sin tope, el de la config')
+  c = contarCupo({ prs, tope: 5, propia: 'fabrica/10-f' }) // la tarea que reanuda con su PR ya abierto no se cuenta a sí misma
   assert.equal(c.hayCupo, true)
   assert.equal(contarCupo({ prs, tope: 6 }).hayCupo, true)
 })
 
-test('ADR-063 · cupo: revision-sergio y [BLOQUEADO] no ocupan el cupo de trabajo; cuentan aparte con su tope', () => {
+test('DF-063 · cupo: revision-sergio y [BLOQUEADO] no ocupan el cupo de trabajo; cuentan aparte con su tope', () => {
   const rev = { labels: [{ name: ETIQUETA_REVISION }] }
   // el 6-nov-2026: 5 terminados de riesgo alto más el borrador bloqueado de #264 dejaron sin cupo a #263 y #283
   const seisNov = [305, 306, 307, 308, 309].map((n) => pr(n, `fabrica/${n}-x`, rev))
@@ -127,12 +134,12 @@ test('paraRetomar: vivas, quietas hace N horas y la de número más bajo primero
     { id: '7', etapa: 'gate', mergeada: true, ultimoCommit: hace(9) },
     { id: '9', etapa: 'pruebas', mergeada: false, ultimoCommit: null, espera: { motivo: 'sin cupo' } },
   ]
-  // #9 está en espera: su sesión ya terminó, se revisa primero y sin las horas (ADR-051)
+  // #9 está en espera: su sesión ya terminó, se revisa primero y sin las horas (DF-051)
   assert.deepEqual(paraRetomar(tareas, { horas: 3, ahora }).map((t) => t.id), ['9', '8', '12'])
   assert.deepEqual(paraRetomar(tareas, { horas: 0, ahora }).map((t) => t.id), ['9', '3', '8', '12'])
 })
 
-test('ADR-051 · paraRetomar: una tarea EN ESPERA (reserva o cupo) se revisa sin el candado de 3 h', () => {
+test('DF-051 · paraRetomar: una tarea EN ESPERA (reserva o cupo) se revisa sin el candado de 3 h', () => {
   // Ensayo AD8: #200 quedó en espera a las 14:51 por la reserva de la tanda #189. Si la tanda hubiera entrado a dev a
   // las 15:30, la vuelta de las 16:17 no lo habría mirado (último commit hace 1,4 h): recién a las 18:17, ~3 h tarde.
   const ahora = Date.parse('2026-11-03T16:17:00Z')
@@ -192,7 +199,7 @@ test('decidirBarrido: completo como máximo uno al día y solo si hay algo nuevo
   // los ids se comparan como texto aunque el registro los guarde como números
   assert.equal(decidirBarrido({ conCapturas: ['27'], registro: reg(hoy, [27]), hoy }).tipo, 'nada')
   // AA4: una sesión manual sin procesar también cuenta como algo nuevo; una ya procesada, no
-  const ses = [{ nombre: '2026-11-01-x', ref: 'origin/claude/captura-2026-11-01-x' }, { nombre: '2026-10-31-y', ref: 'origin/dev' }]
+  const ses = [{ nombre: '2026-11-01-x', ref: 'origin/claude/captura-2026-11-01-x' }, { nombre: '2026-10-31-y', ref: `origin/${INT}` }]
   const conSes = { ...reg(hoy, ['27']), sesiones_procesadas: ['2026-10-31-y'] }
   d = decidirBarrido({ conCapturas: ['27'], sesiones: ses, registro: conSes, hoy })
   assert.deepEqual([d.tipo, d.sesiones_pendientes.map((s) => s.nombre)], ['ligero', ['2026-11-01-x']])
@@ -201,7 +208,7 @@ test('decidirBarrido: completo como máximo uno al día y solo si hay algo nuevo
   assert.match(d.motivo, /2026-11-01-x/)
 })
 
-// ── tandas (T3 · T5 · ADR-042) ────────────────────────────────────────────────
+// ── tandas (T3 · T5 · DF-042) ────────────────────────────────────────────────
 test('resumenTanda: junta los archivos de todos los bloques; sin «tanda», null', () => {
   const t = tandaEj([bloqueEj(1, 'acceso', { archivos: ['./app/panel/acceso.ts', 'lib/x.ts'] }), bloqueEj(2, 'lista', { archivos: ['lib/x.ts', '.fabrica/no.md'] }), bloqueEj(3, 'detalle')],
     { bloque_actual: 2 })
@@ -252,7 +259,7 @@ test('T3 · paraRetomar: una tanda en relevo va primero y no espera las 3 h', ()
   assert.deepEqual(paraRetomar(tareas, { horas: 3, ahora }).map((t) => t.id), ['40', '8'])
 })
 
-test('ADR-049 · paraRetomar: una tanda detenida tras la fase «solo specs» se revisa sin el candado de 3 h (la señal tardaba ~5 h)', () => {
+test('DF-049 · paraRetomar: una tanda detenida tras la fase «solo specs» se revisa sin el candado de 3 h (la señal tardaba ~5 h)', () => {
   // Ensayo T8: Sergio quitó la etiqueta a las ~13:17; el último commit era de las 13:01 y la vuelta de las 14:17 no la tomó.
   const ahora = Date.parse('2026-11-03T14:17:00Z')
   const hace = (h) => new Date(ahora - h * 3600e3).toISOString()
@@ -265,7 +272,7 @@ test('ADR-049 · paraRetomar: una tanda detenida tras la fase «solo specs» se 
     { id: '192', etapa: 'pruebas', mergeada: false, ultimoCommit: hace(0.5), tanda: { fase: 'specs' }, espera: { motivo: 'sin cupo' } },
     { id: '200', etapa: 'construccion', mergeada: false, ultimoCommit: hace(0.1), espera: relevo, tanda: { fase: 'construccion' } },
   ]
-  // primero el relevo, después la que espera por cupo (ADR-051), la que espera respuestas y las quietas de siempre
+  // primero el relevo, después la que espera por cupo (DF-051), la que espera respuestas y las quietas de siempre
   assert.deepEqual(paraRetomar(tareas, { horas: 3, ahora }).map((t) => t.id), ['200', '192', '189', '8'])
   assert.equal(esperaRespuestas(tareas[1]), true)
   assert.equal(esperaRespuestas(tareas[3]), false)
@@ -309,10 +316,60 @@ test('T3 · siguienteBloque: tras un corte retoma el bloque correcto, en su etap
   assert.equal(siguienteBloque(cuatro).relevo, false)
 })
 
+test('DF-107 · llave de tanda: sin pausa tras «solo specs» solo si la llave lo da y ninguna spec falta ni quedó BLOQUEADA', () => {
+  const raiz = tmpLimpio('fabrica-frenos-llave-')
+  const dir = join(raiz, '.fabrica', 'tareas', '40')
+  mkdirSync(dir, { recursive: true })
+  const spec = (rf, texto) => writeFileSync(join(dir, `01-spec-${rf}.md`), texto)
+  const e = { id: '40', etapa: 'pruebas', tanda: { fase: 'specs', rfs: ['FB-01', 'FB-02'], bloque_actual: 1, bloques: [bloqueEj(1, 'a', { etapa: 'spec' })] } }
+  const conLlave = () => ({ ok: true, llave: { id: 'tanda-de-prueba' }, letra: 'A', motivo: 'tanda A de la llave «tanda-de-prueba»' })
+  const pedidos = []
+  const anota = (x) => { pedidos.push(x); return conLlave() }
+  spec('FB-01', 'Estado: LISTA\n- C1 · algo\n')
+  // falta la spec de FB-02: no sigue
+  let r = sinPausaTrasSpecs(raiz, e, { permiso: anota })
+  assert.equal(r.sinPausa, false)
+  assert.match(r.motivo, /faltan o quedaron BLOQUEADAS: FB-02/)
+  assert.deepEqual(pedidos, [{ raiz, id: '40', permiso: 'sin-pausa-specs' }])
+  assert.deepEqual(specsQueDetienen(raiz, e), ['FB-02'])
+  // una BLOQUEADA: no sigue (espera al responsable, como siempre)
+  spec('FB-02', 'BLOQUEADO: la Spec no dice el plazo\n')
+  assert.equal(sinPausaTrasSpecs(raiz, e, { permiso: conLlave }).sinPausa, false)
+  // todas listas (con preguntas abiertas que no bloquean): sigue
+  spec('FB-02', 'Estado: LISTA\n- C1 · algo\n\n## 7. Preguntas abiertas\n- ¿Horas o días? **Bloquea:** no\n')
+  r = sinPausaTrasSpecs(raiz, e, { permiso: conLlave })
+  assert.equal(r.sinPausa, true)
+  assert.match(r.motivo, /ninguna spec quedó BLOQUEADA/)
+  assert.equal(siguienteBloque(e, { sinPausa: r.sinPausa }).accion, 'construir')
+  assert.equal(siguienteBloque(e).accion, 'respuestas', 'sin llave, la pausa de siempre')
+  // sin llave, sin permiso o si leerla falla: la pausa de siempre
+  assert.equal(sinPausaTrasSpecs(raiz, e, { permiso: () => ({ ok: false }) }).sinPausa, false)
+  assert.equal(sinPausaTrasSpecs(raiz, e, { permiso: () => { throw new Error('sin git') } }).sinPausa, false)
+  assert.equal(sinPausaTrasSpecs(raiz, e).sinPausa, false, 'una carpeta temporal no tiene llave en ningún remoto')
+  // fuera de ese momento (otra fase o etapa) ni se pregunta
+  const antes = pedidos.length
+  assert.equal(sinPausaTrasSpecs(raiz, { ...e, etapa: 'spec' }, { permiso: anota }).sinPausa, false)
+  assert.equal(sinPausaTrasSpecs(raiz, { ...e, tanda: { ...e.tanda, fase: 'construccion' } }, { permiso: anota }).sinPausa, false)
+  assert.equal(pedidos.length, antes)
+  // la línea de comandos, sin llave en el remoto: RESPUESTAS y sale 3, como hoy
+  writeFileSync(join(dir, 'estado.json'), JSON.stringify(e))
+  const { codigo, salida } = principal(['bloque', '40', '--raiz', raiz])
+  assert.equal(codigo, 3)
+  assert.match(salida, /^RESPUESTAS/)
+})
+
+test('DF-107 · sinEmpezar marca (solo como dato) el issue que trae la huella de una llave', () => {
+  const issues = [
+    { number: 30, title: 'Tanda: A', labels: [{ name: 'fabrica' }], body: 'x\n<!-- llave:tanda-de-prueba-20260101:A -->\n' },
+    { number: 31, title: 'Normal', labels: [{ name: 'fabrica' }], body: 'sin huella' },
+  ]
+  assert.deepEqual(sinEmpezar(issues, []), [{ numero: '30', titulo: 'Tanda: A', llave: true }, { numero: '31', titulo: 'Normal' }])
+})
+
 // ── con git de verdad: un origin falso con ramas de tareas ───────────────────
 const GIT = elegirGit()
 const hayGit = !spawnSync(GIT, ['--version'], { stdio: 'ignore' }).error
-const ID = ['-c', 'user.name=prueba', '-c', 'user.email=prueba@ejemplo.invalid', '-c', 'init.defaultBranch=dev', '-c', 'core.autocrlf=false']
+const ID = ['-c', 'user.name=prueba', '-c', 'user.email=prueba@ejemplo.invalid', '-c', `init.defaultBranch=${INT}`, '-c', 'core.autocrlf=false']
 
 function armarOrigen() {
   const base = tmpLimpio('fabrica-frenos-')
@@ -333,28 +390,28 @@ function armarOrigen() {
   escribir(trabajo, 'lib/a.ts', 'a\n')
   g(trabajo, 'add', '-A'); g(trabajo, 'commit', '-q', '-m', 'inicio')
   g(trabajo, 'remote', 'add', 'origin', origen)
-  g(trabajo, 'push', '-q', 'origin', 'dev')
+  g(trabajo, 'push', '-q', 'origin', INT)
   const tarea = (rama, id, etapa, { spec = [], cambia = [], espera = null, tanda } = {}) => {
-    g(trabajo, 'switch', '-q', '-c', rama, 'dev')
+    g(trabajo, 'switch', '-q', '-c', rama, INT)
     escribir(trabajo, `.fabrica/tareas/${id}/estado.json`, { id, titulo: `tarea ${id}`, rama, etapa, vueltas: 1, espera, tanda })
     escribir(trabajo, `.fabrica/tareas/${id}/01-spec.md`, SPEC(...spec))
     for (const f of cambia) escribir(trabajo, f, `cambio de ${id}\n`)
     g(trabajo, 'add', '-A'); g(trabajo, 'commit', '-q', '-m', `tarea ${id}`)
     g(trabajo, 'push', '-q', 'origin', rama)
-    g(trabajo, 'switch', '-q', 'dev')
+    g(trabajo, 'switch', '-q', INT)
   }
   tarea('fabrica/7-uno', '7', 'construccion', { spec: ['`lib/a.ts`'], cambia: ['lib/b.ts'] })
   tarea('fabrica/9-dos', '9', 'cerrada', { spec: ['`lib/c.ts`'] })
   tarea('claude/sesion-x', '11', 'recepcion', { espera: { motivo: 'sin cupo', desde: 'x', ultima: 'x' } })
   tarea('fabrica/5-vieja', '5', 'cerrada', { spec: ['`lib/a.ts`'] })
-  g(trabajo, 'merge', '-q', '--no-ff', '-m', 'merge 5', 'fabrica/5-vieja'); g(trabajo, 'push', '-q', 'origin', 'dev')
+  g(trabajo, 'merge', '-q', '--no-ff', '-m', 'merge 5', 'fabrica/5-vieja'); g(trabajo, 'push', '-q', 'origin', INT)
   // rama del bibliotecario con una carpeta de tarea copiada: no es una tarea
-  g(trabajo, 'switch', '-q', '-c', 'fabrica/bitacora', 'dev')
+  g(trabajo, 'switch', '-q', '-c', 'fabrica/bitacora', INT)
   escribir(trabajo, '.fabrica/tareas/7/estado.json', { id: '7', rama: 'fabrica/7-uno', etapa: 'construccion' })
   g(trabajo, 'add', '-A'); g(trabajo, 'commit', '-q', '-m', 'bitacora'); g(trabajo, 'push', '-q', 'origin', 'fabrica/bitacora')
   // la tarea propia, #8, en un clon nuevo
   const clon = join(base, 'clon')
-  g(base, 'clone', '-q', '-b', 'dev', origen, clon)
+  g(base, 'clone', '-q', '-b', INT, origen, clon)
   g(clon, 'switch', '-q', '-c', 'fabrica/8-tres')
   return { base, origen, trabajo, clon, escribir, g, tarea }
 }
@@ -369,7 +426,7 @@ test('con git: lista tareas, mide cupo y detecta reservas sobre un origin falso'
     ['9', 'fabrica/9-dos', 'cerrada', false], ['11', 'claude/sesion-x', 'recepcion', false]])
   assert.match(corre('tareas').salida, /#11 · recepcion · EN ESPERA: sin cupo · claude\/sesion-x/)
   assert.ok(tareas.every((t) => !Number.isNaN(Date.parse(t.ultimoCommit))))
-  // recién subidas: con --quietas 3 solo la que espera (su sesión ya terminó, ADR-051); con 0, las vivas no
+  // recién subidas: con --quietas 3 solo la que espera (su sesión ya terminó, DF-051); con 0, las vivas no
   // mergeadas ni terminadas, la que espera primero
   assert.equal(corre('tareas', '--quietas', '3').salida, '#11 · recepcion · EN ESPERA: sin cupo · claude/sesion-x · tarea 11')
   assert.deepEqual(JSON.parse(corre('tareas', '--quietas', '0', '--json').salida).map((t) => t.id), ['11', '7'])
@@ -410,7 +467,7 @@ test('con git: lista tareas, mide cupo y detecta reservas sobre un origin falso'
   assert.match(r.salida, /Archivos de #8: components\/otro\.tsx/)
 })
 
-test('ADR-060 · C8: dos ramas vivas del mismo issue → la más nueva es DUPLICADA y su reserva no sigue', () => {
+test('DF-060 · C8: dos ramas vivas del mismo issue → la más nueva es DUPLICADA y su reserva no sigue', () => {
   const t = (rama, iniciada, extra = {}) => ({ id: '41', rama, iniciada, etapa: 'construccion', mergeada: false, archivos: [], ...extra })
   const lista = marcarDuplicadas([t('fabrica/41-b', '2026-11-05T12:00:00Z'), t('fabrica/41-a', '2026-11-05T10:00:00Z'), t('fabrica/41-c', '2026-11-04T00:00:00Z', { mergeada: true })])
   assert.deepEqual(lista.map((x) => [x.rama, x.duplicada ?? false, x.original ?? null]),
@@ -427,15 +484,15 @@ test('ADR-060 · C8: dos ramas vivas del mismo issue → la más nueva es DUPLIC
   assert.equal(revisarReservas({ id: '41', propios: [], otras: [t('fabrica/41-a', '2026-11-05T10:00:00Z')] }).sigue, true)
 })
 
-test('con git · ADR-060 · C8: tareas marca la rama duplicada y reservas la frena con «bloquear»', { skip: !hayGit && 'sin git' }, () => {
+test('con git · DF-060 · C8: tareas marca la rama duplicada y reservas la frena con «bloquear»', { skip: !hayGit && 'sin git' }, () => {
   const { clon, trabajo, escribir, g } = armarOrigen()
   const corre = (...a) => principal([...a, '--raiz', clon, '--git', GIT])
   const rama = (nombre, fecha, motor) => {
-    g(trabajo, 'switch', '-q', '-c', nombre, 'dev')
+    g(trabajo, 'switch', '-q', '-c', nombre, INT)
     escribir(trabajo, '.fabrica/tareas/41/estado.json', { id: '41', titulo: 'cuarenta y uno', rama: nombre, etapa: 'construccion', vueltas: 0,
       historial: [{ etapa: 'recepcion', resultado: 'iniciada', fecha }, { etapa: 'recepcion', resultado: 'ok', fecha, ...(motor ? { motor } : {}) }] })
     g(trabajo, 'add', '-A'); g(trabajo, 'commit', '-q', '-m', nombre); g(trabajo, 'push', '-q', 'origin', nombre)
-    g(trabajo, 'switch', '-q', 'dev')
+    g(trabajo, 'switch', '-q', INT)
   }
   rama('fabrica/41-a', '2026-11-05T10:00:00.000Z')
   rama('fabrica/41-b', '2026-11-05T12:00:00.000Z', 'respaldo')
@@ -472,20 +529,20 @@ test('con git: barrido lee el libro mayor de la rama del bibliotecario mientras 
   escribir(trabajo, '.fabrica/tareas/31/estado.json', { id: '31' }) // sin capturas: no cuenta
   g(trabajo, 'add', '-A'); g(trabajo, 'commit', '-q', '-m', 'inicio')
   g(trabajo, 'remote', 'add', 'origin', origen)
-  g(trabajo, 'push', '-q', 'origin', 'dev')
-  g(base, 'clone', '-q', '-b', 'dev', origen, clon)
+  g(trabajo, 'push', '-q', 'origin', INT)
+  g(base, 'clone', '-q', '-b', INT, origen, clon)
   const corre = (...a) => principal([...a, '--raiz', clon, '--git', GIT])
 
   // dev: #30 sin procesar; el último completo fue ayer → completo
   let d = JSON.parse(corre('barrido', '--json', '--hoy', '2026-11-02').salida)
-  assert.deepEqual([d.tipo, d.pendientes, d.registro], ['completo', ['30'], 'origin/dev'])
+  assert.deepEqual([d.tipo, d.pendientes, d.registro], ['completo', ['30'], `origin/${INT}`])
   // ya hubo completo hoy → ligero (código 0)
   let r = corre('barrido', '--hoy', '2026-11-01')
   assert.equal(r.codigo, SIGUE)
   assert.match(r.salida, /^BARRIDO ligero · tareas sin procesar: #30/)
 
   // el bibliotecario procesó #30 en su rama, aún sin entrar a dev → se lee esa rama: nada que barrer
-  g(trabajo, 'switch', '-q', '-c', 'fabrica/bitacora', 'dev')
+  g(trabajo, 'switch', '-q', '-c', 'fabrica/bitacora', INT)
   escribir(trabajo, '.fabrica/aprendizajes/registro.json', registro(['27', '30'], '2026-11-02'))
   g(trabajo, 'add', '-A'); g(trabajo, 'commit', '-q', '-m', 'barrido'); g(trabajo, 'push', '-q', 'origin', 'fabrica/bitacora')
   r = corre('barrido', '--hoy', '2026-11-02')
@@ -493,15 +550,15 @@ test('con git: barrido lee el libro mayor de la rama del bibliotecario mientras 
   assert.match(r.salida, /^NADA · .*origin\/fabrica\/bitacora/)
 
   // su PR entró a dev (la rama queda viva pero ya es ancestro de dev) → se vuelve a leer dev
-  g(trabajo, 'switch', '-q', 'dev'); g(trabajo, 'merge', '-q', '--ff-only', 'fabrica/bitacora'); g(trabajo, 'push', '-q', 'origin', 'dev')
+  g(trabajo, 'switch', '-q', INT); g(trabajo, 'merge', '-q', '--ff-only', 'fabrica/bitacora'); g(trabajo, 'push', '-q', 'origin', INT)
   d = JSON.parse(corre('barrido', '--json', '--hoy', '2026-11-02').salida)
-  assert.deepEqual([d.tipo, d.registro], ['nada', 'origin/dev'])
+  assert.deepEqual([d.tipo, d.registro], ['nada', `origin/${INT}`])
 
   // AA4: una sesión manual sin PR deja su captura en una rama claude/captura-*: el barrido la ve
-  g(trabajo, 'switch', '-q', '-c', 'claude/captura-2026-11-02-prueba', 'dev')
+  g(trabajo, 'switch', '-q', '-c', 'claude/captura-2026-11-02-prueba', INT)
   escribir(trabajo, '.fabrica/sesiones/2026-11-02-prueba.json', { version: 2, origen: 'sesion' })
   g(trabajo, 'add', '-A'); g(trabajo, 'commit', '-q', '-m', 'captura'); g(trabajo, 'push', '-q', 'origin', 'claude/captura-2026-11-02-prueba')
-  g(trabajo, 'switch', '-q', 'dev')
+  g(trabajo, 'switch', '-q', INT)
   d = JSON.parse(corre('barrido', '--json', '--hoy', '2026-11-02').salida)
   assert.deepEqual([d.tipo, d.sesiones_pendientes], ['ligero', [{ nombre: '2026-11-02-prueba', ref: 'origin/claude/captura-2026-11-02-prueba' }]])
   assert.match(corre('barrido', '--hoy', '2026-11-02').salida, /sesiones sin procesar: 2026-11-02-prueba/)
@@ -509,7 +566,7 @@ test('con git: barrido lee el libro mayor de la rama del bibliotecario mientras 
   assert.ok(!JSON.parse(corre('tareas', '--json').salida).some((t) => t.rama.startsWith('claude/captura-')))
 
   // sin libro mayor legible: error (código 1 en la CLI), nunca «nada»
-  g(trabajo, 'rm', '-q', '.fabrica/aprendizajes/registro.json'); g(trabajo, 'commit', '-q', '-m', 'sin registro'); g(trabajo, 'push', '-q', 'origin', 'dev')
+  g(trabajo, 'rm', '-q', '.fabrica/aprendizajes/registro.json'); g(trabajo, 'commit', '-q', '-m', 'sin registro'); g(trabajo, 'push', '-q', 'origin', INT)
   assert.throws(() => corre('barrido'), /no pude leer .*registro\.json/)
   assert.throws(() => corre('barrido', '--hoy', '2-11-2026'), /AAAA-MM-DD/)
 })
@@ -536,12 +593,12 @@ test('línea de comandos: códigos de salida y uso incorrecto', { skip: !hayGit 
 })
 
 const RAMA_TANDA = 'fabrica/40-tanda-panel'
-/** Sube a la rama de la tanda un estado.json nuevo (lo que haría el director tras cada etapa, ADR-020). */
+/** Sube a la rama de la tanda un estado.json nuevo (lo que haría el director tras cada etapa, DF-020). */
 function subirEstadoTanda({ g, trabajo, escribir }, estado) {
   g(trabajo, 'switch', '-q', RAMA_TANDA)
   escribir(trabajo, '.fabrica/tareas/40/estado.json', { id: '40', titulo: 'tanda 40', rama: RAMA_TANDA, vueltas: 0, espera: null, ...estado })
   g(trabajo, 'add', '-A'); g(trabajo, 'commit', '-q', '-m', 'estado tanda'); g(trabajo, 'push', '-q', 'origin', RAMA_TANDA)
-  g(trabajo, 'switch', '-q', 'dev')
+  g(trabajo, 'switch', '-q', INT)
 }
 
 test('con git · T5 (listo cuando): una tarea que toca un archivo de la tanda espera hasta que la tanda entra a dev', { skip: !hayGit && 'sin git' }, () => {
@@ -568,19 +625,19 @@ test('con git · T5 (listo cuando): una tarea que toca un archivo de la tanda es
   escribir(clon, '.fabrica/tareas/8/01-spec.md', SPEC('`app/panel/detalle.tsx`'))
   r = corre('reservas', '8')
   assert.equal(r.codigo, ESPERA, r.salida)
-  assert.match(r.salida, /#40 \(fabrica\/40-tanda-panel\) tiene reservados: app\/panel\/detalle\.tsx \(es una tanda: espera a que entre a dev\)/)
+  assert.ok(r.salida.includes(`#40 (fabrica/40-tanda-panel) tiene reservados: app/panel/detalle.tsx (es una tanda: espera a que entre a ${INT})`), r.salida)
   assert.match(r.salida, /Motivo para «esperar»: archivos reservados por #40 \(tanda\): app\/panel\/detalle\.tsx/)
   // una spec por bloque (01-spec-<RF>.md) también reserva, aunque estado.json todavía no liste el archivo
   subirEstadoTanda(o, { etapa: 'construccion', tanda: tandaEj(bloques, { bloque_actual: 2 }) })
   g(trabajo, 'switch', '-q', RAMA_TANDA)
   escribir(trabajo, '.fabrica/tareas/40/01-spec-RF-3.md', SPEC('`app/panel/acciones.tsx`'))
   g(trabajo, 'add', '-A'); g(trabajo, 'commit', '-q', '-m', 'spec bloque'); g(trabajo, 'push', '-q', 'origin', RAMA_TANDA)
-  g(trabajo, 'switch', '-q', 'dev')
+  g(trabajo, 'switch', '-q', INT)
   escribir(clon, '.fabrica/tareas/8/01-spec.md', SPEC('`app/panel/acciones.tsx`'))
   assert.equal(corre('reservas', '8').codigo, ESPERA)
 
   // la tanda entra a dev → la reserva se libera y #8 sigue
-  g(trabajo, 'merge', '-q', '--no-ff', '-m', 'tanda', RAMA_TANDA); g(trabajo, 'push', '-q', 'origin', 'dev')
+  g(trabajo, 'merge', '-q', '--no-ff', '-m', 'tanda', RAMA_TANDA); g(trabajo, 'push', '-q', 'origin', INT)
   r = corre('reservas', '8')
   assert.equal(r.codigo, SIGUE, r.salida)
 })
@@ -597,7 +654,7 @@ test('con git · T3 (listo cuando): se corta la sesión a mitad de tanda y la si
   const nueva = join(base, 'nueva')
   g(base, 'clone', '-q', '-b', RAMA_TANDA, origen, nueva)
   const corre = (...a) => principal([...a, '--raiz', nueva, '--git', GIT])
-  // recién subida: el candado de 3 h la protege (otra sesión podría estar en ella); solo sale #11, que espera (ADR-051)
+  // recién subida: el candado de 3 h la protege (otra sesión podría estar en ella); solo sale #11, que espera (DF-051)
   assert.deepEqual(JSON.parse(corre('tareas', '--quietas', '3', '--json').salida).map((t) => t.id), ['11'])
   let r = corre('bloque', '40')
   assert.equal(r.codigo, SIGUE, r.salida)
@@ -624,7 +681,7 @@ test('con git · T3 (listo cuando): se corta la sesión a mitad de tanda y la si
   subirEstadoTanda(o, { etapa: 'construccion', espera: { motivo: `${MOTIVO_RELEVO}: sigue bloque 4/4 «pdf»`, desde: 'x', ultima: 'x' },
     tanda: tandaEj([b(1, 'acceso', { resultado: 'listo' }), b(2, 'lista', { resultado: 'parcial' }), b(3, 'detalle', { resultado: 'listo' }), b(4, 'pdf')], { bloque_actual: 4 }) })
   const lista = JSON.parse(corre('tareas', '--quietas', '3', '--json').salida)
-  assert.deepEqual(lista.map((t) => t.id), ['40', '11']) // el relevo primero; después la que espera por cupo (ADR-051)
+  assert.deepEqual(lista.map((t) => t.id), ['40', '11']) // el relevo primero; después la que espera por cupo (DF-051)
   assert.deepEqual(lista[0].tanda, { fase: 'construccion', bloque_actual: 4, total: 4, archivos: [] })
   assert.deepEqual(JSON.parse(corre('tareas', '--quietas', '0', '--json').salida).map((t) => t.id), ['40', '11', '7'])
 })
@@ -675,8 +732,8 @@ test('T3 · línea de comandos: una tanda detenida tras «solo specs» no se con
   assert.match(r.stderr, /no es una lista de eventos/)
 })
 
-// ── ADR-067 · F4 y F5 (7-nov-2026) ─────────────────────────────────────────────────────────────────
-test('ADR-067 · cupo: un PR con conflicto o listo sin auto-merge hace 1 h no ocupa el cupo de trabajo (va a la cola)', () => {
+// ── DF-067 · F4 y F5 (7-nov-2026) ─────────────────────────────────────────────────────────────────
+test('DF-067 · cupo: un PR con conflicto o listo sin auto-merge hace 1 h no ocupa el cupo de trabajo (va a la cola)', () => {
   const ahora = Date.parse('2026-11-07T12:00:00Z')
   const hace = (min) => new Date(ahora - min * 60e3).toISOString()
   const conflicto = pr(11, 'fabrica/11-a', { labels: [{ name: ETIQUETA_CONFLICTO }], auto_merge: { merge_method: 'merge' }, created_at: hace(300) })
@@ -697,7 +754,7 @@ test('ADR-067 · cupo: un PR con conflicto o listo sin auto-merge hace 1 h no oc
   assert.equal(contarCupo({ prs: prs.slice(0, 5), tope: 5, topeRevision: 5, ahora }).hayCupo, false)
 })
 
-test('ADR-067 · cupo solo con git: una tarea cerrada que no entra en 2 h espera a una persona y va a la cola', () => {
+test('DF-067 · cupo solo con git: una tarea cerrada que no entra en 2 h espera a una persona y va a la cola', () => {
   const ahora = Date.parse('2026-11-07T12:00:00Z')
   const hace = (h) => new Date(ahora - h * 3600e3).toISOString()
   const tareas = [
@@ -711,7 +768,7 @@ test('ADR-067 · cupo solo con git: una tarea cerrada que no entra en 2 h espera
   assert.equal(c.hayCupo, false) // 2 de 2 activos
 })
 
-test('ADR-067 · F5: una tarea bloqueada no reserva archivos (con o sin la lista de PR)', () => {
+test('DF-067 · F5: una tarea bloqueada no reserva archivos (con o sin la lista de PR)', () => {
   const bloqueada = { id: '172', rama: 'fabrica/172-x', etapa: 'bloqueada', mergeada: false, archivos: ['lib/a.ts'] }
   assert.equal(revisarReservas({ id: '300', propios: ['lib/a.ts'], otras: [bloqueada] }).sigue, true)
   assert.equal(revisarReservas({ id: '300', propios: ['lib/a.ts'], otras: [bloqueada], prs: [pr(341, 'fabrica/172-x', { draft: true, title: '[BLOQUEADO] x (#172)' })] }).sigue, true)
@@ -720,7 +777,7 @@ test('ADR-067 · F5: una tarea bloqueada no reserva archivos (con o sin la lista
   assert.equal(revisarReservas({ id: '300', propios: ['lib/a.ts'], otras: [cerrada], prs: [pr(341, 'fabrica/172-x')] }).sigue, false)
 })
 
-test('ADR-067 · F5: una espera por reserva se marca liberada cuando lo que esperaba entró o se bloqueó, y se retoma primero', () => {
+test('DF-067 · F5: una espera por reserva se marca liberada cuando lo que esperaba entró o se bloqueó, y se retoma primero', () => {
   const ahora = Date.parse('2026-11-06T10:00:00Z')
   const motivo = (m) => ({ motivo: m, desde: '2026-11-05T20:00:00Z' })
   const t280 = { id: '280', rama: 'fabrica/280-a', etapa: 'cerrada', mergeada: true }

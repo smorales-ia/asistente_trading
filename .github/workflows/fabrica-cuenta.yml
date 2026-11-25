@@ -1,4 +1,4 @@
-# fabrica-cuenta · cambia la cuenta de Claude de la factory y la hace partir al tiro (ADR-092).
+# fabrica-cuenta · cambia la cuenta de Claude de la factory y la hace partir al tiro (DF-092).
 #
 # Es el botón de cambio de cuenta: GitHub → Actions → fabrica-cuenta → «Run workflow» → elegir `max` o `pro`.
 # Corre scripts/fabrica/cuenta.mjs, que en una sola corrida:
@@ -14,7 +14,7 @@
 #   puede usar el environment `fabrica`, donde viven
 #   FABRICA_FIRE_URL / FABRICA_FIRE_TOKEN (Max) y FABRICA_FIRE_URL_PRO / FABRICA_FIRE_TOKEN_PRO (Pro).
 # - Los pushes de este token no disparan otros workflows (a propósito: el relevo no es avance de la tarea).
-# - El «Reanudador» programado de la cuenta anterior se pausa a mano en claude.ai (nunca dos encendidos, ADR-062).
+# - El «Reanudador» programado de la cuenta anterior se pausa a mano en claude.ai (nunca dos encendidos, DF-062).
 # - Todo dato y todo secreto entra por `env:`; nada se interpola dentro de `run:`.
 
 name: fabrica-cuenta

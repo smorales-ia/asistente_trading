@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Estado de una tarea de la Software Factory (contrato F6 · ADR-007). Node puro, sin dependencias.
+// Estado de una tarea de la Software Factory (contrato F6 · DF-007). Node puro, sin dependencias.
 // Lo usa SOLO el director (skill `fabrica`); los agentes nunca escriben estado.json.
 //
 //   node scripts/fabrica/estado.mjs iniciar  <id> "<titulo>" <rama>
@@ -11,13 +11,19 @@
 //   node scripts/fabrica/estado.mjs ver      <id> [--json]
 //   node scripts/fabrica/estado.mjs pedido   <id>                       (el texto exacto para lanzar un agente, con la vuelta del estado)
 //   node scripts/fabrica/estado.mjs validar  <id>                       (revisa los informes de la etapa actual, sin cambiar nada)
-//   node scripts/fabrica/estado.mjs esperar  <id> "<motivo>"            (frenos, ADR-020: sin cupo o archivos reservados)
+//   node scripts/fabrica/estado.mjs esperar  <id> "<motivo>"            (frenos, DF-020: sin cupo o archivos reservados)
 //   node scripts/fabrica/estado.mjs reanudar <id>                       (se liberó lo que esperaba: sigue en la misma etapa)
-//   node scripts/fabrica/estado.mjs retomar  <id>                       (reanudador, ADR-021: la retoma tras un corte; máx. 2 seguidas)
-//   node scripts/fabrica/estado.mjs respuestas <id>                     (ADR-047: ¿el issue cambió desde la spec? RESPEC = rehacer las specs)
+//   node scripts/fabrica/estado.mjs retomar  <id>                       (reanudador, DF-021: la retoma tras un corte; máx. 2 seguidas)
+//   node scripts/fabrica/estado.mjs desbloquear <id> "<qué se arregló>" [--desde <k>]
+//                                                                        (DF-108: arreglada la causa, sigue donde quedó sin rehacer
+//                                                                        lo hecho; en una tanda, desde el bloque que se bloqueó)
+//   node scripts/fabrica/estado.mjs reabrir  <id> <k> "<qué se arregló>" (FA-187: tanda en integración; rehace desde el bloque k)
+//   node scripts/fabrica/estado.mjs reparar  <id> <k> "<cómo>"          (FA-187: anota cómo se resolvió un bloque PARCIAL sin rehacerlo)
+//   node scripts/fabrica/estado.mjs reparaciones <id>                    (FA-187: lo que falta reparar antes de la tanda siguiente)
+//   node scripts/fabrica/estado.mjs respuestas <id>                     (DF-047: ¿el issue cambió desde la spec? RESPEC = rehacer las specs)
 //   node scripts/fabrica/estado.mjs mezcla   <id> "<archivos>"          (§5.0: conflicto con la integración → una vuelta más de
 //                                                                        construcción; desde auditoria o pr; con el tope, «tope» y nada cambia)
-// Modo tanda (T1 · T2 · T4 · ADR-041): un pedido grande en un PR, fase «solo specs» y construcción por bloques.
+// Modo tanda (T1 · T2 · T4 · DF-041): un pedido grande en un PR, fase «solo specs» y construcción por bloques.
 //   node scripts/fabrica/estado.mjs iniciar  <id> "<titulo>" <rama> --tanda
 //   node scripts/fabrica/estado.mjs tanda    <id> construir             (cierra la fase specs: empieza el primer bloque)
 //   node scripts/fabrica/estado.mjs tanda    <id> bloquear "<motivo>"   (el bloque actual queda PARCIAL y la tanda sigue; uno base la detiene)
@@ -35,10 +41,11 @@ import { criteriosCiegos } from '../../.claude/hooks/ceguera.mjs'
 import { alcanceDeTarea, leerTabla } from './alcance.mjs'
 import { declaraBloqueo, lineaBloqueo } from './bloqueo.mjs'
 import { configFactory } from './config.mjs'
-import { crearGit } from './frenos.mjs'
+import { crearGit, MOTIVO_RELEVO } from './frenos.mjs'
+import { requisitosDeLlave } from './llave.mjs'
 import { elegirGit } from './riesgo.mjs'
 
-// Lo propio del proyecto (ramas, topes) sale de factory.config.json (AA11 · ADR-031).
+// Lo propio del proyecto (ramas, topes) sale de factory.config.json (AA11 · DF-031).
 const CFG = configFactory()
 const escaparRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -65,7 +72,7 @@ const ahora = () => new Date().toISOString()
 /**
  * Id de la sesión de la nube que hace el paso (AM5): así cada línea del historial dice qué sesión la
  * escribió y una tarea retomada muestra sus dos sesiones. Fuera de la nube no hay id y no se anota.
- * El motor de respaldo en GitHub Actions (ADR-060) no tiene ese id: pone FABRICA_SESION=gha_<run>_<intento>.
+ * El motor de respaldo en GitHub Actions (DF-060) no tiene ese id: pone FABRICA_SESION=gha_<run>_<intento>.
  */
 export function sesionActual(env = process.env) {
   for (const v of [env.CLAUDE_CODE_REMOTE_SESSION_ID, env.FABRICA_SESION]) {
@@ -74,7 +81,7 @@ export function sesionActual(env = process.env) {
   }
   return null
 }
-/** Motor que escribe el paso (ADR-060): «respaldo» solo con FABRICA_MOTOR=respaldo; sin el campo = la principal. */
+/** Motor que escribe el paso (DF-060): «respaldo» solo con FABRICA_MOTOR=respaldo; sin el campo = la principal. */
 export const motorActual = (env = process.env) => (env.FABRICA_MOTOR === 'respaldo' ? 'respaldo' : 'principal')
 export function marca(fecha = ahora(), env = process.env) {
   const s = sesionActual(env)
@@ -124,7 +131,7 @@ export function iniciar(raiz, id, titulo, rama, { tanda = false } = {}) {
     id, titulo: String(titulo).trim(), rama, etapa: 'recepcion', vueltas: 0, riesgo: null, bloqueo: null, espera: null,
     historial: [{ etapa: 'recepcion', resultado: tanda ? 'iniciada (tanda)' : 'iniciada', ...marca() }],
   }
-  // Sin «tanda», la tarea es la de siempre (la clave ni existe). Contrato de la tanda: ADR-041.
+  // Sin «tanda», la tarea es la de siempre (la clave ni existe). Contrato de la tanda: DF-041.
   if (tanda) e.tanda = { fase: 'specs', rfs: [], bloque_actual: 1, bloques: [] }
   escribir(raiz, id, e)
   return e
@@ -134,7 +141,7 @@ export function iniciar(raiz, id, titulo, rama, { tanda = false } = {}) {
 /**
  * ¿El archivo está commiteado y sin cambios respecto de HEAD? true = sí (informe viejo) · false = nuevo
  * o modificado · null = no se sabe (la carpeta no es un repo git o no hay git): entonces vale solo la hora.
- * Desde ADR-020 el director commitea y sube tras CADA etapa, y una sesión que reanuda trae la rama con
+ * Desde DF-020 el director commitea y sube tras CADA etapa, y una sesión que reanuda trae la rama con
  * un clon nuevo: ahí todos los archivos tienen la hora del clon, así que la hora sola no distingue un
  * informe de esta pasada de uno de la anterior. Lo que sí lo distingue es que el nuevo no está commiteado.
  */
@@ -154,7 +161,7 @@ function inicioEtapa(e) {
 }
 
 /**
- * Carril de la tarea (AM7 · ADR-023): lo calcula alcance.mjs con la spec y lo que la rama ya cambió,
+ * Carril de la tarea (AM7 · DF-023): lo calcula alcance.mjs con la spec y lo que la rama ya cambió,
  * nunca lo declara el director. Sin git (pruebas en carpetas temporales) vale solo la spec.
  */
 function carril(raiz, id) {
@@ -188,8 +195,8 @@ export function revisarInformes(raiz, e, etapa, resultado) {
     if (t === null) return null
     try { return JSON.parse(t) } catch (err) { p.push(`${nombre} no es JSON válido (${err.message})`); return null }
   }
-  // #408 · RO-137: un criterio que el auditor ciego no podrá correr se corrige ahora, no en la etapa 8.
-  const ciegos = (nombre, t) => criteriosCiegos(t, raiz).map((h) => `${nombre} · ${h} (RO-137: reescribe ese criterio)`)
+  // #408 · FA-137: un criterio que el auditor ciego no podrá correr se corrige ahora, no en la etapa 8.
+  const ciegos = (nombre, t) => criteriosCiegos(t, raiz).map((h) => `${nombre} · ${h} (FA-137: reescribe ese criterio)`)
   const esperado = (valor, permitidos, que) => {
     if (resultado !== undefined && resultado !== valor) p.push(`el resultado «${resultado}» no calza con ${que} «${valor}»`)
     if (!permitidos.includes(valor)) p.push(`${que} «${valor}» no es uno de: ${permitidos.join(', ')}`)
@@ -200,7 +207,7 @@ export function revisarInformes(raiz, e, etapa, resultado) {
       const t = md('00-recepcion.md'); archivo('contexto.md')
       if (e.tanda && t !== null) {
         const { bloques, problemas } = leerBloques(t)
-        const todos = problemas.length ? problemas : requisitosDeTanda(bloques, idsDelMapa(raiz))
+        const todos = problemas.length ? problemas : requisitosDeTanda(bloques, idsDeTanda(raiz, e.id))
         p.push(...todos.map((x) => `00-recepcion.md · «Bloques de la tanda»: ${x}`))
       }
       break
@@ -280,7 +287,7 @@ export function revisarInformes(raiz, e, etapa, resultado) {
       const r = json('07-riesgo.json')
       if (!r) break
       esperado(r.nivel, ['bajo', 'medio', 'alto'], 'el nivel')
-      if (typeof r.auto_merge !== 'boolean' || r.auto_merge !== (r.nivel !== 'alto')) p.push('07-riesgo.json: «auto_merge» debe ser true con nivel bajo o medio y false con alto (ADR-057)')
+      if (typeof r.auto_merge !== 'boolean' || r.auto_merge !== (r.nivel !== 'alto')) p.push('07-riesgo.json: «auto_merge» debe ser true con nivel bajo o medio y false con alto (DF-057)')
       if (!Array.isArray(r.motivos)) p.push('07-riesgo.json: «motivos» debe ser una lista')
       break
     }
@@ -314,7 +321,7 @@ export function avanzar(raiz, id, etapa, resultado) {
     falla(`la tanda «${id}» está detenida en la fase specs: la construcción empieza con «tanda ${id} construir» cuando el responsable responde las dudas`)
   const problemas = revisarInformes(raiz, e, etapa, String(resultado).trim())
   if (problemas.length) falla(`no se puede cerrar «${etapa}»:\n  - ${problemas.join('\n  - ')}`)
-  // Con qué versión del pedido se escribió la spec (ADR-047): si después el responsable responde en el issue,
+  // Con qué versión del pedido se escribió la spec (DF-047): si después el responsable responde en el issue,
   // «respuestas» lo nota y la spec se rehace antes de construir.
   if (etapa === 'spec') e.issue_huella = huellaDe(raiz, id)
   if (etapa === 'riesgo') e.riesgo = String(resultado).trim()
@@ -374,10 +381,10 @@ export function bloquear(raiz, id, motivo) {
 }
 
 /**
- * Frenos (ADR-020): la tarea no puede seguir AHORA (sin cupo de PR o archivos reservados por otra), pero
+ * Frenos (DF-020): la tarea no puede seguir AHORA (sin cupo de PR o archivos reservados por otra), pero
  * no está bloqueada. Queda en la misma etapa con `espera`; el reanudador la retoma con «reanudar».
  * Repetirlo actualiza el motivo y conserva desde cuándo espera; con el mismo motivo no escribe nada
- * (`sinCambios: true`, ADR-063): el reanudador lo corre en cada vuelta y así el motivo nunca queda viejo.
+ * (`sinCambios: true`, DF-063): el reanudador lo corre en cada vuelta y así el motivo nunca queda viejo.
  */
 export function esperar(raiz, id, motivo) {
   const e = leer(raiz, id)
@@ -428,8 +435,150 @@ export function mezcla(raiz, id, archivos) {
 
 export const MAX_RETOMAS = CFG.frenos.max_retomas
 
+/** Tope de desbloqueos de una misma tarea: más que eso, algo la rompe cada vez y la decide el responsable. */
+export const MAX_DESBLOQUEOS = 3
+const ETAPAS_DE_VUELTA = ['construccion', 'gate', 'revision', 'aprobacion']
+
 /**
- * El reanudador retoma una tarea cortada (F8 · ADR-021). Deja constancia en el historial; si ya la
+ * DF-108 (pedido del responsable, 22-nov-2026): una tarea bloqueada no se tira ni se rehace desde cero. Una sesión
+ * arregla la causa en la integración y, en la rama de la tarea, la desbloquea:
+ * - tanda en construcción: los bloques ya «listo» quedan como están; se reabren los demás desde `desde` (por defecto,
+ *   el primero sin terminar), salvo los PARCIAL por una spec BLOQUEADA (sin spec no hay qué construir), y sigue el
+ *   primero de ellos desde sus pruebas;
+ * - si no: vuelve a la etapa donde se bloqueó; si era del ciclo construcción → aprobación, a construcción con la vuelta 1
+ *   (el tope de vueltas cuenta de nuevo: la causa ya se arregló).
+ * Queda «en relevo» para que el reanudador la retome en su próxima corrida, sin el candado de horas.
+ */
+export function desbloquear(raiz, id, arreglo, { desde = null } = {}) {
+  const e = leer(raiz, id)
+  if (e.etapa !== 'bloqueada') falla(`la tarea «${id}» no está bloqueada (etapa «${e.etapa}»): no hay qué desbloquear`)
+  const que = String(arreglo ?? '').trim().replace(/\s+/g, ' ')
+  if (!que) falla('falta qué se arregló (nunca se desbloquea sin decir la causa que se resolvió)')
+  const previos = Array.isArray(e.desbloqueos) ? e.desbloqueos.length : 0
+  if (previos >= MAX_DESBLOQUEOS)
+    falla(`la tarea «${id}» ya se desbloqueó ${previos} veces: algo la rompe cada vez y la decide el responsable`)
+  const bloqueo = e.bloqueo ?? { etapa: null, motivo: 'sin motivo', fecha: null }
+  const fecha = ahora()
+  let donde
+  const t = e.tanda
+  if (t && t.fase === 'construccion') {
+    // Por defecto, desde el bloque que se bloqueó (o el primero sin empezar): un PARCIAL anterior ya cerró con su
+    // causa y se repara por FA-187 (`reabrir` o `reparar`); para rehacerlo aquí, `--desde <k>`.
+    const sinEmpezar = t.bloques.filter((b) => b.resultado === 'bloqueado' || b.resultado === null)
+    const k0 = desde === null || desde === undefined ? (sinEmpezar.length ? Math.min(...sinEmpezar.map((b) => b.k)) : null) : desde
+    if (k0 === null) falla(`la tanda «${id}» no tiene un bloque bloqueado ni sin empezar: di desde cuál con «--desde <k>»`)
+    const reabiertos = reabrirBloques(raiz, e, k0, `desbloqueada: ${que}`, fecha)
+    e.bloqueo = null
+    donde = `bloque ${t.bloque_actual}/${nDe(e)}`
+    if (!reabiertos.length) falla(`la tanda «${id}» no tiene bloques sin terminar desde el ${k0} que reabrir`)
+  } else {
+    const etapa = ETAPAS_DE_VUELTA.includes(bloqueo.etapa) ? 'construccion' : FLUJO.includes(bloqueo.etapa) ? bloqueo.etapa : null
+    if (!etapa) falla(`no sé en qué etapa se bloqueó la tarea «${id}» (bloqueo.etapa = «${bloqueo.etapa}»)`)
+    if (etapa === 'construccion') e.vueltas = 1
+    e.etapa = etapa
+    e.bloqueo = null
+    if (t?.fase === 'construccion') Object.assign(bloqueActual(e), { etapa, vueltas: e.vueltas })
+    e.historial.push({ etapa, resultado: `desbloqueada: ${que}`, ...marca(fecha) })
+    donde = `etapa ${etapa}`
+  }
+  e.desbloqueos = [...(Array.isArray(e.desbloqueos) ? e.desbloqueos : []), { fecha, arreglo: que, bloqueo }]
+  e.espera = { motivo: `${MOTIVO_RELEVO} · desbloqueada: ${que}`, desde: fecha, ultima: fecha }
+  escribir(raiz, id, e)
+  return { e, donde }
+}
+
+/**
+ * Reabre los bloques sin terminar (no «listo») desde el `k0` de la tanda —salvo los PARCIAL por una spec BLOQUEADA:
+ * sin spec no hay qué construir— y empieza el primero de ellos desde sus pruebas. Los listos quedan intactos. Borra la
+ * reparación anotada de los que reabre (se van a rehacer). → los bloques reabiertos.
+ */
+function reabrirBloques(raiz, e, k0, motivo, fecha) {
+  const t = e.tanda
+  const k = Number(k0)
+  if (!Number.isInteger(k) || !t.bloques.some((b) => b.k === k)) falla(`la tanda «${e.id}» no tiene el bloque «${k0}»`)
+  const sinSpec = (b) => /^spec:/.test(String(b.causa ?? ''))
+  const reabiertos = t.bloques.filter((b) => b.k >= k && b.resultado !== 'listo' && !sinSpec(b))
+  if (!reabiertos.length) return []
+  for (const b of reabiertos) {
+    Object.assign(b, { etapa: 'spec', resultado: null, causa: null, vueltas: 0, commit: null, archivos: [] })
+    if (t.reparaciones) delete t.reparaciones[String(b.k)]
+  }
+  t.fase = 'construccion'
+  e.espera = null
+  e.historial.push({ etapa: e.etapa, resultado: `${motivo} · se reabren los bloques ${reabiertos.map((b) => b.k).join(', ')}`, ...marca(fecha) })
+  siguienteBloque(raiz, e)
+  return reabiertos
+}
+
+const ETAPAS_DE_INTEGRACION = ['riesgo', 'auditoria', 'pr', 'cerrada']
+
+/**
+ * FA-187 · autoreparación: una tanda que ya terminó sus bloques (fase integración, o cerrada con su PR abierto: el
+ * estado cierra al abrir el PR) y dejó un bloque PARCIAL cuya causa ya se arregló fuera de la tanda vuelve a construir
+ * desde ese bloque, sin rehacer los listos. Solo antes de que su PR entre a la integración (eso no lo sabe el estado: lo
+ * comprueba quien la reabre). Cuenta para el mismo tope que `desbloquear` y queda en relevo para el reanudador.
+ */
+export function reabrir(raiz, id, k, arreglo) {
+  const e = leer(raiz, id)
+  const t = tandaDe(e, id)
+  const que = String(arreglo ?? '').trim().replace(/\s+/g, ' ')
+  if (!que) falla('falta qué se arregló (nunca se reabre un bloque sin decir la causa que se resolvió)')
+  if (e.etapa === 'bloqueada') falla(`la tanda «${id}» está bloqueada: usa «desbloquear ${id} "<qué se arregló>" --desde ${k}»`)
+  if (!['integracion', 'cerrada'].includes(t.fase) || !ETAPAS_DE_INTEGRACION.includes(e.etapa))
+    falla(`«reabrir» vale con los bloques terminados (fase integración o cerrada, etapa riesgo, auditoria, pr o cerrada); la tanda «${id}» está en fase «${t.fase}», etapa «${e.etapa}»`)
+  const previos = Array.isArray(e.desbloqueos) ? e.desbloqueos.length : 0
+  if (previos >= MAX_DESBLOQUEOS)
+    falla(`la tanda «${id}» ya se desbloqueó o reabrió ${previos} veces: algo la rompe cada vez y la decide el responsable`)
+  const fecha = ahora()
+  const desde = e.etapa
+  const reabiertos = reabrirBloques(raiz, e, k, `reabierta: ${que}`, fecha)
+  if (!reabiertos.length) falla(`la tanda «${id}» no tiene bloques sin terminar desde el ${k} que reabrir`)
+  e.desbloqueos = [...(Array.isArray(e.desbloqueos) ? e.desbloqueos : []), { fecha, arreglo: que, reabierta: { etapa: desde, bloques: reabiertos.map((b) => b.k) } }]
+  e.espera = { motivo: `${MOTIVO_RELEVO} · reabierta: ${que}`, desde: fecha, ultima: fecha }
+  escribir(raiz, id, e)
+  return { e, donde: `bloque ${t.bloque_actual}/${nDe(e)}`, reabiertos: reabiertos.map((b) => b.k) }
+}
+
+/** Cómo se resuelve un bloque PARCIAL sin rehacerlo (FA-187). Otra forma = rehacerlo con `reabrir` o `desbloquear`. */
+export const FORMAS_DE_REPARAR = Object.freeze([
+  ['arreglado:', 'se arregló fuera de la tanda (PR) y sus criterios ya se cumplen'],
+  ['decisión #', 'espera una decisión del responsable, con su issue'],
+  ['cierre:', 'toca el núcleo: va en la sesión de cierre'],
+  ['tanda ', 'pasa a los requisitos de una tanda siguiente («tanda B: …»)'],
+])
+const RE_REPARAR = /^(arreglado:\s*\S|decisión #\d+|cierre:\s*\S|tanda [A-Z][A-Z0-9]{0,3}:\s*\S)/
+
+export function reparar(raiz, id, k, como) {
+  const e = leer(raiz, id)
+  const t = tandaDe(e, id)
+  const n = Number(k)
+  const b = t.bloques.find((x) => x.k === n)
+  if (!b) falla(`la tanda «${id}» no tiene el bloque «${k}»`)
+  if (!['parcial', 'bloqueado'].includes(b.resultado)) falla(`el bloque ${n} de la tanda «${id}» no quedó PARCIAL ni bloqueado (resultado «${b.resultado}»): no hay qué reparar`)
+  const c = String(como ?? '').trim().replace(/\s+/g, ' ')
+  if (!RE_REPARAR.test(c))
+    falla(`di cómo se resolvió, empezando con una de estas formas: ${FORMAS_DE_REPARAR.map(([f, x]) => `«${f}…» (${x})`).join(' · ')}`)
+  const fecha = ahora()
+  t.reparaciones = { ...(t.reparaciones ?? {}), [String(n)]: { como: c, fecha } }
+  e.historial.push({ etapa: e.etapa, resultado: `reparación del bloque ${n}/${nDe(e)}: ${c}`, ...marca(fecha) })
+  escribir(raiz, id, e)
+  return e
+}
+
+/**
+ * FA-187 · lo que la tanda dejó sin resolver: bloques PARCIAL o bloqueados sin reparación anotada. Mientras haya
+ * alguno, la tanda siguiente de la llave no se crea (`crear-issues.mjs`). Acepta el estado ya leído (o null).
+ */
+export function reparacionesPendientes(e) {
+  const t = e?.tanda
+  if (!t || !Array.isArray(t.bloques)) return []
+  const hechas = t.reparaciones ?? {}
+  return t.bloques.filter((b) => ['parcial', 'bloqueado'].includes(b.resultado) && !hechas[String(b.k)])
+    .map((b) => ({ k: b.k, nombre: b.nombre, causa: b.causa ?? null }))
+}
+
+/**
+ * El reanudador retoma una tarea cortada (F8 · DF-021). Deja constancia en el historial; si ya la
  * retomó MAX_RETOMAS veces seguidas en la misma etapa sin que avanzara, rechaza: algo la rompe cada vez
  * y la decide el responsable del proyecto (el director la bloquea con ese motivo).
  */
@@ -451,7 +600,7 @@ export function retomar(raiz, id) {
   return { e, vez: seguidas + 1 }
 }
 
-// ── Respuestas del responsable en el issue (ADR-047) ─────────────────────────
+// ── Respuestas del responsable en el issue (DF-047) ─────────────────────────
 // Ensayo T8 (#189, PR #193): el responsable contestó en el issue 3 preguntas «Bloquea: no» al revés del supuesto de
 // la spec y la construcción no aplicó ninguna, porque solo se rehacían las specs BLOQUEADAS o con «Bloquea: sí».
 // Ahora la spec guarda la huella del pedido con que se escribió; si el issue cambió, se rehacen TODAS antes de construir.
@@ -473,11 +622,11 @@ const ordenRespec = (rfs) => [...rfs.filter((rf) => !/^INT-/.test(rf)), ...rfs.f
 
 /**
  * ¿El pedido cambió desde que se escribió la spec? Se corre tras `issue.mjs escribir` (que trae el issue de nuevo):
- *  - tanda detenida tras la fase specs → si cambió (o es de antes de ADR-047, sin huella), anota `tanda.respec` y
+ *  - tanda detenida tras la fase specs → si cambió (o es de antes de DF-047, sin huella), anota `tanda.respec` y
  *    pide rehacer TODAS las specs; `tanda construir` no deja seguir hasta que estén rehechas;
  *  - tarea suelta con la spec cerrada y sin pruebas (etapa `pruebas`, p. ej. al retomar una espera) → si cambió,
  *    vuelve a la etapa `spec` (se rehace con «avanzar <id> spec ok»);
- *  - tarea suelta que ya empezó a construir → `tarde`: no se mezcla (para cambiar el pedido, el freno de ADR-037).
+ *  - tarea suelta que ya empezó a construir → `tarde`: no se mezcla (para cambiar el pedido, el freno de DF-037).
  * → { e, accion: respec | sin-cambios | sin-huella | sin-issue | tarde, rfs }
  */
 export function respuestas(raiz, id) {
@@ -530,7 +679,7 @@ function revisarRespuestas(raiz, e) {
   return h
 }
 
-// ── Modo tanda (T1 · T2 · T4 · ADR-041) ──────────────────────────────────────
+// ── Modo tanda (T1 · T2 · T4 · DF-041) ──────────────────────────────────────
 // Un pedido grande = una tarea, una rama y un PR, con `tanda` en estado.json:
 //   fase «specs»        recepción (con la tabla «Bloques de la tanda») + una spec por RF; se detiene;
 //   fase «construccion» las etapas 2–6 (pruebas → aprobación) corren por bloque, en orden; la etapa y las vueltas
@@ -600,7 +749,7 @@ export function leerBloques(texto) {
   return { bloques, problemas }
 }
 
-// ── La tanda trae requisitos de la Spec (ADR-049) ───────────────────────────
+// ── La tanda trae requisitos de la Spec (DF-049) ───────────────────────────
 // Ensayo T8 (#189, 1.er intento): la recepción dejó la tabla solo con INT-1 (las RF sin ID de la Spec se fueron a
 // Dudas), el estado lo aceptó y la tanda entera se bloqueó después, en la spec. Ahora se rechaza en la recepción.
 const RE_INTEGRACION = /^INT-\d+$/
@@ -609,6 +758,18 @@ export function idsDelMapa(raiz) {
   const t = leerSiExiste(path.join(raiz, CFG.rutas.spec_mapa))
   if (t === null) return null
   return new Set([...t.matchAll(/^\| ([A-Z]{2,4}-[A-Za-z0-9.]+)\b/gm)].map((m) => m[1]))
+}
+/**
+ * IDs que valen para la tanda `id`: los del mapa de la Spec y, si la tarea es de una tanda con llave (DF-107), los del
+ * documento de requisitos que nombra la llave, leído de la rama de integración del remoto. Sin llave es `idsDelMapa`.
+ * `deLlave` se inyecta en las pruebas.
+ */
+export function idsDeTanda(raiz, id, { deLlave = requisitosDeLlave } = {}) {
+  const mapa = idsDelMapa(raiz)
+  let extra = new Set()
+  try { extra = deLlave({ raiz, id }) } catch { /* sin llave legible: solo el mapa */ }
+  if (!extra.size) return mapa
+  return new Set([...(mapa ?? []), ...extra])
 }
 /**
  * Problemas de los requisitos de una tanda (lista vacía = bien): debe traer al menos uno aparte del bloque de
@@ -863,7 +1024,7 @@ export function resumenTanda(raiz, e) {
   const actual = t.bloques.find((b) => b.k === t.bloque_actual)
   const l = [
     `# Tanda #${e.id} · ${e.titulo}`, '',
-    '<!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (ADR-041): no se edita a mano. -->', '',
+    '<!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->', '',
     `- **Fase:** ${t.fase} · **Etapa:** ${e.etapa}${actual && t.fase === 'construccion' ? ` · **Bloque en curso:** ${actual.k}/${n} «${actual.nombre}»` : ''}`,
     `- **Bloques:** ${n} · listos ${cuenta('listo')} · parciales ${cuenta('parcial')} · bloqueados ${cuenta('bloqueado')} · por hacer ${t.bloques.filter((b) => !b.resultado).length}`,
   ]
@@ -917,6 +1078,8 @@ export function texto(e) {
     const t = e.tanda
     const cuenta = (r) => t.bloques.filter((b) => b.resultado === r).length
     l.push(`  TANDA · fase ${t.fase} · bloque ${t.bloque_actual}/${t.bloques.length} · listos ${cuenta('listo')} · parciales ${cuenta('parcial')} · bloqueados ${cuenta('bloqueado')}`)
+    const pend = reparacionesPendientes(e)
+    if (pend.length) l.push(`  REPARACIÓN PENDIENTE (FA-187) · bloques ${pend.map((x) => x.k).join(', ')}: la tanda siguiente no parte hasta resolverlos`)
     if (t.fase === 'specs' && e.etapa === 'pruebas')
       l.push(`  DETENIDA tras la fase specs: espera las respuestas del responsable (${ARCHIVO_RESUMEN}); sigue con «respuestas ${e.id}» y «tanda ${e.id} construir»`)
     if (t.respec) l.push(`  RESPUESTAS desde ${t.respec.desde}: el issue cambió; rehaz todas las specs antes de «tanda ${e.id} construir»`)
@@ -937,16 +1100,22 @@ export function main(argv) {
   let raiz = process.cwd()
   let comoJson = false
   let esTanda = false
+  let desde = null
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--raiz') {
       if (!args[i + 1]) throw new ErrorUso('--raiz necesita una carpeta')
       raiz = path.resolve(args[i + 1]); args.splice(i, 2); i--
     } else if (args[i] === '--json') { comoJson = true; args.splice(i, 1); i-- }
     else if (args[i] === '--tanda') { esTanda = true; args.splice(i, 1); i-- }
+    else if (args[i] === '--desde') {
+      if (!/^\d+$/.test(args[i + 1] ?? '')) throw new ErrorUso('--desde necesita el número de un bloque')
+      desde = Number(args[i + 1]); args.splice(i, 2); i--
+    }
   }
   const [sub, id, a, b] = args
   const pide = (n) => { if (args.length - 1 !== n) throw new ErrorUso(`«${sub}» lleva ${n} argumento(s); recibió ${args.length - 1}`) }
   if (esTanda && sub !== 'iniciar') throw new ErrorUso('--tanda solo va con «iniciar»')
+  if (desde !== null && sub !== 'desbloquear') throw new ErrorUso('--desde solo va con «desbloquear»')
   // En una tanda, cada salida dice en qué bloque quedó (o la fase, fuera de la construcción).
   const dondeTanda = (e) => {
     if (!e.tanda) return ''
@@ -989,6 +1158,26 @@ export function main(argv) {
       return `${e.sinCambios ? 'SIN CAMBIOS' : 'OK'} · tarea ${id} ${e.sinCambios ? 'sigue' : ''} EN ESPERA en «${e.etapa}»: ${e.espera.motivo}`.replace('  ', ' ')
     }
     case 'reanudar': { pide(1); const e = reanudar(raiz, id); return `OK · tarea ${id} reanudada · etapa: ${e.etapa}` }
+    case 'desbloquear': {
+      pide(2)
+      const { e, donde } = desbloquear(raiz, id, a, { desde })
+      return `OK · tarea ${id} desbloqueada · sigue en ${donde}${dondeTanda(e)} · queda en relevo para el reanudador`
+    }
+    case 'reabrir': {
+      pide(3)
+      const { e, donde, reabiertos } = reabrir(raiz, id, a, b)
+      return `OK · tanda ${id} reabierta (bloques ${reabiertos.join(', ')}) · sigue en ${donde}${dondeTanda(e)} · queda en relevo para el reanudador`
+    }
+    case 'reparar': { pide(3); reparar(raiz, id, a, b); return `OK · tanda ${id} · bloque ${a}: reparación anotada` }
+    case 'reparaciones': {
+      pide(1)
+      const p = reparacionesPendientes(leer(raiz, id))
+      if (!p.length) return `SIN PENDIENTES · tanda ${id}: nada que reparar antes de la tanda siguiente`
+      const ex = new ErrorEstado(`PENDIENTES · tanda ${id}:\n${p.map((x) => `  - bloque ${x.k} «${x.nombre}»: ${x.causa ?? 'sin causa'}`).join('\n')}\n` +
+        `Cada uno se rehace (\`reabrir ${id} <k> "<qué se arregló>"\`) o se anota (\`reparar ${id} <k> "<cómo>"\`).`)
+      ex.codigo = 3
+      throw ex
+    }
     case 'retomar': { pide(1); const { e, vez } = retomar(raiz, id); return `OK · tarea ${id} retomada (vez ${vez}/${MAX_RETOMAS}) · etapa: ${e.etapa}` }
     case 'mezcla': {
       pide(2)
@@ -1006,9 +1195,9 @@ export function main(argv) {
           `Una respuesta en el issue manda sobre el supuesto o el criterio de la spec. Luego «tanda ${id} construir».`
       }
       if (accion === 'respec') return `RESPEC · el issue de la tarea ${id} cambió desde su spec: etapa spec otra vez; relanza redactor-spec (vuelta 0) y «avanzar ${id} spec ok»`
-      if (accion === 'tarde') return `TARDE · el issue de la tarea ${id} cambió, pero ya va en «${e.etapa}»: no se rehace (para cambiar el pedido: quitar la etiqueta y empezar de nuevo, ADR-037). Anótalo en los pendientes del PR`
+      if (accion === 'tarde') return `TARDE · el issue de la tarea ${id} cambió, pero ya va en «${e.etapa}»: no se rehace (para cambiar el pedido: quitar la etiqueta y empezar de nuevo, DF-037). Anótalo en los pendientes del PR`
       if (accion === 'sin-issue') return `SIN ISSUE · la tarea ${id} no tiene ${ARCHIVO_ISSUE}: nada que comparar`
-      if (accion === 'sin-huella') return `SIN HUELLA · la spec de la tarea ${id} es de antes de ADR-047: nada que comparar, sigue`
+      if (accion === 'sin-huella') return `SIN HUELLA · la spec de la tarea ${id} es de antes de DF-047: nada que comparar, sigue`
       return `SIN CAMBIOS · el issue de la tarea ${id} es el mismo con que se escribió la spec: sigue`
     }
     case 'ver': { pide(1); const e = leer(raiz, id); return comoJson ? JSON.stringify(e, null, 2) : texto(e) }
@@ -1024,7 +1213,9 @@ export function main(argv) {
     }
     default:
       throw new ErrorUso('subcomando desconocido. Usa: iniciar <id> "<titulo>" <rama> [--tanda] · avanzar <id> <etapa> <resultado> · ' +
-        'vuelta <id> · bloquear <id> "<motivo>" · esperar <id> "<motivo>" · reanudar <id> · retomar <id> · respuestas <id> · ' +
+        'vuelta <id> · bloquear <id> "<motivo>" · desbloquear <id> "<qué se arregló>" [--desde <k>] · reabrir <id> <k> "<qué se arregló>" · ' +
+        'reparar <id> <k> "<cómo>" · reparaciones <id> · esperar <id> "<motivo>" · ' +
+        'reanudar <id> · retomar <id> · respuestas <id> · ' +
         'mezcla <id> "<archivos>" · ver <id> [--json] · pedido <id> · ' +
         'validar <id> · tanda <id> construir|bloquear "<motivo>"|candado|resumen  (opción --raiz <dir>)')
   }
@@ -1036,6 +1227,7 @@ if (esPrincipal) {
     console.log(main(process.argv.slice(2)))
   } catch (err) {
     if (err instanceof ErrorUso) { console.error(`Uso incorrecto: ${err.message}`); process.exit(2) }
+    if (err instanceof ErrorEstado && err.codigo === 3) { console.log(err.message); process.exit(3) } // «reparaciones» con pendientes
     if (err instanceof ErrorEstado) { console.error(`RECHAZADO: ${err.message}`); process.exit(1) }
     console.error(`ERROR: ${err.message}`); process.exit(1)
   }

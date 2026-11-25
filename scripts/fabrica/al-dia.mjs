@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PR de la factory al día con la rama de integración (F9 · F10 · F14 · ADR-066). Node puro, sin dependencias.
+// PR de la factory al día con la rama de integración (F9 · F10 · F14 · DF-066). Node puro, sin dependencias.
 //
 //   node scripts/fabrica/al-dia.mjs decidir --prs <archivo.json> [--evento push|pr|etiqueta] [--etiqueta <nombre>]
 //                                           [--puede-gate si|no] [--cambios <archivo.txt>]
@@ -13,7 +13,7 @@
 //   F10 · los PR borrador no muestran «Update branch»: actualizar uno exigía git en el PC del responsable.
 //   F14 · un PR con conflicto contra la rama de integración no corre el gate (GitHub no arma el commit de mezcla) y
 //         nadie lo avisaba: parecía una falla de GitHub.
-//   F11 · (ADR-067) un arreglo de la propia fábrica (pruebas de hooks, config del CI) no llegaba a las tareas que ya
+//   F11 · (DF-067) un arreglo de la propia fábrica (pruebas de hooks, config del CI) no llegaba a las tareas que ya
 //         estaban bloqueadas: seguían con la versión vieja y su PR rojo hasta que alguien mezclaba a mano. Con
 //         `--cambios` (los archivos que trajo el push a la integración), si alguno es de la fábrica (`RUTAS_FABRICA`),
 //         también se actualizan los PR de tareas bloqueadas y se repite su gate.
@@ -39,12 +39,12 @@ export const MARCA = '<!-- fabrica-al-dia -->'
 // el suyo («otro motor tomó la tarea», SKILL.md §2). Con la etiqueta, también una bloqueada (la pide el responsable).
 export const ETAPAS_SOLA = ['cerrada']
 export const ETAPAS_CON_ETIQUETA = ['cerrada', 'bloqueada']
-// F11 · ADR-067: lo que es «la propia fábrica». Un push a la integración que toca algo de aquí se lleva también a las
+// F11 · DF-067: lo que es «la propia fábrica». Un push a la integración que toca algo de aquí se lleva también a las
 // tareas bloqueadas (su director ya terminó: nadie empuja a su rama), para que su gate corra con el arreglo.
 export const RUTAS_FABRICA = ['.claude/', '.github/', 'scripts/fabrica/', 'factory.config.json']
 export const ETAPAS_FABRICA = ['cerrada', 'bloqueada']
 
-/** Archivos del push que son de la fábrica (F11 · ADR-067). */
+/** Archivos del push que son de la fábrica (F11 · DF-067). */
 export function cambiosDeFabrica(archivos) {
   return [...new Set((archivos ?? []).map((a) => String(a).trim().replace(/^\.\//, '')).filter(Boolean))]
     .filter((a) => RUTAS_FABRICA.some((r) => (r.endsWith('/') ? a.startsWith(r) : a === r)))
@@ -105,7 +105,7 @@ export function decidirPR(pr, { evento = 'push', etiqueta = null, puedeGate = fa
   }
   if (!puedeGate) {
     return res('avisar', 'el gate no se puede lanzar solo todavía', { quitar: [ETQ_ACTUALIZAR],
-      comentario: `${MARCA}\n**Rama atrasada** · le faltan ${plural(atras, 'commit', 'commits')} de \`${INTEGRACION}\`. Todavía no se actualiza sola: falta que la mejora ADR-066 (gate lanzable por la fábrica) llegue a \`${CFG.repo.rama_produccion}\`.` })
+      comentario: `${MARCA}\n**Rama atrasada** · le faltan ${plural(atras, 'commit', 'commits')} de \`${INTEGRACION}\`. Todavía no se actualiza sola: falta que la mejora DF-066 (gate lanzable por la fábrica) llegue a \`${CFG.repo.rama_produccion}\`.` })
   }
   const comentario = `${MARCA}\n**Rama al día** · se mezclaron ${plural(atras, 'commit', 'commits')} de \`${INTEGRACION}\` en este PR y se lanzaron de nuevo las pruebas automáticas (\`gate\` y \`secretos\`) sobre la mezcla.`
   if (pr.etapa === 'bloqueada' && !pidio) {
@@ -114,7 +114,7 @@ export function decidirPR(pr, { evento = 'push', etiqueta = null, puedeGate = fa
       quitar: quitarViejas,
       comentario: [comentario, '',
         `Esta tarea está **bloqueada** y a \`${INTEGRACION}\` entró un cambio de la propia fábrica (${lista}): por eso se trajo también aquí.`,
-        `Si el bloqueo venía de una prueba o de la configuración de la fábrica y ahora las pruebas quedan en verde, no era un problema del pedido: para que la fábrica lo retome, cierra este PR sin mergear (la rama se borra sola) y vuelve a poner la etiqueta del pedido en el issue. Si sigue en rojo, el motivo del bloqueo sigue en pie.`,
+        `Si el bloqueo venía de una prueba o de la configuración de la fábrica y ahora las pruebas quedan en verde, no era un problema del pedido: no cierres este PR. Una sesión la desbloquea (\`estado.mjs desbloquear\`, DF-108) y la fábrica sigue desde donde quedó, sin rehacer lo hecho. Si sigue en rojo, el motivo del bloqueo sigue en pie.`,
       ].join('\n') })
   }
   return res('actualizar', `${plural(atras, 'commit', 'commits')} atrás de ${INTEGRACION}`, { quitar: quitarViejas, comentario })

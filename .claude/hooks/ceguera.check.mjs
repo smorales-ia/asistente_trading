@@ -175,7 +175,13 @@ test('#408 · criteriosCiegos: avisa los criterios que el auditor no podría cor
     '## 6. Riesgos',
     '- Toca `.fabrica/tareas/7/03-construccion.md` (fuera de los criterios: no cuenta).',
   ].join('\n')
-  const avisa = (c) => criteriosCiegos(spec(c))
+  // Raíz propia: los casos de abajo cuentan con estas carpetas y archivos de código (en el repo de la app existen; en
+  // una copia de la fábrica sin app, no). FA-187 · tanda #894: la prueba no depende del proyecto donde corre.
+  const raiz = mkdtempSync(join(tmpdir(), 'ceguera-408-'))
+  for (const d of ['lib', 'components', 'app', 'docs/brain']) mkdirSync(join(raiz, d), { recursive: true })
+  writeFileSync(join(raiz, 'app', 'layout.tsx'), 'export default function L() { return null }\n')
+  writeFileSync(join(raiz, 'docs', 'brain', 'make.md'), '# make\n')
+  const avisa = (c) => criteriosCiegos(spec(c), raiz)
   // git diff de todo el repo sin la exclusión al final → avisa; acotado a una ruta de código o con la exclusión → no
   // (las mismas reglas que la ceguera aplica al auditor).
   assert.match(avisa('- **C1** · Dado …\n  · **Verifica:** `git diff origin/dev...HEAD` no trae nada más').join(), /C1: «git diff.*exclude/)
@@ -193,6 +199,14 @@ test('#408 · criteriosCiegos: avisa los criterios que el auditor no podría cor
   assert.deepEqual(avisa('- **C1** · Entonces `rg -c "hook|Bearer " docs/brain/make.md` da 0'), [])
   assert.deepEqual(avisa('- **C1** · Entonces `rg -n "^\\| SC05 \\|" docs/brain/make.md` trae una fila'), [])
   assert.deepEqual(avisa('- **C1** · Entonces `rg -n "<A />|<B>" app/layout.tsx` trae las dos'), [])
+  // Lo mismo en git grep: el «|» del patrón no corta los pathspecs ni la exclusión (#835 · RN-63 C9).
+  assert.deepEqual(avisa("- **C1** · Entonces `git grep -n -E \"codigo_raiz|clon_numero\" -- app components lib ':(exclude).fabrica'` no trae nada"), [])
+  assert.deepEqual(avisa("- **C1** · Entonces `git grep -n -E \"codigo_raiz|clon_numero\" -- . ':(exclude).fabrica'` no trae nada"), [])
+  assert.deepEqual(avisa('- **C1** · Entonces `git grep -n -E "codigo_raiz|clon_numero" -- app components lib` no trae nada'), [])
+  assert.deepEqual(avisa("- **C1** · Entonces `git grep -n -E 'a|b' -- app lib ':(exclude).fabrica'` no trae nada"), [])
+  // Sin pathspecs ni exclusión sigue avisando, aunque el patrón lleve «|».
+  assert.match(avisa('- **C1** · Entonces `git grep -n -E "codigo_raiz|clon_numero"` no trae nada').join(), /C1: «git grep.*exclude/)
+  assert.match(avisa("- **C1** · Entonces `git grep -E 'a|b' HEAD` no trae nada").join(), /C1: «git grep/)
   // El párrafo «Estándar», los comentarios y las secciones fuera de §5 no cuentan.
   assert.deepEqual(avisa('- **C1** · Dado x <!-- ver .fabrica/tareas/7/contexto.md --> · Entonces y'), [])
 })

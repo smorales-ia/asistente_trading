@@ -1,30 +1,30 @@
 # fabrica-cierre · cierra el ciclo cuando un PR de una tarea de la factory hacia dev se cierra (AM3 · AD6).
 #
 # Al MERGEAR a la rama de integración un PR de una rama de tarea `<prefijo>/<N>-<slug>` (no las del bibliotecario) o de
-# una rama de la sesión en la nube `claude/<nombre>` que trae su carpeta de tarea (ADR-075):
+# una rama de la sesión en la nube `claude/<nombre>` que trae su carpeta de tarea (DF-075):
 #   1. comenta en el issue #N «entró a <integración>» con el PR, el riesgo y si fue auto-merge (el responsable
 #      lee issues en el celular);
 #   2. le pone la etiqueta etiquetas.en_integracion (el issue se cierra solo cuando el commit «Closes #N» llega
 #      a producción);
 #   3. borra la rama: el merge que hace el bot del auto-merge no la borra, y una rama viva se veía como
 #      «tarea en curso» (ramas de #37 y #74).
-# En los dos casos borra también la rama temporal `adjuntos/<N>` de los archivos del pedido (plan B · ADR-046).
-# Al CERRARLO SIN MERGEAR (AD6 · ADR-037: un PR que salió mal, o el borrador de una tarea bloqueada o frenada):
+# En los dos casos borra también la rama temporal `adjuntos/<N>` de los archivos del pedido (plan B · DF-046).
+# Al CERRARLO SIN MERGEAR (AD6 · DF-037: un PR que salió mal, o el borrador de una tarea bloqueada o frenada):
 #   1. borra la rama (lo primero), para que la tarea pueda empezar de cero (con la rama viva, el disparo diría «ya en curso»);
 #   2. le quita al issue la etiqueta de disparo, para que volver a ponerla la encienda otra vez (no si ya la volvió a
 #      poner después de cerrar el PR: se compara con la hora del cierre);
 #   3. si el issue sigue abierto, comenta «edita el issue y vuelve a poner la etiqueta». Si cerraste el PR por
 #      error, el botón «Restore branch» del PR devuelve la rama.
 #
-# - `pull_request_target`: GitHub toma este archivo SIEMPRE de `main`: rige al llegar a `main` (ADR-016).
-#   Del repo solo se traen factory.config.json y su lector, de la base ANTES del merge (AA11 · ADR-031); nada
+# - `pull_request_target`: GitHub toma este archivo SIEMPRE de `main`: rige al llegar a `main` (DF-016).
+#   Del repo solo se traen factory.config.json y su lector, de la base ANTES del merge (AA11 · DF-031); nada
 #   del PR se ejecuta: solo se usan datos del evento, todos por `env:`.
-# - Rama `claude/*` (ADR-075): igual que auto-merge.yml, solo es de la fábrica si el diff del PR trae
+# - Rama `claude/*` (DF-075): igual que auto-merge.yml, solo es de la fábrica si el diff del PR trae
 #   `.fabrica/tareas/<id>/estado.json` con `rama` igual a la rama del PR; el número del issue sale de su `id`. Se leen por
 #   la API como datos (lista de archivos del PR y el estado.json en la cabeza del PR). Un PR `claude/*` normal no se toca.
 # - `branches:` y el `if:` del job quedan literales: GitHub los evalúa antes del checkout (config.check.mjs
 #   los compara con la config).
-# - El token es el del workflow (`GITHUB_TOKEN`): sus etiquetas y comentarios no disparan la factory (ADR-021).
+# - El token es el del workflow (`GITHUB_TOKEN`): sus etiquetas y comentarios no disparan la factory (DF-021).
 
 name: fabrica-cierre
 
@@ -108,7 +108,7 @@ jobs:
           if [ "$pref" = "$PREFIJO" ] && [[ "$RAMA" =~ ^${PREFIJO}/([0-9]+)-[A-Za-z0-9._-]+$ ]]; then
             issue="${BASH_REMATCH[1]}"
           else
-            # Con otro prefijo (claude/*, ADR-075), o sin número en el nombre: es de la fábrica solo si el PR trae
+            # Con otro prefijo (claude/*, DF-075), o sin número en el nombre: es de la fábrica solo si el PR trae
             # .fabrica/tareas/<id>/estado.json con `rama` igual a esta rama; el número sale de su `id`. Todo como datos.
             ids=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMERO/files?per_page=100" --jq '.[].filename' 2>/dev/null \
               | sed -nE 's#^\.fabrica/tareas/([0-9]+)/estado\.json$#\1#p' | sort -u)
@@ -133,7 +133,7 @@ jobs:
           else
             borrada="no"; echo "La rama $RAMA ya no existía o no se pudo borrar (puede haberla borrado GitHub al mergear)."
           fi
-          # La rama temporal con los archivos del pedido (plan B · ADR-046), si la hubo: con el PR cerrado ya no sirve
+          # La rama temporal con los archivos del pedido (plan B · DF-046), si la hubo: con el PR cerrado ya no sirve
           # (si la tarea vuelve a empezar, volver a poner la etiqueta la arma de nuevo).
           if gh api --method DELETE "repos/$REPO/git/refs/heads/adjuntos/$issue" >/dev/null 2>&1; then
             echo "Rama adjuntos/$issue borrada."

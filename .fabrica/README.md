@@ -1,7 +1,7 @@
 # `.fabrica/` · estado de la Software Factory
 
-Archivos de trabajo de la factory ([ADR-007](../docs/brain/decisiones/ADR-007-software-factory.md)) y de
-su aprendizaje ([ADR-012](../docs/brain/decisiones/ADR-012-brain-que-aprende.md)). No es especificación ni
+Archivos de trabajo de la factory ([DF-007](brain/decisiones/DF-007-software-factory.md)) y de
+su aprendizaje ([DF-012](brain/decisiones/DF-012-brain-que-aprende.md)). No es especificación ni
 reglas: eso vive en la Spec, en `docs/brain/` y en los `CLAUDE.md`. Nunca contiene secretos.
 Procedimiento completo: skill `fabrica` (`.claude/skills/fabrica/`).
 
@@ -17,13 +17,14 @@ Procedimiento completo: skill `fabrica` (`.claude/skills/fabrica/`).
 9. El director abre el PR a `dev` con la carpeta de la tarea (los informes viajan con el código); nunca mergea.
 10. **Bibliotecario** deja un resumen en la carpeta de la tarea. Si algo no está cubierto: estado `bloqueada` y PR borrador para Sergio.
 11. Ya en `dev`, el **barrido** del bibliotecario (lo lanza el reanudador en una corrida sin tarea) destila las
-    capturas al libro mayor, la bitácora y las reglas: es el único que los escribe (ADR-012, enmienda AA1).
+    capturas al libro mayor, la bitácora y las reglas: es el único que los escribe (DF-012, enmienda AA1).
 
 ## Qué hay aquí
 | Ruta | Qué es | Quién escribe |
 |---|---|---|
 | `README.md` | Este archivo | Carril reglas |
-| `VERSION` · `manifiesto.json` | Versión de la factory y huella de cada archivo suyo, con la deriva declarada del proyecto (AA13 · ADR-039). Se regenera con `node scripts/fabrica/manifiesto.mjs generar` en el mismo PR que cambia un archivo de la factory (RO-150) | Quien cambia la factory |
+| `VERSION` · `manifiesto.json` | Versión de la factory y huella de cada archivo suyo, con la deriva declarada del proyecto (AA13 · DF-039). Se regenera con `node scripts/fabrica/manifiesto.mjs generar` en el mismo PR que cambia un archivo de la factory (FA-150) | Quien cambia la factory |
+| `llave.json` | Llave de tanda (DF-107): mientras esté en la rama de integración y no venza, la factory puede construirse a sí misma en las tandas que nombra. Vale solo leída del remoto; no es de la factory (no entra al manifiesto) y la borra el PR de su última tanda | Una sesión, con el merge del responsable; ningún agente |
 | `plantillas/` | Formato exacto de cada archivo de una tarea (ejemplos válidos) | Carril reglas |
 | `aprendizajes.schema.json` | Esquema de la captura de cada agente | Cambia solo por PR del carril reglas |
 | `aprendizajes/registro.json` | Libro mayor: firmas, ocurrencias, fugas, lápidas, salud, vencimientos, tareas procesadas, último barrido e `issues_pedidos` (AA7: los crea `fabrica-issues.yml`) | **Solo** el bibliotecario, en su barrido |

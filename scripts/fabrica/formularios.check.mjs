@@ -28,7 +28,7 @@ export function elementos(yml) {
 }
 
 const ACEPTA = '.docx,.xlsx,.txt,.pdf,.pptx,.png,.jpg,.jpeg,.gif'
-// Las opciones salen de issues-pedidos.mjs, que las lee del cuerpo del issue (AD7 · ADR-040): si alguien cambia una
+// Las opciones salen de issues-pedidos.mjs, que las lee del cuerpo del issue (AD7 · DF-040): si alguien cambia una
 // en el formulario o en el script, esta prueba se pone roja en vez de dejar a la recepción leyendo otra cosa.
 const PARTES = Object.values(PARTES_AD7)
 const CASILLA = /^Mis archivos no tienen claves ni datos reales de clientes .*las imágenes van pegadas como PNG\/JPG/

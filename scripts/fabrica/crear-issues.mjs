@@ -1,10 +1,10 @@
-// Crea los issues que pidió el bibliotecario (AA7 · ADR-026). Node puro, `fetch` global, sin dependencias.
+// Crea los issues que pidió el bibliotecario (AA7 · DF-026). Node puro, `fetch` global, sin dependencias.
 //
 //   node scripts/fabrica/crear-issues.mjs
 //
 // Lo corre SOLO `.github/workflows/fabrica-issues.yml` (por horario y con «Run workflow»): escribe en GitHub,
-// así que una sesión no puede correrlo por su nombre (guardia, ADR-024). La lógica (qué crear, topes, textos)
-// está en `issues-pedidos.mjs`, que solo lee; aquí van las llamadas a la API. `separarEnHijos` (AD7 · ADR-040) la
+// así que una sesión no puede correrlo por su nombre (guardia, DF-024). La lógica (qué crear, topes, textos)
+// está en `issues-pedidos.mjs`, que solo lee; aquí van las llamadas a la API. `separarEnHijos` (AD7 · DF-040) la
 // usa además `avance.mjs` en `.github/workflows/fabrica-avance.yml`: un issue hijo por punto de un documento.
 //
 // Variables de entorno (ningún valor se imprime):
@@ -18,14 +18,24 @@
 // (2) crea los pedidos cuya huella no está, con tope diario; (3) en el PR abierto «Aprendizajes · reglas»
 // (rama repo.ramas_bibliotecario.reglas) deja o actualiza un comentario «Dudas para <responsable>» con los
 // issues que esperan su clic. Nunca pone la etiqueta de disparo. Rama, etiqueta y responsable salen de
-// factory.config.json (AA11 · ADR-031).
-// Salida JSON: { pedidos, creados, duplicados, omitidos_por_tope, invalidos, esperando_clic, dudas, errores }.
+// factory.config.json (AA11 · DF-031).
+// Salida JSON: { pedidos, creados, duplicados, omitidos_por_tope, invalidos, esperando_clic, dudas, errores, llave }.
+//
+// Llave de tanda (DF-107) · `issuesDeLlave`: si la rama de integración tiene una llave vigente que abre el «arranque
+// sin etiqueta», crea el issue de la tanda que toca (texto del documento de requisitos que nombra la llave, con la
+// huella `<!-- llave:<id>:<tanda> -->` y la etiqueta de disparo). Uno por corrida y la tanda siguiente solo cuando la
+// anterior ya entró a la rama de integración **sin reparaciones pendientes** (FA-187: ningún bloque PARCIAL o bloqueado
+// sin rehacer ni anotar en su estado.json). Es la única vez que este script pone la etiqueta de disparo: la persona
+// en medio fue el merge de la llave. La llave, el documento y el estado de cada tanda se leen por la API en esa rama.
 import fs from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { ARCHIVO_LLAVE, huellasDe as huellasDeLlave, juzgarTexto } from '../../.claude/hooks/llave.mjs'
 import { enlacesDelCuerpo } from './adjuntos.mjs'
 import { configFactory } from './config.mjs'
+import { reparacionesPendientes } from './estado.mjs'
+import { BOT_DE_ACTIONS, issueDeTanda } from './llave.mjs'
 import {
   ETIQUETA_FABRICA, ETIQUETA_HIJO, ETIQUETA_ORIGEN, ETIQUETAS, ETIQUETAS_HIJO, cuerpoHijo, cuerpoIssue,
   esperandoClic, etiquetasHijo, etiquetasIssue, leerPedidos, marcoCuidado, parteDocumento, pedidosEncontrados, pideSeparar, planificar,
@@ -162,8 +172,94 @@ export async function principal({ fetchFn = globalThis.fetch, env = process.env,
   return res
 }
 
+// ── Llave de tanda: el issue de la tanda que toca (DF-107) ─────────────────────────────────────────
+const INTEGRACION = CFG.repo.rama_integracion
+const ETIQUETA_DISPARO = { name: ETIQUETA_FABRICA, color: '075899', description: 'Pedido que construye la Software Factory' }
+
+/** Texto de un archivo de la rama de integración, por la API (null si no existe ahí). */
+async function archivoEnIntegracion(gh, repo, ruta) {
+  try {
+    const { datos } = await gh.pedir(`repos/${repo}/contents/${ruta.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(INTEGRACION)}`)
+    if (typeof datos?.content !== 'string') throw new Error(`GitHub no devolvió el contenido de ${ruta}`)
+    return Buffer.from(datos.content, 'base64').toString('utf8')
+  } catch (e) { if (e.status === 404) return null; throw e }
+}
+
 /**
- * Un documento con varios pedidos → un issue hijo por punto (AD7 · ADR-040). Lo llama `avance.mjs` (workflow
+ * Crea, si corresponde, el issue de la tanda que toca de la llave que está en la rama de integración. Nunca lanza.
+ * → { estado: 'sin-llave'|'invalida'|'vencida'|'vigente', id, creado, simulado, espera, agotada, tandas, errores }.
+ * `espera` = la tanda que todavía no entra (su issue ya existe); `agotada` = todas entraron (falta borrar la llave).
+ */
+export async function issuesDeLlave({ fetchFn = globalThis.fetch, env = process.env, ahora = new Date() } = {}) {
+  const res = { estado: 'sin-llave', id: null, creado: null, simulado: null, espera: null, agotada: false, tandas: [], errores: [] }
+  const repo = String(env.GITHUB_REPOSITORY || '').trim()
+  const simular = env.CREAR_SIMULAR === '1' || env.CREAR_SIMULAR === 'true'
+  if (!REPO.test(repo) || !env.GITHUB_TOKEN) return res // principal() ya lo dice
+  const gh = crearGh(fetchFn, env.GITHUB_TOKEN)
+  try {
+    const texto = await archivoEnIntegracion(gh, repo, ARCHIVO_LLAVE)
+    if (texto === null) return res
+    const r = juzgarTexto(texto, { hoy: ahora.toISOString().slice(0, 10) })
+    res.estado = r.estado
+    res.id = r.llave?.id ?? null
+    if (r.estado !== 'vigente') { res.errores.push(`llave de tanda: ${r.motivo}`); return res }
+    const llave = r.llave
+    if (!llave.abre.includes('arranque-sin-etiqueta')) return res
+
+    // Lo que ya existe. Sin esta lista no se crea nada (mejor perder una corrida que duplicar una tanda).
+    const todos = await gh.todas(`repos/${repo}/issues?${new URLSearchParams({ labels: ETIQUETA_FABRICA, state: 'all', per_page: '100' })}`)
+    const suyos = todos.filter((i) => i && !i.pull_request && i.user?.login === BOT_DE_ACTIONS)
+      .map((i) => ({ numero: i.number, marcas: huellasDeLlave(i.body).filter((m) => m.id === llave.id) }))
+      .filter((i) => i.marcas.length === 1)
+
+    for (const t of llave.tandas) {
+      const issues = suyos.filter((i) => i.marcas[0].letra === t.letra).sort((a, b) => a.numero - b.numero)
+      if (!issues.length) {
+        const documento = await archivoEnIntegracion(gh, repo, llave.requisitos)
+        const nuevo = documento === null ? null : issueDeTanda(llave, t.letra, documento)
+        if (!nuevo) { res.errores.push(`llave de tanda: ${llave.requisitos} no trae el texto del issue de la tanda ${t.letra}`); return res }
+        if (simular) { res.simulado = { tanda: t.letra, titulo: nuevo.title }; res.tandas.push({ letra: t.letra, issue: null, entro: false }); return res }
+        await asegurarEtiquetas(gh, repo, [ETIQUETA_DISPARO])
+        const { datos } = await gh.pedir(`repos/${repo}/issues`, { metodo: 'POST', cuerpo: { ...nuevo, labels: [ETIQUETA_FABRICA] } })
+        res.creado = { tanda: t.letra, numero: datos.number }
+        res.tandas.push({ letra: t.letra, issue: datos.number, entro: false })
+        return res
+      }
+      // Ya tiene issue: ¿su tarea entró a la rama de integración? (estado.json ahí, en etapa cerrada)
+      let entro = false
+      let pendientes = []
+      for (const i of issues) {
+        const estado = await archivoEnIntegracion(gh, repo, `.fabrica/tareas/${i.numero}/estado.json`)
+        let e = null
+        try { e = estado === null ? null : JSON.parse(estado.replace(/^﻿/, '')) } catch { /* ilegible: no entró */ }
+        if (e?.etapa === 'cerrada') { entro = true; pendientes = reparacionesPendientes(e); break }
+      }
+      res.tandas.push({ letra: t.letra, issue: issues[0].numero, entro })
+      if (!entro) { res.espera = { tanda: t.letra, numero: issues[0].numero }; return res }
+      // FA-187: la tanda siguiente no parte mientras esta tenga algo sin reparar (se rehace o se anota en su estado.json).
+      if (pendientes.length) { res.espera = { tanda: t.letra, numero: issues[0].numero, reparacion: pendientes.map((x) => x.k) }; return res }
+    }
+    res.agotada = true
+  } catch (e) { res.errores.push(`llave de tanda: ${mensaje(e)}`) }
+  return res
+}
+
+/** Línea del resumen del run sobre la llave (vacía si no hay llave). */
+export function resumenLlave(ll) {
+  if (!ll || ll.estado === 'sin-llave') return []
+  const l = ['', '## Llave de tanda', '']
+  if (ll.estado !== 'vigente') l.push(`- ⚠️ La llave «${ll.id ?? '?'}» está ${ll.estado}: no se crea nada. Hay que borrarla (${ARCHIVO_LLAVE}).`)
+  else if (ll.creado) l.push(`- Llave «${ll.id}»: creé el issue #${ll.creado.numero} de la tanda ${ll.creado.tanda}. El Reanudador la empieza en su próxima vuelta.`)
+  else if (ll.simulado) l.push(`- (simulado) Llave «${ll.id}»: crearía el issue de la tanda ${ll.simulado.tanda} · ${ll.simulado.titulo}`)
+  else if (ll.espera?.reparacion) l.push(`- Llave «${ll.id}»: la tanda ${ll.espera.tanda} (issue #${ll.espera.numero}) entró, pero le falta reparar los bloques ${ll.espera.reparacion.join(', ')} (FA-187); la siguiente espera.`)
+  else if (ll.espera) l.push(`- Llave «${ll.id}»: la tanda ${ll.espera.tanda} (issue #${ll.espera.numero}) todavía no entra a ${INTEGRACION}; la siguiente espera.`)
+  else if (ll.agotada) l.push(`- ⚠️ Llave «${ll.id}»: todas sus tandas entraron y la llave sigue ahí. Hay que borrarla (${ARCHIVO_LLAVE}).`)
+  for (const e of ll.errores ?? []) l.push(`- ❌ ${e}`)
+  return l
+}
+
+/**
+ * Un documento con varios pedidos → un issue hijo por punto (AD7 · DF-040). Lo llama `avance.mjs` (workflow
  * `fabrica-avance.yml`) cuando la recepción de la tarea #padre se frenó para separar. Solo actúa si las TRES cosas
  * calzan: el cuerpo del issue padre dice «Son varias cosas: sepáralas» (lo eligió el responsable, no el documento),
  * la línea BLOQUEADO de la recepción es la de separar y hay 2 o más pedidos en «## Pedidos que encontré».
@@ -214,16 +310,20 @@ export function resumen(res) {
   for (const e of res.esperando_clic) l.push(`- #${e.numero} · ${e.titulo}`)
   for (const x of res.invalidos) l.push(`- ⚠️ pedido mal escrito «${x.clave}»: ${x.motivo}`)
   for (const x of res.errores) l.push(`- ❌ ${x}`)
+  l.push(...resumenLlave(res.llave))
   return l.join('\n')
 }
 
 /** Código de salida: 1 si hubo algún error (la corrida queda en rojo y se ve), 0 si no. */
-export const codigoSalida = (res) => (res.errores.length ? 1 : 0)
+export const codigoSalida = (res) => (res.errores.length || res.llave?.errores?.length ? 1 : 0)
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const res = await principal().catch((e) => ({
     pedidos: 0, creados: [], duplicados: 0, omitidos_por_tope: 0, invalidos: [], esperando_clic: [], dudas: null, errores: [`inesperado: ${mensaje(e)}`],
   }))
+  // La llave de tanda va aparte: un problema con los pedidos del bibliotecario no la detiene, ni al revés.
+  res.llave = await issuesDeLlave().catch((e) => ({ estado: 'sin-llave', id: null, creado: null, errores: [`llave de tanda: inesperado: ${mensaje(e)}`] }))
+  for (const e of res.llave.errores ?? []) console.error(`::warning::${e}`)
   for (const x of res.invalidos) console.error(`::warning::pedido mal escrito «${x.clave}»: ${x.motivo}`)
   for (const e of res.errores) console.error(`::warning::${e}`)
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${resumen(res)}\n`) } catch { /* sin resumen */ } }

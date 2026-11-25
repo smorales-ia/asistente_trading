@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // verificar-brain.mjs — verificador del «brain» (CLAUDE.md, docs/brain, bitácora). Sin dependencias.
 //
-// Uso:  pnpm brain:check   (= node scripts/brain/verificar-brain.mjs; ADR-011)
+// Uso:  pnpm brain:check   (= node scripts/brain/verificar-brain.mjs; DF-011)
 //       opciones: [--repo <ruta>] [--hoy AAAA-MM-DD] [--dias N] [--historicos] [--json] [--estricto] [--duplicados]
 //       sin --repo revisa el repo donde está este script (dos carpetas arriba), no la carpeta actual;
 //       la primera línea de la salida dice qué carpeta y qué rama revisó.
@@ -19,11 +19,19 @@
 // RO en otras ramas (ro-otras-ramas.mjs): una regla nueva (no está en el merge-base con origin/<integración>) cuyo
 // número ya define otra rama origin/* o ya está como «propuesta RO-nn» en su registro de aprendizajes es AVISO.
 // Lee las ramas origin/* tal como están en el clon: no hace git fetch; sin git o sin ramas, se omite.
+// Cerebro de la fábrica (FB-05 · #894): las reglas FA se definen en .fabrica/brain/reglas.md (`- **FA-nn** …`, por tema
+// `## `) y las decisiones DF en .fabrica/brain/decisiones/DF-nnn-<slug>.md. Una cita a una FA o DF que no existe es
+// ERROR (fa-ref, df-ref), en los archivos de siempre y en los del manifiesto; en un archivo del manifiesto una cita a
+// una regla o decisión del proyecto es ERROR (manifiesto-cita), salvo en los exceptuados por ruta (el núcleo de la
+// llave y los de EXCEPCIONES_CITAS de scripts/fabrica/cerebro.mjs, más el README del cerebro): ahí, lo que apunta al
+// cerebro del proyecto y no existe es AVISO (excepcion-nucleo). La lápida «RO-xx · pasó a FA-yy» cuenta como definida
+// (ro-paso si FA-yy no existe) y un tema de reglas.md de más de 150 líneas es AVISO (fa-tema).
 
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { SKILLS_PROYECTO, leerConfig } from '../fabrica/config.mjs';
+import { EXCEPCIONES_CITAS, esExcepcionCita, lineasCitables } from '../fabrica/cerebro.mjs';
+import { leerConfig } from '../fabrica/config.mjs';
 import { raizDelScript, textoRama } from './repo-revisado.mjs';
 import { roEnOtrasRamas } from './ro-otras-ramas.mjs';
 
@@ -38,7 +46,7 @@ const HISTORICOS = flag('--historicos');
 const JSON_OUT = flag('--json');
 const ESTRICTO = flag('--estricto');
 const DUPLICADOS = flag('--duplicados');
-// Ruta de la Spec y fuentes canónicas salen de factory.config.json del repo revisado (AA11 · ADR-031).
+// Ruta de la Spec y fuentes canónicas salen de factory.config.json del repo revisado (AA11 · DF-031).
 let CFG;
 try { CFG = leerConfig({ raiz: REPO }).config; } catch (e) { console.error(`verificar-brain: ${e.message}`); process.exit(2); }
 const SPEC_DIR = CFG.rutas.spec.split('/').slice(0, -1).join('/');
@@ -78,13 +86,42 @@ const GENERADOS = new Set(['build_id', 'prerender-manifest.json', 'export-marker
 const REGLAS_DIR = 'docs/brain/reglas/';
 const COMANDOS_MD = REGLAS_DIR + 'comandos.md';
 const PNPM_NATIVOS = new Set(['install', 'i', 'add', 'remove', 'update', 'exec', 'dlx', 'why', 'store', 'approve-builds', 'run', 'outdated', 'list', 'ls', 'audit', 'import', 'prune', 'link', 'unlink', 'create', 'init', 'setup', 'env', 'fetch', 'rebuild', 'patch', 'config', 'self-update']);
+// Cerebro de la fábrica y su manifiesto.
+const CEREBRO_REGLAS = '.fabrica/brain/reglas.md';
+const CEREBRO_DECISIONES = '.fabrica/brain/decisiones';
+const CEREBRO_README = '.fabrica/brain/README.md';
+const MANIFIESTO_FABRICA = '.fabrica/manifiesto.json';
+const MAX_LINEAS_TEMA_FA = 150;
+/** Archivos del manifiesto que pueden citar el cerebro del proyecto: ruta (o patrón) → motivo. */
+const EXCEPCIONES = { ...EXCEPCIONES_CITAS, [CEREBRO_README]: 'su tabla de equivalencias nombra las reglas y decisiones del proyecto por definición' };
+const exceptuado = (r) => esExcepcionCita(r) || r === CEREBRO_README;
+const A_CEREBRO_PROYECTO = /docs\/brain\/(decisiones|reglas)\//;
 
 // ───────────────────────── utilidades ─────────────────────────
 const hallazgos = [];
 const info = {};
 const rel = (abs) => path.relative(REPO, abs).split(path.sep).join('/');
 const leer = (abs) => fs.readFileSync(abs, 'utf8').replace(/^﻿/, '');
-function reportar(sev, regla, archivo, linea, msg) { hallazgos.push({ sev, regla, archivo, linea, msg }); }
+function reportar(sev, regla, archivo, linea, msg) {
+  // Un archivo exceptuado (el núcleo, entre otros) sigue citando el cerebro del proyecto: lo que de eso falta en el repo
+  // revisado (una copia de la fábrica sin docs/brain/) es AVISO, no ERROR.
+  // La cabecera de un agente (entre los dos `---`) también es excepción: la llave no la abre (FB-04).
+  const alProyecto = regla === 'ro-ref' || regla === 'adr-ref' || ((regla === 'enlace' || regla === 'ruta') && A_CEREBRO_PROYECTO.test(msg));
+  if (sev === 'ERROR' && alProyecto && (exceptuado(archivo) || enCabeceraDeAgente(archivo, linea))) {
+    const motivo = exceptuado(archivo) ? EXCEPCIONES[archivo] ?? 'núcleo de la llave de tanda' : 'cabecera de un agente: la llave de tanda no la abre';
+    hallazgos.push({ sev: 'AVISO', regla: 'excepcion-nucleo', archivo, linea, msg: `${msg} (archivo exceptuado: ${motivo})` });
+    return;
+  }
+  hallazgos.push({ sev, regla, archivo, linea, msg });
+}
+/** ¿La línea `n` de `r` está en la cabecera de un agente? (la parte que lineasCitables de cerebro.mjs no cuenta) */
+function enCabeceraDeAgente(r, n) {
+  if (!/^\.claude\/agents\/[^/]+\.md$/.test(r) || !(n > 0)) return false;
+  let texto;
+  try { texto = leer(path.join(REPO, r)); } catch { return false; }
+  const primera = lineasCitables(r, texto)[0]?.n ?? 1;
+  return n < primera;
+}
 
 const TODOS = new Set();      // rutas relativas (archivos y carpetas)
 const BASENAMES = new Map();  // basename → [rutas]
@@ -104,22 +141,44 @@ const IGNORADOS = existe('.gitignore')
   ? leer(path.join(REPO, '.gitignore')).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && !l.startsWith('!') && !/[*]/.test(l)).map((l) => l.replace(/^\//, ''))
   : [];
 
+// Cerebro de la fábrica: FA definidas (nº → línea), temas de reglas.md y DF definidas; y los archivos del manifiesto.
+const FA = new Map();
+const TEMAS_FA = []; // { titulo, n, lineas }
+if (existe(CEREBRO_REGLAS)) {
+  const lineas = leer(path.join(REPO, CEREBRO_REGLAS)).split(/\r?\n/);
+  if (lineas[lineas.length - 1] === '') lineas.pop();
+  let tema = null;
+  lineas.forEach((txt, i) => {
+    if (/^##\s/.test(txt)) { tema = { titulo: txt.replace(/^##\s+/, '').trim(), n: i + 1, lineas: 0 }; TEMAS_FA.push(tema); }
+    if (tema) tema.lineas++;
+    const m = /^\s*-\s+\*\*FA-(\d+)\b/.exec(txt);
+    if (m && !FA.has(Number(m[1]))) FA.set(Number(m[1]), i + 1);
+  });
+}
+const DF = new Set([...TODOS].map((t) => /^\.fabrica\/brain\/decisiones\/DF-(\d{3})-[^/]+\.md$/.exec(t)).filter(Boolean).map((m) => Number(m[1])));
+const MANIFIESTO = (() => {
+  if (!existe(MANIFIESTO_FABRICA)) return null;
+  try { return Object.keys(JSON.parse(leer(path.join(REPO, MANIFIESTO_FABRICA))).archivos ?? {}).sort(); } catch { return null; }
+})();
+
 // ───────────────────────── conjunto de archivos ─────────────────────────
-const claudeMds = [...TODOS].filter((r) => /(^|\/)CLAUDE\.md$/.test(r) && !EXCLUIR_CLAUDE_MD.test(r)).sort();
-// Adaptación de este repo (docs/brain/fabrica.md §Desvíos): el mapa de la Spec (rutas.spec_mapa) se genera desde la
-// Spec y repite sus títulos, que nombran archivos que todavía no existen; no es un archivo escrito a mano.
+// 1.1.0 · En el repo de la fábrica, la carpeta de la fuente (`rutas.fuente`) guarda el producto, no el brain de este
+// repo: sus CLAUDE.md citan el brain del proyecto donde se instalan y se revisan ahí (probar-fuente.mjs corre el
+// brain:check de un proyecto armado desde la fuente). Sin `rutas.fuente`, nada cambia.
+const FUENTE = typeof CFG.rutas.fuente === 'string' ? CFG.rutas.fuente.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '') : null;
+const enFuente = (r) => !!FUENTE && (r === FUENTE || r.startsWith(`${FUENTE}/`));
+const claudeMds = [...TODOS].filter((r) => /(^|\/)CLAUDE\.md$/.test(r) && !EXCLUIR_CLAUDE_MD.test(r) && !enFuente(r)).sort();
+// El mapa de la Spec (rutas.spec_mapa) lo genera spec-mapa.mjs con texto de la Spec: no es un archivo vivo del brain y
+// sus rutas son las de la Spec (FB-03 · C3); su vigencia la revisa `spec:check`.
+const MAPA_SPEC = CFG.rutas.spec_mapa.replace(/\\/g, '/').replace(/^\.\//, '');
 const vivos = [
   ...claudeMds,
-  ...[...TODOS].filter((r) => /^docs\/brain\/.*\.md$/.test(r) && r !== CFG.rutas.spec_mapa).sort(),
+  ...[...TODOS].filter((r) => /^docs\/brain\/.*\.md$/.test(r) && r !== MAPA_SPEC).sort(),
   ...[...TODOS].filter((r) => /^\.claude\/agents\/.*\.md$/.test(r)).sort(),
   ...[...TODOS].filter((r) => /^\.claude\/skills\/.*\.md$/.test(r)).sort(),
 ];
 const extendidos = ['docs/aprendizajes.md', 'docs/diseno.md', 'docs/construccion.md'].filter(existe);
-// Adaptación de este repo (docs/brain/fabrica.md §Desvíos): los textos de la fábrica (agentes y skills, menos las 4 de
-// proyecto) describen el contrato de la fábrica para cualquier repo y se mantienen en su repo de origen; una ruta,
-// versión o cita que aquí no existe es AVISO, no ERROR (se siguen revisando tamaños y la línea fija).
-const esTextoFabrica = (r) => /^\.claude\/(agents|skills)\//.test(r) && !SKILLS_PROYECTO.some((s) => r.startsWith(`.claude/skills/${s}/`));
-const archivos = [...vivos.map((r) => ({ r, tier: esTextoFabrica(r) ? 'fabrica' : 'vivo' })), ...extendidos.map((r) => ({ r, tier: 'extendido' }))];
+const archivos = [...vivos.map((r) => ({ r, tier: 'vivo' })), ...extendidos.map((r) => ({ r, tier: 'extendido' }))];
 const contenido = new Map(archivos.map(({ r }) => [r, leer(path.join(REPO, r))]));
 
 // Versión vigente de la Spec y de las fuentes canónicas de docs/_md
@@ -264,6 +323,7 @@ function revisarNumeracion() {
     const defs = new Map();        // num → «archivo:línea»
     const defArchivo = new Map();  // num → archivo (definidas, retiradas y fundidas)
     const retiradas = new Set(); const fundidas = new Map(); // num → destino
+    const pasadas = new Map(); // num → FA de destino (la regla pasó al cerebro de la fábrica)
     for (const r of fuentesRo) {
       const orden = [];
       const lineas = r === 'docs/aprendizajes.md' ? lineasRevisables(r) : leer(path.join(REPO, r)).split(/\r?\n/).map((txt, i) => ({ n: i + 1, txt }));
@@ -278,7 +338,12 @@ function revisarNumeracion() {
         orden.push({ num, n });
         // Lápida: el título mismo empieza por «retirada/anulada» o «fundida en RO-yy» (no basta con mencionarlo).
         const f = /^[\s·*]*fundida en \**RO-(\d+)/i.exec(m[2]);
+        const p = /^[\s·*]*pas[oó] a \**FA-(\d+)/i.exec(m[2]);
         if (f) fundidas.set(num, { destino: Number(f[1]), r, n });
+        else if (p) {
+          pasadas.set(num, Number(p[1]));
+          if (!FA.has(Number(p[1]))) reportar('ERROR', 'ro-paso', r, n, `RO-${m[1]} dice que pasó a FA-${p[1]}, que no está definida en ${CEREBRO_REGLAS}`);
+        }
         else if (/^[\s·*]*(retirad|anulad)/i.test(m[2])) retiradas.add(num);
         else defs.set(num, donde);
       }
@@ -286,11 +351,11 @@ function revisarNumeracion() {
         reportar('AVISO', 'ro-orden', r, orden[k].n, `RO-${orden[k].num} aparece después de RO-${orden[k - 1].num} (cada archivo va en orden ascendente)`);
     }
     for (const [num, { destino, r, n }] of fundidas)
-      if (!defs.has(destino)) reportar('ERROR', 'ro-fundida', r, n, `RO-${num} dice estar fundida en RO-${destino}, que no está definida`);
+      if (!defs.has(destino) && !pasadas.has(destino)) reportar('ERROR', 'ro-fundida', r, n, `RO-${num} dice estar fundida en RO-${destino}, que no está definida`);
     const max = Math.max(0, ...defArchivo.keys());
     for (let k = 1; k <= max; k++) if (!defArchivo.has(k))
-      reportar('AVISO', 'ro-salto', REGLAS_DIR, 0, `falta RO-${String(k).padStart(2, '0')} (ni definida ni con lápida de retirada o fusión)`);
-    info.ro = { definidas: defs.size, retiradas: [...retiradas], fundidas: [...fundidas].map(([a, { destino }]) => `${a}→${destino}`), maxima: max, archivos: fuentesRo.length };
+      reportar('AVISO', 'ro-salto', REGLAS_DIR, 0, `falta RO-${String(k).padStart(2, '0')} (ni definida ni con lápida de retirada, fusión o paso a FA)`);
+    info.ro = { definidas: defs.size, retiradas: [...retiradas], fundidas: [...fundidas].map(([a, { destino }]) => `${a}→${destino}`), pasadas: [...pasadas].map(([a, fa]) => `${a}→FA-${String(fa).padStart(2, '0')}`), maxima: max, archivos: fuentesRo.length };
     // Tabla «movidas» de docs/aprendizajes.md: cada RO apunta al archivo donde está de verdad.
     const apr = contenido.get('docs/aprendizajes.md') || '';
     const enTabla = new Map();
@@ -351,8 +416,41 @@ function revisarNumeracion() {
       reportar('AVISO', 'id-spec', r, n, `cita ${m[1]}, que no aparece en la Spec v${SPEC_V}`);
 }
 
+// ───────────────────────── (c2) cerebro de la fábrica: FA, DF y citas del manifiesto ─────────────────────────
+function revisarCerebro() {
+  for (const t of TEMAS_FA) if (t.lineas > MAX_LINEAS_TEMA_FA)
+    reportar('AVISO', 'fa-tema', CEREBRO_REGLAS, t.n, `el tema «${t.titulo}» tiene ${t.lineas} líneas (más de ${MAX_LINEAS_TEMA_FA}): pártelo en dos temas`);
+  const citasRotas = (r, lineas) => {
+    for (const { n, txt } of lineas) {
+      for (const m of txt.matchAll(/\bFA-(\d+)\b/g))
+        if (!FA.has(Number(m[1]))) reportar('ERROR', 'fa-ref', r, n, `cita FA-${m[1]}, que no está definida en ${CEREBRO_REGLAS}`);
+      for (const m of txt.matchAll(/\bDF-(\d{3})\b/g))
+        if (!DF.has(Number(m[1]))) reportar('ERROR', 'df-ref', r, n, `cita DF-${m[1]}, que no está en ${CEREBRO_DECISIONES}`);
+    }
+  };
+  const delManifiesto = new Set(MANIFIESTO ?? []);
+  for (const { r } of archivos) if (!delManifiesto.has(r)) citasRotas(r, lineasRevisables(r));
+  info.manifiesto = { archivos: MANIFIESTO?.length ?? 0, citas: 0, exceptuados: [] };
+  if (!MANIFIESTO) { info.manifiesto.omitido = `sin ${MANIFIESTO_FABRICA}`; return; }
+  const CITA = /\b(?:RO-\d+|ADR-\d{3})\b/g;
+  for (const r of MANIFIESTO) {
+    let texto;
+    try { texto = leer(path.join(REPO, r)); } catch { continue; } // un archivo que falta lo informa manifiesto.mjs
+    const lineas = lineasCitables(r, texto);
+    if (exceptuado(r)) {
+      if (lineas.some(({ txt }) => txt.match(CITA))) info.manifiesto.exceptuados.push(r);
+      continue;
+    }
+    for (const { n, txt } of lineas) for (const m of txt.matchAll(CITA)) {
+      info.manifiesto.citas++;
+      reportar('ERROR', 'manifiesto-cita', r, n, `cita ${m[0]}, del cerebro del proyecto: un archivo de la fábrica cita su FA o su DF (tabla en ${CEREBRO_README})`);
+    }
+    citasRotas(r, lineas);
+  }
+}
+
 // ───────────────────────── (d) datos «verificado el <fecha>» viejos ─────────────────────────
-// Marca canónica (docs/brain/reglas/README.md §Datos que vencen · ADR-012):
+// Marca canónica (docs/brain/reglas/README.md §Datos que vencen · DF-012):
 //   (verificado AAAA-MM-DD · <ambiente> [· <clase>] [· <nota>])   o   (sin verificar en vivo desde AAAA-MM-DD · <clase>)
 // El plazo sale de la clase (registro.json → «vencimientos»); sin clase reconocida vale «otro» (90 días).
 // Una fecha en prosa sin marca («inventario 24-sep») hereda la clase que sugiere la línea (ACTIVO/escenario →
@@ -480,10 +578,11 @@ try {
     if (/(leer?|l[eé]e(lo)?|debe leerse)[^.\n]{0,40}(al inicio de (cada|la) sesi[oó]n|antes de (empezar|proponer))|lee este archivo completo/i.test(txt))
       reportar('AVISO', 'lectura-obligatoria', r, n, `declara una lectura obligatoria al inicio: «${txt.trim().slice(0, 90)}»`);
   revisarNumeracion();
+  revisarCerebro();
   revisarTamanos();
   // Regla vs realidad: «versiones exactas» y package.json
   const conCaret = Object.entries({ ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) }).filter(([, v]) => /^[\^~]/.test(v)).map(([k]) => k);
-  // Regla vigente (RO-07, 29-oct-2026): las heredadas con ^ quedan fijadas por pnpm-lock.yaml; si la regla
+  // Regla vigente (FA-07, 29-oct-2026): las heredadas con ^ quedan fijadas por pnpm-lock.yaml; si la regla
   // ya lo dice (en CLAUDE.md o en las reglas), el ^ no contradice nada.
   const reglaHeredadas = [...contenido.entries()].some(([r, t]) => (r === 'CLAUDE.md' || r.startsWith(REGLAS_DIR)) && /heredadas con `?\^/.test(t));
   if (conCaret.length && !reglaHeredadas && /versiones exactas/.test(contenido.get('CLAUDE.md') || ''))

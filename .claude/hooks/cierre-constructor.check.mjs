@@ -7,6 +7,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpLimpio } from '../../scripts/fabrica/tmp-limpio.mjs'
 import { cambiosDeGit, cerrar, clasificar, esConstructor, estadoInforme, tareasEnConstruccion } from './cierre-constructor.mjs'
+import { llaveDe } from './candado.mjs'
+import { HOY, LLAVE, RAMA_DE_PRUEBA, repoDePrueba, sinGit, tareaDeTanda } from './llave-pruebas.mjs'
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SIN_LISTA = { todos: false, rutas: [], motivo: null }
@@ -85,6 +87,55 @@ test('clasificar: restaura lo versionado bajo candado; nuevo o en .fabrica solo 
   assert.deepEqual(r.restaurar, ['lib/formato.test.ts', '.github/workflows/gate.yml'])
   assert.deepEqual(r.sueltos, ['.claude/hooks/nuevo.mjs', 'docs/_md/otra.md', '.fabrica/tareas/9/estado.json'])
   assert.deepEqual(clasificar([{ xy: ' M', ruta: 'lib/x.test.ts' }], SIN_LISTA).restaurar, [])
+})
+
+test('ADR-107 · clasificar con llave: lo que la llave abre no se restaura; el núcleo y los tests de la etapa 2, sí', () => {
+  const cambios = [
+    { xy: ' M', ruta: 'scripts/fabrica/x.mjs' }, // la llave lo abre
+    { xy: ' M', ruta: 'docs/brain/reglas/comandos.md' }, // la llave lo abre
+    { xy: '??', ruta: 'scripts/fabrica/nuevo.mjs' }, // nuevo donde la llave abre: ni se informa
+    { xy: ' M', ruta: 'scripts/fabrica/del-probador.check.mjs' }, // test de la etapa 2: cerrado igual
+    { xy: ' M', ruta: '.claude/hooks/candado.mjs' }, // núcleo: nunca se abre
+    { xy: ' M', ruta: 'scripts/fabrica/llave.mjs' }, // núcleo
+  ]
+  const info = { todos: false, rutas: ['scripts/fabrica/del-probador.check.mjs'], motivo: null }
+  const con = clasificar(cambios, { ...info, llave: (permiso) => permiso === 'rutas-fabrica' })
+  assert.deepEqual(con.restaurar, ['scripts/fabrica/del-probador.check.mjs', '.claude/hooks/candado.mjs', 'scripts/fabrica/llave.mjs'])
+  assert.deepEqual(con.sueltos, [])
+  // Sin llave, o con una llave que no da «rutas-fabrica», todo como antes.
+  for (const llave of [undefined, null, () => false, (permiso) => permiso === 'pruebas-fabrica']) {
+    const sin = clasificar(cambios, { ...info, llave })
+    assert.deepEqual(sin.restaurar, ['scripts/fabrica/x.mjs', 'docs/brain/reglas/comandos.md', 'scripts/fabrica/del-probador.check.mjs', '.claude/hooks/candado.mjs', 'scripts/fabrica/llave.mjs'])
+    assert.deepEqual(sin.sueltos, ['scripts/fabrica/nuevo.mjs'])
+  }
+})
+
+test('ADR-107 · cerrar con git real en la rama de una tanda: con llave conserva el trabajo; sin llave lo restaura', { skip: sinGit }, () => {
+  const versionados = {
+    ...tareaDeTanda(900, RAMA_DE_PRUEBA, 'A'),
+    '.fabrica/tareas/900/02-pruebas.md': '# Pruebas en rojo\n- scripts/fabrica/del-probador.check.mjs\n',
+    'scripts/fabrica/x.mjs': 'antes', 'scripts/fabrica/del-probador.check.mjs': 'antes', '.claude/hooks/candado.mjs': 'antes',
+  }
+  const cambiados = { 'scripts/fabrica/x.mjs': 'despues', 'scripts/fabrica/del-probador.check.mjs': 'despues', '.claude/hooks/candado.mjs': 'despues' }
+  const armarTanda = () => repoDePrueba({ remoto: versionados, arbol: { ...cambiados, '.fabrica/tareas/900/03-construccion.md': LISTA }, prefijo: 'cierre-llave-' })
+  const contenido = (dir, rel) => readFileSync(join(dir, rel), 'utf8')
+
+  const con = armarTanda()
+  const s = cerrar(ENTRADA, { raiz: con.dir, llave: llaveDe(con.dir, { hoy: HOY }) })
+  assert.equal(contenido(con.dir, 'scripts/fabrica/x.mjs'), 'despues', 'lo que la llave abre queda como lo dejó el constructor')
+  assert.equal(contenido(con.dir, 'scripts/fabrica/del-probador.check.mjs'), 'antes', 'el test de la etapa 2 vuelve al último commit')
+  assert.equal(contenido(con.dir, '.claude/hooks/candado.mjs'), 'antes', 'el núcleo vuelve al último commit')
+  assert.equal(s.decision, 'block')
+  assert.doesNotMatch(s.reason, /scripts\/fabrica\/x\.mjs/)
+
+  // Sin llave (la que hay en el remoto no se consulta, o venció), el cierre restaura como siempre.
+  for (const opciones of [{ llave: null }, {}, { llave: 'vencida' }]) {
+    const sin = armarTanda()
+    const llave = opciones.llave === 'vencida' ? llaveDe(sin.dir, { hoy: '2026-07-01' }) : opciones.llave
+    cerrar(ENTRADA, { raiz: sin.dir, ...(opciones.llave === undefined ? {} : { llave }) })
+    assert.equal(contenido(sin.dir, 'scripts/fabrica/x.mjs'), 'antes')
+  }
+  assert.ok(LLAVE.abre.includes('rutas-fabrica'))
 })
 
 test('candado sano e informe LISTA: deja terminar en silencio y no corre checkout', () => {

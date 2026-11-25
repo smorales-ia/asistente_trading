@@ -1,4 +1,4 @@
-// Pruebas de scripts/fabrica/adjuntos-rama.mjs (plan B · ADR-046) con el runner de Node. Sin red ni git real:
+// Pruebas de scripts/fabrica/adjuntos-rama.mjs (plan B · DF-046) con el runner de Node. Sin red ni git real:
 // el issue, la descarga, el reloj y git se inyectan. Corre en test:hooks.
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'

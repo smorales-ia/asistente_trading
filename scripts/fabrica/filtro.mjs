@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Filtro de lo que llega de afuera en un pedido (AD4 · ADR-035). Node puro, sin dependencias. Lo usan
+// Filtro de lo que llega de afuera en un pedido (AD4 · DF-035). Node puro, sin dependencias. Lo usan
 // adjuntos.mjs (los ganchos de AD3), issue.mjs (issue.md) y la recepción (00-adjuntos.md, con `limpiar`).
 //   - filtrarDatos: RUT, correo y teléfono → [RUT], [EMAIL], [TELÉFONO] (DD6). Un nombre o una dirección no se
 //     pueden detectar con seguridad: por eso el texto completo no entra al repo (DD1).

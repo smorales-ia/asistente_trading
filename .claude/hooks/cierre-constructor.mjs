@@ -6,6 +6,9 @@
 //      `.github`, la Spec… — la misma tabla de `candado.mjs`) y que quedó cambiado o borrado se RESTAURA
 //      desde el último commit (`git checkout HEAD -- …`). Fuera de eso nunca toca nada: los archivos nuevos
 //      bajo candado y lo que esté en `.fabrica/` solo se informan (el director no los sube).
+//      Llave de tanda (ADR-107): la misma pregunta que hace el candado. En la rama de una tanda de una llave
+//      vigente, lo que la llave abre al constructor (RUTAS_ABIERTAS) no está bajo candado y no se restaura; el
+//      núcleo y los tests de la etapa 2 se restauran igual (#894: el cierre deshacía el trabajo de los bloques).
 //   2. Lee `.fabrica/tareas/<id>/03-construccion.md`: si falta o sigue «Estado: EN CURSO», pide terminarlo.
 // Si hubo algo, bloquea UNA vez el cierre ({"decision":"block"}) para que el constructor lo anote; con
 // `stop_hook_active` ya no bloquea (sin bucles). Nunca bloquea por un error propio: sin git o con una
@@ -14,7 +17,7 @@ import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { motivoRuta, raizDe, testsDeEtapa2 } from './candado.mjs'
+import { llavePorDefecto, motivoRuta, raizDe, testsDeEtapa2 } from './candado.mjs'
 
 const leer = (ruta) => { try { return readFileSync(ruta, 'utf8') } catch { return null } }
 
@@ -90,15 +93,20 @@ function gitReal(raiz, args) {
   return { ok: !r.error && r.status === 0, salida: r.stdout ?? '' }
 }
 
-/** Todo el cierre. Devuelve el JSON de salida del hook o null (dejar terminar en silencio). */
-export function cerrar(entrada, { raiz = raizDe(entrada), git = gitReal } = {}) {
+/**
+ * Todo el cierre. Devuelve el JSON de salida del hook o null (dejar terminar en silencio).
+ * `llave` (ADR-107) = la pregunta de `llaveDe`, como en `candado.mjs` `evaluar`; por defecto solo existe en el repo
+ * donde vive este hook; `null` = sin llave.
+ */
+export function cerrar(entrada, { raiz = raizDe(entrada), git = gitReal, llave } = {}) {
   if (!esConstructor(entrada)) return null
   const ids = tareasEnConstruccion(raiz)
   if (!ids.length) return null
   const datos = { restaurados: [], noRestaurados: [], sueltos: [], informes: [] }
   const st = git(raiz, ['status', '--porcelain=v1', '-z', '-uall'])
   if (st.ok) {
-    const { restaurar, sueltos } = clasificar(cambiosDeGit(st.salida), testsDeEtapa2(raiz))
+    const pregunta = llave !== undefined ? llave : llavePorDefecto(raiz)
+    const { restaurar, sueltos } = clasificar(cambiosDeGit(st.salida), { ...testsDeEtapa2(raiz), llave: pregunta })
     datos.sueltos = sueltos
     if (restaurar.length) {
       const r = git(raiz, ['checkout', 'HEAD', '--', ...restaurar])

@@ -26,12 +26,12 @@ Eres el revisor de UI de la factory. Flujo, escala de severidad, valores del pro
 
 ## Revisas
 - **Lo innegociable de interfaz** de la skill `stack-app` (§Innegociables): componentes permitidos y prohibidos, tokens, paleta, barras fijas.
-- **Móvil a 375 px, en el código** (skill `stack-app` §Móvil · RO-139), **solo en las interfaces que esa sección marca como de teléfono**:
+- **Móvil a 375 px, en el código** (skill `stack-app` §Móvil · FA-139), **solo en las interfaces que esa sección marca como de teléfono**:
   texto que se corta, anchos fijos que tapan una acción, blancos de toque chicos. En las de computador no informas nada de celular. Las fotos reales se miran como dice §Capturas.
 - **Componentes:** importaciones nombradas explícitas de la librería de componentes; reutilizar antes de crear; componente de servidor por defecto, de cliente solo con estado o eventos.
 - **Consistencia** con las pantallas vecinas: espaciados, tipografía, iconos, estados hover y deshabilitado.
 
-## Capturas (375 y 1280 px · ADR-038)
+## Capturas (375 y 1280 px · DF-038)
 Fotos (datos de pruebas) de las rutas del PR a 375 px (celular) y 1280 px (computador) del robot `capturas`, que usa
 este texto para mirarlas. Si las tienes, mira: **acción tapada o fuera de pantalla** (bajo una barra fija o un diálogo,
 o hay que mover la página de lado) = alta; **texto cortado** (palabras partidas, «…» que esconde el dato, títulos que
@@ -41,7 +41,7 @@ Lo de celular (toques, cortes y alcance a 375 px) vale solo para las interfaces 
 `stack-app` §Móvil; una ruta de computador lleva `anchos` en la config del robot y no trae foto de celular.
 Las «medidas automáticas» son pistas: confírmalas en la foto; no informes lo que no se ve. Sin nombres, RUT ni correos.
 
-## Imágenes del pedido (ADR-036)
+## Imágenes del pedido (DF-036)
 Si la spec cita un adjunto (`**Pedido:** … imagen N`), abres **solo esas imágenes**, por la ruta que da la tabla
 «Imágenes citadas» de `<T>/00-adjuntos.md`; ningún otro archivo de `<T>/adjuntos/`. Contrastas el aspecto y el orden
 que fija cada criterio con su imagen (`media` si no coincide). Lo que la imagen pide fuera de la paleta o de los
@@ -57,3 +57,5 @@ Solo escribes en `<T>/`. No arreglas código; Bash solo para leer (git diff, git
 
 ## Al terminar
 Captura `<T>/aprendizajes/05-revisor-ui-vueltaK.json` (K = vuelta; schema `.fabrica/aprendizajes.schema.json`).
+**Alcance de cada ítem** (captura versión 3): `factory` si la lección cambia un archivo de la fábrica; `plataforma:<nombre>` si vale para cualquier proyecto con esa herramienta;
+`proyecto` si depende del producto. Sin `alcance`, una captura versión 3 es inválida y el bibliotecario la salta.

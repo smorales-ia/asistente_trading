@@ -30,11 +30,11 @@
 - `candado.mjs` (agente `constructor`; desde AM8 también los otros 11 agentes con `--agente <nombre>`: cada uno escribe
   solo sus informes, ADR-024) y `ceguera.mjs` (agente `auditor-ciego`) actúan solo con `--siempre` (hook del frontmatter)
   o si `agent_type` es el suyo (respaldo en `settings.json`); en una sesión normal dejan pasar todo. ADR-015.
-- Un hook bloquea con `exit 2` (stderr le llega a Claude como motivo). Ante una entrada que no puede leer, un hook de
-  seguridad bloquea; si el hook mismo se cae (error, timeout, sin Node), el guardia, el candado y la ceguera también
-  bloquean: llevan `onFailure: block` (AM2, OK de Sergio 31-oct-2026).
-- `settings.json` limita los subagentes a un nivel (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`, AM2: el director lanza
-  agentes; un agente no lanza otros). Los hooks corren
-  en la carpeta de la sesión y los de `settings.json` van con ruta relativa (`node .claude/hooks/…`): un `cd` que se
-  quedara en otra carpeta los dejaría sin archivo y, con `onFailure: block`, bloquearía todo (#123, 1-nov-2026); por eso
-  `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` devuelve cada comando a la raíz del proyecto (OK de Sergio, 1-nov-2026).
+- **Llave de tanda** ([ADR-107](../../docs/brain/decisiones/ADR-107-llave-de-tanda.md), OK de Sergio 19 y 20-nov-2026): `llave.mjs` decide si `.fabrica/llave.json` abre algo; la lee solo de `refs/remotes/origin/<integración>`, nunca del árbol de trabajo. Dos listas fijas (cambiarlas pide el OK de Sergio): `RUTAS_ABIERTAS` (lo que el candado deja escribir en la rama de una tanda de la llave) y `NUCLEO` (esta carpeta, `settings.json`, la llave, `gate.yml`, `auto-merge.yml` y `scripts/fabrica/llave.mjs` con su prueba), que no se abre nunca.
+  `llave.mjs`, `candado.mjs` y la guardia importan solo `node:` y archivos de esta carpeta, nunca de `scripts/`: lo que la llave abre no decide permisos (lo prueba `scripts/fabrica/llave.check.mjs`). `llave-pruebas.mjs` es solo el ayudante de las pruebas.
+- La guardia acepta `herramientas[]` en la config (ADR-107): suma sus hosts e identificadores de producción a lo que ya protege; salta lo que no entiende y sin la lista no cambia nada.
+- Un hook bloquea con `exit 2` (stderr le llega a Claude como motivo). Ante una entrada que no puede leer, un hook de seguridad bloquea;
+  si el hook mismo se cae (error, timeout, sin Node), el guardia, el candado y la ceguera también bloquean: llevan `onFailure: block` (AM2, OK de Sergio 31-oct-2026).
+- `settings.json` limita los subagentes a un nivel (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`, AM2: el director lanza agentes; un agente no lanza otros).
+  Los hooks corren en la carpeta de la sesión y los de `settings.json` van con ruta relativa (`node .claude/hooks/…`): un `cd` que se quedara en otra carpeta los dejaría sin archivo y, con `onFailure: block`,
+  bloquearía todo (#123, 1-nov-2026); por eso `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` devuelve cada comando a la raíz del proyecto (OK de Sergio, 1-nov-2026).

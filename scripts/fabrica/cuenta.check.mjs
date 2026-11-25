@@ -1,4 +1,4 @@
-// Pruebas de scripts/fabrica/cuenta.mjs (ADR-092) con el runner de Node, sin dependencias ni red:
+// Pruebas de scripts/fabrica/cuenta.mjs (DF-092) con el runner de Node, sin dependencias ni red:
 //   node --test "scripts/fabrica/cuenta*.check.mjs"
 // GitHub y la rutina se simulan con un fetch falso; el relevo se prueba con fakes y una vez con git de verdad
 // (un repo «origin» desnudo en una carpeta temporal).
@@ -11,6 +11,7 @@ import { test } from 'node:test'
 
 import { cambiarCuenta, motivoRelevo, moverARelevo, planificar, scopeDeAsunto, TOPE_DISPAROS } from './cuenta.mjs'
 import { esRelevo } from './frenos.mjs'
+import { configFactory } from './config.mjs'
 
 const callar = () => {}
 const resp = (status, cuerpo = {}) => ({ ok: status >= 200 && status < 300, status, json: async () => cuerpo })
@@ -40,7 +41,8 @@ test('el motivo del relevo empieza como el de frenos.mjs (sin candado de 3 h) y 
 test('scope del commit: el del último commit de la rama, o el por defecto', () => {
   assert.equal(scopeDeAsunto('chore(cu-004): gate de la vuelta 1 de #676'), 'cu-004')
   assert.equal(scopeDeAsunto('feat(cu-002)!: algo'), 'cu-002')
-  assert.equal(scopeDeAsunto('Merge pull request #1'), 'cu-002')
+  // sin scope en el asunto, el por defecto de la config del repo donde corre (FB-02 · C5)
+  assert.equal(scopeDeAsunto('Merge pull request #1'), configFactory().commits.scope_por_defecto)
 })
 
 /** fetch falso de GitHub para cambiarCuenta. */

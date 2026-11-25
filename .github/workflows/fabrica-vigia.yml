@@ -1,4 +1,4 @@
-# fabrica-vigia · vigía del motor de la factory y reanudador del motor de respaldo (ADR-060).
+# fabrica-vigia · vigía del motor de la factory y reanudador del motor de respaldo (DF-060).
 #
 # Cada hora (a los :22, lejos del Reanudador :52, adaptadores :45, issues :47 y recolector :15) corre
 # `node scripts/fabrica/motor.mjs vigia`, que:

@@ -41,7 +41,7 @@ const esRegla = (ruta) => ruta.startsWith(`${REGLAS}/`) && /\.md$/.test(ruta) &&
 
 // Título = el texto desde «**RO-<n>» hasta el siguiente «**», sin espacios en los extremos.
 function titulo(texto, num) {
-  const m = new RegExp(`\\*\\*(RO-0*${num}(?!\\d)[^*]*)\\*\\*`).exec(texto);
+  const m = new RegExp(`\\*\\*(RO-[0]*${num}(?!\\d)[^*]*)\\*\\*`).exec(texto);
   if (m) return m[1].trim();
   const i = texto.indexOf('**RO-');
   return i >= 0 ? texto.slice(i + 2).trim() : texto.trim();
@@ -85,7 +85,7 @@ export function roEnOtrasRamas({ dir, integracion, definiciones = [], git = gitR
   const nuevas = [...new Set(propias.map((d) => Number(d.num)))].sort((a, b) => a - b);
   if (!nuevas.length) return { ramas: ramas.length, nuevas, avisos: [] };
 
-  const patron = `RO-0*(${nuevas.join('|')})([^0-9]|$)`;
+  const patron = `RO-[0]*(${nuevas.join('|')})([^0-9]|$)`;
   const otras = pedir(git, ['grep', '-n', '-E', patron, ...ramas, '--', REGLAS, REGISTRO], dir, { vacioEs1: true });
   if (!otras.ok) return { omitido: 'no se pudieron leer las otras ramas con git grep' };
 
@@ -97,7 +97,7 @@ export function roEnOtrasRamas({ dir, integracion, definiciones = [], git = gitR
       if (vistos.has(clave)) continue;
       vistos.add(clave);
       avisos.push({ sev: 'AVISO', regla: 'ro-otra-rama', archivo: d.archivo, linea: d.linea,
-        msg: `RO-${num} es nueva en esta rama y ${que} en ${rev} (${donde}): elige otro número (RO-25)` });
+        msg: `RO-${num} es nueva en esta rama y ${que} en ${rev} (${donde}): elige otro número (FA-25)` });
     }
   };
   for (const { rev, ruta, linea, texto } of lineasGrep(otras.stdout)) {

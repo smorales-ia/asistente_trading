@@ -1,4 +1,4 @@
-// ¿La auditoría ciega de un PR de la factory vale todavía? (F6 · AM2 · ADR-057). Node puro, sin dependencias.
+// ¿La auditoría ciega de un PR de la factory vale todavía? (F6 · AM2 · DF-057). Node puro, sin dependencias.
 //
 //   node scripts/fabrica/auditoria-vigente.mjs <base> <head> [--git <ruta-a-git>]
 //
@@ -15,7 +15,7 @@
 //   pasa      PASA y vigente
 //   error     no se pudo revisar (solo la línea de comandos; sale con código 1)
 //
-// ADR-057 (5-nov-2026, PR #254): una mezcla de la rama de integración posterior a la auditoría NO la deja vieja si
+// DF-057 (5-nov-2026, PR #254): una mezcla de la rama de integración posterior a la auditoría NO la deja vieja si
 // rehacerla con `git merge-tree --write-tree` da el mismo árbol (sin conflicto y sin cambios a mano). Antes se usaba
 // `git diff-tree --cc --name-only`, que lista todo archivo tocado por los dos lados aunque git lo haya juntado solo.
 // «Rama de integración» se comprueba sin leer la config: algún padre de la mezcla debe estar ya en <base> (la base

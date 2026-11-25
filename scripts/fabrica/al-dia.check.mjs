@@ -1,4 +1,4 @@
-// Pruebas de scripts/fabrica/al-dia.mjs y de fabrica-al-dia.yml (F9 · F10 · F14 · ADR-066). Runner de Node, sin
+// Pruebas de scripts/fabrica/al-dia.mjs y de fabrica-al-dia.yml (F9 · F10 · F14 · DF-066). Runner de Node, sin
 // dependencias; corre en test:hooks. Los casos salen de la nota de fallas del 6-nov-2026.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -91,8 +91,8 @@ test('fabrica-al-dia.yml: forma válida, lee la config, usa el script de la base
   const t = readFileSync(join(RAIZ, '.github/workflows/fabrica-al-dia.yml'), 'utf8')
   assert.deepEqual(revisarWorkflow(t), [])
   const codigo = t.split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join('\n')
-  assert.ok(codigo.includes(`branches: [${D.repo.rama_integracion}]`))
-  for (const p of D.repo.prefijos_tarea) assert.ok(codigo.includes(`head.ref, '${p}/')`), `prefijo ${p}`)
+  // La rama y los prefijos escritos a mano en el workflow se comparan con el origen en config.check.mjs
+  // («igual al origen · workflows»): fuera del origen no aplican (FA-187 · tanda #894).
   for (const k of ['repo.rama_integracion', 'repo.prefijos_tarea', 'etiquetas.actualizar_rama', 'etiquetas.conflicto'])
     assert.ok(codigo.includes(`cfg ${k}`), `lee ${k}`)
   assert.match(codigo, /pull_request_target:/)
@@ -107,7 +107,7 @@ test('fabrica-al-dia.yml: forma válida, lee la config, usa el script de la base
   assert.match(gate, /^ {2}workflow_dispatch:/m)
 })
 
-// ── F11 · ADR-067 (7-nov-2026) ───────────────────────────────────────────────────────────────────
+// ── F11 · DF-067 (7-nov-2026) ───────────────────────────────────────────────────────────────────
 test('F11 · cambiosDeFabrica: solo .claude/, .github/, scripts/fabrica/ y factory.config.json', () => {
   assert.deepEqual(cambiosDeFabrica(['.claude/hooks/sin-humano.check.mjs', 'app/page.tsx', './.github/gitleaks.toml', 'scripts/fabrica/frenos.mjs',
     'factory.config.json', 'scripts/adaptadores/x.mjs', 'docs/factory.config.json', '', '.claude/hooks/sin-humano.check.mjs']),
@@ -122,7 +122,8 @@ test('F11 · entró a dev un arreglo de la fábrica: el PR de una tarea bloquead
   assert.equal(d.accion, 'actualizar')
   assert.match(d.comentario, /está \*\*bloqueada\*\*/)
   assert.match(d.comentario, /`\.github\/gitleaks\.toml`/)
-  assert.match(d.comentario, /cierra este PR sin mergear/)
+  assert.match(d.comentario, /no cierres este PR/)
+  assert.match(d.comentario, /estado\.mjs desbloquear/)
   // un cambio que no es de la fábrica no toca a las bloqueadas (ni nunca a una tarea en curso)
   assert.equal(decidirPR(pr({ atras: 3, etapa: 'bloqueada' }), { evento: 'push', puedeGate: true, fabrica: [] }).accion, 'nada')
   for (const etapa of ['construccion', 'gate', 'pr'])

@@ -42,6 +42,27 @@ const RE_HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const RE_ETIQUETA = /^[\w:.-]+$/
 const RE_NOMBRE = /^[\w][\w .-]*$/
 const RE_ID = /^\w+$/
+// Identificador de producción de una herramienta (ADR-107): 6 o más caracteres, para que uno corto («prd») no
+// bloquee comandos que nada tienen que ver.
+const RE_ID_HERRAMIENTA = /^[\w-]{6,}$/
+
+/**
+ * Lista abierta de herramientas de la config (`herramientas[]`, ADR-107): de cada una, los hosts de su API y sus
+ * identificadores de producción. Es protección que se SUMA a la de `plataformas`: por eso es tolerante —lo que no se
+ * entiende se salta y nunca hace fallar la config— y, si la lista no viene, no cambia nada.
+ */
+export function herramientasDeGuardia(cruda) {
+  const lista = Array.isArray(cruda?.herramientas) ? cruda.herramientas : []
+  const textos = (v) => (typeof v === 'string' ? [v] : Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : [])
+    .filter((x) => typeof x === 'string')
+  return lista.map((h) => {
+    if (!h || typeof h !== 'object' || Array.isArray(h)) return null
+    const hosts = textos(h.hosts_api).filter((x) => RE_HOST.test(x))
+    const produccion = textos(h.produccion).filter((x) => RE_ID_HERRAMIENTA.test(x))
+    const nombre = [h.nombre, h.clave].find((x) => typeof x === 'string' && RE_NOMBRE.test(x)) ?? null
+    return hosts.length || produccion.length ? { nombre, hosts, produccion } : null
+  }).filter(Boolean)
+}
 
 /**
  * Lo que la guardia usa de la config, validado. SIN valores por defecto: si falta algo o es inválido, lanza
@@ -73,6 +94,7 @@ export function configDeGuardia(cruda) {
       hosts: lista(p.automatizacion?.hosts_api, RE_HOST, 'plataformas.automatizacion.hosts_api'),
     },
     secretos: texto(p.secretos?.nombre, /^[\w.-]+$/, 'plataformas.secretos.nombre'),
+    herramientas: herramientasDeGuardia(c),
   }
   if (!g.protegidas.includes(g.integracion)) mal('repo.rama_integracion (debe estar en repo.ramas_protegidas)')
   return Object.freeze(g)
@@ -156,13 +178,17 @@ const cache = new WeakMap()
 export function reglasDe(config) {
   if (config && typeof config === 'object' && cache.has(config)) return cache.get(config)
   const g = configDeGuardia(config)
-  const hosts = [...g.datos.hosts, ...g.automatizacion.hosts].map((h) => `(?<![\\w-])(?:[\\w-]+\\.)*${escapar(h)}\\b`)
+  // ADR-107: las herramientas de la lista abierta suman sus hosts y sus identificadores de producción.
+  const deHerramientas = [...new Set(g.herramientas.flatMap((h) => h.hosts))]
+  const hosts = [...g.datos.hosts, ...g.automatizacion.hosts, ...deHerramientas].map((h) => `(?<![\\w-])(?:[\\w-]+\\.)*${escapar(h)}\\b`)
+  const produccion = [...new Set([g.datos.baseProduccion, ...g.herramientas.flatMap((h) => h.produccion)])]
+  const otras = [...new Set(g.herramientas.map((h) => h.nombre).filter((n) => n && n !== g.datos.nombre && n !== g.automatizacion.nombre))]
   const r = {
     g,
     protegida: (rama) => g.protegidas.some((p) => p.toLowerCase() === rama.toLowerCase()),
     reDestino: new RegExp(hosts.join('|'), 'i'),
-    reBaseProduccion: new RegExp(escapar(g.datos.baseProduccion), 'i'),
-    motivoServicios: `escribir directo en ${g.datos.nombre} o ${g.automatizacion.nombre} no está permitido: los cambios van por los adaptadores, que aplica GitHub Actions (ADR-019)`,
+    reBaseProduccion: new RegExp(produccion.map(escapar).join('|'), 'i'),
+    motivoServicios: `escribir directo en ${g.datos.nombre} o ${g.automatizacion.nombre}${otras.length ? ` (ni en ${otras.join(', ')})` : ''} no está permitido: los cambios van por los adaptadores, que aplica GitHub Actions (ADR-019)`,
     reglasTexto: [
       [/\bgh(?:\.exe)?\s+pr\s+merge\b/i, `mergear un PR lo decide ${g.responsable} o el auto-merge de GitHub, no un comando`],
       [/\bgh(?:\.exe)?\s+auth\s+(token|status\s+[^;&|\n]*(-t|--show-token))/i, 'mostrar el token de GitHub no está permitido'],

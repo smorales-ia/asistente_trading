@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// Aviso «Lo que entendí de tu documento» (AD6 · ADR-037). Lo corre `.github/workflows/fabrica-avance.yml` en
+// Aviso «Lo que entendí de tu documento» (AD6 · DF-037). Lo corre `.github/workflows/fabrica-avance.yml` en
 // cada push que trae un `.fabrica/tareas/<N>/00-recepcion.md`: copia al issue #N, en un comentario, lo que la
 // recepción entendió (≤ 10 líneas, con sus citas) o su línea BLOQUEADO, para que el responsable vea a tiempo si
 // la factory entendió mal y la frene quitando la etiqueta de disparo. Node puro, sin dependencias.
-// Con el argumento `espera` (lo corre `.github/workflows/fabrica-espera.yml`, ADR-047) avisa en cambio que la tarea
+// Con el argumento `espera` (lo corre `.github/workflows/fabrica-espera.yml`, DF-047) avisa en cambio que la tarea
 // quedó EN ESPERA: por qué, en simple, y qué la destraba.
 //
 // Todo entra por variables de entorno:
 //   RAMA, SHA                       → la rama y el commit del push (solo actúa en una rama de tarea: <prefijo>/<N>-<slug>
 //                                     o, con otro prefijo de repo.prefijos_tarea, una rama de la sesión en la nube
-//                                     `claude/<nombre>` que trae su carpeta de tarea; ADR-075)
+//                                     `claude/<nombre>` que trae su carpeta de tarea; DF-075)
 //   GITHUB_TOKEN, GITHUB_REPOSITORY → leer el informe por la API (como dato, nunca se ejecuta) y comentar el issue
 //   AVANCE_SIMULAR=1                → decide y lo dice, sin comentar
-// La sesión de la factory no puede comentar (el guardia deja la API en solo lectura, ADR-021): por eso lo hace
+// La sesión de la factory no puede comentar (el guardia deja la API en solo lectura, DF-021): por eso lo hace
 // este workflow, con solo permiso de leer el repo y comentar issues y sin secretos.
 // Sin duplicados: el comentario lleva la huella del contenido del informe (su blob de git); si ya está, no repite.
 // Sale 0 salvo error inesperado (una lectura que falla deja el job en rojo: mejor eso que un aviso doble).
@@ -46,7 +46,7 @@ export function numeroDeRama(rama) {
 
 /**
  * ¿Es una rama con prefijo de tarea cuyo nombre no trae el número? (`claude/<nombre-al-azar>` de la sesión en la nube,
- * ADR-075). Su número sale de la carpeta de tarea que trae (estado.json con `rama` igual a la propia rama).
+ * DF-075). Su número sale de la carpeta de tarea que trae (estado.json con `rama` igual a la propia rama).
  */
 const RAMAS_BIBLIOTECARIO = new Set(Object.values(CFG.repo.ramas_bibliotecario ?? {}))
 export function ramaSinNumero(rama) {
@@ -210,7 +210,8 @@ export function textoComentario({ tipo, lineas }, { rama, blob, inicio }) {
       'borrador marcado BLOQUEADO; ciérralo sin mergear y cierra también este issue.']
     : tipo === 'bloqueado'
       ? [`**Qué haces:** responde editando el texto del issue (la factory no lee comentarios). La factory abrirá un PR ` +
-        `borrador marcado BLOQUEADO: ciérralo sin mergear y vuelve a poner la etiqueta \`${ETIQUETA}\` para que empiece de nuevo.`]
+        `borrador marcado BLOQUEADO: no lo cierres. Cuando respondas, una sesión lo desbloquea y la factory sigue desde donde ` +
+        `quedó, sin perder lo hecho. Solo si quieres que empiece de cero, ciérralo sin mergear y vuelve a poner la etiqueta \`${ETIQUETA}\`.`]
       : [`**Si está mal:** edita el texto del issue (la factory no lee comentarios) y quita la etiqueta \`${ETIQUETA}\`. ` +
         `La factory se frena antes de su etapa siguiente y abre un PR borrador: ciérralo sin mergear y vuelve a poner la etiqueta.`,
       'Si está bien, no hagas nada: el PR llega en unos 25–40 minutos.']
@@ -258,7 +259,7 @@ async function prepararAviso(env, f) {
     if (d.size > MAX_BYTES || d.encoding !== 'base64') throw new Error(`${ruta} pesa ${d.size} bytes: más de lo que se lee`)
     return { blob: d.sha, texto: Buffer.from(d.content ?? '', 'base64').toString('utf8') }
   }
-  // Rama sin número en el nombre (ADR-075): la carpeta de tarea que el push trae respecto de la integración (como
+  // Rama sin número en el nombre (DF-075): la carpeta de tarea que el push trae respecto de la integración (como
   // auto-merge.yml). Solo cuenta si es UNA sola; que su estado.json diga que esta es su rama se revisa abajo.
   if (!numero) {
     const cmp = await gh(`repos/${repo}/compare/${encodeURIComponent(CFG.repo.rama_integracion)}...${sha}`)
@@ -300,7 +301,7 @@ export async function avisar(env, { fetch: f = globalThis.fetch, log = console.l
   const issue = await gh(`repos/${repo}/issues/${numero}`)
   if (!issue || issue.pull_request) return nada(`#${numero} no es un issue`)
   if (issue.state !== 'open') return nada(`el issue #${numero} está «${issue.state}»`)
-  // 3b. Varios pedidos y el responsable eligió «sepáralas» (AD7 · ADR-040): un issue hijo por punto, sin duplicar.
+  // 3b. Varios pedidos y el responsable eligió «sepáralas» (AD7 · DF-040): un issue hijo por punto, sin duplicar.
   //     Va antes del paso 4: si un job falló a medias, al repetirlo completa los hijos que faltan y recién entonces avisa.
   let informe = loQueEntendi(recepcion.texto)
   const separado = await separarEnHijos({ fetchFn: f, token: env.GITHUB_TOKEN, repo, padre: issue, recepcion: recepcion.texto, simular })
@@ -317,9 +318,9 @@ export async function avisar(env, { fetch: f = globalThis.fetch, log = console.l
   return { accion: 'comentado', numero, cuerpo }
 }
 
-// ── Aviso de espera (ADR-047) ───────────────────────────────────────────────────────────────────
-// Cuando el director deja una tarea EN ESPERA (sin cupo de PR o con archivos reservados por otra tarea, ADR-020 ·
-// ADR-042), la sesión no puede comentar: `.github/workflows/fabrica-espera.yml` corre en ese push y este aviso le
+// ── Aviso de espera (DF-047) ───────────────────────────────────────────────────────────────────
+// Cuando el director deja una tarea EN ESPERA (sin cupo de PR o con archivos reservados por otra tarea, DF-020 ·
+// DF-042), la sesión no puede comentar: `.github/workflows/fabrica-espera.yml` corre en ese push y este aviso le
 // dice al responsable, en simple, por qué espera y qué la destraba. El relevo de sesión de una tanda no se avisa:
 // es interno y la factory sigue sola.
 const MAX_ARCHIVOS_AVISO = 5

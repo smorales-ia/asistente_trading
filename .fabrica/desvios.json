@@ -1,0 +1,3 @@
+{
+  "scripts/fabrica/formularios.check.mjs": "La 1.1.0 cita ADR-040 (decisión del cerebro de if-ejecutiva) en un comentario de la línea 31; brain:check lo marca como error manifiesto-cita en cualquier otro proyecto. Aquí cita DF-040, que es la misma decisión en el cerebro de la fábrica. Quitar cuando la fábrica lo corrija (25-nov-2026)."
+}

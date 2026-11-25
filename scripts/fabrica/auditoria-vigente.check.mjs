@@ -1,4 +1,4 @@
-// Pruebas de auditoria-vigente.mjs (ADR-057). Node puro, con repos git temporales:
+// Pruebas de auditoria-vigente.mjs (DF-057). Node puro, con repos git temporales:
 //   node --test scripts/fabrica/auditoria-vigente.check.mjs
 //
 // El caso real: el PR #254 (tarea #249, 5-nov-2026) no entró solo porque, tras la auditoría, el director mezcló dev
@@ -18,7 +18,7 @@ const GIT = elegirGit()
 const hayGit = !spawnSync(GIT, ['--version'], { stdio: 'ignore' }).error
 const ayudaMergeTree = hayGit ? spawnSync(GIT, ['merge-tree', '-h'], { encoding: 'utf8' }) : null
 const hayMergeTree = Boolean(ayudaMergeTree && /write-tree/.test(`${ayudaMergeTree.stdout}${ayudaMergeTree.stderr}`))
-const SIN = !hayGit ? 'sin git' : !hayMergeTree ? 'este git no tiene `merge-tree --write-tree` (git ≥ 2.38; el runner Ubuntu 24.04 sí)' : false
+const SIN = !hayGit ? 'sin git' : !hayMergeTree ? 'sin `git merge-tree --write-tree` en este git (git ≥ 2.38; el runner Ubuntu 24.04 sí)' : false
 const ID = ['-c', 'user.name=prueba', '-c', 'user.email=prueba@ejemplo.invalid', '-c', 'init.defaultBranch=dev',
   '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false', '-c', 'merge.ff=false']
 

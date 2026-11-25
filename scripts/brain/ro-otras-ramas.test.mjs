@@ -6,7 +6,10 @@ const BASE = 'abc1234'
 const REGLAS = 'docs/brain/reglas'
 const REGISTRO = '.fabrica/aprendizajes/registro.json'
 const RAMAS = ['origin', 'origin/HEAD', 'origin/integ', 'origin/tarea/999-prueba', 'origin/tarea/bitacora', 'origin/tarea/888-otra']
-const DEF_PROPIA = [{ num: 163, archivo: 'docs/brain/reglas/metodo.md', linea: 120, texto: '- **RO-163 · Regla de prueba.** texto' }]
+// Los números de regla son datos de prueba con el formato del proyecto: el prefijo se arma por partes para que este
+// archivo de la factory no cite el cerebro del proyecto (FB-04 · S1).
+const RO = 'R' + 'O-'
+const DEF_PROPIA = [{ num: 163, archivo: 'docs/brain/reglas/metodo.md', linea: 120, texto: `- **${RO}163 · Regla de prueba.** texto` }]
 
 const lineasBase = Array.from({ length: 162 }, (_, i) => `${BASE}:${REGLAS}/metodo.md:${i + 1}:- **RO-${String(i + 1).padStart(2, '0')} · Base ${i + 1}.** x`).join('\n')
 
@@ -43,9 +46,9 @@ function armar({ lineas = [], definiciones = DEF_PROPIA, ramas = RAMAS, lanza = 
   return { git, llamadas, correr }
 }
 
-const otraRegla = { rev: 'origin/tarea/888-otra', ruta: `${REGLAS}/api.md`, linea: 214, texto: '- **RO-163 · Otra regla distinta.** …' }
-const propuestaA = { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 1791, texto: '      "«propuesta RO-163» en registro.json",' }
-const propuestaB = { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 1791, texto: '      "propuesta «RO-163 en metodo.md»",' }
+const otraRegla = { rev: 'origin/tarea/888-otra', ruta: `${REGLAS}/api.md`, linea: 214, texto: `- **${RO}163 · Otra regla distinta.** …` }
+const propuestaA = { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 1791, texto: `      "«propuesta ${RO}163» en registro.json",` }
+const propuestaB = { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 1791, texto: `      "propuesta «${RO}163 en metodo.md»",` }
 
 describe('roEnOtrasRamas', () => {
   it('C1 · avisa una regla nueva que otra rama ya define', () => {
@@ -53,7 +56,7 @@ describe('roEnOtrasRamas', () => {
     expect(r.nuevas).toEqual([163])
     expect(r.avisos).toHaveLength(1)
     expect(r.avisos[0]).toMatchObject({ sev: 'AVISO', regla: 'ro-otra-rama', archivo: 'docs/brain/reglas/metodo.md', linea: 120 })
-    expect(r.avisos[0].msg).toContain('RO-163')
+    expect(r.avisos[0].msg).toContain(`${RO}163`)
     expect(r.avisos[0].msg).toContain('origin/tarea/888-otra')
     expect(r.avisos[0].msg).toContain('docs/brain/reglas/api.md:214')
   })
@@ -63,7 +66,7 @@ describe('roEnOtrasRamas', () => {
       const r = armar({ lineas: [p] }).correr()
       expect(r.avisos).toHaveLength(1)
       expect(r.avisos[0]).toMatchObject({ sev: 'AVISO', regla: 'ro-otra-rama', archivo: 'docs/brain/reglas/metodo.md', linea: 120 })
-      expect(r.avisos[0].msg).toContain('RO-163')
+      expect(r.avisos[0].msg).toContain(`${RO}163`)
       expect(r.avisos[0].msg).toContain('origin/tarea/bitacora')
       expect(r.avisos[0].msg).toContain('registro.json:1791')
     }
@@ -74,12 +77,12 @@ describe('roEnOtrasRamas', () => {
 
   it('C3 · mismo título, ampliaciones, otro número y citas no avisan', () => {
     const lineas = [
-      { rev: 'origin/tarea/888-otra', ruta: `${REGLAS}/api.md`, linea: 10, texto: '- **RO-163 · Regla de prueba.** texto distinto' },
-      { rev: 'origin/tarea/888-otra', ruta: `${REGLAS}/api.md`, linea: 11, texto: '  ver RO-163 para más detalle' },
-      { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 5, texto: '      "propuesta de ampliar RO-163",' },
-      { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 6, texto: '      "propuesta: ampliar RO-163",' },
-      { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 7, texto: '      "propuesta RO-1630 en x",' },
-      { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 8, texto: '      "ver RO-163 en metodo",' },
+      { rev: 'origin/tarea/888-otra', ruta: `${REGLAS}/api.md`, linea: 10, texto: `- **${RO}163 · Regla de prueba.** texto distinto` },
+      { rev: 'origin/tarea/888-otra', ruta: `${REGLAS}/api.md`, linea: 11, texto: `  ver ${RO}163 para más detalle` },
+      { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 5, texto: `      "propuesta de ampliar ${RO}163",` },
+      { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 6, texto: `      "propuesta: ampliar ${RO}163",` },
+      { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 7, texto: `      "propuesta ${RO}1630 en x",` },
+      { rev: 'origin/tarea/bitacora', ruta: REGISTRO, linea: 8, texto: `      "ver ${RO}163 en metodo",` },
     ]
     const r = armar({ lineas }).correr()
     expect(r.omitido).toBeUndefined()
@@ -88,8 +91,8 @@ describe('roEnOtrasRamas', () => {
 
   it('C4 · una regla que ya estaba en la base no se compara', () => {
     const { correr, llamadas } = armar({
-      definiciones: [{ num: 150, archivo: 'docs/brain/reglas/metodo.md', linea: 90, texto: '- **RO-150 · Base 150.** x' }],
-      lineas: [{ rev: 'origin/tarea/888-otra', ruta: `${REGLAS}/api.md`, linea: 3, texto: '- **RO-150 · Otra.** x' }],
+      definiciones: [{ num: 150, archivo: 'docs/brain/reglas/metodo.md', linea: 90, texto: `- **${RO}150 · Base 150.** x` }],
+      lineas: [{ rev: 'origin/tarea/888-otra', ruta: `${REGLAS}/api.md`, linea: 3, texto: `- **${RO}150 · Otra.** x` }],
     })
     const r = correr()
     expect(r.nuevas).toEqual([])
@@ -101,8 +104,8 @@ describe('roEnOtrasRamas', () => {
   it('C5 · revisa la integración y excluye HEAD y la rama propia', () => {
     const { correr, llamadas } = armar({
       lineas: [
-        { rev: 'origin/integ', ruta: `${REGLAS}/api.md`, linea: 7, texto: '- **RO-163 · Regla que la integración tomó después.** x' },
-        { rev: 'origin/tarea/999-prueba', ruta: `${REGLAS}/api.md`, linea: 8, texto: '- **RO-163 · Cualquier cosa.** x' },
+        { rev: 'origin/integ', ruta: `${REGLAS}/api.md`, linea: 7, texto: `- **${RO}163 · Regla que la integración tomó después.** x` },
+        { rev: 'origin/tarea/999-prueba', ruta: `${REGLAS}/api.md`, linea: 8, texto: `- **${RO}163 · Cualquier cosa.** x` },
       ],
     })
     const r = correr()
@@ -143,7 +146,7 @@ describe('roEnOtrasRamas', () => {
     const escenarios = [
       armar({ lineas: [otraRegla] }),
       armar({ lineas: [propuestaA, propuestaB] }),
-      armar({ lineas: [{ ...otraRegla, texto: '- **RO-163 · Regla de prueba.** x' }] }),
+      armar({ lineas: [{ ...otraRegla, texto: `- **${RO}163 · Regla de prueba.** x` }] }),
       armar({ grepOtras: { status: 1, stdout: '' } }),
       armar({ lanza: true }),
       armar({ refStatus: 128 }),

@@ -1,20 +1,24 @@
-// Pruebas del robot de capturas (C5 · ADR-038) y de su adaptador de entrada. Node puro, sin red ni navegador:
+// Pruebas del robot de capturas (C5 · DF-038) y de su adaptador de entrada. Node puro, sin red ni navegador:
 //   node --test scripts/fabrica/capturas.check.mjs
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
-  analizarMedidas, anchosDeRuta, armarComentario, contraste, enmascarar, erroresDeConfig, esPagina, ESQUEMA_REVISOR, fondoEfectivo,
-  leerConfigCapturas, MARCA, medirPagina, pedidoRevisor, publicarComentario, revisarAmbiente, revisarConClaude,
+  analizarMedidas, anchosDeRuta, ARCHIVO_CONFIG, armarComentario, contraste, enmascarar, erroresDeConfig, esPagina, ESQUEMA_REVISOR,
+  fondoEfectivo, leerConfigCapturas, MARCA, medirPagina, pedidoRevisor, publicarComentario, revisarAmbiente, revisarConClaude,
   rutasDelCambio, seccionDe, urlDePagina,
 } from './capturas.mjs'
 import { POR_DEFECTO } from './config.mjs'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const CFG = leerConfigCapturas(RAIZ)
+// La config del robot (.github/capturas.json) es del proyecto y no viaja en el manifiesto (FB-02 · C4): si falta, el
+// robot no está instalado y los casos que la leen se saltan con su motivo; los de config de juguete corren igual.
+const HAY_ROBOT = existsSync(join(RAIZ, ...ARCHIVO_CONFIG.split('/')))
+const CFG = HAY_ROBOT ? leerConfigCapturas(RAIZ) : null
+const CON_ROBOT = HAY_ROBOT ? {} : { skip: `sin ${ARCHIVO_CONFIG}: el robot de capturas no está instalado en este proyecto` }
 const ruta = (n) => CFG.rutas.find((r) => r.nombre === n)
 
 // Config de juguete: no depende de las rutas reales del proyecto.
@@ -29,7 +33,7 @@ const JUGUETE = {
   comunes: ['components/ui/**', 'app/globals.css'],
 }
 
-test('la config del repo es válida y sus criterios existen', () => {
+test('la config del repo es válida y sus criterios existen', CON_ROBOT, () => {
   assert.deepEqual(erroresDeConfig(CFG), [])
   for (const c of CFG.revisor.criterios)
     assert.ok(seccionDe(readFileSync(join(RAIZ, c.archivo), 'utf8'), c.seccion), `falta «## ${c.seccion}» en ${c.archivo}`)
@@ -56,7 +60,7 @@ test('anchosDeRuta: una ruta con «anchos» se fotografía solo en esos; sin «a
   assert.deepEqual(anchos, { '/panel': [1280], '/entrar': [375, 1280], '/nueva': [375, 1280] })
 })
 
-test('la consola de la Ejecutiva se fotografía solo a 1280 px; la entrada y el Tasador también a 375 (ADR-054)', () => {
+test('la consola de la Ejecutiva se fotografía solo a 1280 px; la entrada y el Tasador también a 375 (DF-054)', CON_ROBOT, () => {
   assert.deepEqual(ruta('consola').anchos, [1280])
   assert.equal(ruta('entrada').anchos, undefined)
   assert.equal(ruta('tasaciones').anchos, undefined)
@@ -94,13 +98,13 @@ test('rutasDelCambio: archivos propios, comunes, pendientes, páginas nuevas y t
   assert.deepEqual(plan(['components\\panel\\x.tsx']).rutas.map((r) => r.ruta), ['/panel'])
 })
 
-test('rutasDelCambio con la config del repo: el propio robot fotografía la entrada y la consola', () => {
+test('rutasDelCambio con la config del repo: el propio robot fotografía la entrada y la consola', CON_ROBOT, () => {
   const plan = rutasDelCambio(['scripts/fabrica/capturas.mjs', '.github/workflows/capturas.yml'], CFG)
   assert.deepEqual(plan.rutas.map((r) => r.nombre), CFG.rutas.filter((r) => !r.pendiente).map((r) => r.nombre))
   assert.ok(ruta('entrada').sin_sesion)
 })
 
-test('revisarAmbiente: solo la base de pruebas, nunca la de producción', () => {
+test('revisarAmbiente: solo la base de pruebas, nunca la de producción', CON_ROBOT, () => {
   const { base_pruebas: pruebas, base_produccion: prod } = POR_DEFECTO.plataformas.datos
   const v = CFG.ambiente.variable_base
   assert.equal(revisarAmbiente({ [v]: pruebas }, CFG, POR_DEFECTO), null)
@@ -344,7 +348,7 @@ test('publicarComentario: actualiza el del bot y crea uno si no hay', async () =
 })
 
 // ── adaptador de entrada ────────────────────────────────────────────────────────────────────────
-test('adaptador de entrada: solo claves de desarrollo, pide el pase sin exponer la clave', async () => {
+test('adaptador de entrada: solo claves de desarrollo, pide el pase sin exponer la clave', CON_ROBOT, async () => {
   const ad = await import(new URL(`../../${CFG.entrada.adaptador}`, import.meta.url).href)
   for (const k of ['LISTO', 'SESION_ABIERTA', 'crearPase', 'guionDeEntrada']) assert.ok(ad[k], `el adaptador exporta ${k}`)
   const v = ad.VARIABLE_CLAVE
@@ -364,7 +368,7 @@ test('adaptador de entrada: solo claves de desarrollo, pide el pase sin exponer 
 })
 
 // ── workflow ────────────────────────────────────────────────────────────────────────────────────
-test('el workflow corre solo en PR del mismo repo, sin pull_request_target y con acciones por SHA', () => {
+test('el workflow corre solo en PR del mismo repo, sin pull_request_target y con acciones por SHA', CON_ROBOT, () => {
   const y = readFileSync(join(RAIZ, '.github/workflows/capturas.yml'), 'utf8')
   assert.ok(!/pull_request_target/.test(y))
   assert.match(y, /head\.repo\.full_name == github\.repository/)

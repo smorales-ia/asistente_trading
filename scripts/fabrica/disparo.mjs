@@ -1,25 +1,25 @@
 #!/usr/bin/env node
-// Disparo de la factory (F8 · ADR-021). Lo corre `.github/workflows/fabrica-disparo.yml` cuando un issue
+// Disparo de la factory (F8 · DF-021). Lo corre `.github/workflows/fabrica-disparo.yml` cuando un issue
 // recibe la etiqueta de disparo (etiquetas.disparo): revisa que corresponda y llama a la rutina «Fábrica» de claude.ai/code por
 // su API (POST <FABRICA_FIRE_URL>, token Bearer). Node puro, sin dependencias; todo entra por variables de entorno:
 //   ETIQUETA, ISSUE_NUMERO, ISSUE_ESTADO, ES_PR ('true' si es un PR), REMITENTE (quien puso la etiqueta)
 //   GITHUB_TOKEN, GITHUB_REPOSITORY            → para leer permisos, ramas y el estado.json de una rama viva
-//                                                (¿en espera?, ADR-051) y comentar el issue
+//                                                (¿en espera?, DF-051) y comentar el issue
 //   FABRICA_FIRE_URL, FABRICA_FIRE_TOKEN       → la rutina de la cuenta Max (environment `fabrica`, solo rama main)
-//   FABRICA_FIRE_URL_PRO, FABRICA_FIRE_TOKEN_PRO → la rutina gemela de la cuenta Pro (ADR-062)
+//   FABRICA_FIRE_URL_PRO, FABRICA_FIRE_TOKEN_PRO → la rutina gemela de la cuenta Pro (DF-062)
 //   CUENTA (max|pro, opcional)                 → cuenta ya decidida (la pasa cuenta.mjs); sin ella, la etiqueta
-//                                                etiquetas.cuenta_pro del repo decide (ADR-092)
+//                                                etiquetas.cuenta_pro del repo decide (DF-092)
 //   DISPARO_SIMULAR=1                          → decide y lo dice, sin llamar a la rutina ni comentar
 // Botón de pausa del responsable (AM3): si el repo tiene la etiqueta de pausa (etiquetas.pausa), no dispara. Es una etiqueta y
 // no una variable porque la sesión en la nube no puede leer variables de Actions (proxy, 1-nov-2026) y sí etiquetas.
-// Motor de respaldo (ADR-060): si el repo tiene la etiqueta del interruptor (motores.etiqueta_respaldo), el issue no
+// Motor de respaldo (DF-060): si el repo tiene la etiqueta del interruptor (motores.etiqueta_respaldo), el issue no
 // va a la rutina sino al workflow del motor de respaldo (motores.workflow_respaldo, modo issue) con el token de este
 // workflow (`actions: write`). Si no se puede saber qué motor manda, no dispara (falla cerrado, como la pausa).
 // Sale siempre 0 salvo error inesperado: un «no corresponde» no es una falla del workflow.
 //
 // Al texto que recibe la rutina solo va el número del issue y el repo (nada del título ni del cuerpo):
 // la sesión lee el issue ella misma y lo trata como dato, nunca como instrucciones.
-// AD6 (ADR-037): el cuerpo del issue (del archivo del evento, GITHUB_EVENT_PATH, que GitHub deja en el runner; no
+// AD6 (DF-037): el cuerpo del issue (del archivo del evento, GITHUB_EVENT_PATH, que GitHub deja en el runner; no
 // por una variable, que tiene tope de tamaño) solo sirve para decir en el comentario qué archivos adjuntos ve
 // («Veo N archivos: …»), leyendo los enlaces sin descargar nada; nunca llega a la rutina.
 import fs from 'node:fs'
@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url'
 import { enlacesDelCuerpo, nombreVisible, TOPES } from './adjuntos.mjs'
 import { configFactory } from './config.mjs'
 
-// Etiquetas y ramas salen de factory.config.json (AA11 · ADR-031).
+// Etiquetas y ramas salen de factory.config.json (AA11 · DF-031).
 const CFG = configFactory()
 const INTEGRACION = CFG.repo.rama_integracion
 export const ETIQUETA = CFG.etiquetas.disparo
@@ -132,7 +132,7 @@ export async function disparar(env, { fetch: f = globalThis.fetch, log = console
     return { accion: enPausa ? 'pausa' : 'pausa-desconocida' }
   }
 
-  // 2b. ¿Qué motor manda? (ADR-060) La etiqueta del interruptor en el repo = el motor de respaldo. 404 = la rutina.
+  // 2b. ¿Qué motor manda? (DF-060) La etiqueta del interruptor en el repo = el motor de respaldo. 404 = la rutina.
   //     Cualquier otra respuesta: no se sabe, así que no dispara a ninguno (lo toma el reanudador del motor que mande).
   const interruptor = await f(`${API}/repos/${repo}/labels/${ETIQUETA_RESPALDO}`, {
     headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GITHUB_TOKEN}`, 'X-GitHub-Api-Version': '2022-11-28' },
@@ -146,10 +146,10 @@ export async function disparar(env, { fetch: f = globalThis.fetch, log = console
 
   // 3. Si la tarea ya tiene rama viva, otra sesión la empezó: la sigue el reanudador (sin sesiones duplicadas).
   //    Una rama cuya punta ya está en dev es de una tarea terminada (el merge del bot no la borra): no cuenta (AM3).
-  //    Salvo una tarea EN ESPERA (ADR-051): su sesión ya terminó y nadie la trabaja, así que re-etiquetar abre una
+  //    Salvo una tarea EN ESPERA (DF-051): su sesión ya terminó y nadie la trabaja, así que re-etiquetar abre una
   //    sesión que repite el chequeo que la detuvo (si se liberó, sigue; si no, la deja esperando sin tocar nada).
   //    La rama puede ser `<prefijo>/<N>-<slug>` o, con otro prefijo de repo.prefijos_tarea, la de una sesión en la nube
-  //    `claude/<nombre-al-azar>` que trae `.fabrica/tareas/<N>/estado.json` con su propia rama (ADR-075).
+  //    `claude/<nombre-al-azar>` que trae `.fabrica/tareas/<N>/estado.json` con su propia rama (DF-075).
   const ramas = await ramasDeTarea(gh, { repo, numero })
   const vivas = []
   for (const rama of ramas) {
@@ -168,7 +168,7 @@ export async function disparar(env, { fetch: f = globalThis.fetch, log = console
     enEspera = { rama, motivo }
   }
 
-  // 3b. Manda el motor de respaldo (ADR-060): se lanza su workflow en modo issue desde la rama de producción (de ahí
+  // 3b. Manda el motor de respaldo (DF-060): se lanza su workflow en modo issue desde la rama de producción (de ahí
   //     sale el workflow y solo esa rama puede usar su environment). Al workflow solo va el número del issue.
   if (respaldo) {
     const archivosR = lineaArchivos(cuerpoDelIssue(env))
@@ -197,7 +197,7 @@ export async function disparar(env, { fetch: f = globalThis.fetch, log = console
     return { accion: 'disparada-respaldo' }
   }
 
-  // 3c. ¿Qué cuenta de Claude manda? (ADR-092) Con la etiqueta etiquetas.cuenta_pro en el repo, la Pro; sin ella (404),
+  // 3c. ¿Qué cuenta de Claude manda? (DF-092) Con la etiqueta etiquetas.cuenta_pro en el repo, la Pro; sin ella (404),
   //     la Max. El botón de cambio de cuenta (cuenta.mjs) ya la decidió y la pasa en CUENTA. Si no se puede saber, no
   //     dispara (lo toma el reanudador de la cuenta que mande): falla cerrado, como la pausa y el motor.
   let cuenta = CUENTAS.includes(env.CUENTA) ? env.CUENTA : null
@@ -260,7 +260,7 @@ export async function disparar(env, { fetch: f = globalThis.fetch, log = console
 }
 
 /**
- * ADR-051: motivo de la espera de la tarea en su rama (`.fabrica/tareas/<N>/estado.json`, API de contenidos con el
+ * DF-051: motivo de la espera de la tarea en su rama (`.fabrica/tareas/<N>/estado.json`, API de contenidos con el
  * token del workflow), o null si no espera, está bloqueada o cerrada, el estado es de otra rama o no se pudo leer
  * (en la duda, «ya en curso»: nunca dos sesiones sobre la misma tarea).
  */
@@ -276,7 +276,7 @@ export async function esperaDeRama(gh, { repo, numero, rama }) {
 }
 
 /**
- * ADR-075: ramas de la tarea del issue #numero. Con el primer prefijo, por el nombre (`<prefijo>/<N>-`); con los
+ * DF-075: ramas de la tarea del issue #numero. Con el primer prefijo, por el nombre (`<prefijo>/<N>-`); con los
  * demás (`claude/*`), las que se llaman `<prefijo>/<N>-…` o traen `.fabrica/tareas/<N>/estado.json` con `rama` igual a
  * la propia rama (una sesión de la nube que trabaja el issue en `claude/<nombre-al-azar>`). Las ramas `claude/*` sin
  * ese estado.json (trabajo normal de una sesión, o una rama que solo hereda de dev el estado de otra tarea) no

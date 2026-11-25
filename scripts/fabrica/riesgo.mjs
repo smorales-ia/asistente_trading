@@ -1,4 +1,4 @@
-// Nivel de riesgo de un cambio (F6 · contrato de la factory · ADR-006). Node puro, sin dependencias.
+// Nivel de riesgo de un cambio (F6 · contrato de la factory · DF-006). Node puro, sin dependencias.
 //
 //   node scripts/fabrica/riesgo.mjs <base> <head> [--git <ruta-a-git>]
 //   node scripts/fabrica/riesgo.mjs --archivos a,b,c [--lineas N] [--borrados x,y]
@@ -18,14 +18,19 @@
 // Lo usa el workflow `.github/workflows/auto-merge.yml` desde la rama BASE (no desde el PR) y el
 // agente revisor-riesgo (etapa 7). Cambiar esta tabla es riesgo «alto»: la decide el responsable.
 // Las reglas propias del proyecto (su base de datos, su orquestador, sus clientes) están en
-// factory.config.json → riesgo.reglas_proyecto (AA11 · ADR-031) y se suman al final; solo suben el riesgo.
+// factory.config.json → riesgo.reglas_proyecto (AA11 · DF-031) y se suman al final; solo suben el riesgo. Después
+// van las de `riesgo` de cada herramienta de `herramientas[]` (FB-13 · DF-107), con la misma forma y el mismo límite.
 // Una config ilegible o inválida responde «alto» (nunca auto-merge), igual que un diff que no se puede leer.
-// Una tanda (estado.json de la tarea con «tanda», T7 · ADR-043) es «alto» siempre, sin importar qué archivos toca.
+// Una tanda (estado.json de la tarea con «tanda», T7 · DF-043) es «alto» siempre, sin importar qué archivos toca.
+// En el repo de la fábrica, su fuente (`rutas.fuente` de la config; «fuente» si no está) es el producto: un cambio ahí
+// que toca el núcleo de la llave (NUCLEO de .claude/hooks/llave.mjs), los hooks, `.github/` o esta tabla es «alto»
+// siempre (FILAS_FUENTE): es lo que la próxima versión instala en todos los proyectos y los candados de la raíz no lo cierran.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
 import { resolve, win32 } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { NUCLEO } from '../../.claude/hooks/llave.mjs'
 import { configFactory, POR_DEFECTO } from './config.mjs'
 
 let CFG = POR_DEFECTO
@@ -38,22 +43,22 @@ try { CFG = configFactory() } catch (e) { errorConfig = e }
 // vía para debilitar el gate, los permisos o el despliegue sin tocar código de la app.
 // excepto: los archivos que cumplen esa condición no caen en la regla.
 export const ES_TEST = /(\.(test|spec)\.[cm]?[jt]sx?|\.check\.mjs)$/i
-// AD4 · ADR-035: de los adjuntos de un pedido solo entra al repo el índice (DD1). Con mayúsculas exactas a propósito:
+// AD4 · DF-035: de los adjuntos de un pedido solo entra al repo el índice (DD1). Con mayúsculas exactas a propósito:
 // un «indice.md» o «Indice.md» commiteado a la fuerza no es el generado y sí cae en la fila de abajo.
 export const RE_INDICE_ADJUNTOS = /^\.fabrica\/tareas\/[^/]+\/adjuntos\/INDICE\.md$/
 /** Primera línea del índice cuando el documento no traía nada que revisar (la misma de adjuntos.mjs). */
 export const MARCA_SIN_REVISION = '<!-- adjuntos-revision: no -->'
 /**
- * DD5: las primeras tareas con archivo salen con aviso de rodaje aunque no traigan alertas. Desde ADR-063 el rodaje da
+ * DD5: las primeras tareas con archivo salen con aviso de rodaje aunque no traigan alertas. Desde DF-063 el rodaje da
  * «medio» (entra solo a dev y el responsable lo revisa en dev antes de promover), no «alto»: un rodaje que solo avanza con merges
  * manuales se traba a sí mismo (6-nov-2026: 4 PR en alto solo por esto llenaron el cupo). Se cerró solo con 8 pedidos.
  */
 export const RODAJE_ADJUNTOS = 5
-// T7 · ADR-043: el estado de una tarea. Si trae «tanda» (ADR-003: muchas RF por bloques en un solo PR), el cambio
+// T7 · DF-043: el estado de una tarea. Si trae «tanda» (DF-003: muchas RF por bloques en un solo PR), el cambio
 // es riesgo alto siempre, aunque sus archivos sean bajos: una tanda nunca entra sola a la rama de integración.
 export const RE_ESTADO_TAREA = /^\.fabrica\/tareas\/[^/]+\/estado\.json$/i
-export const REGLA_TANDA = 'tanda (varias RF por bloques en un PR): nunca entra sola, la revisa el responsable (T7 · ADR-043)'
-export const REGLA_TANDA_ILEGIBLE = 'estado.json ilegible: no se puede saber si el cambio es una tanda (T7 · ADR-043)'
+export const REGLA_TANDA = 'tanda (varias RF por bloques en un PR): nunca entra sola, la revisa el responsable (T7 · DF-043)'
+export const REGLA_TANDA_ILEGIBLE = 'estado.json ilegible: no se puede saber si el cambio es una tanda (T7 · DF-043)'
 // #409: el gate de la tarea anota en 04-gate.json («sha») el commit que probó. Si un archivo de código del cambio
 // (fuera de .fabrica/tareas/) cambió entre ese sha y head, el gate no lo vio: sube a medio. Un 04-gate.json sin «sha»
 // (los de antes de #409) no se mira; uno con «sha» que no se puede comprobar, sí sube a medio.
@@ -62,8 +67,30 @@ export const RE_SHA = /^[0-9a-f]{7,40}$/i
 export const REGLA_DESPUES_DEL_GATE = 'cambió después del gate: el código que entra no es el que probó'
 export const REGLA_GATE_SIN_COMPROBAR = 'no pude comprobar si el código cambió después del gate'
 
+// Repo de la fábrica (fuente aparte de la copia que corre): la carpeta de la fuente y lo que en ella es «alto» siempre.
+// La copia instalada en la raíz no deja que una tarea toque su núcleo, pero la fuente no tiene candado: la próxima
+// versión de ese núcleo se escribe ahí y se instala en todos los proyectos al publicarla. Por eso no entra sola.
+/** Carpeta de la fuente de la fábrica, relativa a la raíz y sin barras de los extremos. */
+export const FUENTE = String(CFG.rutas?.fuente || 'fuente').replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+|\/+$/g, '')
+const MOTIVO_FUENTE_NUCLEO = 'fuente de la fábrica · núcleo de la llave (lo que juzga y lo que cierra): la próxima versión lo instala en todos los proyectos'
+/** Filas «alto» de la fuente: [nivel, patrón, motivo]. El núcleo de la llave, los hooks, `.github/` y esta tabla. */
+export const FILAS_FUENTE = Object.freeze([
+  ...NUCLEO.map((p) => ['alto', `${FUENTE}/${p}`, MOTIVO_FUENTE_NUCLEO]),
+  ['alto', `${FUENTE}/.claude/hooks/**`, 'fuente de la fábrica · hooks de Claude (candados y guardias de la próxima versión)'],
+  ['alto', `${FUENTE}/.github/**`, 'fuente de la fábrica · CI, workflows y acciones que recibirán todos los proyectos'],
+  ['alto', `${FUENTE}/scripts/fabrica/riesgo.mjs`, 'fuente de la fábrica · la tabla de riesgo de la próxima versión'],
+].filter(([, patron], i, filas) => filas.findIndex(([, p]) => p === patron) === i))
+
+/** Reglas propias de un proyecto (forma de `riesgo.reglas_proyecto`) en la forma de la tabla: [nivel, patrón, motivo, opciones?]. */
+const filasDelProyecto = (reglasProyecto) =>
+  reglasProyecto.map((r) => [r.nivel, r.patron, r.motivo, ...(r.excepto_tests ? [{ excepto: ES_TEST }] : [])])
+/** Reglas de `riesgo` de cada herramienta de la lista (forma de `herramientas[]`, FB-13), en el orden de la lista. */
+const filasDeHerramientas = (herramientas) => filasDelProyecto((herramientas ?? []).flatMap((h) => h.riesgo ?? []))
+
 export const REGLAS = [
   // nivel    patrón                        por qué
+  // Repo de la fábrica: la fuente del núcleo, de los hooks, de `.github/` y de esta tabla (FILAS_FUENTE).
+  ...FILAS_FUENTE,
   ['alto', '.github/**', 'CI, workflows y auto-merge'],
   ['alto', '.claude/**', 'agentes, skills, hooks y permisos de Claude'],
   ['alto', '.mcp.json', 'servidores MCP de Claude (extra)'],
@@ -71,6 +98,13 @@ export const REGLAS = [
   ['alto', 'scripts/brain/**', 'verificadores del brain y del mapa de la Spec'],
   ['alto', '.fabrica/aprendizajes/**', 'libro mayor: solo lo escribe el bibliotecario (extra)'],
   ['alto', '.fabrica/*.schema.json', 'esquema de capturas: carril reglas (extra)'],
+  // DF-107: una llave de tanda solo vale si entró con el merge del responsable; un PR que la trae, la cambia o la
+  // borra nunca entra solo por este camino (la tanda de una llave la juzga aparte llave.mjs, desde la base).
+  ['alto', '.fabrica/llave.json', 'llave de tanda: solo entra o sale con el merge del responsable (DF-107)'],
+  ['alto', '.fabrica/brain/**', 'cerebro de la factory: sus reglas y decisiones (DF-107)'],
+  ['alto', '.fabrica/desvios.json', 'desvíos declarados frente a la factory: tapan un archivo suyo cambiado (DF-107)'],
+  ['alto', '.fabrica/proyectos.json', 'proyectos de los que la factory recoge lecciones con el pase del responsable (DF-107)'],
+  ['alto', 'plataformas/**', 'fichas de plataforma de la factory (DF-107)'],
   ['alto', 'next.config.*', 'configuración de Next'],
   ['alto', '**/package.json', 'dependencias y scripts'],
   ['alto', 'pnpm-lock.yaml', 'lockfile de dependencias'],
@@ -104,10 +138,14 @@ export const REGLAS = [
   // #410: un test junto a un Route Handler (p. ej. route.test.ts) no es un Route Handler: no lo sube a medio.
   ['medio', 'app/api/**', 'Route Handlers (escrituras y tokens en el servidor)', { excepto: ES_TEST }],
   ['medio', 'app/**/route.*', 'Route Handler fuera de app/api (extra)', { excepto: ES_TEST }],
-  // F7 · ADR-019 · AA11: las rutas de la base de datos y del orquestador del proyecto (lo que GitHub Actions
+  // F7 · DF-019 · AA11: las rutas de la base de datos y del orquestador del proyecto (lo que GitHub Actions
   // aplica en producción al llegar a la rama de producción) vienen de la config, al final de la tabla.
-  ...CFG.riesgo.reglas_proyecto.map((r) => [r.nivel, r.patron, r.motivo, ...(r.excepto_tests ? [{ excepto: ES_TEST }] : [])]),
+  ...filasDelProyecto(CFG.riesgo.reglas_proyecto),
+  // FB-13 · DF-107: después, las de `riesgo` de cada herramienta de `herramientas[]` (cero filas sin la lista).
+  ...filasDeHerramientas(CFG.herramientas),
 ]
+/** Cuántas filas del final de REGLAS son del proyecto y de sus herramientas (las demás son de la factory). */
+const N_PROYECTO = CFG.riesgo.reglas_proyecto.length + filasDeHerramientas(CFG.herramientas).length
 
 // Reglas que no dependen de la ruta.
 export const LIMITE_LINEAS = CFG.frenos.limite_lineas_riesgo // más de esto → medio
@@ -151,17 +189,40 @@ export function globARegex(patron) {
   return new RegExp(`^${re}$`, 'i')
 }
 
-const REGLAS_COMPILADAS = REGLAS.map(([nivel, patron, regla, opciones = {}]) => ({
+const compilar = (tabla) => tabla.map(([nivel, patron, regla, opciones = {}]) => ({
   nivel, patron, regla, re: globARegex(patron), excepto: opciones.excepto,
 }))
+const REGLAS_COMPILADAS = compilar(REGLAS)
+const compiladasCon = new WeakMap()
+const DE_LA_CONFIG = Object.freeze({}) // llave del caché cuando una de las dos opciones no viene
+/**
+ * Tabla compilada con otras reglas del proyecto o de las herramientas en vez de las de la config (FB-02 · FB-13: las
+ * pruebas usan reglas de juguete y no dependen de las del repo donde corren). La opción que no viene, de la config;
+ * sin ninguna de las dos, la de siempre.
+ */
+function tablaPara(reglasProyecto, herramientas) {
+  if (!reglasProyecto && !herramientas) return REGLAS_COMPILADAS
+  const k1 = reglasProyecto ?? DE_LA_CONFIG
+  const k2 = herramientas ?? DE_LA_CONFIG
+  if (!compiladasCon.has(k1)) compiladasCon.set(k1, new WeakMap())
+  const porHerramientas = compiladasCon.get(k1)
+  if (!porHerramientas.has(k2))
+    porHerramientas.set(k2, compilar([...REGLAS.slice(0, REGLAS.length - N_PROYECTO),
+      ...filasDelProyecto(reglasProyecto ?? CFG.riesgo.reglas_proyecto), ...filasDeHerramientas(herramientas ?? CFG.herramientas)]))
+  return porHerramientas.get(k2)
+}
 
 const normalizar = (ruta) => ruta.replace(/\\/g, '/').replace(/^\.\//, '')
 
-/** Regla de ruta más severa que aplica a un archivo, o null si es «bajo». */
-export function reglaDeRuta(ruta) {
+/**
+ * Regla de ruta más severa que aplica a un archivo, o null si es «bajo». `reglasProyecto` (opcional, la forma de
+ * `riesgo.reglas_proyecto`) reemplaza a las del proyecto de la config; `herramientas` (opcional, la forma de
+ * `herramientas[]`, FB-13), a las de las herramientas de la config.
+ */
+export function reglaDeRuta(ruta, { reglasProyecto, herramientas } = {}) {
   const r = normalizar(ruta)
   let mejor = null
-  for (const regla of REGLAS_COMPILADAS) {
+  for (const regla of tablaPara(reglasProyecto, herramientas)) {
     if (!regla.re.test(r)) continue
     if (regla.excepto && regla.excepto.test(r)) continue
     if (!mejor || ORDEN[regla.nivel] > ORDEN[mejor.nivel]) mejor = regla
@@ -180,7 +241,7 @@ export function reglaDeRuta(ruta) {
  * contexto.contenido (#472) = { de(ruta): texto del archivo en head, o null si no se pudo leer }. Sin él no confirma.
  * Devuelve la salida del contrato.
  */
-export function evaluar(cambios, { adjuntos, tanda, gate, contenido } = {}) {
+export function evaluar(cambios, { adjuntos, tanda, gate, contenido, reglasProyecto, herramientas } = {}) {
   let nivel = 'bajo'
   const motivos = []
   let lineas = 0
@@ -202,7 +263,7 @@ export function evaluar(cambios, { adjuntos, tanda, gate, contenido } = {}) {
     const rutas = [ruta]
     if (estado === 'R' && c.rutaAnterior) rutas.push(normalizar(c.rutaAnterior))
     for (const r of rutas) {
-      const regla = reglaDeRuta(r)
+      const regla = reglaDeRuta(r, { reglasProyecto, herramientas })
       if (regla) anotar(r, regla.nivel, regla.regla)
     }
     if (RE_INDICE_ADJUNTOS.test(ruta) && estado !== 'D') {
@@ -245,7 +306,7 @@ export function evaluar(cambios, { adjuntos, tanda, gate, contenido } = {}) {
     }
   }
   motivos.sort((a, b) => ORDEN[b.nivel] - ORDEN[a.nivel] || a.archivo.localeCompare(b.archivo))
-  // ADR-057 (5-nov-2026, con el OK del responsable): bajo y medio admiten auto-merge a la integración; alto nunca.
+  // DF-057 (5-nov-2026, con el OK del responsable): bajo y medio admiten auto-merge a la integración; alto nunca.
   return {
     nivel, auto_merge: nivel !== 'alto', motivos, lineas, lineas_fabrica: lineasFabrica, lineas_tests: lineasTests,
     archivos: cambios.length, confirmacion: confirmarLibPura(nivel, cambios, contenido),

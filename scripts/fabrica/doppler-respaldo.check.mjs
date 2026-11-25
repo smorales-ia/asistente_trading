@@ -1,4 +1,4 @@
-// Pruebas de scripts/fabrica/doppler-respaldo.mjs (ADR-060) con el runner de Node, sin red:
+// Pruebas de scripts/fabrica/doppler-respaldo.mjs (DF-060) con el runner de Node, sin red:
 //   node --test "scripts/fabrica/*.check.mjs"
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'

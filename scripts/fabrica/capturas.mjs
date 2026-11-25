@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Robot de capturas (C5 · ADR-038): fotos de pantalla, a lo ancho de un celular y de un computador, de las rutas
+// Robot de capturas (C5 · DF-038): fotos de pantalla, a lo ancho de un celular y de un computador, de las rutas
 // que toca un PR; medidas automáticas (texto cortado, botones tapados o fuera de pantalla, toques chicos y poco
 // contraste) y, si hay clave, la mirada del revisor UI sobre las fotos. Node 22 puro, sin dependencias: habla con
 // el Chrome de la máquina por el protocolo de DevTools (CDP) con el WebSocket y el fetch que trae Node.
@@ -294,7 +294,7 @@ export function enmascarar(t, largo = 40) {
 const nombrar = (e) => (e.texto ? `${e.desc.split(' «')[0]} «${enmascarar(e.texto)}»` : e.desc)
 
 /**
- * Hallazgos de una captura: [{ severidad, tipo, detalle }]. Severidades de RO-139: acción tapada o fuera de
+ * Hallazgos de una captura: [{ severidad, tipo, detalle }]. Severidades de FA-139: acción tapada o fuera de
  * pantalla = alta; texto cortado, página más ancha que la pantalla, toque < 44 px y poco contraste = media.
  */
 export function analizarMedidas(m, { max_ejemplos = 3 } = {}) {
@@ -425,7 +425,7 @@ const conteo = (hs) => {
 /** Markdown del comentario (lleva la MARCA para actualizarlo en vez de duplicarlo). */
 export function armarComentario(res) {
   const L = [MARCA, '### Capturas de pantalla (celular y computador)', '']
-  L.push(`Robot de capturas (ADR-038) sobre el código de este PR, con datos de **pruebas**${res.commit ? ` · commit \`${res.commit.slice(0, 7)}\`` : ''}.${res.enlace ? ` Las fotos están en el [artefacto «capturas» del run](${res.enlace}).` : ''}`)
+  L.push(`Robot de capturas (DF-038) sobre el código de este PR, con datos de **pruebas**${res.commit ? ` · commit \`${res.commit.slice(0, 7)}\`` : ''}.${res.enlace ? ` Las fotos están en el [artefacto «capturas» del run](${res.enlace}).` : ''}`)
   L.push('')
   if (res.error) L.push(`> El robot no pudo terminar: ${res.error}`, '')
   const anchos = res.anchos ?? []

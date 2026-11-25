@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// ¿Le toca a este motor? (ADR-060). Node puro, sin dependencias.
+// ¿Le toca a este motor? (DF-060). Node puro, sin dependencias.
 //
 //   node scripts/fabrica/turno.mjs [--estado-etiqueta <http>]
 // Salida: 0 = me toca · 3 = manda el otro motor o no se pudo leer el interruptor · 1 = error · 2 = uso incorrecto.

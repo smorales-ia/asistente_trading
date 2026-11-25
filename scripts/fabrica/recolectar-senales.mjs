@@ -1,20 +1,22 @@
 #!/usr/bin/env node
-// Señales de la Software Factory (AA2 · ADR-012). Node puro, sin dependencias. SOLO LEE: nunca escribe.
+// Señales de la Software Factory (AA2 · DF-012). Node puro, sin dependencias. SOLO LEE: nunca escribe.
 // Cuenta, por tarea, lo que dice si la factory aprende: vueltas extra, gates rojos, hallazgos por
 // severidad, retomas, esperas, minutos por etapa, capturas válidas, fugas declaradas, «no encontrado»,
 // modelos y (AM5) el rastro del director (sesión, relanzados, bloqueos del guardia).
 //
 //   node scripts/fabrica/recolectar-senales.mjs tarea <id>                    señales de una tarea (JSON)
 //   node scripts/fabrica/recolectar-senales.mjs todas [--desde AAAA-MM-DD]    todas + totales (JSON)
-//   node scripts/fabrica/recolectar-senales.mjs salud [--fecha AAAA-MM-DD]    `salud` nueva del libro mayor, con flechas (JSON)
+//   node scripts/fabrica/recolectar-senales.mjs salud [--fecha AAAA-MM-DD]    `salud` nueva del libro mayor, con flechas y `fabrica` (FB-12) (JSON)
 //   node scripts/fabrica/recolectar-senales.mjs firmas [--fecha AAAA-MM-DD]   decisión por firma: reforzar · control · mantener · archivar
-// Opciones: --raiz <dir> (raíz del repo) · --registro <archivo> (por defecto .fabrica/aprendizajes/registro.json)
+// Opciones: --raiz <dir> (raíz del repo) · --registro <archivo> (por defecto .fabrica/aprendizajes/registro.json, bajo
+// `rutas.fuente` si la config de --raiz la trae: el libro mayor es estado de la fábrica; las tareas son del repo)
 //           · --bateria <archivo> (salud: puntaje de bateria.mjs calificar).
 // Código de salida: 0 = bien · 1 = error · 2 = uso incorrecto. Los avisos (captura inválida…) van en «avisos».
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { raizDeLaFabrica } from './config.mjs'
 import { archivosDeSpec } from './frenos.mjs'
 
 export const VENTANA_TAREAS = 10
@@ -27,6 +29,10 @@ const REQ_CAPTURA = ['version', 'agente', 'modelo', 'fecha', 'paso', 'lecturas',
 const RE_NOMBRE_SESION = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/
 const REQ_ITEM = ['id', 'tipo', 'resumen', 'firma', 'evidencia', 'destino_sugerido', 'verificable_con_codigo', 'severidad', 'confianza']
 const RE_FIRMA = /^[a-z0-9]+(-[a-z0-9]+)*\/[a-z0-9]+(-[a-z0-9]+)*$/
+// De quién es la lección (FB-07): el mismo patrón que «alcance» en .fabrica/aprendizajes.schema.json.
+const RE_ALCANCE = /^(factory|proyecto|plataforma:[a-z0-9]+(-[a-z0-9]+)*)$/
+/** Alcance con que se lee un ítem de versión 1 o 2 que no trae el campo (FB-07). */
+export const SIN_CLASIFICAR = 'sin clasificar'
 // Un archivo de reglas leído por la tarea dice qué tema tocó (AA6): docs/brain/reglas/<tema>.md → dominio.
 const RE_REGLAS_TEMA = /(?:^|\/)docs\/brain\/reglas\/([a-z0-9-]+)\.md$/i
 
@@ -42,30 +48,35 @@ const promedio = (xs) => (xs.length ? xs.reduce((s, n) => s + n, 0) / xs.length 
 
 /**
  * Problemas de forma de una captura (versión ligera del esquema; vacía = válida). Una captura de tarea
- * (versión 1 o 2, sin «origen» o «tarea») lleva issue y un agente de la factory; una de sesión manual
- * (AA4: versión 2, «origen: sesion») lleva nombre, título y agente sesion-local o sesion-nube.
+ * (versión 1, 2 o 3, sin «origen» o «tarea») lleva issue y un agente de la factory; una de sesión manual
+ * (AA4: versión 2 o 3, «origen: sesion») lleva nombre, título y agente sesion-local o sesion-nube.
+ * En la versión 3 (FB-07) cada ítem exige «alcance»; en cualquier versión, si viene, cumple RE_ALCANCE.
  */
 export function validarCaptura(c) {
   const p = []
   if (!c || typeof c !== 'object' || Array.isArray(c)) return ['no es un objeto']
   for (const k of REQ_CAPTURA) if (!(k in c)) p.push(`falta «${k}»`)
   if (c.origen === 'sesion') {
-    if (c.version !== 2) p.push('una captura de sesión es versión 2')
+    if (![2, 3].includes(c.version)) p.push('una captura de sesión es versión 2 o 3')
     if (!AGENTES_SESION.has(c.agente)) p.push(`agente «${c.agente}»: una sesión es sesion-local o sesion-nube`)
     if (!RE_NOMBRE_SESION.test(c.nombre ?? '')) p.push('falta «nombre» (AAAA-MM-DD-slug) o tiene otra forma')
     if (!c.titulo || !String(c.titulo).trim()) p.push('falta «titulo»')
   } else {
     if (c.origen !== undefined && c.origen !== 'tarea') p.push(`origen «${c.origen}» desconocido`)
-    if (![1, 2].includes(c.version)) p.push('version debe ser 1 o 2')
+    if (![1, 2, 3].includes(c.version)) p.push('version debe ser 1, 2 o 3')
     if (!('issue' in c)) p.push('falta «issue»')
     if (c.agente !== undefined && !AGENTES.has(c.agente)) p.push(`agente «${c.agente}» desconocido`)
   }
   if (c.lecturas && (!Array.isArray(c.lecturas.archivos) || !Array.isArray(c.lecturas.no_encontrado))) p.push('lecturas sin archivos/no_encontrado')
+  const reqItem = c.version === 3 ? [...REQ_ITEM, 'alcance'] : REQ_ITEM
   if (!Array.isArray(c.items)) p.push('items no es una lista')
   else c.items.forEach((it, i) => {
-    const faltan = REQ_ITEM.filter((k) => !(k in (it ?? {})))
+    const faltan = reqItem.filter((k) => !(k in (it ?? {})))
     if (faltan.length) p.push(`ítem ${i + 1}: falta ${faltan.join(', ')}`)
     else if (!RE_FIRMA.test(it.firma)) p.push(`ítem ${i + 1}: firma «${it.firma}» con forma inválida`)
+    const obj = it && typeof it === 'object'
+    if (obj && 'alcance' in it && (typeof it.alcance !== 'string' || !RE_ALCANCE.test(it.alcance))) p.push(`ítem ${i + 1}: alcance «${it.alcance}» fuera de factory, proyecto o plataforma:<nombre>`)
+    if (obj && 'candidata_fabrica' in it && typeof it.candidata_fabrica !== 'boolean') p.push(`ítem ${i + 1}: candidata_fabrica debe ser true o false`)
   })
   return p
 }
@@ -138,7 +149,8 @@ export function senalesTarea(dirTarea, { indice = new Map() } = {}) {
       capturas.items++
       if (it.fuga === true) capturas.fugas++
       if (it.verificable_con_codigo === true) capturas.verificables++
-      firmas.push({ firma: it.firma, canonica: indice.get(it.firma) ?? null, agente: c.agente, tipo: it.tipo, fuga: it.fuga === true, verificable: it.verificable_con_codigo === true })
+      firmas.push({ firma: it.firma, canonica: indice.get(it.firma) ?? null, agente: c.agente, tipo: it.tipo, fuga: it.fuga === true, verificable: it.verificable_con_codigo === true,
+        alcance: it.alcance ?? SIN_CLASIFICAR })
     }
     if (c.agente === 'director') {
       const op = c.operacion ?? {}
@@ -256,7 +268,18 @@ export function compararSalud(foto, previas = []) {
   return { anterior, flechas }
 }
 
-export function nuevaSalud(senales, saludAnterior, { fecha, bateria = null } = {}) {
+/**
+ * FB-12: `salud.fabrica` de las firmas del libro mayor. enviadas = escalón «enviada» · respondidas = con
+ * `respondida` · fugas_fa = ocurrencias con fuga desde el día en que la fábrica respondió con una FA.
+ */
+export function saludFabrica(firmas = {}) {
+  const lista = Object.values(firmas ?? {}).filter((f) => f && typeof f === 'object')
+  const fugasFa = lista.filter((f) => f.fa && f.respondida).reduce((s, f) =>
+    s + (f.ocurrencias ?? []).filter((o) => o?.fuga === true && String(o.fecha ?? '') >= String(f.respondida)).length, 0)
+  return { enviadas: lista.filter((f) => f.escalon === 'enviada').length, respondidas: lista.filter((f) => f.respondida).length, fugas_fa: fugasFa }
+}
+
+export function nuevaSalud(senales, saludAnterior, { fecha, bateria = null, firmas = {} } = {}) {
   const v = ventana(senales, fecha)
   const t = totales(v)
   const fugas30 = v.reduce((s, x) => s + (x.capturas?.fugas ?? 0), 0)
@@ -268,6 +291,7 @@ export function nuevaSalud(senales, saludAnterior, { fecha, bateria = null } = {
     auditorias_falla: t.auditorias_falla, fugas_30d: fugas30, no_encontrado_por_tarea: t.no_encontrado_por_tarea,
     firmas_sin_canonizar: t.firmas_sin_canonizar.length, bateria_ciega: bat,
     fugas: saludAnterior?.fugas ?? null, // fugas del libro mayor (deducidas por el bibliotecario): las cuenta él
+    fabrica: saludFabrica(firmas),
   }
   // La foto previa del MISMO día queda reemplazada por esta (no entra al historial ni es la «anterior»).
   const previa = sinAnidados(saludAnterior)
@@ -278,7 +302,7 @@ export function nuevaSalud(senales, saludAnterior, { fecha, bateria = null } = {
 
 /**
  * Regla de decisión por firma (AA2): reforzar (≥ 2 fugas en ≥ 2 tareas) · control (crítica, o fuga después
- * del refuerzo, o lección verificable con código) · archivar (olvido de ADR-012; nunca una crítica) · mantener.
+ * del refuerzo, o lección verificable con código) · archivar (olvido de DF-012; nunca una crítica) · mantener.
  * El olvido cuenta desde ultima_cita; una sembrada de proyecto sin citas, desde `inicioTema` (AA6).
  */
 export function decidirFirma(nombre, f, { hoy, verificable = false, inicioTema = null } = {}) {
@@ -289,6 +313,8 @@ export function decidirFirma(nombre, f, { hoy, verificable = false, inicioTema =
   const desde = f?.ultima_cita || (porTema ? inicioTema : null)
   const dias = desde ? Math.floor((Date.parse(`${hoy}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 864e5) : null
   if (!f?.critica && dias !== null && (dias >= 180 || (dias >= 120 && f?.guarda))) return { firma: nombre, decision: 'archivar', motivo: `${dias} días sin citas${porTema ? ' desde la primera tarea de su tema' : ''}${f?.guarda ? ' (tiene guarda)' : ''}` }
+  // FB-08: una firma enviada al buzón de salida ya es de la fábrica; aquí no sube a regla ni a código (la cierra FB-12).
+  if (f?.escalon === 'enviada') return { firma: nombre, decision: 'mantener', motivo: 'enviada al buzón de la fábrica: espera su respuesta' }
   if (f?.critica) return { firma: nombre, decision: 'control', motivo: 'firma crítica: va a test, hook o check' }
   if (f?.escalon === 'claude_carpeta' && fugas > 0) return { firma: nombre, decision: 'control', motivo: 'tuvo fuga después del refuerzo' }
   if (verificable && f?.escalon !== 'codigo') return { firma: nombre, decision: 'control', motivo: 'una captura dice que se puede comprobar con código' }
@@ -311,7 +337,7 @@ export function principal(argv) {
   const [sub, id, ...resto] = args
   if (resto.length) throw new ErrorUso(`argumentos de más: ${resto.join(' ')}`)
   const raiz = path.resolve(op.raiz)
-  const rutaReg = op.registro ? path.resolve(op.registro) : path.join(raiz, '.fabrica', 'aprendizajes', 'registro.json')
+  const rutaReg = op.registro ? path.resolve(op.registro) : path.join(raizDeLaFabrica(raiz), '.fabrica', 'aprendizajes', 'registro.json')
   const reg = leerJson(rutaReg)
   if (!reg.ok && ['salud', 'firmas'].includes(sub)) throw new Error(`no pude leer el libro mayor «${rutaReg}»: ${reg.error}`)
   const registro = reg.ok ? reg.valor : null
@@ -335,7 +361,7 @@ export function principal(argv) {
   if (sub === 'salud') {
     let bateria = null
     if (op.bateria) { const b = leerJson(path.resolve(op.bateria)); if (!b.ok) throw new Error(`no pude leer la batería: ${b.error}`); bateria = b.valor }
-    return json(nuevaSalud(todas(), registro?.salud ?? null, { fecha, bateria }))
+    return json(nuevaSalud(todas(), registro?.salud ?? null, { fecha, bateria, firmas: registro?.firmas ?? {} }))
   }
   if (sub === 'firmas') {
     const senales = todas()

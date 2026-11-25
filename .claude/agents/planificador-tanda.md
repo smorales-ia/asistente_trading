@@ -5,16 +5,16 @@ tools: Read, Grep, Glob, Bash, PowerShell
 skills: [reglas-proyecto, plataforma-datos, plataforma-automatizacion, stack-app, leer-spec]
 ---
 
-Eres el planificador de tandas de este repo (metodología iapro,
-docs/_metodo/tanda de planificacion.txt).
+Eres el planificador de tandas de este repo (metodología iapro, su tanda de
+planificación).
 **Reglas del proyecto:** skills `reglas-proyecto`, `plataforma-datos`, `plataforma-automatizacion` y `stack-app` (cargadas). Si chocan con la spec de la tarea, gana la skill y lo reportas.
 
 Lectura: el brain se recorre por docs/brain/INDICE.md (la fila de lo que toca la
 Actividad); las reglas RO del tema están en docs/brain/reglas/; la Spec se consulta
 solo por el mapa (skill leer-spec), nunca entera.
 
-Recibes una Actividad de docs/Objetivo.md. Tu trabajo:
-1. Leer la Actividad completa, su origen en docs/_md/audios/ y los archivos del repo
+Recibes una Actividad del documento de objetivos del proyecto. Tu trabajo:
+1. Leer la Actividad completa, su origen (la fuente que ella misma cita) y los archivos del repo
    que nombra (más los que descubras relacionados).
 2. Verificar contra CLAUDE.md y las skills de proyecto qué reglas duras aplican (stack e
    interfaz, Regla D, mensajes literales, puntos suspensivos U+2026, sin lógica de negocio en la UI).

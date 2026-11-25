@@ -1,12 +1,13 @@
-# recolector · convierte los errores de la app que ve Sentry en issues de GitHub (F5 · ADR-018).
+# recolector · convierte los errores de la app que ve Sentry en issues de GitHub (F5 · DF-018).
 #
 # Cada hora corre scripts/fabrica/recolector-sentry.mjs: pide a Sentry los errores sin resolver de las
 # últimas 24 h (ambientes qa y production por defecto) y abre un issue por cada uno nuevo, con la huella
 # `sentry:<id>` en el cuerpo para no duplicar y con topes (5 por hora, 15 por día, 3 si ya hay abiertos).
 # Etiquetas: `error` y `origen:sentry`. NO pone la etiqueta de disparo: la pone el responsable (piloto con puerta manual) y
-# entonces dispara fabrica-disparo.yml (F8 · ADR-021).
+# entonces dispara fabrica-disparo.yml (F8 · DF-021).
 #
-# Sin el secreto SENTRY_AUTH_TOKEN no hace nada y termina en verde (aviso «sin token»).
+# Sin el secreto SENTRY_AUTH_TOKEN no hace nada y termina en verde (aviso «sin token»). Con el token, necesita las
+# variables del repo SENTRY_ORG y SENTRY_PROJECT: sin ellas termina en rojo sin llamar a ninguna API (FB-03).
 # OJO: GitHub corre `schedule` solo desde la rama por defecto (`main`): el recolector empieza a funcionar
 # cuando este archivo llega a `main`; «Run workflow» (workflow_dispatch) también aparece recién ahí.
 # Todo dato del evento y todo secreto entra por `env:`; nada se interpola dentro de `run:`.
@@ -15,7 +16,7 @@ name: recolector
 
 on:
   schedule:
-    - cron: '15 * * * *' # cada hora (minuto 15); cuida los minutos de Actions (ADR-019)
+    - cron: '15 * * * *' # cada hora (minuto 15); cuida los minutos de Actions (DF-019)
   workflow_dispatch:
     inputs:
       ambientes:
@@ -58,9 +59,9 @@ jobs:
       - name: Recolectar errores de Sentry
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          # No son secretos: variables del repo si existen, si no los valores del proyecto.
-          SENTRY_ORG: ${{ vars.SENTRY_ORG || 'iapro-2i' }}
-          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || 'vproperty-consola' }}
+          # No son secretos: variables del repo (sin ellas el recolector termina con error y no llama a ninguna API).
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
           RECOLECTOR_AMBIENTES: ${{ inputs.ambientes || vars.RECOLECTOR_AMBIENTES || '' }} # vacío → los de la config (AA11)
           RECOLECTOR_SIMULAR: ${{ inputs.simular && '1' || '' }}
           GITHUB_TOKEN: ${{ github.token }}

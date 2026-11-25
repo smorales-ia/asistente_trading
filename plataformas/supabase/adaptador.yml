@@ -1,0 +1,43 @@
+# Modelo de adaptador (DF-019) para Supabase. No corre: vive fuera de .github/workflows/. El proyecto lo copia y
+# cambia «<integración>» y «<producción>» por sus ramas.
+# Aplica las migraciones en el proyecto de cada ambiente con la CLI fijada en package.json: pruebas con el push a la
+# rama de integración, producción solo con el merge a la de producción y la variable ADAPTADOR_PRODUCCION_HABILITADO
+# en «true». Un PR nunca alcanza un secreto; todo secreto entra por env:.
+name: adaptador supabase
+
+on:
+  push:
+    branches: ['<integración>', '<producción>']
+    paths:
+      - 'supabase/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adaptador-supabase
+  cancel-in-progress: false
+
+jobs:
+  migrar:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == '<producción>' && 'produccion' || 'pruebas' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+      - name: Instalar dependencias
+        run: corepack enable && pnpm install --frozen-lockfile
+      - name: Enlazar y aplicar migraciones
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          HABILITADO: ${{ vars.ADAPTADOR_PRODUCCION_HABILITADO }}
+          RAMA: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$RAMA" = '<producción>' ] && [ "$HABILITADO" != 'true' ]; then echo "Producción deshabilitada."; exit 0; fi
+          pnpm supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          pnpm supabase db push

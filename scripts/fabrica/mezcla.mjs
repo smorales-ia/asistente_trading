@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mezcla de la rama de integración en la rama de una tarea (ADR-020). Node puro, sin dependencias. Lo usa el
+// Mezcla de la rama de integración en la rama de una tarea (DF-020). Node puro, sin dependencias. Lo usa el
 // director (skill `fabrica`): antes de las pruebas, al retomar una espera y antes del PR (§5.0).
 //
 //   node scripts/fabrica/mezcla.mjs <id> [--raiz <dir>] [--git <ruta>]
@@ -9,7 +9,7 @@
 // el mismo lugar de un test. Quedó bloqueada y necesitó a una persona. Ese caso ahora se resuelve solo.
 //
 // El script NO trae nada (el `git fetch origin <integración>` lo hace antes el director), nunca hace commit ni
-// push. La rama de integración sale de factory.config.json (AA11 · ADR-031), nunca escrita a mano.
+// push. La rama de integración sale de factory.config.json (AA11 · DF-031), nunca escrita a mano.
 // Salida (primera línea) y código:
 //   0 · AL DÍA      origin/<integración> ya está en HEAD: nada que mezclar.
 //   0 · LIMPIA      se mezcló sin conflictos: el merge queda armado (MERGE_HEAD), listo para el commit.

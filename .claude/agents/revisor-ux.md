@@ -27,7 +27,7 @@ Eres el revisor de UX de la factory. Flujo, escala de severidad, valores del pro
 3. La lista de mensajes literales y el detalle del feedback de progreso que nombra la skill `reglas-proyecto`,
    y las reglas de UI que nombra `stack-app`.
 4. El tramo de la Spec de la pantalla, por el mapa (skill `leer-spec`), para contrastar el flujo.
-5. Si la spec cita un adjunto (`**Pedido:** … imagen N`, ADR-036): **solo esas imágenes**, por la ruta que da la tabla
+5. Si la spec cita un adjunto (`**Pedido:** … imagen N`, DF-036): **solo esas imágenes**, por la ruta que da la tabla
    «Imágenes citadas» de `<T>/00-adjuntos.md`, para contrastar textos y orden. Ningún otro archivo de `<T>/adjuntos/`.
 
 ## Revisas
@@ -57,3 +57,5 @@ Solo escribes en `<T>/`. No arreglas código; Bash solo para leer (git diff, git
 ## Al terminar
 Captura `<T>/aprendizajes/05-revisor-ux-vueltaK.json` (K = vuelta; schema
 `.fabrica/aprendizajes.schema.json`).
+**Alcance de cada ítem** (captura versión 3): `factory` si la lección cambia un archivo de la fábrica; `plataforma:<nombre>` si vale para cualquier proyecto con esa herramienta;
+`proyecto` si depende del producto. Sin `alcance`, una captura versión 3 es inválida y el bibliotecario la salta.

@@ -18,6 +18,14 @@
 # `gate` y `secretos` quedan verdes. Si algo deja de cumplirse (un push que sube el riesgo, se pone
 # `revision-sergio`, pasa a borrador), el auto-merge se apaga.
 #
+# Llave de tanda (ADR-107, OK del responsable 19 y 20-nov-2026): una tanda es riesgo alto siempre y nunca entra sola,
+# salvo la tanda que nombra una llave (`.fabrica/llave.json`) que está en la BASE del PR. Esa entra sola solo si
+# `scripts/fabrica/llave.mjs juzgar` (de la base, como los demás jueces) dice que todo calza: llave vigente, issue creado
+# por el workflow con la huella de la tanda que toca, auditoría `VEREDICTO: PASA` e `INTEGRACIÓN: PASA` y vigente,
+# ningún bloque parcial ni bloqueado, el diff sin nada del núcleo ni fuera de lo que la llave abre y, en la última tanda,
+# el PR borra la llave. Si falla una sola cosa, queda con la etiqueta de revisión y el motivo en una línea. Sin llave
+# en la base, o si el juez no responde, la tanda sigue el camino de siempre (alto: la decide el responsable).
+#
 # Borrador = PR en curso: solo se ponen `fabrica` y `riesgo:*` y un comentario; NUNCA `revision-sergio`
 # (quedaría puesta y frenaría el auto-merge al pasar a listo, ensayo #27). Se evalúa al pasar a listo.
 #
@@ -206,6 +214,42 @@ jobs:
           case "$estado" in falta|falla|vieja|mezclada|pasa|error) ;; *) estado=error ;; esac
           echo "estado=$estado" >> "$GITHUB_OUTPUT"
 
+      # ADR-107: ¿es la tanda de una llave que está en la base? El juez sale de la base (nunca del PR) y solo lee datos:
+      # el diff, el estado y la auditoría del PR, y el issue de la tarea por la API (quién lo creó y su huella).
+      # Si no hay llave en la base, si el juez falta o si falla, `aplica` queda en false y nada cambia.
+      - name: Juzgar la llave de tanda con el script de la base (ADR-107)
+        id: llave
+        if: ${{ steps.tarea.outputs.carril == 'tarea' }}
+        env:
+          AUDITORIA: ${{ steps.auditoria.outputs.estado }}
+        run: |
+          set -uo pipefail
+          salida="$RUNNER_TEMP/llave.json"
+          echo '{"aplica":false,"entra":false,"en_curso":false,"motivos":[]}' > "$salida"
+          if [ -f scripts/fabrica/llave.mjs ] && git cat-file -e "${BASE_SHA}:.fabrica/llave.json" 2>/dev/null; then
+            issue="$RUNNER_TEMP/issue-llave.json"
+            : > "$issue"
+            ids=$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}" -- '.fabrica/tareas/*/estado.json' \
+              | sed -nE 's#^\.fabrica/tareas/([0-9]+)/estado\.json$#\1#p' | sort -u || true)
+            if [ "$(wc -w <<<"$ids")" = "1" ]; then
+              gh api "repos/$REPO/issues/$ids" > "$issue" 2>/dev/null || : > "$issue"
+            fi
+            if ! node scripts/fabrica/llave.mjs juzgar "$BASE_SHA" "$HEAD_SHA" --rama "$HEAD_REF" --issue "$issue" --auditoria "${AUDITORIA:-error}" > "$salida"; then
+              echo "::warning::llave.mjs juzgar falló: la tanda sigue el camino de siempre (no entra sola)."
+            fi
+          else
+            echo "Sin llave de tanda en la base: nada que juzgar."
+          fi
+          cat "$salida"
+          aplica=$(jq -r '.aplica == true' "$salida" 2>/dev/null || echo false)
+          entra=$(jq -r '.aplica == true and .entra == true' "$salida" 2>/dev/null || echo false)
+          en_curso=$(jq -r '.aplica == true and .en_curso == true' "$salida" 2>/dev/null || echo false)
+          {
+            echo "aplica=$aplica"
+            echo "entra=$entra"
+            echo "en_curso=$en_curso"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Revisar que el ruleset de la rama de integración exija gate y secretos
         id: ruleset
         if: ${{ steps.tarea.outputs.es == 'true' }}
@@ -225,9 +269,13 @@ jobs:
           NIVEL_JUICIO: ${{ steps.riesgo.outputs.juicio }}
           AUDITORIA: ${{ steps.auditoria.outputs.estado }}
           EXIGE_CHECKS: ${{ steps.ruleset.outputs.exige }}
+          LLAVE_APLICA: ${{ steps.llave.outputs.aplica }}
+          LLAVE_ENTRA: ${{ steps.llave.outputs.entra }}
+          LLAVE_EN_CURSO: ${{ steps.llave.outputs.en_curso }}
         run: |
           set -uo pipefail
           NIVEL="${NIVEL:-alto}"; AUDITORIA="${AUDITORIA:-falta}"
+          LLAVE_APLICA="${LLAVE_APLICA:-false}"; LLAVE_ENTRA="${LLAVE_ENTRA:-false}"; LLAVE_EN_CURSO="${LLAVE_EN_CURSO:-false}"
           NIVEL_SCRIPT="${NIVEL_SCRIPT:-$NIVEL}"; NIVEL_JUICIO="${NIVEL_JUICIO:-ninguno}"
           case "$NIVEL" in bajo|medio|alto) ;; *) NIVEL=alto ;; esac
           if [ "$CARRIL" = "registro" ]; then AUDITORIA=no-aplica; NIVEL_JUICIO=no-aplica; fi # la bitácora no pasa por el auditor ni por el revisor-riesgo
@@ -252,6 +300,24 @@ jobs:
           if [ "$ES_BORRADOR" = "true" ]; then
             # PR en curso: sin la etiqueta de revisión ni auto-merge; la decisión real llega con ready_for_review.
             decision="PR en curso (borrador): se evalúa al pasar a listo."
+          elif [ "$LLAVE_APLICA" = "true" ]; then
+            # ADR-107: tanda de una llave de tanda. No decide el nivel (una tanda es alta siempre): deciden las
+            # condiciones de la llave, que ya calculó el juez de la base. Ante cualquier duda, etiqueta de revisión.
+            tanda_llave=$(jq -r '"tanda \(.tanda // "?") de la llave «\(.llave // "?")»"' "$RUNNER_TEMP/llave.json" 2>/dev/null | head -n 1 | tr -d '`' | cut -c1-120 || true)
+            motivo_llave=$(jq -r '.motivos[0] // ""' "$RUNNER_TEMP/llave.json" 2>/dev/null | head -n 1 | tr -d '`' | cut -c1-300 || true)
+            if [ "$LLAVE_ENTRA" = "true" ]; then
+              if [ "$BASE_REF" != "$INTEGRACION" ]; then decision="Sin auto-merge: el PR no va a $INTEGRACION."
+              elif [ "$TIENE_REVISION" = "true" ]; then decision="Sin auto-merge: tiene la etiqueta $ETQ_REVISION (quítala para reintentar)."
+              elif [ "$EXIGE_CHECKS" = "true" ]; then elegible=si; decision="Llave de tanda (ADR-107): ${tanda_llave:-tanda de la llave} cumple todo (auditoría e integración PASA, todos los bloques listos, nada fuera de lo que la llave abre). Auto-merge activado: GitHub mergea a $INTEGRACION cuando gate y secretos estén en verde. No rige en la nube hasta que $RESPONSABLE promueva."
+              else decision="Sin auto-merge: el ruleset de $INTEGRACION todavía no exige gate y secretos."
+              fi
+            elif [ "$LLAVE_EN_CURSO" = "true" ]; then
+              decision="Llave de tanda (ADR-107): ${tanda_llave:-tanda de la llave} todavía no la cierra su director. Se vuelve a evaluar con el próximo push."
+            else
+              poner "$ETQ_REVISION"
+              TIENE_REVISION=true
+              decision="Sin auto-merge: ${tanda_llave:-la tanda de la llave} no cumple lo que pide la llave (${motivo_llave:-no se pudo juzgar}). Lo revisa $RESPONSABLE: mergear así o cerrar."
+            fi
           else
             if [ "$NIVEL" = "alto" ] || [ "$AUDITORIA" = "falta" ] || [ "$AUDITORIA" = "falla" ] || [ "$AUDITORIA" = "mezclada" ] || [ "$AUDITORIA" = "error" ]; then
               poner "$ETQ_REVISION"
@@ -296,6 +362,11 @@ jobs:
               echo
               echo "Motivos:"
               jq -r '.motivos[:15][] | "- `\(.archivo)` → \(.nivel): \(.regla)"' "$RUNNER_TEMP/riesgo.json"
+            fi
+            if [ "$LLAVE_APLICA" = "true" ] && jq -e '.motivos | length > 0' "$RUNNER_TEMP/llave.json" >/dev/null 2>&1; then
+              echo
+              echo "Llave de tanda (ADR-107), lo que no calza:"
+              jq -r '.motivos[:10][] | "- \(.)"' "$RUNNER_TEMP/llave.json" | tr -d '`' | cut -c1-400
             fi
             echo
             if [ "$CARRIL" = "registro" ]; then script=carril-registro.mjs; else script="riesgo.mjs y auditoria-vigente.mjs"; fi

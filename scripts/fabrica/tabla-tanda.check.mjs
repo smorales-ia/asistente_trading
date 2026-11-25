@@ -1,4 +1,4 @@
-// Pruebas de scripts/fabrica/tabla-tanda.mjs (T7 · ADR-043). Runner de Node, sin dependencias ni red:
+// Pruebas de scripts/fabrica/tabla-tanda.mjs (T7 · DF-043). Runner de Node, sin dependencias ni red:
 //   pnpm test:hooks
 // La prueba con git real usa el git que elige riesgo.mjs (PATH, FABRICA_GIT o GitHub Desktop); si no hay, se salta.
 import assert from 'node:assert/strict'
@@ -89,7 +89,7 @@ test('T7: el bloque de integración (INT-1) no suma RF; un bloque sin empezar sa
   assert.match(md5, /⏳ 1 en curso · 🕓 1 por hacer/)
 })
 
-test('T7: arma la tabla con el ejemplo real del contrato (.fabrica/plantillas/estado-tanda.json · ADR-041)', () => {
+test('T7: arma la tabla con el ejemplo real del contrato (.fabrica/plantillas/estado-tanda.json · DF-041)', () => {
   const ejemplo = JSON.parse(readFileSync(new URL('../../.fabrica/plantillas/estado-tanda.json', import.meta.url), 'utf8'))
   assert.deepEqual(erroresDeTanda(ejemplo.tanda), [])
   const cambios = [c('lib/acceso.ts', 10), c('lib/acceso.test.ts', 12), c('components/lista.tsx', 30)]

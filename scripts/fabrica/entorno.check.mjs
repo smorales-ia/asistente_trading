@@ -1,9 +1,9 @@
-// F1 · ADR-068: las pruebas de la factory dan lo mismo en el PC, en la nube y en el motor de respaldo. Runner de
+// F1 · DF-068: las pruebas de la factory dan lo mismo en el PC, en la nube y en el motor de respaldo. Runner de
 // Node, sin dependencias; corre en test:hooks.
 //
 // Causa raíz de F1 (#263, antes #280 y #281): `test:hooks` corre con el entorno de quien lo lanza, y algunas pruebas
 // leían de él variables que cambian según dónde corre la factory (CLAUDE_CODE_REMOTE en la nube; FABRICA_SESION,
-// FABRICA_MOTOR y FABRICA_SIN_HUMANO en el motor de respaldo de GitHub Actions, ADR-060). En el PC pasaban y en la
+// FABRICA_MOTOR y FABRICA_SIN_HUMANO en el motor de respaldo de GitHub Actions, DF-060). En el PC pasaban y en la
 // nube salían rojas: el aprobador veía un gate rojo en un archivo que la tarea no tocaba y bloqueaba un pedido sano.
 // Se arregló `sin-humano.check.mjs` (92510f2), pero quedaba otra igual (estado.check.mjs · AM5 con FABRICA_SESION).
 //

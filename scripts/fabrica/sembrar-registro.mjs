@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// Siembra del libro mayor (AA6 · ADR-012): una lección por cada regla RO vigente. Node puro, sin dependencias.
+// Siembra del libro mayor (AA6 · DF-012): una lección por cada regla RO vigente. Node puro, sin dependencias.
 //
 //   node scripts/fabrica/sembrar-registro.mjs               muestra lo que haría (no escribe nada)
 //   node scripts/fabrica/sembrar-registro.mjs --escribir    agrega a registro.json las lecciones que faltan
 //   node scripts/fabrica/sembrar-registro.mjs --comprobar   toda RO vigente tiene su lección y ninguna apunta a una lápida
 // Opciones: --raiz <dir> (raíz del repo) · --fecha AAAA-MM-DD (fecha de siembra; por defecto hoy en UTC) · --json
+// Las reglas RO son del repo (`docs/brain/reglas/` de --raiz); el libro mayor es estado de la fábrica: con `rutas.fuente`
+// en la config de --raiz va bajo esa carpeta (raizDeLaFabrica de config.mjs); sin la clave, en la raíz.
 // Código de salida: 0 = bien · 1 = problemas o error · 2 = uso incorrecto.
 //
 // Solo AGREGA (carril-registro.mjs lo exige): nunca cambia ni borra un valor que ya está. El enlace de una
@@ -21,6 +23,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 
+import { raizDeLaFabrica } from './config.mjs'
 import { dominioDeTema } from './recolectar-senales.mjs'
 
 export const REGLAS_DIR = 'docs/brain/reglas'
@@ -45,19 +48,19 @@ export const ALCANCE_EXCEPCIONES = {
   92: 'factory', 93: 'factory', 95: 'factory', 96: 'factory', 97: 'factory', 120: 'factory', 124: 'factory',
   26: 'proyecto', 36: 'proyecto', 45: 'proyecto', 46: 'proyecto', 86: 'proyecto', 99: 'proyecto',
   105: 'proyecto', 106: 'proyecto', 110: 'proyecto', 118: 'proyecto',
-  // claras que no siguen a su tema: RO-52 (recordId del producto) y dos principios generales de tests
+  // claras que no siguen a su tema: FA-52 (recordId del producto) y dos principios generales de tests
   52: 'proyecto', 6: 'factory', 98: 'factory',
   // nuevas del PR #99, propuesta de la sesión AA6 (1-nov-2026)
   132: 'factory', 133: 'factory', 134: 'proyecto', 135: 'factory',
   // nueva del PR #120 (avisos a la plataforma de errores desde un Route Handler, reportarError)
   136: 'proyecto',
 }
-// 12 claras (secretos, producción, irreversible) + RO-03 (gobernanza) + 4 dudosas aceptadas (RO-56, 57, 81, 93),
-// y RO-136 (PR #120: que un aviso de error no saque secretos ni datos personales).
+// 12 claras (secretos, producción, irreversible) + FA-03 (gobernanza) + 4 dudosas aceptadas (FA-56, 57, 81, 93),
+// y FA-136 (PR #120: que un aviso de error no saque secretos ni datos personales).
 export const CRITICAS = new Set([3, 10, 31, 32, 35, 56, 57, 59, 60, 61, 81, 93, 103, 105, 112, 126, 127, 136])
 // Dudosas que no son críticas pero se pueden comprobar con código: van al escalón a código.
 export const VERIFICABLES = new Set([65, 90])
-// Lecciones que ya existían para una RO sin nombrarla en destino_actual (RO-132…135 nacieron de ellas, PR #99).
+// Lecciones que ya existían para una RO sin nombrarla en destino_actual (FA-132…135 nacieron de ellas, PR #99).
 export const FUSIONES = {
   132: 'comandos/commit-mensaje-archivo', 133: 'comandos/guardia-lee-archivos-citados',
   134: 'tests/vi-fn-tipado-calls', 135: 'factory/candado-copia-test',
@@ -303,7 +306,7 @@ export function principal(argv) {
   if (op.fecha && !/^\d{4}-\d{2}-\d{2}$/.test(op.fecha)) throw new ErrorUso('--fecha debe ser AAAA-MM-DD')
   const fecha = op.fecha ?? new Date().toISOString().slice(0, 10)
   const raiz = path.resolve(op.raiz)
-  const rutaReg = path.join(raiz, REGISTRO)
+  const rutaReg = path.join(raizDeLaFabrica(raiz), REGISTRO)
   const reglas = leerReglas(raiz)
   let { texto, valor } = leerRegistro(rutaReg)
 

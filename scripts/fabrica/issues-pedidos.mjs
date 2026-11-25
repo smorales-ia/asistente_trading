@@ -1,27 +1,28 @@
 #!/usr/bin/env node
-// Issues pedidos por el bibliotecario (AA7 · ADR-026). Node puro, sin dependencias y SIN escribir en GitHub:
+// Issues pedidos por el bibliotecario (AA7 · DF-026). Node puro, sin dependencias y SIN escribir en GitHub:
 // solo lee y decide. Lo usan el bibliotecario (barrido) y `crear-issues.mjs` (el que crea, en GitHub Actions).
 //
 //   node scripts/fabrica/issues-pedidos.mjs revisar [--registro <archivo>]                ¿los pedidos están bien escritos?
 //   node scripts/fabrica/issues-pedidos.mjs estado --issues <archivo> [--registro <archivo>] [--json] [--git <ruta>] [--sin-fetch]
 //        qué pasó con cada pedido. --issues = la salida de
 //        `gh api "repos/<repo.github>/issues?labels=<etiquetas.origen_bibliotecario>&state=all&per_page=100"` guardada FUERA del repo.
-// Por defecto --registro es `.fabrica/aprendizajes/registro.json` de la carpeta actual.
+// Por defecto --registro es `.fabrica/aprendizajes/registro.json` de la carpeta actual (bajo `rutas.fuente` si la config de
+// la carpeta actual la trae: el libro mayor es estado de la fábrica, raizDeLaFabrica de config.mjs).
 // Salida: 0 = bien · 1 = error (o pedidos mal escritos en «revisar») · 2 = uso incorrecto.
 //
-// El bibliotecario no puede crear issues (el guardia solo le deja abrir un PR y poner la etiqueta de revisión, ADR-021).
+// El bibliotecario no puede crear issues (el guardia solo le deja abrir un PR y poner la etiqueta de revisión, DF-021).
 // Por eso anota el pedido en el libro mayor, `issues_pedidos: [{ clave, tipo, firma, titulo, cuerpo, pedido }]`,
 // y el workflow `fabrica-issues.yml` lo crea con el token del workflow, que no enciende la factory.
 // El issue nunca lleva la etiqueta de disparo: la pone el responsable (siempre una persona en medio).
-// Etiquetas, ramas y responsable salen de factory.config.json (AA11 · ADR-031).
-// Desde AD7 (ADR-040) también decide los issues hijos de un documento con varios pedidos (más abajo).
+// Etiquetas, ramas y responsable salen de factory.config.json (AA11 · DF-031).
+// Desde AD7 (DF-040) también decide los issues hijos de un documento con varios pedidos (más abajo).
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { lineaBloqueo } from './bloqueo.mjs'
-import { configFactory } from './config.mjs'
+import { configFactory, raizDeLaFabrica } from './config.mjs'
 import { limpiarDatosPersonales } from './recolector-sentry.mjs'
 import { elegirGit } from './riesgo.mjs'
 
@@ -108,7 +109,7 @@ export function cuerpoIssue(p) {
       'Si no, ciérralo como «Close as not planned»: el bibliotecario lo anota y no lo vuelve a pedir.']
   return [
     marcaHuella(p.clave),
-    `Lo pidió el **bibliotecario** en su barrido del ${p.pedido}; lo creó GitHub Actions (AA7 · ADR-026).`,
+    `Lo pidió el **bibliotecario** en su barrido del ${p.pedido}; lo creó GitHub Actions (AA7 · DF-026).`,
     `Lección del libro mayor: \`${textoSeguro(p.firma, 120, { unaLinea: true }).replace(/`/g, '')}\``,
     '',
     textoSeguro(p.cuerpo, LARGO_CUERPO),
@@ -199,7 +200,7 @@ export function crearEnMain(git, ref = `origin/${PRODUCCION}`) {
   }
 }
 
-// ── Un documento con varios pedidos → un issue hijo por punto (AD7 · ADR-040 · DD2) ─────────────────────
+// ── Un documento con varios pedidos → un issue hijo por punto (AD7 · DF-040 · DD2) ─────────────────────
 // La recepción cuenta los pedidos del documento y los anota en `00-recepcion.md` bajo «## Pedidos que encontré»
 // (uno por línea, numerados, con su cita). Si el responsable eligió «Son varias cosas: sepáralas», la recepción se
 // frena con `BLOQUEADO: separar …` y el workflow `fabrica-avance.yml` crea un issue por punto con esta lógica
@@ -313,7 +314,7 @@ export function cuerpoHijo({ padre, k, total, texto, enlaces = [], cuidado = fal
   return [
     marcaHijo(n, k),
     `**Punto ${Number(k)} de ${Number(total)}** del pedido #${n} (${archivoDe(texto)}). Lo separó la factory porque en #${n} ` +
-      `elegiste «${PARTES.separar}» (AD7 · ADR-040).`,
+      `elegiste «${PARTES.separar}» (AD7 · DF-040).`,
     '',
     `Haz solo el punto ${Number(k)}: ${textoPunto(texto)}`,
     '',
@@ -365,7 +366,7 @@ function leerJson(archivo, que) {
 
 export function principal(argv, { git: gitInyectado, cwd = process.cwd() } = {}) {
   const [orden, ...resto] = argv
-  const o = { registro: path.join(cwd, REGISTRO), issues: null, json: false, git: null, fetch: true }
+  const o = { registro: null, issues: null, json: false, git: null, fetch: true }
   for (let k = 0; k < resto.length; k++) {
     const a = resto[k]
     if (a === '--json') o.json = true
@@ -377,6 +378,7 @@ export function principal(argv, { git: gitInyectado, cwd = process.cwd() } = {})
     } else throw new ErrorUso(`opción desconocida «${a}»`)
   }
   if (!['revisar', 'estado'].includes(orden)) throw new ErrorUso('uso: issues-pedidos.mjs revisar|estado [--registro <archivo>] [--issues <archivo>] [--json]')
+  o.registro ??= path.join(raizDeLaFabrica(cwd), REGISTRO)
   const { validos, invalidos } = leerPedidos(leerJson(o.registro, 'el libro mayor'))
 
   if (orden === 'revisar') {

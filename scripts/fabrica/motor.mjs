@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Motor de respaldo entre cuentas (ADR-060). Node puro, sin dependencias.
+// Motor de respaldo entre cuentas (DF-060). Node puro, sin dependencias.
 //
 //   node scripts/fabrica/motor.mjs turno [--estado-etiqueta <http>]      ¿le toca a este motor? (el interruptor)
 //   node scripts/fabrica/motor.mjs detectar <archivo>                     ok | agotada | credencial | sobrecarga | otro
@@ -317,7 +317,7 @@ export function estadoDeComentarios(comentarios) {
 }
 export function cuerpoEstado(estado) {
   const json = JSON.stringify(estado).replace(/-->/g, '--\\u003e')
-  return `Estado del vigía del motor (ADR-060): manda **${estado.motor}** · última decisión: ${estado.ultima_decision ?? '—'} ` +
+  return `Estado del vigía del motor (DF-060): manda **${estado.motor}** · última decisión: ${estado.ultima_decision ?? '—'} ` +
     `(${estado.ultima ?? '—'}). Lo actualiza el workflow del vigía: no lo edites.\n\n<!-- ${MARCA_ESTADO} ${json} -->`
 }
 
@@ -400,7 +400,7 @@ export async function vigia({ env = process.env, fetch: f = globalThis.fetch, gi
   const cambiar = { 'pasar-a-respaldo': 'respaldo', 'volver-a-respaldo': 'respaldo', 'probar-principal': 'principal' }[d.decision]
   if (cambiar && aplica) {
     const r = cambiar === 'respaldo'
-      ? await pedir(`repos/${repo}/labels`, { method: 'POST', body: { name: ETIQUETA_RESPALDO, color: 'B91C1C', description: 'Manda el motor de respaldo (ADR-060)' } })
+      ? await pedir(`repos/${repo}/labels`, { method: 'POST', body: { name: ETIQUETA_RESPALDO, color: 'B91C1C', description: 'Manda el motor de respaldo (DF-060)' } })
       : await pedir(`repos/${repo}/labels/${encodeURIComponent(ETIQUETA_RESPALDO)}`, { method: 'DELETE' })
     if (ok(r.status) || (cambiar === 'respaldo' && r.status === 422) || (cambiar === 'principal' && r.status === 404)) { manda = cambiar; acciones.push(cambiar === 'respaldo' ? 'puse el interruptor' : 'quité el interruptor') }
     else {

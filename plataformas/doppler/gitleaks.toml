@@ -1,0 +1,8 @@
+# Ficha doppler · fragmento para el gitleaks.toml del proyecto (sin title ni [extend]: los pone el proyecto).
+
+# Tokens de Doppler (servicio, personal, cuenta de servicio, CLI, SCIM, auditoría).
+[[rules]]
+id = "doppler-token"
+description = "Token de Doppler"
+regex = '''\bdp\.(?:st|pt|sa|ct|scim|audit)\.[A-Za-z0-9_.-]{20,}'''
+keywords = ["dp."]

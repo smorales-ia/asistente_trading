@@ -2,17 +2,19 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "fabrica/aprendizajes.schema.json",
   "title": "Captura de aprendizajes de un agente en una tarea de la factory, o de una sesión manual",
-  "description": "Tarea: un archivo por agente y por pasada, .fabrica/tareas/<issue>/aprendizajes/<NN>-<agente>[-vueltaK].json (uno por agente = sin conflictos entre revisores en paralelo). Sesión manual (AA4, versión 2): un archivo por sesión, .fabrica/sesiones/<AAAA-MM-DD>-<slug>.json, con origen «sesion». Lo lee solo el bibliotecario en su barrido (ADR-012). Nadie más escribe docs/aprendizajes.md, docs/brain/reglas/ ni CLAUDE.md. Nunca contiene valores secretos.",
+  "description": "Tarea: un archivo por agente y por pasada, .fabrica/tareas/<issue>/aprendizajes/<NN>-<agente>[-vueltaK].json (uno por agente = sin conflictos entre revisores en paralelo). Sesión manual (AA4, versión 2 o 3): un archivo por sesión, .fabrica/sesiones/<AAAA-MM-DD>-<slug>.json, con origen «sesion». Lo lee solo el bibliotecario en su barrido (DF-012). Nadie más escribe docs/aprendizajes.md, docs/brain/reglas/ ni CLAUDE.md. Nunca contiene valores secretos.",
   "type": "object",
   "required": ["version", "agente", "modelo", "fecha", "paso", "lecturas", "items"],
   "additionalProperties": false,
   "allOf": [
     { "if": { "properties": { "origen": { "const": "sesion" } }, "required": ["origen"] },
-      "then": { "required": ["nombre", "titulo"], "properties": { "version": { "const": 2 }, "agente": { "enum": ["sesion-local", "sesion-nube"] } } },
-      "else": { "required": ["issue"] } }
+      "then": { "required": ["nombre", "titulo"], "properties": { "version": { "enum": [2, 3] }, "agente": { "enum": ["sesion-local", "sesion-nube"] } } },
+      "else": { "required": ["issue"] } },
+    { "if": { "properties": { "version": { "const": 3 } }, "required": ["version"] },
+      "then": { "properties": { "items": { "items": { "required": ["alcance"] } } } } }
   ],
   "properties": {
-    "version": { "enum": [1, 2], "description": "1 = captura de tarea (la de siempre) · 2 = admite además «origen: sesion» (AA4)." },
+    "version": { "enum": [1, 2, 3], "description": "1 = captura de tarea (la de siempre) · 2 = admite además «origen: sesion» (AA4) · 3 = cada ítem dice su «alcance» (FB-07)." },
     "origen": { "enum": ["tarea", "sesion"], "description": "Sin el campo = tarea. «sesion» = una sesión manual de Claude (PC o nube), no un agente de la factory." },
     "issue": { "type": "integer", "minimum": 1, "description": "Obligatorio en una tarea; en una sesión, el issue si lo hubo." },
     "nombre": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(-[a-z0-9]+)*$", "description": "Solo sesión: igual al nombre del archivo sin .json (AAAA-MM-DD-slug)." },
@@ -63,7 +65,7 @@
             "additionalProperties": false,
             "properties": {
               "ruta": { "type": "string" },
-              "seccion": { "type": "string", "description": "Sección o regla leída (p. ej. 'RO-03', '§Testing')." },
+              "seccion": { "type": "string", "description": "Sección o regla leída (p. ej. 'FA-03', '§Testing')." },
               "util": { "enum": ["si", "no", "parcial"] }
             }
           }
@@ -110,9 +112,11 @@
           "description": "Clave estable para contar repeticiones y deduplicar: dominio/tema. Dominios: comandos, metodo, airtable, make, carbone, ui, api, tests, entorno, nube, git, secretos, spec, brain, factory. Ej.: airtable/fecha-date-utc."
         },
         "alcance": {
-          "enum": ["factory", "proyecto"],
-          "description": "Opcional (AA6). factory = principio general de la Software Factory, viaja a otro proyecto; proyecto = nombra una tabla, un escenario, una herramienta o una regla de negocio de VProperty. Sin el campo, el bibliotecario lo infiere por el dominio de la firma. En el libro mayor cada lección ligada a una RO lo lleva y no cambia sin el carril reglas."
+          "type": "string",
+          "pattern": "^(factory|proyecto|plataforma:[a-z0-9]+(-[a-z0-9]+)*)$",
+          "description": "De quién es la lección (AA6 · FB-07). Obligatorio en la versión 3. factory = si la lección cambia un archivo de la fábrica; plataforma:<nombre> = si vale para cualquier proyecto con esa herramienta (nombre en kebab minúsculas); proyecto = si depende del producto. Un ítem de versión 1 o 2 sin el campo se lee como «sin clasificar». En el libro mayor cada lección ligada a una RO lo lleva y no cambia sin el carril reglas."
         },
+        "candidata_fabrica": { "type": "boolean", "description": "Opcional (FB-07): true = quien captura cree que la lección podría volver a la fábrica." },
         "reglas_relacionadas": {
           "type": "array",
           "items": { "type": "string", "pattern": "^(RO-[0-9]+|ADR-[0-9]{3}|CI-[0-9]+|RN-[0-9]+|RF-[0-9]+|D-[0-9]+)$" },
@@ -146,7 +150,7 @@
         "destino_sugerido": {
           "enum": ["bitacora", "regla_nueva", "ampliar_regla", "claude_carpeta", "adr", "dato_brain", "indice",
                    "bateria", "test", "hook", "check_ci", "issue_producto", "ninguno"],
-          "description": "Sugerencia: el destino final lo decide el bibliotecario con la escalera de ADR-012."
+          "description": "Sugerencia: el destino final lo decide el bibliotecario con la escalera de DF-012."
         },
         "destino_ruta": { "type": "string", "description": "Archivo destino sugerido (p. ej. docs/brain/reglas/airtable.md, components/CLAUDE.md)." },
         "verificable_con_codigo": { "type": "boolean" },

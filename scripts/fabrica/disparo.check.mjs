@@ -8,6 +8,11 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { cuerpoDelIssue, disparar, enlaceSesion, lineaArchivos, revisarEvento, textoParaRutina } from './disparo.mjs'
+import { configFactory } from './config.mjs'
+
+// FB-02 · C6: las ramas de integración y de producción de la config del repo donde corre (las que usa disparo.mjs).
+const INT = configFactory().repo.rama_integracion
+const PRODUCCION = configFactory().repo.rama_produccion
 
 const FIRE = 'https://api.anthropic.com/v1/claude_code/routines/trig_01ABC/fire'
 const FIRE_PRO = 'https://api.anthropic.com/v1/claude_code/routines/trig_01PRO/fire'
@@ -45,13 +50,13 @@ function fetchFalso({ permiso = 'admin', ramas = [], enDev = [], pausa = 404, re
       const prefijo = `refs/heads/${url.split('/git/matching-refs/heads/')[1]}`
       return resp(200, ramas.filter((r) => r.ref.startsWith(prefijo)))
     }
-    if (url.includes('/compare/dev...')) {
-      const rama = decodeURIComponent(url.split('/compare/dev...')[1])
+    if (url.includes(`/compare/${INT}...`)) {
+      const rama = decodeURIComponent(url.split(`/compare/${INT}...`)[1])
       return enDev === 'error' ? resp(500) : resp(200, { ahead_by: enDev.includes(rama) ? 0 : 3 })
     }
     if (!estados && url.includes('/contents/.fabrica/tareas/')) return resp(404)
     if (estados && url.includes('/contents/.fabrica/tareas/')) {
-      // estado.json de la rama (ADR-051): base64, como lo entrega la API de contenidos de GitHub
+      // estado.json de la rama (DF-051): base64, como lo entrega la API de contenidos de GitHub
       const rama = decodeURIComponent(url.split('?ref=')[1] ?? '')
       const e = estados[rama]
       if (e === 'error') return resp(500)
@@ -133,12 +138,12 @@ test('AM3: una rama ya mergeada en dev no cuenta como tarea en curso; si no se p
   assert.ok(!llamadas.some((l) => l.url === FIRE))
 })
 
-// ── ADR-051 · re-etiquetar una tarea EN ESPERA la retoma ───────────────────────────────────────
+// ── DF-051 · re-etiquetar una tarea EN ESPERA la retoma ───────────────────────────────────────
 const RAMA = 'fabrica/12-boton-guardar'
 const ESTADO = (extra = {}) => ({ id: '12', titulo: 'x', rama: RAMA, etapa: 'pruebas', vueltas: 0, bloqueo: null, espera: null, historial: [], ...extra })
 const RESERVA = { motivo: 'archivos reservados por #9 (tanda): components/console/solicitud-detail.tsx', desde: '2026-11-03T14:51:28Z', ultima: '2026-11-03T14:51:28Z' }
 
-test('ADR-051: re-etiquetar un issue cuya tarea está EN ESPERA abre una sesión que la retoma (ensayo AD8, #200)', async () => {
+test('DF-051: re-etiquetar un issue cuya tarea está EN ESPERA abre una sesión que la retoma (ensayo AD8, #200)', async () => {
   const { f, llamadas } = fetchFalso({ ramas: [{ ref: `refs/heads/${RAMA}` }], estados: { [RAMA]: ESTADO({ espera: RESERVA }) } })
   const r = await disparar(BASE, { fetch: f, log: callar })
   assert.deepEqual(r, { accion: 'retomada', rama: RAMA, url: 'https://claude.ai/code/session_01X' })
@@ -157,7 +162,7 @@ test('ADR-051: re-etiquetar un issue cuya tarea está EN ESPERA abre una sesión
   assert.equal((await disparar(BASE, { fetch: relevo.f, log: callar })).accion, 'retomada')
 })
 
-test('ADR-051: sin espera, con el estado ilegible o de otra rama, sigue «ya en curso» y no abre sesión', async () => {
+test('DF-051: sin espera, con el estado ilegible o de otra rama, sigue «ya en curso» y no abre sesión', async () => {
   const casos = [
     ESTADO(), // la trabaja una sesión (o se cortó): la sigue el reanudador
     ESTADO({ etapa: 'bloqueada', espera: RESERVA, bloqueo: { motivo: 'x' } }), // bloqueada: decide el responsable
@@ -178,7 +183,7 @@ test('ADR-051: sin espera, con el estado ilegible o de otra rama, sigue «ya en 
   assert.ok(!dos.llamadas.some((l) => l.url === FIRE))
 })
 
-test('ADR-051: el motivo de la espera no menciona a nadie ni arma Markdown en el comentario', async () => {
+test('DF-051: el motivo de la espera no menciona a nadie ni arma Markdown en el comentario', async () => {
   const raro = { motivo: 'archivos reservados por @equipo `x` <b>|*y*' + 'z'.repeat(400), desde: 'a', ultima: 'a' }
   const { f, llamadas } = fetchFalso({ ramas: [{ ref: `refs/heads/${RAMA}` }], estados: { [RAMA]: ESTADO({ espera: raro }) } })
   assert.equal((await disparar(BASE, { fetch: f, log: callar })).accion, 'retomada')
@@ -188,10 +193,10 @@ test('ADR-051: el motivo de la espera no menciona a nadie ni arma Markdown en el
   assert.ok(comentario.length < 900, String(comentario.length))
 })
 
-// ── ADR-075 · tarea viva en una rama claude/* (sesión en la nube) ───────────────────────────────
+// ── DF-075 · tarea viva en una rama claude/* (sesión en la nube) ───────────────────────────────
 const NUBE = 'claude/adoring-dijkstra-gc59a2'
 
-test('ADR-075: una rama claude/<nombre> con el estado.json de este issue y de esa rama cuenta como tarea en curso', async () => {
+test('DF-075: una rama claude/<nombre> con el estado.json de este issue y de esa rama cuenta como tarea en curso', async () => {
   const { f, llamadas } = fetchFalso({
     ramas: [{ ref: `refs/heads/${NUBE}` }, { ref: 'refs/heads/claude/otra-sesion' }, { ref: 'refs/heads/fabrica/13-otra' }],
     estados: { [NUBE]: ESTADO({ rama: NUBE }) },
@@ -213,7 +218,7 @@ test('ADR-075: una rama claude/<nombre> con el estado.json de este issue y de es
   assert.equal((await disparar(BASE, { fetch: falla.f, log: callar })).accion, 'ya-en-curso')
 })
 
-test('ADR-075: las ramas claude/* que no son de esta tarea no frenan el disparo', async () => {
+test('DF-075: las ramas claude/* que no son de esta tarea no frenan el disparo', async () => {
   for (const estados of [
     {}, // sin estado.json (404): trabajo normal de una sesión
     { [NUBE]: ESTADO({ rama: 'claude/otra' }) }, // hereda de dev el estado de otra rama
@@ -316,25 +321,25 @@ test('AD6: el cuerpo sale del archivo del evento de GitHub (sin tope de variable
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
-// ── ADR-060 · motor de respaldo ────────────────────────────────────────────────────────────────
+// ── DF-060 · motor de respaldo ────────────────────────────────────────────────────────────────
 const DESPACHO = 'https://api.github.com/repos/smorales-ia/if-ejecutiva/actions/workflows/fabrica-motor.yml/dispatches'
 
-test('ADR-060 (C16): con la etiqueta del interruptor lanza el motor de respaldo en modo issue y no llama a la rutina', async () => {
+test('DF-060 (C16): con la etiqueta del interruptor lanza el motor de respaldo en modo issue y no llama a la rutina', async () => {
   const { f, llamadas } = fetchFalso({ respaldo: 200 })
   assert.deepEqual(await disparar(BASE, { fetch: f, log: callar }), { accion: 'disparada-respaldo' })
   assert.ok(!llamadas.some((l) => l.url === FIRE), 'no llama a la rutina')
   const d = llamadas.find((l) => l.url === DESPACHO)
   assert.equal(d.metodo, 'POST')
-  assert.deepEqual(d.cuerpo, { ref: 'main', inputs: { modo: 'issue', issue: '12' } })
+  assert.deepEqual(d.cuerpo, { ref: PRODUCCION, inputs: { modo: 'issue', issue: '12' } })
   assert.equal(d.cabeceras.Authorization, 'Bearer gh-falso') // el token del workflow, nunca el de la rutina
   assert.ok(!JSON.stringify(llamadas).includes('tok-falso'))
-  assert.match(llamadas.find((l) => l.url.endsWith('/comments')).cuerpo.body, /motor de respaldo.*PR a `dev`/)
+  assert.match(llamadas.find((l) => l.url.endsWith('/comments')).cuerpo.body, new RegExp(`motor de respaldo.*PR a \`${INT}\``))
   // sin rutina configurada igual funciona: el respaldo no la necesita
   const sinRutina = fetchFalso({ respaldo: 200 })
   assert.equal((await disparar({ ...BASE, FABRICA_FIRE_URL: '', FABRICA_FIRE_TOKEN: '' }, { fetch: sinRutina.f, log: callar })).accion, 'disparada-respaldo')
 })
 
-test('ADR-060: el respaldo respeta la pausa, el permiso y la tarea en curso; retoma una espera', async () => {
+test('DF-060: el respaldo respeta la pausa, el permiso y la tarea en curso; retoma una espera', async () => {
   let { f, llamadas } = fetchFalso({ respaldo: 200, pausa: 200 })
   assert.equal((await disparar(BASE, { fetch: f, log: callar })).accion, 'pausa')
   assert.ok(!llamadas.some((l) => l.url === DESPACHO))
@@ -350,7 +355,7 @@ test('ADR-060: el respaldo respeta la pausa, el permiso y la tarea en curso; ret
   assert.match(llamadas.at(-1).cuerpo.body, /estaba en espera[\s\S]*motor de respaldo/)
 })
 
-test('ADR-060: si no se puede leer el interruptor no dispara a ninguno (falla cerrado) y lo explica', async () => {
+test('DF-060: si no se puede leer el interruptor no dispara a ninguno (falla cerrado) y lo explica', async () => {
   for (const respaldo of [500, 403, 'red']) {
     const { f, llamadas } = fetchFalso({ respaldo })
     assert.equal((await disparar(BASE, { fetch: f, log: callar })).accion, 'motor-desconocido', String(respaldo))
@@ -359,7 +364,7 @@ test('ADR-060: si no se puede leer el interruptor no dispara a ninguno (falla ce
   }
 })
 
-test('ADR-060: lanzar el respaldo que falla lo dice en el issue; simular no lanza ni comenta', async () => {
+test('DF-060: lanzar el respaldo que falla lo dice en el issue; simular no lanza ni comenta', async () => {
   let { f, llamadas } = fetchFalso({ respaldo: 200, despacho: 422 })
   assert.equal((await disparar(BASE, { fetch: f, log: callar })).accion, 'fallo-respaldo')
   assert.match(llamadas.at(-1).cuerpo.body, /No pude encender el motor de respaldo/)
@@ -378,10 +383,10 @@ test('si la rutina responde error (p. ej. 429), un solo intento y lo explica en 
   assert.match(llamadas.at(-1).cuerpo.body, /respondió 429; reintentar en 120 s/)
 })
 
-// ── ADR-092: la cuenta de Claude la decide la etiqueta fabrica-cuenta-pro del repo ──────────────────────────
+// ── DF-092: la cuenta de Claude la decide la etiqueta fabrica-cuenta-pro del repo ──────────────────────────
 const llamoA = (llamadas, url) => llamadas.filter((l) => l.url === url && l.metodo === 'POST')
 
-test('ADR-092: sin la etiqueta de la cuenta Pro llama a la rutina de la Max, con su token', async () => {
+test('DF-092: sin la etiqueta de la cuenta Pro llama a la rutina de la Max, con su token', async () => {
   const { f, llamadas } = fetchFalso()
   assert.equal((await disparar(BASE, { fetch: f, log: callar })).accion, 'disparada')
   assert.equal(llamoA(llamadas, FIRE).length, 1)
@@ -389,14 +394,14 @@ test('ADR-092: sin la etiqueta de la cuenta Pro llama a la rutina de la Max, con
   assert.equal(llamoA(llamadas, FIRE)[0].cabeceras.Authorization, 'Bearer tok-falso')
 })
 
-test('ADR-092: con la etiqueta fabrica-cuenta-pro llama a la rutina gemela de la Pro, con su token', async () => {
+test('DF-092: con la etiqueta fabrica-cuenta-pro llama a la rutina gemela de la Pro, con su token', async () => {
   const { f, llamadas } = fetchFalso({ cuentaPro: 200 })
   assert.equal((await disparar(BASE, { fetch: f, log: callar })).accion, 'disparada')
   assert.equal(llamoA(llamadas, FIRE).length, 0)
   assert.equal(llamoA(llamadas, FIRE_PRO)[0].cabeceras.Authorization, 'Bearer tok-pro-falso')
 })
 
-test('ADR-092: si la etiqueta de la cuenta no se puede leer, no dispara a ninguna y avisa (falla cerrado)', async () => {
+test('DF-092: si la etiqueta de la cuenta no se puede leer, no dispara a ninguna y avisa (falla cerrado)', async () => {
   for (const cuentaPro of [500, 'red']) {
     const { f, llamadas } = fetchFalso({ cuentaPro })
     assert.equal((await disparar(BASE, { fetch: f, log: callar })).accion, 'cuenta-desconocida', String(cuentaPro))
@@ -405,7 +410,7 @@ test('ADR-092: si la etiqueta de la cuenta no se puede leer, no dispara a ningun
   }
 })
 
-test('ADR-092: con CUENTA ya decidida (el botón de cambio) no lee la etiqueta', async () => {
+test('DF-092: con CUENTA ya decidida (el botón de cambio) no lee la etiqueta', async () => {
   const { f, llamadas } = fetchFalso({ cuentaPro: 500 })
   assert.equal((await disparar({ ...BASE, CUENTA: 'pro' }, { fetch: f, log: callar })).accion, 'disparada')
   assert.equal(llamadas.some((l) => l.url.endsWith('/labels/fabrica-cuenta-pro')), false)
@@ -415,7 +420,7 @@ test('ADR-092: con CUENTA ya decidida (el botón de cambio) no lee la etiqueta',
   assert.equal(llamoA(max.llamadas, FIRE).length, 1)
 })
 
-test('ADR-092: la cuenta Pro sin sus secretos no llama a la de la Max: sin rutina', async () => {
+test('DF-092: la cuenta Pro sin sus secretos no llama a la de la Max: sin rutina', async () => {
   const { f, llamadas } = fetchFalso({ cuentaPro: 200 })
   const env = { ...BASE, FABRICA_FIRE_URL_PRO: '', FABRICA_FIRE_TOKEN_PRO: '' }
   assert.equal((await disparar(env, { fetch: f, log: callar })).accion, 'sin-rutina')

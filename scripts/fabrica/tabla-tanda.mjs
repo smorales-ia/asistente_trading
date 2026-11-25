@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// Tabla de una tanda para el cuerpo de su PR (T7 · ADR-043): que el responsable revise bloque por bloque sin leer
+// Tabla de una tanda para el cuerpo de su PR (T7 · DF-043): que el responsable revise bloque por bloque sin leer
 // miles de líneas. Node puro, sin dependencias.
 //
 //   node scripts/fabrica/tabla-tanda.mjs <id> [<base> <head>] [--git <ruta>]
 //
-// Lee la «tanda» de .fabrica/tareas/<id>/estado.json (contrato de estado.mjs, ADR-041: fase, rfs y bloques[] con
+// Lee la «tanda» de .fabrica/tareas/<id>/estado.json (contrato de estado.mjs, DF-041: fase, rfs y bloques[] con
 // etapa, resultado, vueltas, causa, commit y archivos) y el diff <base>...<head> (por defecto origin/<integración>...HEAD,
 // como lo muestra GitHub) y escribe en stdout la sección markdown «Tanda · bloque por bloque»: una fila por bloque con su
 // estado, líneas, pruebas y pantallas, otra con lo que el diff cambió fuera de los bloques y el total. En el PR
-// reemplaza a la tabla «Bloques» de tanda.md (skill fabrica, pr.md §Tanda). El bloque de integración (INT-1, ADR-043)
+// reemplaza a la tabla «Bloques» de tanda.md (skill fabrica, pr.md §Tanda). El bloque de integración (INT-1, DF-043)
 // no suma al total de RF: no es una RF de la Spec.
-// Las pantallas salen de .github/capturas.json con la misma cuenta que el robot de capturas (ADR-038): 📷 = la ruta
+// Las pantallas salen de .github/capturas.json con la misma cuenta que el robot de capturas (DF-038): 📷 = la ruta
 // tiene foto en el comentario del robot en el PR. Los informes de la tarea (.fabrica/tareas/**) no cuentan líneas.
 // Códigos: 0 = tabla escrita · 1 = no pudo (la tarea no es una tanda, estado ilegible o git falló), con el motivo.
 import { readFileSync } from 'node:fs'
@@ -127,7 +127,7 @@ export function armarTabla({ tanda, cambios, leerArchivo = () => '', capturas = 
   L.push('| Bloque | RF | Estado | Líneas | Pruebas | Pantallas |', '|---|---|---|---|---|---|')
   for (const f of filas) L.push(`| ${f.map((x, i) => (i === 0 && x.startsWith('**') ? x : celda(x, i === 5 ? 400 : 140))).join(' | ')} |`)
   L.push('')
-  if (capturas) L.push(`📷 = el robot de capturas (ADR-038) la fotografía en este PR, a lo ancho de un celular y de un computador: fotos y medidas en su comentario «Capturas de pantalla» (hasta ${capturas.max_rutas} rutas por PR). «sin foto» = revisarla en el ambiente de pruebas.`)
+  if (capturas) L.push(`📷 = el robot de capturas (DF-038) la fotografía en este PR, a lo ancho de un celular y de un computador: fotos y medidas en su comentario «Capturas de pantalla» (hasta ${capturas.max_rutas} rutas por PR). «sin foto» = revisarla en el ambiente de pruebas.`)
   else L.push('Pantallas: no pude leer .github/capturas.json; mira el comentario «Capturas de pantalla» del robot en este PR.')
   if (fuera.length) L.push('', `Fuera de los bloques: ${fuera.slice(0, 8).map((c) => `\`${celda(c.ruta)}\``).join(', ')}${fuera.length > 8 ? ` y ${fuera.length - 8} más` : ''}.`)
   return `${L.join('\n')}\n`

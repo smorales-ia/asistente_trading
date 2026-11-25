@@ -1,4 +1,4 @@
-// Pruebas de scripts/fabrica/token-app.mjs (ADR-060) con el runner de Node, sin red:
+// Pruebas de scripts/fabrica/token-app.mjs (DF-060) con el runner de Node, sin red:
 //   node --test "scripts/fabrica/*.check.mjs"
 // La llave de la App se genera en la prueba y GitHub se simula con un fetch falso.
 import assert from 'node:assert/strict'

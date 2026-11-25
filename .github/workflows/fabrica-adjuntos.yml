@@ -1,6 +1,6 @@
-# fabrica-adjuntos · baja los archivos adjuntos de un issue para la factory (plan B · DD9 · ADR-044 · ADR-046).
+# fabrica-adjuntos · baja los archivos adjuntos de un issue para la factory (plan B · DD9 · DF-044 · DF-046).
 #
-# La sesión de la nube no puede bajar un adjunto de este repo privado (ADR-044). Este workflow sí, con un pase del
+# La sesión de la nube no puede bajar un adjunto de este repo privado (DF-044). Este workflow sí, con un pase del
 # responsable: corre scripts/fabrica/adjuntos-rama.mjs preparar, que revisa el issue (issue.mjs: abierto, con la etiqueta
 # de disparo puesta por alguien con escritura), baja sus adjuntos SIN convertir y los deja nombrados por clave
 # (files-<id> · assets-<uuid>) con un lista.json. Después los sube, solos, a la rama temporal `adjuntos/<N>`
@@ -82,7 +82,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "adjuntos del issue #$ISSUE_NUMERO (plan B · ADR-046)"
+          git commit -q -m "adjuntos del issue #$ISSUE_NUMERO (plan B · DF-046)"
           # Historia propia y forzada: cada corrida reemplaza la anterior (el issue pudo cambiar de archivos).
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"

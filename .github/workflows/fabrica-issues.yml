@@ -1,7 +1,7 @@
-# fabrica-issues · crea los issues que pidió el bibliotecario (AA7 · ADR-026).
+# fabrica-issues · crea los issues que pidió el bibliotecario (AA7 · DF-026).
 #
 # El bibliotecario no puede crear issues (el guardia solo le deja abrir un PR y poner la etiqueta de revisión,
-# ADR-021): anota «issues pedidos» en el libro mayor y este workflow los crea con scripts/fabrica/crear-issues.mjs:
+# DF-021): anota «issues pedidos» en el libro mayor y este workflow los crea con scripts/fabrica/crear-issues.mjs:
 #   - sin duplicar: la huella `<!-- huella: pedido:<clave> -->` se busca en todos los issues `origen:bibliotecario`,
 #     abiertos y cerrados; si no se puede leer esa lista, no crea nada;
 #   - con tope: 3 por día y ninguno si ya hay 5 esperando el clic del responsable;
@@ -9,19 +9,26 @@
 #     disparo (la pone el responsable: siempre una persona en medio; el disparo e issue.mjs además rechazan a los bots);
 #   - deja «Dudas para <responsable>» como comentario en el PR abierto «Aprendizajes · reglas» y en el resumen del run.
 #
+# Llave de tanda (DF-107): si la rama de integración tiene `.fabrica/llave.json` vigente, el mismo script crea además
+# el issue de la tanda que toca, con la huella de la llave y —única excepción— con la etiqueta de disparo: la persona
+# en medio fue el merge de la llave, y `issue.mjs` solo lo admite mientras esa llave siga vigente en el remoto. Uno por
+# corrida; la tanda siguiente, cuando la anterior ya entró a la rama de integración. La llave, el documento con los
+# textos y el estado de cada tanda se leen por la API en esa rama (`contents: read`), nunca de este checkout. Como lo
+# crea el token del workflow, no dispara la rutina: la tanda la empieza el Reanudador en su próxima vuelta.
+#
 # Por horario y a mano. No hay disparo por push: el PR del libro mayor lo mergea el bot del auto-merge y un
 # merge del bot no dispara otros workflows; y GitHub se salta corridas programadas cuando está cargado, por eso
 # corre cada 3 h (un pedido espera a lo más unas horas) y «Run workflow» sirve para no esperar.
 # OJO: `schedule` y «Run workflow» solo corren desde `main`: rige al llegar a `main`.
 # El script sale de `main` (rama por defecto) y el libro mayor de la rama de integración (solo como dato, nunca
-# se ejecuta); cuál es esa rama lo dice factory.config.json de la rama por defecto (AA11 · ADR-031).
+# se ejecuta); cuál es esa rama lo dice factory.config.json de la rama por defecto (AA11 · DF-031).
 # Todo dato y todo secreto entra por `env:`; nada se interpola dentro de `run:`.
 
 name: fabrica-issues
 
 on:
   schedule:
-    - cron: '47 */3 * * *' # cada 3 h (minuto 47: antes del Reanudador :52, ADR-057, y lejos del vigía :22, ADR-060); cuida los minutos de Actions
+    - cron: '47 */3 * * *' # cada 3 h (minuto 47: antes del Reanudador :52, DF-057, y lejos del vigía :22, DF-060); cuida los minutos de Actions
   workflow_dispatch:
     inputs:
       simular:
@@ -63,18 +70,21 @@ jobs:
           set -euo pipefail
           integracion=$(node scripts/fabrica/config.mjs ver --clave repo.rama_integracion)
           echo "integracion=$integracion" >> "$GITHUB_OUTPUT"
+          # El libro mayor es estado de la fábrica: en su repo vive bajo rutas.fuente; sin esa clave, en la raíz.
+          fuente=$(node scripts/fabrica/config.mjs ver --clave rutas.fuente 2>/dev/null || true)
+          echo "aprendizajes=${fuente:+$fuente/}.fabrica/aprendizajes" >> "$GITHUB_OUTPUT"
 
       - name: Traer el libro mayor de la rama de integración (solo como dato)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
         with:
           ref: ${{ steps.cfg.outputs.integracion }}
           path: datos-dev
-          sparse-checkout: .fabrica/aprendizajes
+          sparse-checkout: ${{ steps.cfg.outputs.aprendizajes }}
           persist-credentials: false
 
-      - name: Crear los issues pedidos
+      - name: Crear los issues pedidos (y el de la tanda que toca, si hay llave)
         env:
-          REGISTRO: datos-dev/.fabrica/aprendizajes/registro.json
+          REGISTRO: datos-dev/${{ steps.cfg.outputs.aprendizajes }}/registro.json
           CREAR_SIMULAR: ${{ inputs.simular && '1' || '' }}
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}

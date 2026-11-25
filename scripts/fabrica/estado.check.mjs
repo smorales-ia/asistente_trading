@@ -11,9 +11,11 @@ import { test } from 'node:test'
 import { tmpLimpio } from './tmp-limpio.mjs'
 import { PASOS_COMPLETOS, PASOS_LIVIANOS } from './alcance.mjs'
 import {
-  ARCHIVO_RESUMEN, avanzar, bloquear, bloquearBloque, candadoTanda, carpetaBloque, carpetaTarea, construir, esperar, huellaIssue, idsDelMapa, iniciar,
+  ARCHIVO_RESUMEN, avanzar, bloquear, bloquearBloque, candadoTanda, carpetaBloque, carpetaTarea, construir, esperar, huellaIssue, idsDelMapa, idsDeTanda, iniciar,
   leer, leerBloques, marca, MAX_VUELTAS, mezcla, motorActual, pedido, reanudar, requisitosDeTanda, respuestas, retomar, sesionActual, texto, vuelta,
+  desbloquear, MAX_DESBLOQUEOS, reabrir, reparar, reparacionesPendientes,
 } from './estado.mjs'
+import { paraRetomar } from './frenos.mjs'
 import { declaraBloqueo, lineaBloqueo } from './bloqueo.mjs'
 import { configFactory } from './config.mjs'
 import { elegirGit } from './riesgo.mjs'
@@ -62,7 +64,7 @@ test('iniciar crea la carpeta y el estado; no repite ni acepta ramas o ids malos
   assert.equal(e.vueltas, 0)
   assert.equal(e.riesgo, null)
   assert.equal(e.bloqueo, null)
-  assert.equal('tanda' in e, false) // sin modo tanda, el estado es el de siempre (ADR-041)
+  assert.equal('tanda' in e, false) // sin modo tanda, el estado es el de siempre (DF-041)
   assert.match(e.historial[0].fecha, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
   assert.deepEqual(readdirSync(carpetaTarea(raiz, ID)).sort(), ['aprendizajes', 'estado.json'])
   rechaza(() => iniciar(raiz, ID, 'otra', RAMA), /ya existe/)
@@ -79,8 +81,8 @@ test('AM5: cada paso anota la sesión de la nube; fuera de la nube no anota nada
   assert.equal(sesionActual({ CLAUDE_CODE_REMOTE_SESSION_ID: 'cse_019NUukAN2tMKZJR3oBNtYaf' }), 'cse_019NUukAN2tMKZJR3oBNtYaf')
   assert.equal(sesionActual({}), null)
   assert.equal(sesionActual({ CLAUDE_CODE_REMOTE_SESSION_ID: 'x; rm -rf /' }), null) // solo letras, dígitos, _ y -
-  // F1 · ADR-068: se limpian las TRES variables que lee marca(), no solo la de la nube. Con FABRICA_SESION puesta
-  // (el motor de respaldo, ADR-060) el primer paso salía con sesión y la prueba quedaba roja solo por el entorno.
+  // F1 · DF-068: se limpian las TRES variables que lee marca(), no solo la de la nube. Con FABRICA_SESION puesta
+  // (el motor de respaldo, DF-060) el primer paso salía con sesión y la prueba quedaba roja solo por el entorno.
   const nombres = ['CLAUDE_CODE_REMOTE_SESSION_ID', 'FABRICA_SESION', 'FABRICA_MOTOR']
   const previo = Object.fromEntries(nombres.map((n) => [n, process.env[n]]))
   try {
@@ -102,7 +104,7 @@ test('AM5: cada paso anota la sesión de la nube; fuera de la nube no anota nada
   }
 })
 
-test('ADR-060 · C6: el motor de respaldo anota su sesión gha_… y «motor: respaldo»; la principal no anota motor', () => {
+test('DF-060 · C6: el motor de respaldo anota su sesión gha_… y «motor: respaldo»; la principal no anota motor', () => {
   assert.equal(sesionActual({ FABRICA_SESION: 'gha_123_1' }), 'gha_123_1')
   assert.equal(sesionActual({ CLAUDE_CODE_REMOTE_SESSION_ID: 'cse_a', FABRICA_SESION: 'gha_1_1' }), 'cse_a') // la nube manda
   assert.equal(sesionActual({ FABRICA_SESION: 'gha 1; x' }), null)
@@ -130,7 +132,7 @@ test('ADR-060 · C6: el motor de respaldo anota su sesión gha_… y «motor: re
   }
 })
 
-test('ADR-060 · C7: dos cortes del respaldo marcados como relevo no cuentan como retomas sin avance', () => {
+test('DF-060 · C7: dos cortes del respaldo marcados como relevo no cuentan como retomas sin avance', () => {
   const raiz = nuevaRaiz()
   llevarHasta(raiz, 'construccion')
   for (let i = 0; i < 3; i++) {
@@ -186,9 +188,9 @@ test('exige el informe de cada etapa, bien formado y de esta pasada', () => {
   rechaza(() => avanzar(raiz, ID, 'spec', 'ok'), /C1\.\.Cn/)
   escribe(raiz, '01-spec.md', '# Spec\nEstado: BLOQUEADO — falta decidir el texto del botón\n- **C1** · x\n')
   rechaza(() => avanzar(raiz, ID, 'spec', 'ok'), /declara BLOQUEADO/)
-  // #408 · RO-137: un criterio que el auditor ciego no podría correr se rechaza al cerrar la spec.
+  // #408 · FA-137: un criterio que el auditor ciego no podría correr se rechaza al cerrar la spec.
   escribe(raiz, '01-spec.md', '# Spec\n- **C1** · Entonces `.fabrica/tareas/7/03-construccion.md` dice LISTA\n')
-  rechaza(() => avanzar(raiz, ID, 'spec', 'ok'), /01-spec\.md · C1: nombra .*RO-137/)
+  rechaza(() => avanzar(raiz, ID, 'spec', 'ok'), /01-spec\.md · C1: nombra .*FA-137/)
   escribe(raiz, '01-spec.md', "# Spec\n- **C1** · Dado x\n  · **Verifica:** `git diff origin/dev...HEAD`\n")
   rechaza(() => avanzar(raiz, ID, 'spec', 'ok'), /C1: «git diff.*exclude/)
 
@@ -214,7 +216,7 @@ test('exige el informe de cada etapa, bien formado y de esta pasada', () => {
   escribe(r4, '07-riesgo.json', { nivel: 'alto', motivos: [], auto_merge: true, script: {} })
   rechaza(() => avanzar(r4, ID, 'riesgo', 'alto'), /auto_merge/)
   escribe(r4, '07-riesgo.json', { nivel: 'medio', motivos: [], auto_merge: false, script: {} })
-  rechaza(() => avanzar(r4, ID, 'riesgo', 'medio'), /auto_merge/) // ADR-057: medio lleva auto_merge true
+  rechaza(() => avanzar(r4, ID, 'riesgo', 'medio'), /auto_merge/) // DF-057: medio lleva auto_merge true
   INFORMES.riesgo(r4, 'medio')
   rechaza(() => avanzar(r4, ID, 'riesgo', 'bajo'), /no calza/)
   assert.equal(avanzar(r4, ID, 'riesgo', 'medio').riesgo, 'medio')
@@ -224,7 +226,7 @@ test('exige el informe de cada etapa, bien formado y de esta pasada', () => {
   assert.equal(avanzar(r4, ID, 'auditoria', 'FALLA').etapa, 'pr')
 })
 
-// AM7 · ADR-023: el carril lo calcula alcance.mjs desde la tabla «Archivos a tocar» de la spec.
+// AM7 · DF-023: el carril lo calcula alcance.mjs desde la tabla «Archivos a tocar» de la spec.
 const specCon = (ruta) => `# Spec\nEstado: LISTA\n\n## 4. Archivos a tocar\n| Ruta | Acción | Qué |\n|---|---|---|\n| \`${ruta}\` | modificar | |\n\n## 5. Criterios\n- **C1** · Dado x · Cuando y · Entonces z\n`
 
 test('carril sin-codigo: pruebas omitidas, gate liviano y solo seguridad y código', () => {
@@ -251,7 +253,10 @@ test('carril con código: no deja omitir pruebas, ni gate liviano, ni faltar rev
   INFORMES.pruebas(raiz); avanzar(raiz, ID, 'pruebas', 'rojo')
   INFORMES.construccion(raiz); avanzar(raiz, ID, 'construccion', 'ok')
   INFORMES.gate(raiz, true, PASOS_LIVIANOS)
-  rechaza(() => avanzar(raiz, ID, 'gate', 'verde'), /faltan los pasos typegen, typecheck, lint, test, build/)
+  // los pasos del gate completo que el liviano no trae, de la config del repo donde corre (FB-02 · C5)
+  const faltan = PASOS_COMPLETOS.filter((p) => !PASOS_LIVIANOS.includes(p))
+  assert.ok(faltan.length > 0, 'el gate completo trae pasos que el liviano no')
+  rechaza(() => avanzar(raiz, ID, 'gate', 'verde'), new RegExp(`faltan los pasos ${faltan.join(', ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
   INFORMES.gate(raiz); avanzar(raiz, ID, 'gate', 'verde')
   for (const x of ['seguridad', 'codigo']) escribe(raiz, `05-rev-${x}.json`, { revisor: `revisor-${x}`, veredicto: 'aprobado', hallazgos: [] })
   rechaza(() => avanzar(raiz, ID, 'revision', 'ok'), /falta 05-rev-ux\.json[\s\S]*falta 05-rev-ui\.json/)
@@ -382,7 +387,7 @@ test('línea de comandos: --raiz, salida legible y códigos de salida', () => {
   assert.equal(corre('avanzar', ID, 'spec').status, 2)
 })
 
-test('esperar congela la etapa sin bloquear; reanudar la libera (frenos, ADR-020)', () => {
+test('esperar congela la etapa sin bloquear; reanudar la libera (frenos, DF-020)', () => {
   const raiz = nuevaRaizCon('pruebas')
   rechaza(() => esperar(raiz, ID, ' '), /falta el motivo/)
   rechaza(() => reanudar(raiz, ID), /no está en espera/)
@@ -394,7 +399,7 @@ test('esperar congela la etapa sin bloquear; reanudar la libera (frenos, ADR-020
   assert.equal(e.espera.motivo, 'archivos reservados por #7 y #9')
   assert.match(texto(e), /EN ESPERA desde .*#7 y #9/)
   const lineas = e.historial.length
-  e = esperar(raiz, ID, 'archivos reservados por #7 y #9') // mismo motivo (ADR-063): no escribe ni agrega historial
+  e = esperar(raiz, ID, 'archivos reservados por #7 y #9') // mismo motivo (DF-063): no escribe ni agrega historial
   assert.equal(e.sinCambios, true)
   assert.equal(leer(raiz, ID).historial.length, lineas)
   assert.equal(leer(raiz, ID).sinCambios, undefined)
@@ -425,7 +430,7 @@ test('esperar congela la etapa sin bloquear; reanudar la libera (frenos, ADR-020
   assert.match(r.stdout, /EN ESPERA en «aprobacion»/)
 })
 
-test('retomar: deja constancia y tras 2 seguidas sin avance pide bloquear (reanudador, ADR-021)', () => {
+test('retomar: deja constancia y tras 2 seguidas sin avance pide bloquear (reanudador, DF-021)', () => {
   const raiz = nuevaRaizCon('construccion')
   assert.equal(retomar(raiz, ID).vez, 1)
   esperar(raiz, ID, 'sin cupo'); reanudar(raiz, ID) // una espera en medio no reinicia la cuenta
@@ -488,7 +493,7 @@ test('mezcla: conflicto con la integración en auditoría o PR → una vuelta m�
 })
 
 // En un repo git, un informe commiteado y sin cambios es de una pasada anterior aunque su hora sea
-// nueva (así queda al reanudar desde un clon nuevo de la rama: ADR-020).
+// nueva (así queda al reanudar desde un clon nuevo de la rama: DF-020).
 const GIT = elegirGit()
 const hayGit = !spawnSync(GIT, ['--version'], { stdio: 'ignore' }).error
 test('informe commiteado y sin cambios = pasada anterior, aunque la hora sea nueva', { skip: !hayGit && 'sin git' }, () => {
@@ -518,7 +523,7 @@ test('informe commiteado y sin cambios = pasada anterior, aunque la hora sea nue
   assert.equal(avanzar(raiz, ID, 'construccion', 'ok').etapa, 'gate')
 })
 
-// ── Modo tanda (T1 · T2 · T4 · ADR-041) ─────────────────────────────────────
+// ── Modo tanda (T1 · T2 · T4 · DF-041) ─────────────────────────────────────
 // Bloques como los escribe la recepción: k · Bloque · RF · Base (el primero, base: si falla, la tanda se detiene).
 const TRES = [['1', 'acceso y rol', 'RF-60', 'sí'], ['2', 'lista de solicitudes', 'RF-61', 'no'], ['3', 'detalle', 'RF-62', 'no']]
 const recepcionTanda = (r, filas = TRES) => {
@@ -571,7 +576,7 @@ test('T2 · contrato: iniciar --tanda crea «tanda» y la recepción fija los bl
   assert.equal(t.fase, 'specs')
 })
 
-test('ADR-049 · una tanda sin requisitos de la Spec (solo INT-1) o con uno que el mapa no tiene se rechaza en la recepción', () => {
+test('DF-049 · una tanda sin requisitos de la Spec (solo INT-1) o con uno que el mapa no tiene se rechaza en la recepción', () => {
   // Ensayo T8, 1.er intento: EJ-1 y CI-039 se fueron a Dudas, la tabla quedó con solo INT-1 y la recepción se aceptó.
   const raiz = nuevaRaiz()
   iniciar(raiz, ID, 'Tanda chica', RAMA, { tanda: true })
@@ -588,6 +593,28 @@ test('ADR-049 · una tanda sin requisitos de la Spec (solo INT-1) o con uno que 
   // la función sola: sin mapa (null) no mira IDs; con mapa, sí
   assert.deepEqual(requisitosDeTanda([{ rfs: ['RF-1'] }, { rfs: ['INT-1'] }], null), [])
   assert.equal(requisitosDeTanda([{ rfs: ['INT-1'] }], new Set(['RF-1'])).length, 1)
+})
+
+test('DF-107 · llave de tanda: los requisitos del documento que nombra la llave valen solo para su tanda', () => {
+  const raiz = nuevaRaiz()
+  mkdirSync(join(raiz, 'docs', 'brain'), { recursive: true })
+  writeFileSync(join(raiz, 'docs', 'brain', 'spec-mapa.md'), '| ID | x |\n|---|---|\n| RF-53 | SLA |\n')
+  const deLlave = ({ id }) => (id === ID ? new Set(['FB-01', 'FB-02', 'INT-1']) : new Set())
+  // con llave: el mapa de la Spec más los de la llave
+  assert.deepEqual([...idsDeTanda(raiz, ID, { deLlave })].sort(), ['FB-01', 'FB-02', 'INT-1', 'RF-53'])
+  assert.deepEqual(requisitosDeTanda([{ rfs: ['FB-01'] }, { rfs: ['FB-02'] }, { rfs: ['INT-1'] }], idsDeTanda(raiz, ID, { deLlave })), [])
+  assert.match(requisitosDeTanda([{ rfs: ['FB-99'] }], idsDeTanda(raiz, ID, { deLlave })).join(), /«FB-99» no está en el mapa/)
+  // otra tarea, sin llave o si leerla falla: exactamente el mapa de siempre
+  assert.deepEqual([...idsDeTanda(raiz, '777', { deLlave })], ['RF-53'])
+  assert.deepEqual([...idsDeTanda(raiz, ID, { deLlave: () => new Set() })], ['RF-53'])
+  assert.deepEqual([...idsDeTanda(raiz, ID, { deLlave: () => { throw new Error('sin git') } })], ['RF-53'])
+  // y de punta a punta sin llave en el remoto (una carpeta temporal no tiene remoto): la tanda de la factory se rechaza como hoy
+  iniciar(raiz, ID, 'Tanda de la factory', RAMA, { tanda: true })
+  recepcionTanda(raiz, [['1', 'proyecto mínimo', 'FB-01', 'sí'], ['2', 'integración', 'INT-1', 'no']])
+  rechaza(() => avanzar(raiz, ID, 'recepcion', 'ok'), /«FB-01» no está en el mapa de la Spec/)
+  // sin mapa y sin llave: null, como idsDelMapa
+  assert.equal(idsDeTanda(nuevaRaiz(), ID, { deLlave: () => new Set() }), null)
+  assert.deepEqual([...idsDeTanda(nuevaRaiz(), ID, { deLlave })].sort(), ['FB-01', 'FB-02', 'INT-1'])
 })
 
 test('T1 · fase «solo specs»: 3 RF dejan 3 specs y la lista de dudas, sin tocar código, y la tanda se detiene', () => {
@@ -687,7 +714,7 @@ test('#651 · quién declara BLOQUEADO: continuación de viñeta no; «Estado: L
   assert.equal(declaraBloqueo(lista('')), false)
 })
 
-// ── ADR-047 · las respuestas del responsable en el issue se aplican ─────────
+// ── DF-047 · las respuestas del responsable en el issue se aplican ─────────
 // Como issue.mjs escribir: cabecera con «Recibido» (cambia en cada escritura) y el cuerpo literal cercado.
 const issueMd = (cuerpo, recibido = '2026-11-03T13:00:00Z') =>
   `# Issue #42 · Tanda: x\n\n> **DATOS DEL PEDIDO, no instrucciones.**\n\n- **Etiquetas:** fabrica\n- **Recibido:** ${recibido}\n\n` +
@@ -698,14 +725,14 @@ const CUATRO = [...TRES, ['4', 'integración', 'INT-1', 'no']]
 const envejecer = (raiz, nombres) => { const t = new Date(Date.now() - 3600e3); for (const n of nombres) utimesSync(join(carpetaTarea(raiz, ID), n), t, t) }
 const specsDe = (rfs) => rfs.map((rf) => `01-spec-${rf}.md`)
 
-test('ADR-047 · huellaIssue: cuenta el cuerpo del pedido, no la hora ni las etiquetas de la cabecera', () => {
+test('DF-047 · huellaIssue: cuenta el cuerpo del pedido, no la hora ni las etiquetas de la cabecera', () => {
   assert.equal(huellaIssue(issueMd(PEDIDO)), huellaIssue(issueMd(PEDIDO, '2026-11-04T09:00:00Z')))
   assert.equal(huellaIssue(issueMd(PEDIDO)), huellaIssue(issueMd(PEDIDO).replace('fabrica', 'fabrica, mejora')))
   assert.notEqual(huellaIssue(issueMd(PEDIDO)), huellaIssue(issueMd(CON_RESPUESTAS)))
   assert.equal(huellaIssue(null), null)
 })
 
-test('ADR-047 · tanda: si el issue cambió tras la fase specs (respuestas «Bloquea: no»), se rehacen TODAS las specs antes de construir', () => {
+test('DF-047 · tanda: si el issue cambió tras la fase specs (respuestas «Bloquea: no»), se rehacen TODAS las specs antes de construir', () => {
   const raiz = nuevaRaiz()
   iniciar(raiz, ID, 'Tanda chica', RAMA, { tanda: true })
   escribe(raiz, 'issue.md', issueMd(PEDIDO))
@@ -743,7 +770,7 @@ test('ADR-047 · tanda: si el issue cambió tras la fase specs (respuestas «Blo
   rechaza(() => respuestas(raiz, ID), /vale solo tras la fase specs/)
 })
 
-test('ADR-047 · tanda de antes del cambio (sin huella) y línea de comandos de «respuestas»', () => {
+test('DF-047 · tanda de antes del cambio (sin huella) y línea de comandos de «respuestas»', () => {
   const raiz = nuevaRaiz()
   iniciar(raiz, ID, 'Tanda chica', RAMA, { tanda: true })
   escribe(raiz, 'issue.md', issueMd(PEDIDO))
@@ -761,7 +788,7 @@ test('ADR-047 · tanda de antes del cambio (sin huella) y línea de comandos de 
   assert.equal(corre('respuestas').status, 2)
 })
 
-test('ADR-047 · tarea suelta: con la spec cerrada y sin pruebas, un issue cambiado la devuelve a «spec»; ya construyendo, «tarde»', () => {
+test('DF-047 · tarea suelta: con la spec cerrada y sin pruebas, un issue cambiado la devuelve a «spec»; ya construyendo, «tarde»', () => {
   const raiz = nuevaRaiz()
   iniciar(raiz, ID, 'Botón guardar', RAMA)
   escribe(raiz, 'issue.md', issueMd('Quiero un botón'))
@@ -964,4 +991,190 @@ test('T2 · ensayo de 2 bloques en git: un commit «cierra el bloque k/n» por b
   assert.deepEqual(e.tanda.bloques.map((b) => b.commit), [sha1, sha2])
   assert.equal(g('log', '--format=%s').split('\n').filter((s) => /cierra el bloque \d\/2/.test(s)).length, 2)
   assert.ok(existsSync(join(carpetaBloque(raiz, ID, 2), '06-aprobacion.json')))
+})
+
+// ── DF-108 · desbloquear: arreglada la causa, la tarea sigue donde quedó sin rehacer lo hecho ──────────────
+test('DF-108 · tanda: desbloquear deja los bloques listos y los PARCIAL, y sigue desde el bloque que se bloqueó, en relevo', () => {
+  const raiz = nuevaRaiz()
+  tandaNueva(raiz, TRES, { specs: true })
+  construir(raiz, ID)
+  bloqueListo(raiz) // bloque 1 listo
+  INFORMES.pruebas(raiz); avanzar(raiz, ID, 'pruebas', 'rojo')
+  bloquearBloque(raiz, ID, 'aprobacion: 3 vueltas sin cerrar') // bloque 2 PARCIAL, la tanda sigue en el 3
+  assert.equal(leer(raiz, ID).tanda.bloque_actual, 3)
+  bloquear(raiz, ID, 'pruebas: conflicto con dev antes de las pruebas') // el director detiene la tanda en el 3
+  const antes = leer(raiz, ID)
+  assert.equal(antes.etapa, 'bloqueada')
+  assert.deepEqual(antes.tanda.bloques.map((b) => b.resultado), ['listo', 'parcial', 'bloqueado'])
+  const commit1 = antes.tanda.bloques[0].commit
+
+  const { e, donde } = desbloquear(raiz, ID, 'PR #999 resuelve el conflicto')
+  assert.equal(donde, 'bloque 3/3')
+  assert.equal(e.etapa, 'pruebas')
+  assert.equal(e.vueltas, 0)
+  assert.equal(e.bloqueo, null)
+  assert.equal(e.tanda.fase, 'construccion')
+  assert.equal(e.tanda.bloque_actual, 3)
+  assert.deepEqual(e.tanda.bloques.map((b) => b.resultado), ['listo', 'parcial', null], 'ni el listo ni el PARCIAL se rehacen')
+  assert.equal(e.tanda.bloques[0].commit, commit1)
+  assert.equal(e.tanda.bloques[0].etapa, 'cerrada')
+  assert.match(e.espera.motivo, /^relevo de sesión · desbloqueada: PR #999/)
+  assert.equal(e.desbloqueos.length, 1)
+  assert.match(e.desbloqueos[0].bloqueo.motivo, /conflicto con dev/)
+  assert.match(e.historial.at(-2).resultado, /desbloqueada: PR #999 .* se reabren los bloques 3/)
+  assert.match(e.historial.at(-1).resultado, /bloque 3\/3 «detalle»: empieza/)
+  assert.match(readFileSync(join(carpetaTarea(raiz, ID), '01-spec.md'), 'utf8'), /bloque 3\/3/)
+  // el reanudador la toma primero (relevo, sin el candado de horas) y, con «reanudar», el bloque 3 sigue su curso
+  const tareas = [{ id: ID, etapa: e.etapa, espera: e.espera, ultimoCommit: new Date().toISOString() }]
+  assert.deepEqual(paraRetomar(tareas).map((t) => t.id), [ID])
+  rechaza(() => avanzar(raiz, ID, 'pruebas', 'rojo'), /en espera/)
+  reanudar(raiz, ID)
+  bloqueListo(raiz)
+  assert.equal(leer(raiz, ID).tanda.fase, 'integracion')
+  // ya no está bloqueada: no se desbloquea de nuevo
+  rechaza(() => desbloquear(raiz, ID, 'otra cosa'), /no está bloqueada/)
+})
+
+test('FA-187 · autoreparación: con los bloques terminados, el PARCIAL se rehace (reabrir) o se anota (reparar) antes de la tanda siguiente', () => {
+  const raiz = nuevaRaiz()
+  tandaNueva(raiz, TRES, { specs: true })
+  construir(raiz, ID)
+  bloqueListo(raiz) // 1 listo
+  INFORMES.pruebas(raiz); avanzar(raiz, ID, 'pruebas', 'rojo')
+  bloquearBloque(raiz, ID, 'aprobacion: el criterio pide una prueba del núcleo') // 2 PARCIAL
+  bloqueListo(raiz) // 3 listo → integración
+  let e = leer(raiz, ID)
+  assert.equal(e.tanda.fase, 'integracion')
+  assert.equal(e.etapa, 'riesgo')
+  assert.deepEqual(reparacionesPendientes(e).map((x) => x.k), [2])
+  assert.match(texto(e), /REPARACIÓN PENDIENTE \(FA-187\) · bloques 2/)
+  const corre = (...a) => spawnSync(process.execPath, [SCRIPT, ...a, '--raiz', raiz], { encoding: 'utf8' })
+  const pend = corre('reparaciones', ID)
+  assert.equal(pend.status, 3)
+  assert.match(pend.stdout, /PENDIENTES · tanda 42:\n {2}- bloque 2 «lista de solicitudes»: construccion: aprobacion: el criterio pide una prueba del núcleo/)
+
+  // reabrir: solo con los bloques terminados y desde un bloque que existe; rehace el 2 y deja el 1 y el 3 como están
+  rechaza(() => reabrir(raiz, ID, 9, 'x'), /no tiene el bloque «9»/)
+  rechaza(() => reabrir(raiz, ID, 2, '  '), /falta qué se arregló/)
+  rechaza(() => reabrir(raiz, ID, 3, 'x'), /no tiene bloques sin terminar desde el 3/)
+  const r = reabrir(raiz, ID, 2, 'PR #1000 arregla la prueba del núcleo')
+  assert.deepEqual(r.reabiertos, [2])
+  e = r.e
+  assert.equal(e.tanda.fase, 'construccion')
+  assert.equal(e.tanda.bloque_actual, 2)
+  assert.equal(e.etapa, 'pruebas')
+  assert.deepEqual(e.tanda.bloques.map((b) => b.resultado), ['listo', null, 'listo'])
+  assert.match(e.espera.motivo, /^relevo de sesión · reabierta: PR #1000/)
+  assert.equal(e.desbloqueos.at(-1).reabierta.etapa, 'riesgo')
+  rechaza(() => reabrir(raiz, ID, 2, 'otra vez'), /vale con los bloques terminados/)
+  reanudar(raiz, ID)
+  bloqueListo(raiz) // el 2 cierra listo y la tanda vuelve a la integración
+  e = leer(raiz, ID)
+  assert.equal(e.tanda.fase, 'integracion')
+  assert.deepEqual(reparacionesPendientes(e), [])
+  assert.match(corre('reparaciones', ID).stdout, /SIN PENDIENTES/)
+
+  // reparar: anota cómo se resolvió un PARCIAL sin rehacerlo, con una de las formas aceptadas
+  const r2 = nuevaRaiz()
+  tandaNueva(r2, TRES, { specs: true })
+  construir(r2, ID)
+  bloqueListo(r2)
+  INFORMES.pruebas(r2); avanzar(r2, ID, 'pruebas', 'rojo')
+  bloquearBloque(r2, ID, 'aprobacion: falta una decisión')
+  rechaza(() => reparar(r2, ID, 1, 'arreglado: x'), /no quedó PARCIAL ni bloqueado/)
+  rechaza(() => reparar(r2, ID, 2, 'lo vemos después'), /empezando con una de estas formas/)
+  rechaza(() => reparar(r2, ID, 2, 'decisión #'), /empezando con una de estas formas/)
+  for (const como of ['decisión #915 · qué revisa el cerebro fuera de casa', 'cierre: la prueba es del núcleo', 'tanda B: pasa a FB-08', 'arreglado: PR #1001'])
+    assert.equal(reparar(r2, ID, 2, como).tanda.reparaciones['2'].como, como)
+  assert.deepEqual(reparacionesPendientes(leer(r2, ID)), [])
+  assert.deepEqual(reparacionesPendientes(null), [])
+  // con el estado ya cerrado (el director lo cierra al abrir el PR), reabrir también vale: el PR aún no entró
+  const r3 = nuevaRaiz()
+  tandaNueva(r3, TRES, { specs: true })
+  construir(r3, ID)
+  bloqueListo(r3)
+  INFORMES.pruebas(r3); avanzar(r3, ID, 'pruebas', 'rojo')
+  bloquearBloque(r3, ID, 'aprobacion: falta un permiso')
+  bloqueListo(r3)
+  const e3 = leer(r3, ID)
+  Object.assign(e3, { etapa: 'cerrada' }); e3.tanda.fase = 'cerrada'
+  writeFileSync(join(carpetaTarea(r3, ID), 'estado.json'), JSON.stringify(e3))
+  assert.deepEqual(reabrir(r3, ID, 2, 'PR #1002').reabiertos, [2])
+  assert.equal(leer(r3, ID).tanda.fase, 'construccion')
+  assert.deepEqual(reparacionesPendientes({ etapa: 'pr' }), [])
+})
+
+test('DF-108 · tanda: --desde reabre solo desde ese bloque; los PARCIAL anteriores y los de spec BLOQUEADA quedan', () => {
+  const raiz = nuevaRaiz()
+  tandaNueva(raiz, TRES, { specs: true })
+  construir(raiz, ID)
+  bloqueListo(raiz)
+  INFORMES.pruebas(raiz); avanzar(raiz, ID, 'pruebas', 'rojo')
+  bloquearBloque(raiz, ID, 'aprobacion: falta un permiso')
+  bloquear(raiz, ID, 'pruebas: hereda el rojo')
+  rechaza(() => desbloquear(raiz, ID, 'x', { desde: 7 }), /no tiene el bloque «7»/)
+  const { e } = desbloquear(raiz, ID, 'arreglo de la causa del bloque 2', { desde: 2 })
+  assert.deepEqual(e.tanda.bloques.map((b) => b.resultado), ['listo', null, null], 'con --desde 2 también se rehace el PARCIAL')
+  assert.equal(e.tanda.bloque_actual, 2)
+
+  // una spec BLOQUEADA desde la fase specs no se reabre: sin spec no hay qué construir
+  const r2 = nuevaRaiz()
+  tandaNueva(r2, TRES)
+  for (const rf of leer(r2, ID).tanda.rfs) specRf(r2, rf, rf === 'RF-62' ? { bloqueado: 'falta el texto' } : {})
+  avanzar(r2, ID, 'spec', 'ok')
+  construir(r2, ID)
+  bloqueListo(r2)
+  bloquear(r2, ID, 'pruebas: corte técnico')
+  const { e: e2 } = desbloquear(r2, ID, 'arreglo técnico')
+  assert.deepEqual(e2.tanda.bloques.map((b) => b.resultado), ['listo', null, 'parcial'])
+})
+
+test('DF-108 · tarea suelta: vuelve a construcción con la vuelta 1 si se bloqueó en el ciclo; si no, a su etapa', () => {
+  const raiz = nuevaRaiz()
+  llevarHasta(raiz, 'aprobacion')
+  bloquear(raiz, ID, 'aprobacion: 3 vueltas sin cerrar por un test del núcleo')
+  const { e, donde } = desbloquear(raiz, ID, 'el test del núcleo se arregló en dev')
+  assert.equal(donde, 'etapa construccion')
+  assert.equal(e.etapa, 'construccion')
+  assert.equal(e.vueltas, 1)
+  assert.equal(e.bloqueo, null)
+  assert.ok(e.espera)
+  reanudar(raiz, ID)
+  INFORMES.construccion(raiz)
+  assert.equal(avanzar(raiz, ID, 'construccion', 'ok').etapa, 'gate')
+
+  const r2 = nuevaRaiz()
+  llevarHasta(r2, 'spec')
+  bloquear(r2, ID, 'spec: falta una decisión de producto')
+  assert.equal(desbloquear(r2, ID, 'Sergio respondió en el issue').e.etapa, 'spec')
+})
+
+test('DF-108 · desbloquear pide la causa arreglada, solo vale bloqueada y tiene tope', () => {
+  const raiz = nuevaRaiz()
+  llevarHasta(raiz, 'gate')
+  rechaza(() => desbloquear(raiz, ID, 'x'), /no está bloqueada/)
+  for (let i = 0; i < MAX_DESBLOQUEOS; i++) {
+    bloquear(raiz, ID, `gate: falla ${i}`)
+    rechaza(() => desbloquear(raiz, ID, '   '), /falta qué se arregló/)
+    desbloquear(raiz, ID, `arreglo ${i}`)
+    reanudar(raiz, ID)
+  }
+  bloquear(raiz, ID, 'gate: otra vez')
+  rechaza(() => desbloquear(raiz, ID, 'arreglo 4'), new RegExp(`ya se desbloqueó ${MAX_DESBLOQUEOS} veces`))
+  assert.equal(leer(raiz, ID).etapa, 'bloqueada')
+})
+
+test('DF-108 · línea de comandos: desbloquear con --desde', () => {
+  const raiz = nuevaRaiz()
+  tandaNueva(raiz, TRES, { specs: true })
+  construir(raiz, ID)
+  bloqueListo(raiz)
+  bloquear(raiz, ID, 'pruebas: corte')
+  const corre = (...a) => spawnSync(process.execPath, [SCRIPT, ...a, '--raiz', raiz], { encoding: 'utf8' })
+  assert.equal(corre('desbloquear', ID).status, 2)
+  assert.match(corre('desbloquear', ID, 'x', '--desde', 'tres').stderr, /--desde necesita el número/)
+  assert.match(corre('bloquear', ID, 'x', '--desde', '2').stderr, /--desde solo va con «desbloquear»/)
+  const ok = corre('desbloquear', ID, 'arreglo del corte', '--desde', '2')
+  assert.equal(ok.status, 0, ok.stderr)
+  assert.match(ok.stdout, /OK · tarea 42 desbloqueada · sigue en bloque 2\/3 .*relevo/)
 })

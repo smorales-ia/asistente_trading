@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Cambio de cuenta de Claude de la factory (ADR-092). Lo corre `.github/workflows/fabrica-cuenta.yml` cuando el
+// Cambio de cuenta de Claude de la factory (DF-092). Lo corre `.github/workflows/fabrica-cuenta.yml` cuando el
 // responsable aprieta «Run workflow» en GitHub → Actions → fabrica-cuenta y elige la cuenta (max o pro). En una corrida:
 //   1. Deja la cuenta elegida en el repo: si existe la etiqueta etiquetas.cuenta_pro, manda la Pro; si no, la Max. La
 //      lee el disparo (disparo.mjs) para saber a qué rutina «Fábrica» llamar. Es una etiqueta y no una variable porque
@@ -44,7 +44,7 @@ export const motivoRelevo = (cuenta) =>
  * - tanda que espera las respuestas del responsable → nada (la mueve su señal, no una sesión nueva);
  * - tarea en espera (reserva, cupo o relevo) → se dispara: la sesión nueva revisa si ya puede seguir;
  * - cualquier otra tarea viva → relevo y se dispara (su sesión era de la cuenta anterior).
- * Una rama duplicada (ADR-060) no cuenta: la tarea es la original.
+ * Una rama duplicada (DF-060) no cuenta: la tarea es la original.
  */
 export function planificar({ issues = [], tareas = [] } = {}) {
   const relevo = [], disparos = [], omitidos = []
@@ -79,7 +79,7 @@ export function moverARelevo(t, { git, cuenta, esperarFn = esperar, tmp = os.tmp
     git(['-C', dir, 'add', '--', `.fabrica/tareas/${t.id}`])
     git(['-C', dir, '-c', `user.name=${BOT.nombre}`, '-c', `user.email=${BOT.correo}`, 'commit', '--quiet', '-m',
       `chore(${scopeDeAsunto(asunto)}): #${t.id} relevo por cambio de cuenta\n\n` +
-      `La factory pasó a la cuenta ${nombreCuenta(cuenta)} (botón fabrica-cuenta, ADR-092): la sesión de la cuenta anterior\n` +
+      `La factory pasó a la cuenta ${nombreCuenta(cuenta)} (botón fabrica-cuenta, DF-092): la sesión de la cuenta anterior\n` +
       `quedó cortada y la tarea sigue sin esperar el candado de 3 h.\n\nRefs: #${t.id}`])
     git(['-C', dir, 'push', '--quiet', 'origin', `HEAD:refs/heads/${t.rama}`])
     log(`#${t.id} quedó en relevo en ${t.rama}.`)
@@ -110,7 +110,7 @@ export async function cambiarCuenta(env, deps = {}) {
   else {
     const r = cuenta === 'pro'
       ? await estado(`repos/${repo}/labels`, { method: 'POST', body: JSON.stringify({ name: ETIQUETA_CUENTA_PRO, color: '075899',
-        description: 'La factory trabaja con la cuenta Pro de Claude (ADR-092). Se cambia con el workflow fabrica-cuenta.' }) })
+        description: 'La factory trabaja con la cuenta Pro de Claude (DF-092). Se cambia con el workflow fabrica-cuenta.' }) })
       : await estado(`repos/${repo}/labels/${ETIQUETA_CUENTA_PRO}`, { method: 'DELETE' })
     const bien = r.ok || (cuenta === 'pro' ? r.status === 422 : r.status === 404)
     if (!bien) throw new Error(`no pude dejar la cuenta ${nombreCuenta(cuenta)}: GitHub respondió ${r.status || 'sin conexión'}`)

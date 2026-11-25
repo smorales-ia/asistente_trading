@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Secretos de pruebas para el motor de respaldo (ADR-060): baja la config `dev` de la plataforma de secretos
+// Secretos de pruebas para el motor de respaldo (DF-060): baja la config `dev` de la plataforma de secretos
 // (plataformas.secretos de la config; su API es api.doppler.com) a `.env.local`, como hace en la nube el hook
 // doppler-env.mjs. Node puro, sin dependencias. Lo corre `.github/workflows/fabrica-motor.yml` en un paso propio:
 //   DOPPLER_TOKEN_RESPALDO  token de servicio de solo lectura de la config dev (secreto del environment

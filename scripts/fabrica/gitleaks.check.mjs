@@ -1,4 +1,4 @@
-// Pruebas de .github/gitleaks.toml (F8 · ADR-068). Runner de Node, sin dependencias; corre en test:hooks.
+// Pruebas de .github/gitleaks.toml (F8 · DF-068). Runner de Node, sin dependencias; corre en test:hooks.
 //
 // Dos partes:
 //   1. Siempre: lee el toml como texto y comprueba que ninguna excepción por ruta sea amplia (debe ir con
@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
@@ -23,7 +23,13 @@ import { tmpLimpio } from './tmp-limpio.mjs'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const CONFIG = join(RAIZ, '.github', 'gitleaks.toml')
-const TOML = readFileSync(CONFIG, 'utf8')
+// El toml es del proyecto y no viaja en el manifiesto (FB-02): sin él, cada caso se salta con este motivo en vez de
+// caerse al cargar; con él, todo igual que antes.
+const HAY_TOML = existsSync(CONFIG)
+const TOML = HAY_TOML ? readFileSync(CONFIG, 'utf8') : ''
+const SIN_TOML = 'sin .github/gitleaks.toml: este proyecto no trae la config del detector de secretos'
+/** Opciones de un caso: sin el toml, se salta con SIN_TOML; con él, `skip` (false o el motivo propio del caso). */
+const opciones = (skip = false) => ({ skip: HAY_TOML ? skip : SIN_TOML })
 
 /** Bloques [[allowlists]] del toml, cada uno como texto (hasta el siguiente encabezado `[`). */
 export function bloquesAllowlist(t) {
@@ -44,10 +50,13 @@ const valor = (bloque, nombre) => (new RegExp(`^${nombre}\\s*=\\s*"([^"]*)"`, 'm
 // Rutas que NUNCA pueden quedar exentas (código de la app, la factory, el CI, la config).
 const PROTEGIDAS = ['app/api/tasador/route.ts', 'lib/airtable-client.ts', 'components/ui/button.tsx', 'middleware.ts',
   'scripts/fabrica/estado.mjs', '.github/workflows/gate.yml', '.fabrica/manifiesto.json', 'factory.config.json',
-  'docs/brain/make.md', '.env.local', 'airtable/scripts/a.js', '.fabrica/tareas/265/../../lib/a.ts']
+  'docs/brain/make.md', '.env.local', 'airtable/scripts/a.js', '.fabrica/tareas/265/../../lib/a.ts',
+  '.fabrica/tareas/265/../../docs/brain/make.md', '.fabrica/tareas/828/bloques/3/route.ts']
 // Informes de la factory donde se citan módulos de Make (F8: #305 / #265 y la bitácora).
 const INFORMES = ['.fabrica/tareas/265/01-spec.md', '.fabrica/tareas/265/08-auditoria.md',
-  '.fabrica/tareas/265/aprendizajes/08-auditor-ciego.json', 'docs/aprendizajes.md']
+  '.fabrica/tareas/265/aprendizajes/08-auditor-ciego.json', 'docs/aprendizajes.md',
+  // Las tandas guardan sus informes por bloque, una carpeta más adentro (#846 · tanda #828).
+  '.fabrica/tareas/828/bloques/3/01-spec.md', '.fabrica/tareas/828/bloques/3/aprendizajes/05-rev-codigo.json']
 
 const aleatorio = (n, alfabeto) => [...randomBytes(n)].map((b) => alfabeto[b % alfabeto.length]).join('')
 // Token con forma de clave real de Dropbox (15 de [a-z0-9]) que siempre lleva al menos un dígito.
@@ -55,12 +64,14 @@ const tokenDropbox = () => aleatorio(13, 'abcdefghijklmnopqrstuvwxyz0123456789')
 // Nombre de un módulo de Make armado por partes (en el código no aparece junto a «dropbox»).
 const MODULO = ['list', 'Folder', 'Items'].join('')
 
-test('F8: ninguna excepción por ruta es amplia (AND + una regla + patrón del secreto)', () => {
+test('F8: ninguna excepción por ruta es amplia (AND + una regla + patrón del secreto)', opciones(), () => {
   const conRutas = bloquesAllowlist(TOML).filter((b) => lista(b, 'paths').length)
   assert.ok(conRutas.length >= 1, 'falta la excepción de los informes de la factory')
   for (const b of conRutas) {
     assert.equal(valor(b, 'condition'), 'AND', 'una excepción con paths debe llevar condition = "AND"')
-    assert.deepEqual(lista(b, 'targetRules'), ['dropbox-api-token'], 'solo la regla de Dropbox')
+    const reglas = lista(b, 'targetRules')
+    assert.equal(reglas.length, 1, 'una sola regla por excepción')
+    assert.ok(['dropbox-api-token', 'airtable-api-key'].includes(reglas[0]), `regla no prevista: ${reglas[0]}`)
     assert.ok(lista(b, 'regexes').length >= 1, 'debe exigir además un patrón del secreto')
     assert.equal(valor(b, 'regexTarget'), 'secret')
   }
@@ -70,13 +81,13 @@ test('F8: ninguna excepción por ruta es amplia (AND + una regla + patrón del s
   }
 })
 
-test('F8: las rutas exentas son solo informes de la factory, nunca código de la app', () => {
+test('F8: las rutas exentas son solo informes de la factory, nunca código de la app', opciones(), () => {
   const rutas = bloquesAllowlist(TOML).flatMap((b) => lista(b, 'paths')).map((r) => new RegExp(r))
   for (const p of PROTEGIDAS) assert.ok(!rutas.some((re) => re.test(p)), `${p} no puede quedar exenta`)
   for (const p of INFORMES) assert.ok(rutas.some((re) => re.test(p)), `${p} debería ser un informe de la factory`)
 })
 
-test('F8: el patrón del secreto acepta nombres de módulo y rechaza tokens', () => {
+test('F8: el patrón del secreto acepta nombres de módulo y rechaza tokens', opciones(), () => {
   const b = bloquesAllowlist(TOML).find((x) => lista(x, 'paths').length)
   const res = lista(b, 'regexes').map((r) => new RegExp(r))
   const calza = (s) => res.some((re) => re.test(s))
@@ -94,7 +105,7 @@ function binario() {
 const GITLEAKS = binario()
 const OBLIGATORIO = process.env.GITLEAKS_OBLIGATORIO === '1'
 
-test('F8: el job `secretos` corre estas pruebas con el binario (no se saltan en el CI)', { skip: GITLEAKS || OBLIGATORIO ? false : 'sin gitleaks en este equipo' }, () => {
+test('F8: el job `secretos` corre estas pruebas con el binario (no se saltan en el CI)', opciones(GITLEAKS || OBLIGATORIO ? false : 'sin gitleaks en este equipo'), () => {
   assert.ok(GITLEAKS, 'GITLEAKS_OBLIGATORIO=1 pero no hay binario de gitleaks')
 })
 
@@ -118,7 +129,7 @@ function escanear(archivos) {
   return JSON.parse(readFileSync(reporte, 'utf8')).map((h) => ({ archivo: h.File, regla: h.RuleID }))
 }
 
-test('F8: el informe de la factory que cita módulos Dropbox de Make no es un secreto (#305 / #265)', { skip: GITLEAKS ? false : 'sin gitleaks en este equipo' }, () => {
+test('F8: el informe de la factory que cita módulos Dropbox de Make no es un secreto (#305 / #265)', opciones(GITLEAKS ? false : 'sin gitleaks en este equipo'), () => {
   const cita = `Usa \`dropbox:createShareLink\`, \`dropbox:getFileMetadata\` y \`dropbox:${MODULO}\`.\n`
   const hallazgos = escanear({
     '.fabrica/tareas/265/01-spec.md': cita,
@@ -129,7 +140,33 @@ test('F8: el informe de la factory que cita módulos Dropbox de Make no es un se
   assert.deepEqual(hallazgos, [])
 })
 
-test('F8: una clave real en código de la app se sigue detectando (y también dentro de un informe)', { skip: GITLEAKS ? false : 'sin gitleaks en este equipo' }, () => {
+// Nombre de función (17 letras) y la palabra que dispara la regla de Airtable, armados por partes.
+const FUNCION = ['post', 'To', 'Orquestador'].join('')
+const AIRTABLE = ['Air', 'table'].join('')
+// Clave con forma de la antigua de Airtable (17 de [a-z0-9]) que siempre lleva al menos un dígito.
+const claveAirtable = () => ['k', 'e', 'y'].join('') + aleatorio(12, 'abcdefghijklmnopqrstuvwxyz0123456789') + aleatorio(1, '0123456789') + aleatorio(1, 'abcdef')
+
+test('#846: un informe que cita una función junto a la palabra de Airtable no es un secreto; una clave sí', opciones(GITLEAKS ? false : 'sin gitleaks en este equipo'), () => {
+  const cita = `(cliente de ${AIRTABLE}, \`${FUNCION}\` o \`fetch\`)\n`
+  const clave = claveAirtable()
+  const hallazgos = escanear({
+    '.fabrica/tareas/828/01-spec-RF-57.md': cita,
+    '.fabrica/tareas/828/bloques/3/01-spec.md': cita,
+    'docs/aprendizajes.md': cita,
+    'lib/notificar.ts': `// cliente de ${AIRTABLE}, ${FUNCION}\n`,
+    '.fabrica/tareas/828/03-construccion.md': `${AIRTABLE}: ${clave}\n`,
+    '.fabrica/tareas/828/bloques/3/03-construccion.md': `${AIRTABLE}: ${clave}\n`,
+  })
+  const de = (archivo) => hallazgos.filter((h) => h.archivo === archivo).map((h) => h.regla)
+  assert.deepEqual(de('.fabrica/tareas/828/01-spec-RF-57.md'), [])
+  assert.deepEqual(de('.fabrica/tareas/828/bloques/3/01-spec.md'), []) // informe de un bloque de tanda
+  assert.ok(de('.fabrica/tareas/828/bloques/3/03-construccion.md').includes('airtable-api-key')) // clave real: se detecta
+  assert.deepEqual(de('docs/aprendizajes.md'), [])
+  assert.ok(de('lib/notificar.ts').includes('airtable-api-key')) // fuera de los informes, ni el camelCase pasa
+  assert.ok(de('.fabrica/tareas/828/03-construccion.md').includes('airtable-api-key')) // clave con dígitos: se detecta
+})
+
+test('F8: una clave real en código de la app se sigue detectando (y también dentro de un informe)', opciones(GITLEAKS ? false : 'sin gitleaks en este equipo'), () => {
   const t = tokenDropbox()
   const clerk = ['sk', 'live', aleatorio(32, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789')].join('_')
   const hallazgos = escanear({

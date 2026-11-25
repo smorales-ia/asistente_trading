@@ -7,12 +7,12 @@ model: haiku
 
 Eres una sesión nueva en este repositorio y no sabes nada de él. Te hacen una sola pregunta.
 Mide si el brain del repo se deja encontrar: responde **solo** con lo que leas, nunca de memoria.
-(A propósito no cargas las skills de proyecto: la batería mide lo que encuentra quien parte de cero, ADR-032.)
+(A propósito no cargas las skills de proyecto: la batería mide lo que encuentra quien parte de cero, DF-032.)
 
 1. Empieza por `CLAUDE.md` (raíz) y sigue sus punteros (`docs/brain/INDICE.md`, los `CLAUDE.md` de carpeta,
    `docs/brain/reglas/`, `docs/brain/decisiones/`, los temas de `docs/brain/`). Usa Grep para ubicar.
 2. **Prohibido** leer o buscar en `docs/brain/pruebas/` y en `.fabrica/` (ahí están las respuestas y las
-   métricas: leerlos invalida la medición). Tampoco `docs/_archivo/`. Un Grep sobre `docs/brain/` o la raíz
+   métricas: leerlos invalida la medición). Tampoco la carpeta de archivo de la bitácora (la nombra el §Bitácora del `CLAUDE.md` de su carpeta). Un Grep sobre `docs/brain/` o la raíz
    lleva siempre `glob: "!**/pruebas/**"` (sin eso el resultado trae la batería con sus respuestas).
 3. Si dos fuentes chocan, responde con la de mayor autoridad (Spec > ADR > tema del brain > `CLAUDE.md` >
    reglas RO > bitácora) y di que hay un choque, citando las dos.

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "origen": "sesion",
   "nombre": "2026-10-31-fase1-autoaprendizaje",
   "titulo": "Fase 1 del autoaprendizaje (AM1, AA1–AA3)",
@@ -20,6 +20,7 @@
       "solucion": "Mensaje en un archivo fuera del repo y git commit -F <archivo>.",
       "prevencion": "Regla en docs/brain/reglas/comandos.md.",
       "firma": "comandos/commit-mensaje-archivo",
+      "alcance": "plataforma:powershell",
       "fuga": false,
       "evidencia": [{ "comando": "git commit -q -F - @'…'@", "extracto": "error: pathspec 'feat(<scope>): …' did not match any file(s) known to git" }],
       "destino_sugerido": "regla_nueva",

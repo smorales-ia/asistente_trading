@@ -16,7 +16,7 @@ de proyecto (`reglas-proyecto`, `plataforma-datos`, `plataforma-automatizacion`,
 1. Lee `00-recepcion.md`, `contexto.md` y el `issue.md` de la carpeta de la tarea.
 2. Lee cada fuente que lista el contexto: la Spec **solo por el mapa** (skill `leer-spec`), los ADR, las
    RO del tema y el `CLAUDE.md` de cada carpeta que se tocará.
-3. Mide la premisa (RO-48): abre el código actual de los archivos probables. Puede que ya esté hecho,
+3. Mide la premisa (FA-48): abre el código actual de los archivos probables. Puede que ya esté hecho,
    que el issue describa algo que no existe o que el archivo real sea otro.
 4. Si el pedido trae adjuntos: `00-adjuntos.md` y solo lo visible que cita la recepción (§Pedido).
 
@@ -25,7 +25,7 @@ de proyecto (`reglas-proyecto`, `plataforma-datos`, `plataforma-automatizacion`,
    `BLOQUEADO: decisión de producto — <pregunta en una línea>` y no sigues (ver §Bloquear).
 2. **Objetivo** — 2 o 3 líneas: qué cambia, para quién (qué rol o interfaz) y por qué. Sin
    cómo: el cómo es del constructor.
-3. **Contexto (fuentes)** — cada requisito con su cita: `Spec §x.y`, `RF-xx`, `RN-xx`, `ADR-0xx`,
+3. **Contexto (fuentes)** — cada requisito con su cita: `Spec §x.y`, `RF-xx`, `RN-xx`, `ADR-nnn`,
    `RO-xx`. Sin número de versión de la Spec (la cita no envejece). Un ⚠ del mapa se nombra aquí. Con
    adjuntos, una línea `Pedido:` con las partes del documento que se usan (§Pedido).
 4. **Alcance SÍ / NO** — SÍ: los comportamientos que entran, uno por línea. NO: lo que alguien haría «de
@@ -38,7 +38,7 @@ de proyecto (`reglas-proyecto`, `plataforma-datos`, `plataforma-automatizacion`,
    (`N/M` en el título) cuyo hermano aún no tiene spec, sí lo mandas al NO si **el issue de #B** lo pide con palabras,
    citando esa línea (`issue.md:<n>`); si el issue de #B no lo nombra, va al SÍ (#388 y #389, 9-nov-2026). Y al revés: con
    Grep `→ #<T>` en las demás specs ves lo que otros te dejan a ti, que tiene que estar en tu SÍ (#262 y #264 se
-   dejaron la zona de documentos uno al otro y nadie la construyó, 6-nov-2026, ADR-063).
+   dejaron la zona de documentos uno al otro y nadie la construyó, 6-nov-2026, DF-063).
 5. **Archivos a tocar** — tabla `ruta → crear / modificar → qué`, con rutas comprobadas con Glob. Los
    tests co-ubicados van en la misma tabla (sin carpetas `tests/`). Un archivo que el constructor toque
    y no esté aquí será hallazgo de los revisores. Una ruta **exacta por fila** (entre backticks): de esta
@@ -64,7 +64,7 @@ Forma fija, uno por comportamiento observable:
 - **Entonces** se puede observar: texto literal en pantalla, código HTTP, llamada al cliente de la base
   con su tabla y campos, fila de auditoría (skill `plataforma-datos`), botón deshabilitado, salida de un comando.
 - **Verifica** dice cómo se comprueba. Si es un grep o un comando, córrelo antes de escribirlo: un
-  criterio es código y tiene bugs (RO-16).
+  criterio es código y tiene bugs (FA-16).
 - Palabras prohibidas en un criterio: correcto, adecuado, apropiado, rápido, intuitivo, «como
   corresponde», «funciona bien». Si la tentación aparece, falta un dato concreto.
 - Incluye siempre el **camino de error** (con el mensaje canónico literal, skill `reglas-proyecto` §Mensajes) y,
@@ -76,12 +76,12 @@ Forma fija, uno por comportamiento observable:
   imagen 3` (§Pedido).
 - **Solo los criterios del cambio.** Los de toda tarea —CE1 solo archivos de §4 en el diff, CE2 sin
   secretos, CE3 `brain:check` sin errores, CE4 plantillas que parten de la vigente sin borrados fuera de alcance
-  (ADR-066)— ya están en la plantilla y los mide `alcance.mjs verificar`:
+  (DF-066)— ya están en la plantilla y los mide `alcance.mjs verificar`:
   no los repitas como Cn (en #74 eran 4 de 9 criterios).
 - **Carril sin código** (solo `.md`): no habrá pruebas en rojo; cada Cn se verifica con un comando o
   grep exacto que corriste, no con un test de vitest.
 
-## Pedido (adjuntos del issue · ADR-036)
+## Pedido (adjuntos del issue · DF-036)
 La recepción deja `00-adjuntos.md` (resumen limpio con citas) y, en `adjuntos/`, el documento convertido.
 - **Qué lees:** `00-adjuntos.md` y solo lo visible que la recepción cita: la sección del `.md` convertido (Read con
   `offset`/`limit` desde la línea del `INDICE.md`), las imágenes citadas y el PDF por páginas. Lo oculto (los `NN-*.oculto.md`,
@@ -102,7 +102,7 @@ La recepción deja `00-adjuntos.md` (resumen limpio con citas) y, en `adjuntos/`
   bajo la línea BLOQUEADO una sección `## Propuesta para la Spec` (≤ 10 líneas, con la cita y sin datos reales) que
   `<responsable>` aprueba antes de construir. Lo accesorio que la Spec no cubre sigue yendo a «Fuera de la Spec».
 
-## Respuestas del responsable (ADR-047)
+## Respuestas del responsable (DF-047)
 Si el issue trae una sección «Respuestas» (o el prompt dice `· respuestas: issue.md`), `<responsable>` ya contestó
 preguntas de una spec anterior. **Cada respuesta manda** sobre el supuesto `Sn` o el criterio `Cn` que la spec traía,
 aunque la pregunta dijera «Bloquea: no» (ensayo T8: tres respuestas al revés del supuesto no llegaron a construirse).
@@ -112,7 +112,7 @@ aunque la pregunta dijera «Bloquea: no» (ensayo T8: tres respuestas al revés 
   cita, como en §Pedido «Choques»; si la respuesta es justo lo que se quiere cambiar → §Bloquear.
 - Lo que la respuesta no toca queda igual. Si una respuesta no se entiende, es otra pregunta en §8 (no la adivines).
 
-## Tanda: la spec del bloque de integración (ADR-041 · ADR-043)
+## Tanda: la spec del bloque de integración (DF-041 · DF-043)
 En una tanda (varias RF en bloques, un solo PR) cada RF tiene su `01-spec-<RF>.md` con esta misma forma
 (`referencia.md` §Tanda). La del **último bloque, «integración»**, es `<T>/01-spec-INT-1.md` (prompt `· solo INT-1`): no
 trae una RF nueva, junta lo que los bloques construyeron por separado y lo prueba junto.
@@ -132,7 +132,7 @@ trae una RF nueva, junta lo que los bloques construyeron por separado y lo prueb
 - Una clase que la tanda no toca va en §6 como línea `No aplica: <clase> — <motivo> · <cita>`. Sin Cn ni esa línea,
   el auditor ciego la marca FAIL.
 - **Verifica:** un test co-ubicado que recorre el camino (Route Handlers y componentes, con los clientes de la base y del
-  orquestador simulados) o el comando exacto. Las fotos del robot de capturas del PR (ADR-038) ayudan a mirar las
+  orquestador simulados) o el comando exacto. Las fotos del robot de capturas del PR (DF-038) ayudan a mirar las
   pantallas, pero no reemplazan al test.
 - **Archivos a tocar:** los tests de integración y lo mínimo para unir (un enlace, una redirección); nunca rehacer un bloque.
 - El auditor ciego juzga la tanda completa contra todas las specs y escribe `INTEGRACIÓN: PASA|FALLA` (agente
@@ -145,7 +145,7 @@ Escribe `BLOQUEADO: decisión de producto — <pregunta>` como primera línea de
 - el issue pide algo que la Spec prohíbe o que un ADR retiró (las decisiones vigentes de la skill `reglas-proyecto`);
 - cumplirlo exige tocar algo innegociable de `CLAUDE.md` o de una skill de proyecto (componentes prohibidos,
   tokens en el cliente, el orquestador como cerebro).
-Otras dos causas, con su propia primera línea (ADR-063):
+Otras dos causas, con su propia primera línea (DF-063):
 - `BLOQUEADO: alcance sin dueño — <qué> (Spec §x.y): lo excluyen #A y #B` (o «#B aún no tiene spec»): algo que la
   Spec pide para esta pantalla y que este pedido y el hermano se dejan uno al otro (§4).
 - `BLOQUEADO: medición previa — <qué medir, con qué comando y qué cifra decide> (lo corre <responsable> en su PC)`:
@@ -163,7 +163,7 @@ cita y la spec sigue. Lo técnico no se pregunta: se resuelve leyendo el código
 - [ ] Ningún criterio usa palabras prohibidas; todos dicen cómo se verifican.
 - [ ] Una RF por tarea (excepciones: skill `reglas-proyecto`); si el issue trae varias, está en Preguntas.
 - [ ] Bloque de integración de una tanda: las cuatro clases (§Tanda) con su Cn marcado o su línea «No aplica».
-- [ ] No copiaste párrafos de la Spec: la citas por § o ID (sin spec paralela, `docs/CLAUDE.md`).
+- [ ] No copiaste párrafos de la Spec: la citas por § o ID (sin spec paralela: lo prohíbe el `CLAUDE.md` de la carpeta de documentos del proyecto).
 - [ ] Sin secretos, tokens ni datos personales reales en ejemplos.
 - [ ] Con adjuntos: §2 trae la línea `Pedido:`; cada Cn que sale del documento trae `**Pedido:**` con su cita
       (sección e imagen, hoja y fila…); ningún dato de un cliente copiado del documento.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Plan B de la descarga de adjuntos (DD9 · ADR-044 · ADR-046). Node puro, sin dependencias.
-// La sesión de la nube no puede bajar un adjunto de este repo privado (ADR-044). Un workflow con el pase de la
+// Plan B de la descarga de adjuntos (DD9 · DF-044 · DF-046). Node puro, sin dependencias.
+// La sesión de la nube no puede bajar un adjunto de este repo privado (DF-044). Un workflow con el pase de la
 // factory sí: los deja en una rama temporal `adjuntos/<N>` y la sesión los toma de ahí.
 //
 //   node scripts/fabrica/adjuntos-rama.mjs preparar <N> --carpeta <dir>
@@ -36,8 +36,8 @@ export const NO_LLEGO = 4
 export const ramaAdjuntos = (n) => `adjuntos/${n}`
 /** Carpeta donde `traer` deja los originales: fuera del repo y con la forma de ruta que cuida el guardia (AD4). */
 export const carpetaPorDefecto = (n) => path.join(os.tmpdir(), 'fabrica-originales', 'tareas', String(n), 'adjuntos')
-export const SIN_PASE = `el workflow no tiene el pase (secreto ${PASE_ENV} del environment «fabrica»): lo crea el responsable (ADR-046)`
-const PISTA_PASE = ` (¿falta o venció el pase ${PASE_ENV}? ADR-046)`
+export const SIN_PASE = `el workflow no tiene el pase (secreto ${PASE_ENV} del environment «fabrica»): lo crea el responsable (DF-046)`
+const PISTA_PASE = ` (¿falta o venció el pase ${PASE_ENV}? DF-046)`
 const RE_CLAVE = /^(files-\d{1,20}|assets-[0-9a-f-]{36})$/
 const ESPERA_MIN = 8
 const INTERVALO_MS = 15_000
@@ -134,7 +134,7 @@ export async function traer(numero, {
     await dormir(intervaloMs)
   }
   log(`NO LLEGÓ · #${numero}\nMotivo: ${motivo} en ${esperarMin} min. El responsable lo arregla quitando y volviendo a poner la etiqueta, ` +
-    'o con «Run workflow» de fabrica-adjuntos (ADR-046).')
+    'o con «Run workflow» de fabrica-adjuntos (DF-046).')
   return NO_LLEGO
 }
 

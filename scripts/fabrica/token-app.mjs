@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Token de instalación de la GitHub App del motor de respaldo (ADR-060). Node puro, sin dependencias.
+// Token de instalación de la GitHub App del motor de respaldo (DF-060). Node puro, sin dependencias.
 // Lo corre `.github/workflows/fabrica-motor.yml` en un paso propio, con la llave de la App solo en el env de ese paso:
 //   RESPALDO_APP_ID   (variable del repo: el App ID, no es secreto)
 //   RESPALDO_APP_KEY  (secreto del environment fabrica-respaldo: la llave privada .pem)

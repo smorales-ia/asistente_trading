@@ -1,4 +1,4 @@
-// Recolector de errores: Sentry → issues de GitHub (F5 · ADR-018). Node 22 puro, `fetch` global, sin dependencias.
+// Recolector de errores: Sentry → issues de GitHub (F5 · DF-018). Node 22 puro, `fetch` global, sin dependencias.
 //
 //   node scripts/fabrica/recolector-sentry.mjs
 //
@@ -7,8 +7,9 @@
 //
 // Variables de entorno (ningún valor se imprime):
 //   SENTRY_AUTH_TOKEN   token de Sentry con permiso `event:read`. Si falta → no hace nada y sale 0.
-//   SENTRY_ORG          slug de la organización (p. ej. iapro-2i).
-//   SENTRY_PROJECT      slug del proyecto (p. ej. vproperty-consola) o su ID numérico (ver urlIssuesSentry).
+//   SENTRY_ORG          slug de la organización (p. ej. mi-organizacion), de la variable del repo vars.SENTRY_ORG.
+//   SENTRY_PROJECT      slug del proyecto (p. ej. mi-proyecto) o su ID numérico (ver urlIssuesSentry), de vars.SENTRY_PROJECT.
+//                       Sin alguna de las dos → error, salida 1 y ninguna llamada a una API.
 //   GITHUB_TOKEN        token con `issues: write` (en Actions, github.token).
 //   GITHUB_REPOSITORY   «dueño/repo».
 //   RECOLECTOR_AMBIENTES  ambientes de Sentry separados por coma; por defecto plataformas.errores.ambientes de
@@ -26,7 +27,7 @@ import { pathToFileURL } from 'node:url'
 
 import { configFactory } from './config.mjs'
 
-// Ambientes y etiqueta de origen salen de factory.config.json (AA11 · ADR-031).
+// Ambientes y etiqueta de origen salen de factory.config.json (AA11 · DF-031).
 const CFG = configFactory()
 
 // ── Topes anti-inundación (cambiarlos es riesgo alto: scripts/fabrica/**) ───────────────────────────
@@ -212,7 +213,7 @@ export function cuerpoIssue({ id, issue, ambientes }, { org, release }) {
     .join('\n')
   return [
     marcaHuella(id),
-    '**La app tuvo un error y lo detectó Sentry.** Este issue lo creó solo el recolector (ADR-018).',
+    '**La app tuvo un error y lo detectó Sentry.** Este issue lo creó solo el recolector (DF-018).',
     '',
     '**Dónde y cuántas veces**',
     lineasAmbiente,
@@ -234,7 +235,7 @@ const cabecerasGithub = (token) => ({
   Authorization: `Bearer ${token}`,
   Accept: 'application/vnd.github+json',
   'X-GitHub-Api-Version': '2022-11-28',
-  'User-Agent': 'vproperty-recolector-sentry',
+  'User-Agent': 'fabrica-recolector-sentry',
 })
 
 /** Todos los issues con `origen:sentry` (abiertos y cerrados): huellas, abiertos, creados hoy y en la última hora. */

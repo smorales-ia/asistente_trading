@@ -10,7 +10,7 @@ Estado: LISTA
 <2–3 líneas: qué cambia para quién y por qué>
 
 ## 2. Contexto (fuentes)
-- Spec §x.y · RF-xx · RN-xx (leídas por el mapa) · ADR-0xx · RO-xx
+- Spec §x.y · RF-xx · RN-xx (leídas por el mapa) · ADR-nnn · RO-xx
 - Pedido: pedido.docx §2 (imágenes 3 y 4) <!-- solo si hay adjuntos: manda en el DETALLE (skill spec-factory §Pedido) -->
 
 ## 3. Alcance
@@ -19,7 +19,7 @@ Estado: LISTA
 
 **NO**
 - <lo que un constructor tentado haría «de paso»>
-- <lo que hace otro pedido> (→ #<N> · Spec §x.y) <!-- comprobado en la spec de #N (ADR-063) -->
+- <lo que hace otro pedido> (→ #<N> · Spec §x.y) <!-- comprobado en la spec de #N (DF-063) -->
 
 ## 4. Archivos a tocar
 <!-- Una ruta exacta por fila, entre backticks: de aquí salen el carril (alcance.mjs) y el CE1. -->
@@ -32,7 +32,7 @@ Estado: LISTA
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar <N>`; no se repiten abajo):
 CE1 el diff solo trae archivos de §4 y de `.fabrica/tareas/<N>/` · CE2 ninguna línea agregada con un
 secreto · CE3 `brain:check` sin errores · CE4 (si toca una plantilla copia de producción) parte de la vigente
-en la rama de integración y no borra elementos que esta spec no nombra (ADR-066).
+en la rama de integración y no borra elementos que esta spec no nombra (DF-066).
 
 **Del cambio** (solo lo propio de esta tarea):
 - **C1** · Dado <estado> · Cuando <acción> · Entonces <resultado observable>

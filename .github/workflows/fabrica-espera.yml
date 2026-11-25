@@ -1,8 +1,8 @@
-# fabrica-espera · avisa en el issue que la factory dejó la tarea EN ESPERA (ADR-047).
+# fabrica-espera · avisa en el issue que la factory dejó la tarea EN ESPERA (DF-047).
 #
 # Cuando el director deja una tarea en espera (sin cupo de PR, o archivos reservados por otra tarea o una tanda:
-# ADR-020 · ADR-042), sube un commit «chore(<scope>): #<N> en espera». La sesión de la factory no puede comentar
-# (ADR-021): este workflow corre scripts/fabrica/avance.mjs espera, que le dice al responsable en simple por qué
+# DF-020 · DF-042), sube un commit «chore(<scope>): #<N> en espera». La sesión de la factory no puede comentar
+# (DF-021): este workflow corre scripts/fabrica/avance.mjs espera, que le dice al responsable en simple por qué
 # espera y qué la destraba. El relevo de sesión de una tanda no se avisa (es interno: la factory sigue sola).
 #
 # - Mismas reglas que fabrica-avance.yml: solo leer el repo y comentar issues; sin secretos ni environment; el

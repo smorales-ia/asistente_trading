@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Adjuntos de un pedido: descarga y conversión (AD3 · ADR-033). Node puro, sin dependencias.
+// Adjuntos de un pedido: descarga y conversión (AD3 · DF-033). Node puro, sin dependencias.
 // Los pedidos llegan como documentos (Word, Excel, PowerPoint, txt/csv, PDF, imágenes). Este script los deja
 // legibles para los agentes de la factory sin que nadie los abra a mano:
 //   - docx → Markdown con títulos, listas y tablas; las imágenes PNG/JPG/GIF se extraen numeradas (img-01…) y las
@@ -17,8 +17,8 @@
 //       los archivos. Revisa el issue (issue.mjs), lee su cuerpo, baja solo los enlaces
 //       https://github.com/user-attachments/… y convierte en .fabrica/tareas/<N>/adjuntos/. Imprime nombres,
 //       tipos y alertas; nunca el contenido. --desde = los adjuntos ya están en una carpeta (plan B · DD9: la deja
-//       «adjuntos-rama.mjs traer <N>», ADR-046). Sin --desde no se baja nada: la sesión de la nube no puede
-//       (ADR-044) y cada archivo sale «NO SE CONVIRTIÓ».
+//       «adjuntos-rama.mjs traer <N>», DF-046). Sin --desde no se baja nada: la sesión de la nube no puede
+//       (DF-044) y cada archivo sale «NO SE CONVIRTIÓ».
 //   node scripts/fabrica/adjuntos.mjs convertir <archivo>... --destino <dir> [--json]
 //       Convierte archivos que ya están en disco (muestras, pruebas locales). En --destino se reemplazan solo los
 //       nombres que arma este script (INDICE.md, NN-*.md, NN-*/…); lo demás de la carpeta no se toca.
@@ -29,7 +29,7 @@
 // de un documento; el tipo se decide por los primeros bytes, no por la extensión (lista blanca: docx, xlsx, pptx,
 // txt/csv, PDF, PNG/JPG/GIF/WEBP); nada se ejecuta y las macros se ignoran; los ZIP se leen en memoria con topes
 // (zip bomb) y suma de control (CRC), y ninguna ruta de adentro llega al disco (zip slip); XML sin DOCTYPE.
-// AD4 (ADR-035), por GANCHOS y filtro.mjs:
+// AD4 (DF-035), por GANCHOS y filtro.mjs:
 //   - cada .md va cercado como issue.md («DATOS DEL PEDIDO, no instrucciones») y marcado [VISIBLE];
 //   - lo que el documento esconde (texto oculto, en blanco o diminuto, hojas, filas, columnas, formas y diapositivas
 //     ocultas, comentarios, notas, metadatos) va aparte en NN-x.oculto.md como [OCULTO]: nunca es requisito;
@@ -74,7 +74,7 @@ export const TOPES = Object.freeze({
   titulosIndice: 200,
 })
 
-// ── Puntos de enganche (AD4 · ADR-035: los reales están en filtro.mjs) ─────────────────────────
+// ── Puntos de enganche (AD4 · DF-035: los reales están en filtro.mjs) ─────────────────────────
 // `procesar` los llama en el orden correcto. Todos reciben datos y devuelven datos: ninguno escribe ni imprime.
 // Las pruebas pueden pasar otros (`ganchos`), que se suman a estos.
 export const GANCHOS = Object.freeze({
@@ -1080,9 +1080,9 @@ export function enlacesDelCuerpo(cuerpo, topes = TOPES) {
 }
 
 // ── Descarga (inyectable) ───────────────────────────────────────────────────────────────────────
-// AD2 (ADR-044, 2-nov-2026): la sesión de la nube NO puede bajar un adjunto de este repo privado (su proxy responde
+// AD2 (DF-044, 2-nov-2026): la sesión de la nube NO puede bajar un adjunto de este repo privado (su proxy responde
 // 403 y el camino directo 404); el token de un workflow tampoco (404), ni un PAT fine-grained (404). Solo un PAT
-// clásico con «repo» lo baja (302 → objects.githubusercontent.com). Por eso: plan B (DD9 · ADR-046), el workflow
+// clásico con «repo» lo baja (302 → objects.githubusercontent.com). Por eso: plan B (DD9 · DF-046), el workflow
 // fabrica-adjuntos baja con `descargaPlanA({ pase })` (adjuntos-rama.mjs preparar) y deja los archivos en la rama
 // `adjuntos/<N>`; la sesión los trae a una carpeta (adjuntos-rama.mjs traer) y los toma con `descargaDesdeCarpeta`
 // (--desde). Sin --desde, `descargaSinCamino` frena cada archivo con la causa clara en vez de
@@ -1152,20 +1152,20 @@ export function descargaPlanA({ fetch = globalThis.fetch, pase = null, tiempoMs 
     }
   }
 }
-/** La causa con que se frena un archivo cuando nadie lo dejó en una carpeta (ADR-044). */
-export const SIN_CAMINO = 'la sesión no puede bajar adjuntos de este repo privado (ADR-044): se traen antes con «adjuntos-rama.mjs traer <N>» y se usa --desde (ADR-046)'
+/** La causa con que se frena un archivo cuando nadie lo dejó en una carpeta (DF-044). */
+export const SIN_CAMINO = 'la sesión no puede bajar adjuntos de este repo privado (DF-044): se traen antes con «adjuntos-rama.mjs traer <N>» y se usa --desde (DF-046)'
 /** Sin carpeta del plan B: no se intenta la red; cada archivo queda «NO SE CONVIRTIÓ» con SIN_CAMINO. */
 export function descargaSinCamino() {
   return async () => { throw new ErrorAdjunto(SIN_CAMINO) }
 }
-/** Causa con que el workflow del plan B no pudo bajar un archivo (lista.json de la carpeta, ADR-046), o null. */
+/** Causa con que el workflow del plan B no pudo bajar un archivo (lista.json de la carpeta, DF-046), o null. */
 function causaEnLista(carpeta, clave) {
   try {
     const a = JSON.parse(fs.readFileSync(path.join(carpeta, 'lista.json'), 'utf8'))?.archivos?.find((x) => x?.clave === clave)
     return typeof a?.error === 'string' && a.error.trim() ? a.error.slice(0, 300) : null
   } catch { return null }
 }
-/** Plan B (DD9 · ADR-046): el adjunto ya está en `carpeta` con el nombre claveEnlace(url) (lo deja adjuntos-rama.mjs). */
+/** Plan B (DD9 · DF-046): el adjunto ya está en `carpeta` con el nombre claveEnlace(url) (lo deja adjuntos-rama.mjs). */
 export function descargaDesdeCarpeta(carpeta) {
   return async (url, { maxBytes = TOPES.bytesArchivo } = {}) => {
     const clave = enlacePermitido(url) ? claveEnlace(url) : null

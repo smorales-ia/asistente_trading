@@ -15,11 +15,48 @@
 // Es una barrera contra el atajo de «arreglar el test en vez del código», no contra un agente que
 // escriba un script propio para saltarla: el revisor de riesgo y el auditor ciego miran el diff final.
 // Exit 2 = bloquear; stderr le llega a Claude como motivo. Entrada ilegible con --siempre: bloquea.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+//
+// Llave de tanda (ADR-107, OK del responsable 19 y 20-nov-2026): con una llave vigente en la rama de integración del
+// remoto, y solo en la rama de una tanda que esa llave nombra, el constructor escribe en las rutas de la factory que
+// la llave abre (y el probador en rojo, sus pruebas ahí). El núcleo —esta carpeta, settings.json, la propia llave, el
+// gate y el auto-merge— no se abre nunca. Sin llave, o con una que solo está en el árbol de trabajo, nada cambia.
+// Todo eso lo decide `llave.mjs` de esta carpeta: aquí solo se le pregunta, y solo si la ruta es de las que abre.
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { permisoDeRama, rutaAbierta } from './llave.mjs'
 
 export const AGENTES = ['constructor']
+
+// ── Llave de tanda (ADR-107) ────────────────────────────────────────────────────────────────
+const RAIZ_PROPIA = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+// Por la ruta real (un enlace simbólico o una letra de unidad en otra caja no la hacen «otra carpeta»).
+const rutaReal = (p) => { let r = resolve(p); try { r = realpathSync(r) } catch { /* no existe: vale la escrita */ } return process.platform === 'win32' ? r.toLowerCase() : r }
+const mismaCarpeta = (a, b) => rutaReal(a) === rutaReal(b)
+
+/**
+ * Pregunta perezosa «¿la llave da este permiso en esta rama?»: lee el remoto una sola vez y solo si alguien pregunta.
+ * `opciones` (git, hoy) se inyectan en las pruebas. Cualquier falla = no.
+ */
+export function llaveDe(raiz, opciones = {}) {
+  let permiso
+  return (nombre) => {
+    if (permiso === undefined) {
+      try { permiso = permisoDeRama({ raiz, ...opciones }) } catch { permiso = null }
+    }
+    return Boolean(permiso?.abierta && permiso.llave.abre.includes(nombre))
+  }
+}
+
+/**
+ * La pregunta de la llave que corresponde a `raiz`: solo existe cuando `raiz` es el repo donde vive este hook (una
+ * carpeta cualquiera con una llave dentro no abre nada); si no, null. La usan `evaluar` y `cierre-constructor.mjs`.
+ */
+export const llavePorDefecto = (raiz) => (mismaCarpeta(raiz, RAIZ_PROPIA) ? llaveDe(raiz) : null)
+
+/** ¿`r` es una ruta que la llave abre y la llave da ese permiso aquí? Primero la ruta (gratis), después el remoto. */
+const abiertaConLlave = (r, permiso, llave) => typeof llave === 'function' && rutaAbierta(r) && llave(permiso)
 
 // AM8 (OK del responsable, 1-nov-2026): los demás agentes de la factory escriben SOLO sus informes en la carpeta de
 // su tarea (`.fabrica/tareas/<id>/<prefijo>…`) y su captura (`aprendizajes/<NN>-<agente>…`); probador-rojo,
@@ -40,8 +77,11 @@ export const ZONAS = {
 }
 const RE_CARPETA_TAREA = /^\.fabrica\/tareas\/[^/]+\/(.+)$/i
 
-/** Motivo si un agente con zona no puede escribir `r` (relativa a la raíz, con «/»); null si puede. */
-export function motivoZona(r, agente) {
+/**
+ * Motivo si un agente con zona no puede escribir `r` (relativa a la raíz, con «/»); null si puede.
+ * `llave` (ADR-107): solo le sirve a quien escribe tests, y solo para pruebas dentro de lo que la llave abre.
+ */
+export function motivoZona(r, agente, llave = null) {
   const z = ZONAS[agente]
   if (r === '' || r.startsWith('../') || r === '..' || isAbsolute(r)) return null // fuera del repo (temporales)
   const m = r.match(RE_CARPETA_TAREA)
@@ -52,6 +92,7 @@ export function motivoZona(r, agente) {
   } else if (z.tests && ES_TEST.test(r)) {
     const fija = FIJAS_RE.find((f) => f.re.test(r))
     if (!fija) return null
+    if (abiertaConLlave(r, 'pruebas-fabrica', llave)) return null
     return `«${r}» está bajo candado (${fija.motivo})`
   }
   const permitido = [...z.informes.map((p) => `.fabrica/tareas/<id>/${p}…`), `aprendizajes/${z.captura}…`, ...(z.tests ? ['tests (*.test.ts, *.test.tsx)'] : [])]
@@ -71,8 +112,11 @@ export const FIJAS = [
   ['vitest.config.*', 'podría sacar tests del gate'],
   // AA10 (OK del responsable, 1-nov-2026): repo, ramas y frenos de la factory; los otros 11 agentes ya no lo alcanzan por su zona.
   ['factory.config.json', 'configuración de la factory: solo con el OK del responsable del proyecto (ADR-028)'],
-  // El constructor solo escribe su informe (03-*) y su captura de aprendizajes.
+  // El constructor solo escribe su informe (03-*) y su captura de aprendizajes. Aquí caen también la llave de tanda
+  // (.fabrica/llave.json) y el cerebro de la factory (.fabrica/brain/**).
   ['.fabrica/**', 'informes y estado de otras etapas', /^\.fabrica\/tareas\/[^/]+\/(03-[^/]+|aprendizajes\/[^/]+)$/i],
+  // ADR-107: las fichas de plataforma son de la factory; fuera de una tanda con llave nadie las escribe.
+  ['plataformas/**', 'fichas de plataforma de la factory (ADR-107)'],
 ]
 
 export const ES_TEST = /(\.(test|spec)\.[cm]?[jt]sx?|\.check\.mjs)$/i
@@ -158,14 +202,21 @@ function esTestBloqueado(rel, info) {
   return info.rutas.some((c) => c === r || c.endsWith(`/${r}`) || r.endsWith(`/${c}`))
 }
 
-/** Motivo si la ruta (relativa a la raíz, con «/») está bajo candado; null si no. Con `agente`, su zona (AM8). */
+/**
+ * Motivo si la ruta (relativa a la raíz, con «/») está bajo candado; null si no. Con `agente`, su zona (AM8).
+ * `info.llave` (ADR-107) = la pregunta de `llaveDe`: una ruta fija que la llave abre deja de estarlo; un test de la
+ * etapa 2 sigue cerrado igual.
+ */
 export function motivoRuta(rel, info, agente = null) {
   const r = norm(rel)
-  if (agente) return motivoZona(r, agente)
+  if (agente) return motivoZona(r, agente, info?.llave)
   if (r === '' || r.startsWith('../') || r === '..' || isAbsolute(r)) return null // fuera del repo
   for (const f of FIJAS_RE) {
     const dentro = f.re.test(r) || (f.carpeta && r.toLowerCase() === f.carpeta)
-    if (dentro && !(f.excepto && f.excepto.test(r))) return `«${r}» está bajo candado (${f.motivo})`
+    if (dentro && !(f.excepto && f.excepto.test(r))) {
+      if (abiertaConLlave(r, 'rutas-fabrica', info?.llave)) continue
+      return `«${r}» está bajo candado (${f.motivo})`
+    }
   }
   if (esTestBloqueado(r, info))
     return `«${r}» es un test de la etapa 2 (bajo candado${info.todos ? `: ${info.motivo}` : ''}). ` +
@@ -409,11 +460,15 @@ function revisarTramo(tramo, raiz, cwd, info, agente) {
   return null
 }
 
-/** Motivo de bloqueo o null. */
-export function evaluar(entrada, { raiz = raizDe(entrada), cwd = entrada?.cwd || raiz, agente = null, info } = {}) {
+/**
+ * Motivo de bloqueo o null. `llave` (ADR-107) = la pregunta de `llaveDe`; por defecto solo existe cuando `raiz` es el
+ * repo donde vive este hook (una carpeta cualquiera con una llave dentro no abre nada); `null` = sin llave.
+ */
+export function evaluar(entrada, { raiz = raizDe(entrada), cwd = entrada?.cwd || raiz, agente = null, info, llave } = {}) {
   const herramienta = entrada?.tool_name
   const ti = entrada?.tool_input || {}
-  const datos = info ?? (agente ? { todos: false, rutas: [], motivo: null } : testsDeEtapa2(raiz))
+  const pregunta = llave !== undefined ? llave : llavePorDefecto(raiz)
+  const datos = { ...(info ?? (agente ? { todos: false, rutas: [], motivo: null } : testsDeEtapa2(raiz))), llave: pregunta }
   if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(herramienta)) {
     const ruta = ti.file_path || ti.notebook_path
     if (typeof ruta !== 'string') return null

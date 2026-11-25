@@ -1,4 +1,4 @@
-// Pruebas de scripts/fabrica/turno.mjs (ADR-060) con el runner de Node (sin dependencias ni red):
+// Pruebas de scripts/fabrica/turno.mjs (DF-060) con el runner de Node (sin dependencias ni red):
 //   node --test "scripts/fabrica/*.check.mjs"
 // El 5-nov-2026 la guardia bloqueaba `motor.mjs turno` entero y el director y el reanudador no trabajaron:
 // la primera prueba corre la guardia de verdad (leyendo el script) para que no vuelva a pasar.

@@ -35,9 +35,9 @@ comunes: `.claude/skills/fabrica/referencia.md` (léela con Read). `<T>` = `.fab
   hallazgo.
 - **Reglas RO del tema:** cita la RO concreta que se viola (número y archivo).
 - **Reutilización:** algo de `lib/` o de los componentes compartidos reescrito; una constante o rótulo con
-  dos fuentes (RO-05, RO-55).
+  dos fuentes (FA-05, FA-55).
 - **Tests:** los del candado de `<T>/02-pruebas.md` solo los tocan commits `test(<scope>): …` de la etapa 2
-  (contra `<integración>` siempre aparecen: mira `git log` de esos archivos); prueban de verdad (RO-97, RO-06);
+  (contra `<integración>` siempre aparecen: mira `git log` de esos archivos); prueban de verdad (FA-97, FA-06);
   mocks en vez de red; sin dependencias nuevas sin versión exacta.
 - **Calidad:** tipos derivados del esquema de la base (skill `plataforma-datos`), manejo de errores, código
   muerto, nombres, comentarios que no dicen la verdad.
@@ -50,9 +50,11 @@ comunes: `.claude/skills/fabrica/referencia.md` (léela con Read). `<T>` = `.fab
 
 ## Límites
 Solo escribes en `<T>/`. No arreglas código; Bash solo para leer (git diff, git log, grep). Nunca lees
-`.env*` ni el gestor de secretos. No lees los adjuntos del pedido (`<T>/adjuntos/`, `<T>/00-adjuntos.md`, ADR-036):
+`.env*` ni el gestor de secretos. No lees los adjuntos del pedido (`<T>/adjuntos/`, `<T>/00-adjuntos.md`, DF-036):
 juzgas contra la spec y sus citas.
 
 ## Al terminar
 Captura `<T>/aprendizajes/05-revisor-codigo-vueltaK.json` (K = vuelta; schema
 `.fabrica/aprendizajes.schema.json`); cada RO violada va con `fuga: true`.
+**Alcance de cada ítem** (captura versión 3): `factory` si la lección cambia un archivo de la fábrica; `plataforma:<nombre>` si vale para cualquier proyecto con esa herramienta;
+`proyecto` si depende del producto. Sin `alcance`, una captura versión 3 es inválida y el bibliotecario la salta.

@@ -7,19 +7,24 @@
 # (config.check.mjs las compara con la config, AA11 · ADR-031).
 #
 # Dos checks, ambos deben quedar como «requeridos» en el ruleset «proteger dev-qa-main»:
-#   - gate      → typecheck, lint, test, test:hooks, deno:check, brain:check, spec:check, portabilidad:check y build.
+#   - gate      → los pasos de `gate.completo` de factory.config.json (cada uno un script de package.json: se corre
+#                 `pnpm run <paso>`). Este archivo ya no nombra ningún paso del proyecto (ADR-107).
 #                 (El auto-merge de la factory vive aparte, en auto-merge.yml, y espera a estos dos.)
 #   - secretos  → gitleaks solo sobre lo nuevo (commits del PR o del push), nunca la historia entera.
 #
 # Alcance (ADR-071, para cuidar los minutos de Actions): el job `gate` corre COMPLETO salvo dos casos, en que corre
-# LIVIANO (test:hooks, brain:check y spec:check, sin instalar dependencias ni compilar):
+# LIVIANO (los pasos de `gate.liviano`, que no necesitan dependencias instaladas ni compilar):
 #   - push a la rama de integración: es el merge de un PR que ya pasó el gate completo sobre ese contenido;
 #   - PR o push a qa/main cuyos archivos son todos .md (la regla del carril sin-codigo, `alcance.mjs gate`).
 # Ante cualquier duda (no se pudo leer la lista, más de 300 archivos en un push) corre completo. `secretos` no cambia.
 #
-# Ningún paso usa secretos del repo (`secrets.*`): las variables de entorno del build son
-# valores FICTICIOS y públicos, explicados en su paso. Nada aquí habla con la base de datos, el orquestador
-# ni la autenticación del proyecto.
+# Ningún paso usa secretos del repo (`secrets.*`): si un paso necesita una variable de entorno, es un valor PÚBLICO
+# que está en `gate.entorno` de factory.config.json, con su explicación. Nada aquí habla con la base de datos, el
+# orquestador ni la autenticación del proyecto.
+#
+# Los pasos y su entorno se leen con `jq` directo de factory.config.json (el archivo que nadie de la factory puede
+# escribir), no a través de un script: así la lista de lo que se verifica no depende de código que una tarea pueda
+# cambiar. Este archivo es del núcleo de la llave de tanda (ADR-107): ninguna tanda lo toca.
 
 name: gate
 
@@ -51,7 +56,8 @@ jobs:
     name: gate
     # Imagen fija (no `ubuntu-latest`): que el entorno del gate no cambie solo.
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # 45 min: desde la tanda C (#925), test:hooks corre las pruebas de copias instaladas y tarda ~21 min.
+    timeout-minutes: 45
     env:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
@@ -66,11 +72,15 @@ jobs:
 
       # Node 22 LTS, desde `.nvmrc` (una sola fuente): 22 cumple Next 16 (>= 20.9) y
       # Vite 8/Vitest 4 (^20.19 || >= 22.12) y es el default del hosting (Railpack).
-      - name: Instalar Node (versión de .nvmrc) con caché de pnpm
+      # Sin caché aquí: el liviano no instala dependencias y, si el lockfile cambió (sin caché que
+      # restaurar), el paso «Post» de setup-node fallaba con «Path Validation Error» y dejaba el gate
+      # en rojo sin que fallara ninguna verificación (merge de #873, 19-nov-2026). La caché de pnpm
+      # se enciende más abajo, solo en el modo completo, que sí instala.
+      - name: Instalar Node (versión de .nvmrc)
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          package-manager-cache: false
 
       # ADR-071: completo o liviano. Los datos del evento entran solo por env (nunca interpolados en el script).
       - name: Decidir alcance (completo o liviano)
@@ -105,58 +115,24 @@ jobs:
           echo "Archivos revisados: $(wc -l < "$lista") · alcance: $modo"
           echo "modo=$modo" >> "$GITHUB_OUTPUT"
 
+      # Misma versión de Node (ya está en la caché de herramientas) con la caché de pnpm: solo en el
+      # modo completo, donde `pnpm install` crea el almacén que el paso «Post» guarda.
+      - name: Caché de pnpm (solo en el modo completo)
+        if: ${{ steps.alcance.outputs.modo == 'completo' }}
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
       - name: Instalar dependencias (lockfile congelado, igual que el hosting)
         id: instalar
         if: ${{ steps.alcance.outputs.modo == 'completo' }}
         run: pnpm install --frozen-lockfile
 
-      # Cada verificación corre aunque falle la anterior (si la instalación salió bien): un solo
-      # run muestra TODOS los rojos. El job igual termina en rojo si cualquier paso falló.
-
-      # Adaptación de este repo (docs/brain/fabrica.md §Desvíos): sin el paso «next typegen» del proyecto de origen;
-      # aquí la app vive en apps/* y cada paquete genera lo suyo dentro de su propio `typecheck`.
-      # Primero: es el motivo del gate (el build del hosting tiene ignoreBuildErrors y no valida tipos).
-      - name: Tipos (pnpm typecheck)
-        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
-        run: pnpm typecheck
-
-      # Los avisos de react-hooks son deuda conocida (0 errores): ESLint sale 0 con avisos.
-      - name: Lint (pnpm lint)
-        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
-        run: pnpm lint
-
-      - name: Tests (pnpm test)
-        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
-        run: pnpm test
-
-      # Todas las pruebas `*.check.mjs` de .claude/hooks/ (guardia, candado, ceguera) y de
-      # scripts/fabrica/ (riesgo, estado): runner de Node, sin dependencias.
-      # Estos tres corren también en el alcance liviano (ADR-071): no necesitan dependencias instaladas.
-      - name: Tests de hooks y scripts de la fábrica (pnpm test:hooks)
-        if: ${{ !cancelled() && (steps.instalar.outcome == 'success' || steps.alcance.outputs.modo == 'liviano') }}
-        run: pnpm test:hooks
-
-      # Sale 0 con avisos; solo los ERRORES lo ponen en rojo (ADR-011).
-      - name: Brain (pnpm brain:check)
-        if: ${{ !cancelled() && (steps.instalar.outcome == 'success' || steps.alcance.outputs.modo == 'liviano') }}
-        run: pnpm brain:check
-
-      - name: Mapa de la Spec (pnpm spec:check)
-        if: ${{ !cancelled() && (steps.instalar.outcome == 'success' || steps.alcance.outputs.modo == 'liviano') }}
-        run: pnpm spec:check
-
-      # Pasos propios del producto (Spec §16.1 `gate.completo`): radar-core en Deno (RT-01) y RT-13.
-      - name: Deno (pnpm deno:check)
-        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
-        run: pnpm deno:check
-
-      - name: Portabilidad del producto (pnpm portabilidad:check)
-        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
-        run: pnpm portabilidad:check
-
-      # Caché de compilación de Next (ADR-071): el build reusa lo que no cambió. Solo se guarda con el contenido
-      # de la rama protegida o del PR; la clave incluye el lockfile para no mezclar dependencias distintas.
-      - name: Caché de compilación de Next
+      # Caché de compilación (ADR-071): el build reusa lo que no cambió. Solo se guarda con el contenido de la rama
+      # protegida o del PR; la clave incluye el lockfile para no mezclar dependencias distintas. Va antes de los
+      # pasos para que el build la encuentre; en un proyecto sin esa carpeta no guarda nada.
+      - name: Caché de compilación
         if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 (por SHA, AM2)
         with:
@@ -165,11 +141,73 @@ jobs:
           restore-keys: |
             next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      # Último: es el paso más lento. El build no llama a servicios externos: la app lee Supabase por pedido
-      # y las variables que necesite al compilar son públicas (NEXT_PUBLIC_SUPABASE_URL de iapro-dev, cuando exista la app).
-      - name: Build (pnpm build)
-        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
-        run: pnpm build
+      # Los pasos salen de factory.config.json (ADR-107): `gate.completo` o `gate.liviano` según el alcance, en ese
+      # orden; cada paso es un script de package.json y se corre con `pnpm run <paso>`. Si un paso tiene variables en
+      # `gate.entorno` (públicas, nunca secretos), se le pasan solo a él.
+      # Cada verificación corre aunque falle la anterior: un solo run muestra TODOS los rojos (cada paso es un grupo
+      # del log y el resumen del run dice cuáles fallaron). El job termina en rojo si cualquier paso falló.
+      # En el alcance completo corre solo si la instalación salió bien; el liviano no instala nada (ADR-071).
+      # Quien busque aquí las variables públicas ficticias del paso «Build» (p. ej. el probador del gate de una tarea):
+      # ya no están en este archivo, están en `gate.entorno` de factory.config.json, con el paso al que pertenecen.
+      - name: Verificaciones del proyecto (pasos de gate.<alcance> en factory.config.json)
+        if: ${{ !cancelled() && (steps.instalar.outcome == 'success' || steps.alcance.outputs.modo == 'liviano') }}
+        env:
+          MODO: ${{ steps.alcance.outputs.modo }}
+        run: |
+          set -uo pipefail
+          [ "$MODO" = "liviano" ] || MODO=completo
+          mapfile -t pasos < <(jq -r --arg m "$MODO" '(.gate[$m] // [])[]' factory.config.json 2>/dev/null)
+          if [ "${#pasos[@]}" -eq 0 ]; then
+            # Config sin la clave (o sin archivo): valen los pasos por defecto del lector.
+            mapfile -t pasos < <(node scripts/fabrica/config.mjs ver --clave "gate.$MODO" | jq -r '.[]')
+          fi
+          if [ "${#pasos[@]}" -eq 0 ]; then
+            echo "::error::No pude leer los pasos del gate ($MODO) de factory.config.json."
+            exit 1
+          fi
+          echo "Alcance $MODO · pasos: ${pasos[*]}"
+          fallidos=()
+          filas=()
+          for paso in "${pasos[@]}"; do
+            if [[ ! "$paso" =~ ^[a-z][a-z0-9:._-]*$ ]]; then
+              echo "::error::Un paso del gate tiene un nombre inválido: no se corre."
+              fallidos+=("(nombre inválido)")
+              continue
+            fi
+            echo "::group::$paso · pnpm run $paso"
+            # `|| codigo=$?`: GitHub corre este script con `bash -e`; sin esto, el primer paso en rojo cortaría los demás.
+            codigo=0
+            (
+              # Variables públicas de este paso (gate.entorno). Nunca las que mandan en el runner.
+              while IFS= read -r par; do
+                nombre="${par%%=*}"
+                if [[ "$nombre" =~ ^[A-Z][A-Z0-9_]*$ ]] && [[ ! "$nombre" =~ ^(PATH|HOME|SHELL|NODE_OPTIONS|GITHUB_|RUNNER_|ACTIONS_|LD_) ]]; then
+                  export "$par"
+                fi
+              done < <(jq -r --arg p "$paso" '(.gate.entorno // [])[] | select(.paso == $p) | "\(.variable)=\(.valor)"' factory.config.json 2>/dev/null)
+              pnpm run "$paso"
+            ) || codigo=$?
+            echo "::endgroup::"
+            if [ "$codigo" -eq 0 ]; then
+              echo "OK · $paso"
+              filas+=("| \`$paso\` | ✅ |")
+            else
+              echo "::error::Falló el paso «$paso» del gate (pnpm run $paso): abre su grupo en el log."
+              fallidos+=("$paso")
+              filas+=("| \`$paso\` | ❌ |")
+            fi
+          done
+          {
+            echo "### Gate · alcance $MODO"
+            echo
+            echo "| Paso | Resultado |"
+            echo "|---|---|"
+            printf '%s\n' "${filas[@]}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${#fallidos[@]}" -gt 0 ]; then
+            echo "Pasos en rojo: ${fallidos[*]}"
+            exit 1
+          fi
 
   secretos:
     name: secretos

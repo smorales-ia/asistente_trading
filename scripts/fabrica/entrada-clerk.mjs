@@ -1,4 +1,4 @@
-// Adaptador de entrada del robot de capturas (C5 · ADR-038) para la plataforma de autenticación Clerk.
+// Adaptador de entrada del robot de capturas (C5 · DF-038) para la plataforma de autenticación Clerk.
 // Node puro, sin dependencias. Otro proyecto trae el suyo con estas mismas cuatro exportaciones y lo nombra
 // en .github/capturas.json → entrada.adaptador.
 //

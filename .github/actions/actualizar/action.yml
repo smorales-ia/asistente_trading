@@ -1,0 +1,121 @@
+# actualizar · trae a un proyecto la versión nueva de la fábrica en un PR (FB-17 · tanda C de la fábrica multiproyecto).
+#
+# Vive en el repo de la fábrica; cada proyecto la llama desde su .github/workflows/fabrica-actualizar.yml (semanal y a
+# mano) con el token del workflow. GitHub baja el repo de la fábrica completo al referir la acción como
+# «dueño/repo/.github/actions/actualizar@ref», así que su raíz es la carpeta de la acción tres niveles arriba (S2).
+#
+# Qué hace, en el árbol del proyecto ($GITHUB_WORKSPACE, traído con todo el historial y sin credenciales):
+#   1. se para en la punta de su rama de integración (la base del PR: lo que se compara es lo de esa rama);
+#   2. actualizar.mjs decidir: sin versión nueva, o si este repo es la fuente de la fábrica, termina verde sin escribir;
+#   3. si la rama de la versión ya existe en el remoto, termina verde (una corrida semanal no repite el PR);
+#   4. actualizar.mjs cuerpo: el cuerpo del PR con las lecciones de la versión, antes de instalar;
+#   5. crea la rama y corre el instalador de la fábrica sin tocar .github/workflows (el token del workflow no puede
+#      cambiar workflows);
+#   6. actualizar.mjs comprobar: si el instalador no dejó la versión nueva, rojo sin subir nada;
+#   7. sin cambios en el árbol, termina verde;
+#   8. commit y push de la rama sin forzar, con el token (cabecera de autorización enmascarada);
+#   9. abre el PR hacia la integración (exige el ajuste del repo que deja a Actions abrir PR);
+#  10. lanza el gate con workflow_dispatch: un PR abierto con el token del workflow no dispara otros workflows.
+# Todo dato entra por env:; ningún run: interpola expresiones. No nombra ningún proyecto ni usa secretos: el token
+# llega por la entrada. Nunca escribe en la rama de integración ni en la de producción.
+
+name: actualizar-fabrica
+description: Si la fábrica publicó una versión nueva, la instala en una rama y abre el PR con sus lecciones.
+
+inputs:
+  token:
+    description: Token del workflow que llama (github.token), con contents, pull-requests y actions en write.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Traer la versión nueva de la fábrica y proponerla en un PR
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        set -euo pipefail
+        FABRICA="$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)"
+        PROYECTO="$GITHUB_WORKSPACE"
+        REPO="$GITHUB_REPOSITORY"
+        DECISION="$RUNNER_TEMP/fabrica-decision.json"
+        CUERPO="$RUNNER_TEMP/fabrica-cuerpo.md"
+        cd "$PROYECTO"
+        auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+        echo "::add-mask::$auth"
+        # git con el token solo en el comando que lo necesita (el checkout no dejó credenciales).
+        con_token() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" "$@"; }
+
+        # 1. La punta de la rama de integración del proyecto.
+        INTEGRACION=$(node "$FABRICA/scripts/fabrica/config.mjs" ver --raiz "$PROYECTO" --clave repo.rama_integracion)
+        if ! git rev-parse --verify --quiet "refs/remotes/origin/$INTEGRACION" >/dev/null; then
+          echo "::error::No encuentro la rama de integración «$INTEGRACION» del proyecto en el remoto."
+          exit 1
+        fi
+        git checkout -q --detach "origin/$INTEGRACION"
+
+        # 2. ¿Hay versión nueva?
+        node "$FABRICA/scripts/fabrica/actualizar.mjs" decidir --fabrica "$FABRICA" --proyecto "$PROYECTO" > "$DECISION"
+        MOTIVO=$(jq -r '.motivo' "$DECISION")
+        if [ "$(jq -r '.actualizar' "$DECISION")" != "true" ]; then
+          echo "$MOTIVO"
+          exit 0
+        fi
+        ACTUAL=$(jq -r '.actual' "$DECISION")
+        NUEVA=$(jq -r '.nueva' "$DECISION")
+        RAMA=$(jq -r '.rama' "$DECISION")
+        SCOPE=$(jq -r '.scope' "$DECISION")
+        TITULO="chore($SCOPE): actualiza la fábrica a $NUEVA"
+        echo "$MOTIVO"
+
+        # 3. Una corrida semanal no repite el PR: si la rama ya está en el remoto, nada que hacer.
+        set +e
+        con_token git ls-remote --exit-code --heads origin "refs/heads/$RAMA" >/dev/null
+        rc=$?
+        set -e
+        if [ "$rc" = 0 ]; then
+          echo "ya está propuesta la versión $NUEVA en $RAMA"
+          exit 0
+        elif [ "$rc" != 2 ]; then
+          echo "::error::No pude preguntar al remoto si la rama $RAMA ya existe (código $rc)."
+          exit 1
+        fi
+
+        # 4. El cuerpo del PR, antes de instalar: compara lo viejo del proyecto con lo nuevo de la fábrica.
+        node "$FABRICA/scripts/fabrica/actualizar.mjs" cuerpo --fabrica "$FABRICA" --proyecto "$PROYECTO" --salida "$CUERPO"
+
+        # 5. La rama de la versión y el instalador de la fábrica, sin tocar .github/workflows.
+        git checkout -q -b "$RAMA"
+        node "$FABRICA/scripts/fabrica/instalar.mjs" --desde "$FABRICA" --sin-workflows
+
+        # 6. El instalador tiene que dejar la versión nueva en .fabrica/VERSION y en el manifiesto.
+        if ! problema=$(node "$FABRICA/scripts/fabrica/actualizar.mjs" comprobar --fabrica "$FABRICA" --proyecto "$PROYECTO" 2>&1); then
+          echo "::error::$problema"
+          exit 1
+        fi
+
+        # 7. Sin cambios en el árbol, no hay nada que proponer.
+        if [ -z "$(git status --porcelain)" ]; then
+          echo "nada que cambiar: la versión $NUEVA no trae cambios para este proyecto"
+          exit 0
+        fi
+
+        # 8. Commit y subida de la rama nueva, sin forzar.
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -A
+        git commit -q -m "$TITULO"
+        con_token git push -q origin "HEAD:refs/heads/$RAMA"
+
+        # 9. El PR hacia la integración, con las lecciones de la versión.
+        if ! gh pr create --repo "$REPO" --base "$INTEGRACION" --head "$RAMA" --title "$TITULO" --body-file "$CUERPO"; then
+          echo "::error::Subí la rama $RAMA pero no pude abrir el PR: activa «Allow GitHub Actions to create and approve pull requests» en Settings → Actions → General del repo y abre el PR a mano desde $RAMA hacia $INTEGRACION (la próxima corrida ve la rama y no lo repite)."
+          exit 1
+        fi
+
+        # 10. El gate sobre la rama: el PR abierto con el token del workflow no lo dispara solo.
+        if ! gh api --method POST "repos/$REPO/actions/workflows/gate.yml/dispatches" -f ref="$RAMA" >/dev/null; then
+          echo "::warning::El PR de la versión $NUEVA (desde $ACTUAL) quedó abierto, pero no pude lanzar el gate: lánzalo a mano en Actions → gate → «Run workflow» sobre la rama $RAMA."
+        fi
+        exit 0

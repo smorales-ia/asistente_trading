@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Base vigente de las copias de plantillas de producción (F12 · ADR-066). Node puro, sin dependencias.
+// Base vigente de las copias de plantillas de producción (F12 · DF-066). Node puro, sin dependencias.
 //
 //   node scripts/fabrica/base-vigente.mjs vigente <ruta> [--base <ref>]   versión vigente en la rama de integración
 //   node scripts/fabrica/base-vigente.mjs revisar [--base <ref>] [--spec <archivo>]…   lo que la rama borra
@@ -14,7 +14,7 @@
 //   2. Un cambio que borra un elemento de la plantilla (imagen, `cid:`, `src`, `href`, variable `[[…]]`) que la spec
 //      no nombra es un borrado fuera de alcance: `revisar` lo detecta y `alcance.mjs verificar` lo mide como CE4.
 // Qué carpetas son copias de valores de producción lo dice `rutas.plantillas_produccion` de factory.config.json
-// (ADR-031). La factory no lee producción (RO-30): por eso el PR siempre avisa que la copia puede estar atrasada.
+// (DF-031). La factory no lee producción (FA-30): por eso el PR siempre avisa que la copia puede estar atrasada.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

@@ -1,4 +1,4 @@
-// Pruebas de scripts/fabrica/issues-pedidos.mjs y crear-issues.mjs (AA7 · ADR-026). Runner de Node, sin red:
+// Pruebas de scripts/fabrica/issues-pedidos.mjs y crear-issues.mjs (AA7 · DF-026). Runner de Node, sin red:
 //   pnpm test:hooks
 // GitHub se simula con un `fetch` falso que guarda los issues creados, así dos corridas seguidas ven lo mismo
 // que vería el workflow real.
@@ -14,8 +14,11 @@ import {
   cuerpoIssue, esperandoClic, etiquetasIssue, huella, huellaHijo, huellasDe, huellasHijoDe, leerPedidos, marcaHuella, marcoCuidado,
   parteDocumento, pedidosEncontrados, planificar, principal, textoSeguro, tituloHijo, tituloIssue,
 } from './issues-pedidos.mjs'
+import { configFactory } from './config.mjs'
 
 const AHORA = new Date('2026-11-02T10:00:00Z')
+// FB-02 · C6: la rama de producción de la config del repo donde corre (la que mira crearEnMain).
+const PRODUCCION = configFactory().repo.rama_produccion
 const pedido = (clave, extra = {}) => ({
   clave, tipo: 'aprendizaje-a-codigo', firma: clave, titulo: `Check para ${clave}`,
   cuerpo: 'Qué pasó: se repitió en #88 y #112.\nCheck: que riesgo.mjs no cuente los tests.', pedido: '2026-11-01', ...extra,
@@ -169,7 +172,7 @@ test('un cuerpo con una huella falsa, HTML o una @mención no puede colarse en e
   assert.deepEqual(etiquetasIssue(p), ['aprendizaje-a-codigo', ETIQUETA_ORIGEN])
 })
 
-// ── AD7 · un documento con varios pedidos → un issue hijo por punto (ADR-040) ─────────────────────
+// ── AD7 · un documento con varios pedidos → un issue hijo por punto (DF-040) ─────────────────────
 const ADJ = 'https://github.com/user-attachments/files/123/pedido.docx'
 /** Cuerpo de un issue hecho con el formulario de AD1. */
 const cuerpoPadre = (parte = PARTES.separar, { cuidado = true } = {}) => [
@@ -330,7 +333,7 @@ test('en main = un commit de main con «Closes #N» (como cierra GitHub al llega
   assert.equal(enMain(12), true)
   assert.equal(enMain(13), false)
   assert.equal(enMain('x'), false)
-  assert.equal(llamadas[0][1], 'origin/main')
+  assert.equal(llamadas[0][1], `origin/${PRODUCCION}`)
   assert.ok(llamadas[0].includes('-i'))
   assert.equal(crearEnMain(() => { throw new Error('sin git') })(12), false)
 })

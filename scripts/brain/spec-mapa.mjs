@@ -4,18 +4,19 @@
 // El mapa NO copia contenido normativo: solo títulos de sección, IDs, títulos cortos de los IDs,
 // estado (retirada/superseded/cerrada) y ubicaciones (líneas). La Spec sigue siendo la fuente única.
 //
-// Uso (desde la raíz del repo; ADR-011):
+// Uso (desde la raíz del repo; DF-011):
 //   pnpm spec:mapa      = node scripts/brain/spec-mapa.mjs           escribe docs/brain/spec-mapa.md
 //   pnpm spec:check     = … --check y … --refs                       falla si el mapa quedó viejo o
 //                         si «Spec §x.y» / el nombre de la Spec citados en brain y código no existen
 //   opciones: --root <repo>  --out <ruta del mapa>
 // Ruta y nombre de la Spec, nombre del proyecto e interfaces por capítulo salen de factory.config.json del
-// repo revisado (AA11 · ADR-031).
+// repo revisado (AA11 · DF-031).
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative, sep } from 'node:path';
 
 import { leerConfig } from '../fabrica/config.mjs';
+import { ES_TEST } from '../fabrica/riesgo.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -191,15 +192,14 @@ function render() {
 function refs() {
   const SCAN = ['CLAUDE.md', 'README.md', 'docs/brain', 'docs/CLAUDE.md', 'docs/diseno.md', 'docs/construccion.md',
     'docs/schema-airtable.md', 'docs/CODE_INCONSISTENCIES.md', '.claude/agents', '.claude/hooks', '.claude/skills', 'app', 'lib', 'components', 'scripts'];
-  // Adaptación de este repo (docs/brain/fabrica.md §Desvíos): los fixtures de las pruebas (*.check.mjs, *.test.mjs)
-  // citan secciones inventadas o de otra Spec; no son referencias del brain ni del código.
-  const SKIP = /node_modules|\.next|_archivo|_backups|\.check\.mjs$|\.test\.mjs$/;
+  const SKIP = /node_modules|\.next|_archivo|_backups/;
   const files = [];
   const walk = (p) => {
     if (!existsSync(p) || SKIP.test(p)) return;
     const s = statSync(p);
     if (s.isDirectory()) for (const f of readdirSync(p).sort()) walk(join(p, f));
-    else if (/\.(md|mjs|js|ts|tsx|css)$/.test(p) && p !== OUT) files.push(p);
+    // Los archivos de prueba (ES_TEST, el mismo patrón del contrato de riesgo) traen datos inventados: no se revisan (FB-03 · C3).
+    else if (/\.(md|mjs|js|ts|tsx|css)$/.test(p) && p !== OUT && !ES_TEST.test(p)) files.push(p);
   };
   for (const s of SCAN) walk(join(ROOT, s));
   // CLAUDE.md de cualquier carpeta

@@ -1,0 +1,19 @@
+{
+  "_leeme": "Ficha de plataforma (FB-14): lo general de la herramienta, sin datos de un proyecto. La revisa node scripts/fabrica/fichas.mjs revisar.",
+  "version": 1,
+  "clave": "supabase",
+  "nombre": "Supabase",
+  "tipo": "datos",
+  "skill": "plataforma-datos",
+  "hosts_api": ["api.supabase.com"],
+  "patron_produccion": "^[a-z]{20}$",
+  "_patron_produccion": "ref del proyecto: 20 letras minúsculas; su URL es <ref>.supabase.co",
+  "dominios_nube": ["api.supabase.com"],
+  "_dominios_nube": "el host <ref>.supabase.co es por proyecto: el de pruebas va en la config del proyecto (como en n8n); el de producción nunca entra a la red de la nube",
+  "secretos": ["SUPABASE_SECRET_KEY", "SUPABASE_ACCESS_TOKEN", "SUPABASE_DB_PASSWORD"],
+  "riesgo": [
+    { "nivel": "alto", "patron": "supabase/migrations/**", "motivo": "migraciones: al llegar a cada rama se aplican en su proyecto de Supabase", "excepto_tests": false },
+    { "nivel": "alto", "patron": "supabase/functions/**", "motivo": "Edge Functions: se despliegan con el merge", "excepto_tests": true },
+    { "nivel": "medio", "patron": "supabase/config.toml", "motivo": "configuración del proyecto local y de la CLI", "excepto_tests": false }
+  ]
+}

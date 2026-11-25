@@ -1,7 +1,7 @@
 // Pruebas de scripts/fabrica/bateria.mjs con el runner de Node (sin dependencias):
 //   node --test scripts/fabrica/bateria.check.mjs
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -63,13 +63,35 @@ test('calificar: puntaje total y por ámbito; aprobada solo si cada ámbito lleg
   assert.equal(r.modelo, 'haiku')
 })
 
-test('la batería real tiene ámbito válido en todas sus preguntas y umbral por ámbito', () => {
-  const b = JSON.parse(readFileSync(BATERIA, 'utf8'))
-  assert.ok(b.preguntas.length >= 16)
-  for (const p of b.preguntas) assert.ok(['factory', 'proyecto'].includes(p.ambito), p.id)
-  assert.deepEqual(b.preguntas.filter((p) => p.ambito === 'factory').map((p) => p.id), ['BC-06', 'BC-11', 'BC-14', 'BC-15', 'BC-23'])
-  assert.ok(b.umbral_por_ambito.factory > 0 && b.umbral_por_ambito.proyecto > 0)
+/** Errores de forma de una batería: cada pregunta con ámbito válido y un umbral > 0 por ámbito. */
+const erroresDeForma = (b) => [
+  ...b.preguntas.filter((p) => !['factory', 'proyecto'].includes(p.ambito)).map((p) => `${p.id}: ámbito inválido`),
+  ...['factory', 'proyecto'].filter((a) => !(b.umbral_por_ambito?.[a] > 0)).map((a) => `umbral de ${a}`),
+]
+
+test('una batería de juguete (en una carpeta temporal) se revisa: ámbito válido en cada pregunta y umbral por ámbito', () => {
+  const dir = tmpLimpio('fabrica-bateria-forma-')
+  const ruta = join(dir, 'bateria-ciega.json')
+  writeFileSync(ruta, JSON.stringify(BAT))
+  const b = JSON.parse(readFileSync(ruta, 'utf8'))
+  assert.deepEqual(erroresDeForma(b), [])
+  assert.deepEqual(b.preguntas.filter((p) => p.ambito === 'factory').map((p) => p.id), ['BC-06'])
+  // gemelo: una pregunta sin ámbito y un umbral en cero se informan
+  const mala = { ...b, umbral_por_ambito: { factory: 0, proyecto: 0.5 }, preguntas: [...b.preguntas, P('BC-77', undefined, ['x'], ['y'])] }
+  assert.deepEqual(erroresDeForma(mala), ['BC-77: ámbito inválido', 'umbral de factory'])
 })
+
+// La batería ciega real vive en el brain del proyecto (no viaja en el manifiesto): sin ella, el caso se salta.
+test('la batería real tiene ámbito válido en todas sus preguntas y umbral por ámbito',
+  existsSync(BATERIA) ? {} : { skip: `sin docs/brain/pruebas/bateria-ciega.json: este proyecto no trae la batería ciega` },
+  () => {
+    const b = JSON.parse(readFileSync(BATERIA, 'utf8'))
+    assert.ok(b.preguntas.length >= 16)
+    assert.deepEqual(erroresDeForma(b), [])
+    for (const p of b.preguntas) assert.ok(['factory', 'proyecto'].includes(p.ambito), p.id)
+    assert.deepEqual(b.preguntas.filter((p) => p.ambito === 'factory').map((p) => p.id), ['BC-06', 'BC-11', 'BC-14', 'BC-15', 'BC-23'])
+    assert.ok(b.umbral_por_ambito.factory > 0 && b.umbral_por_ambito.proyecto > 0)
+  })
 
 test('línea de comandos: preguntas (sin respuestas esperadas) y calificar a un archivo fuera del repo', () => {
   const dir = tmpLimpio('fabrica-bateria-')

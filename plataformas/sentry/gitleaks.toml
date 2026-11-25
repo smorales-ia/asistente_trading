@@ -1,0 +1,9 @@
+# Ficha sentry · fragmento para el gitleaks.toml del proyecto (sin title ni [extend]: los pone el proyecto).
+# El DSN de Sentry es público (va en el navegador): no tiene regla.
+
+# Tokens de organización («sntrys_») y de usuario («sntryu_»).
+[[rules]]
+id = "sentry-auth-token"
+description = "Token de autenticación de Sentry"
+regex = '''\bsntry[su]_[A-Za-z0-9+/=_-]{40,}'''
+keywords = ["sntrys_", "sntryu_"]

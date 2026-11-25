@@ -8,7 +8,8 @@ import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { ZONAS, agenteDe, debeActuar, esSoloLectura, evaluar, quitarHeredocs, separadorSedNeutro, rutasDeTests, testsDeEtapa2, tramosConCarpeta } from './candado.mjs'
+import { ZONAS, agenteDe, debeActuar, esSoloLectura, evaluar, llaveDe, quitarHeredocs, separadorSedNeutro, rutasDeTests, testsDeEtapa2, tramosConCarpeta } from './candado.mjs'
+import { HOY, LLAVE, PREFIJO, RAMA_DE_PRUEBA, issueMd, repoDePrueba, sinGit, tareaDeTanda } from './llave-pruebas.mjs'
 
 const repos = []
 function repo(archivos) {
@@ -207,7 +208,7 @@ test('Edit/Write: tests de la etapa 2 bajo candado; código y tests nuevos libre
 
 test('Edit/Write: rutas fijas bajo candado', () => {
   for (const r of ['.github/workflows/gate.yml', '.claude/settings.json', '.claude/hooks/candado.mjs', '.mcp.json',
-    'docs/_md/VProperty_Especificacion_Proyecto_v1_9_49.md', 'scripts/fabrica/riesgo.mjs', 'CLAUDE.md', 'app/api/CLAUDE.md',
+    'docs/_md/VProperty_Especificacion_Proyecto_v1_9_55.md', 'scripts/fabrica/riesgo.mjs', 'CLAUDE.md', 'app/api/CLAUDE.md',
     'docs/brain/reglas/comandos.md', 'docs/aprendizajes.md', 'vitest.config.mts', '.fabrica/tareas/12/02-pruebas.md',
     '.fabrica/tareas/12/estado.json', '.fabrica/tareas/12/06-aprobacion.json', '.fabrica/aprendizajes/registro.json'])
     assert.ok(edit(r), r)
@@ -283,4 +284,109 @@ test('proceso real: exit 2 con --siempre; exit 0 fuera del constructor', () => {
   const aSuInforme = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: join(raiz, '.fabrica/tareas/12/00-recepcion.md') }, cwd: raiz })
   assert.equal(correr(['--siempre', '--agente', 'recepcion'], aSuInforme).status, 0)
   assert.equal(correr([], JSON.stringify({ ...JSON.parse(aCodigo), agent_type: 'revisor-ux' })).status, 2)
+})
+
+// ── Llave de tanda (ADR-107) ────────────────────────────────────────────────────────────────
+// Con una llave vigente en la rama de integración del remoto, y solo en la rama de una tanda que la llave nombra, el
+// constructor escribe en las rutas de la factory que la llave abre y el probador en rojo, sus pruebas ahí. El núcleo
+// no se abre nunca. Sin llave, o con una llave que solo está en el árbol de trabajo, todo niega como siempre.
+const PRUEBAS_DE_TANDA = '# Pruebas en rojo\n- scripts/fabrica/del-probador.check.mjs\n'
+const arbolDeTanda = (extra = {}) => ({
+  ...tareaDeTanda(900, RAMA_DE_PRUEBA, 'A'),
+  '.fabrica/tareas/900/02-pruebas.md': PRUEBAS_DE_TANDA,
+  'scripts/fabrica/x.mjs': 'x', 'scripts/fabrica/del-probador.check.mjs': 'x', 'scripts/fabrica/llave.mjs': 'x',
+  '.claude/hooks/candado.mjs': 'x', '.claude/agents/constructor.md': 'x', 'lib/a.ts': 'x',
+  ...extra,
+})
+/** Evalúa en un repo de prueba, con la llave leída de SU remoto (como hace el hook en el repo de verdad). */
+function conLlave(r, { agente = null, hoy = HOY } = {}) {
+  const opciones = { raiz: r.dir, cwd: r.dir, agente, llave: llaveDe(r.dir, { hoy }) }
+  return {
+    escribe: (rel) => evaluar({ tool_name: 'Write', tool_input: { file_path: join(r.dir, rel), content: 'x' }, cwd: r.dir }, opciones),
+    bash: (command) => evaluar({ tool_name: 'Bash', tool_input: { command }, cwd: r.dir }, opciones),
+  }
+}
+
+test('ADR-107 · con llave válida el constructor escribe scripts/fabrica y el candado sigue negando el núcleo', { skip: sinGit }, () => {
+  const c = conLlave(repoDePrueba({ arbol: arbolDeTanda(), prefijo: 'candado-llave-' }))
+  for (const r of ['scripts/fabrica/x.mjs', 'scripts/fabrica/nuevo.mjs', 'scripts/brain/verificar-brain.mjs', '.claude/agents/constructor.md',
+    '.claude/skills/fabrica/SKILL.md', '.fabrica/plantillas/01-spec.md', '.fabrica/brain/reglas.md', '.fabrica/manifiesto.json',
+    '.fabrica/aprendizajes.schema.json', '.fabrica/desvios.json', '.fabrica/proyectos.json', 'plataformas/datos/ficha.json', '.github/workflows/fabrica-recoger.yml',
+    '.github/actions/actualizar/action.yml', 'docs/brain/reglas/comandos.md', 'lib/a.ts'])
+    assert.equal(c.escribe(r), null, r)
+  // El núcleo: nunca.
+  for (const r of ['.claude/hooks/candado.mjs', '.claude/hooks/llave.mjs', '.claude/hooks/guardia-comandos.mjs', '.claude/hooks/nuevo.mjs',
+    '.claude/settings.json', '.fabrica/llave.json', '.github/workflows/gate.yml', '.github/workflows/auto-merge.yml',
+    'scripts/fabrica/llave.mjs', 'scripts/fabrica/llave.check.mjs'])
+    assert.match(c.escribe(r), /bajo candado/, r)
+  // Lo que la llave no nombra sigue como siempre.
+  for (const r of ['factory.config.json', 'docs/_md/Spec.md', '.fabrica/aprendizajes/registro.json', '.fabrica/tareas/900/estado.json',
+    '.fabrica/tareas/900/issue.md', '.claude/skills/reglas-proyecto/SKILL.md', 'scripts/fabrica/CLAUDE.md', '.github/workflows/adaptadores.yml',
+    '.mcp.json', 'docs/aprendizajes.md', 'vitest.config.mts'])
+    assert.match(c.escribe(r), /bajo candado/, r)
+  // Su informe, como siempre; y el test que escribió el probador en la etapa 2 sigue cerrado para el constructor.
+  assert.equal(c.escribe('.fabrica/tareas/900/03-construccion.md'), null)
+  assert.match(c.escribe('scripts/fabrica/del-probador.check.mjs'), /test de la etapa 2/)
+  // Por la terminal, igual: lo abierto sí, el núcleo no, y un comodín o la carpeta entera siguen negados.
+  assert.equal(c.bash('mv scripts/fabrica/x.mjs scripts/fabrica/y.mjs'), null)
+  assert.match(c.bash('echo x > .claude/hooks/candado.mjs'), /bajo candado/)
+  assert.match(c.bash('sed -i s/a/b/ scripts/fabrica/llave.mjs'), /bajo candado/)
+  assert.match(c.bash('rm scripts/fabrica/*.mjs'), /comodín/)
+  assert.match(c.bash('rm -rf scripts/fabrica'), /«scripts\/fabrica» está bajo candado/)
+  assert.match(c.bash('cp -r /tmp/x scripts'), /carpeta que contiene archivos bajo candado/)
+})
+
+test('ADR-107 · sin llave, con la llave solo en el árbol de trabajo, vencida o en otra rama: todo niega como hoy', { skip: sinGit }, () => {
+  const niega = (c, caso) => {
+    for (const r of ['scripts/fabrica/x.mjs', '.claude/agents/constructor.md', '.fabrica/brain/reglas.md', 'plataformas/datos/ficha.json', '.claude/hooks/candado.mjs'])
+      assert.match(c.escribe(r), /bajo candado/, `${caso}: ${r}`)
+    assert.match(c.bash('echo x > scripts/fabrica/x.mjs'), /bajo candado/, caso)
+    assert.equal(c.escribe('lib/a.ts'), null, `${caso}: el código de la app, como siempre`)
+  }
+  niega(conLlave(repoDePrueba({ llaveRemota: null, arbol: arbolDeTanda() })), 'sin llave')
+  niega(conLlave(repoDePrueba({ llaveRemota: null, arbol: arbolDeTanda({ '.fabrica/llave.json': JSON.stringify(LLAVE) }) })), 'llave solo en el árbol de trabajo')
+  niega(conLlave(repoDePrueba({ arbol: arbolDeTanda() }), { hoy: '2026-07-01' }), 'llave vencida')
+  niega(conLlave(repoDePrueba({ llaveRemota: { ...LLAVE, abre: ['requisitos-fb'] }, arbol: arbolDeTanda() })), 'llave sin el permiso de rutas')
+  niega(conLlave(repoDePrueba({ rama: `${PREFIJO}/901-otra-tarea`, arbol: arbolDeTanda() })), 'rama de otra tarea')
+  niega(conLlave(repoDePrueba({ arbol: arbolDeTanda({ '.fabrica/tareas/900/issue.md': issueMd(900, null) }) })), 'issue sin la línea de la llave')
+  // Sin pasar la llave (cualquier carpeta que no es el repo del hook), o con `llave: null`: ni se consulta.
+  const r = repoDePrueba({ arbol: arbolDeTanda() })
+  const entrada = { tool_name: 'Write', tool_input: { file_path: join(r.dir, 'scripts/fabrica/x.mjs') }, cwd: r.dir }
+  assert.match(evaluar(entrada, { raiz: r.dir, cwd: r.dir }), /bajo candado/)
+  assert.match(evaluar(entrada, { raiz: r.dir, cwd: r.dir, llave: null }), /bajo candado/)
+})
+
+test('ADR-107 · probador-rojo: con llave escribe pruebas de la factory donde la llave abre; sin llave, no', { skip: sinGit }, () => {
+  const con = conLlave(repoDePrueba({ arbol: arbolDeTanda() }), { agente: 'probador-rojo' })
+  assert.equal(con.escribe('scripts/fabrica/proyecto-minimo.check.mjs'), null)
+  assert.equal(con.escribe('scripts/brain/verificar-brain.check.mjs'), null)
+  assert.equal(con.bash('echo x > scripts/fabrica/proyecto-minimo.check.mjs'), null)
+  assert.equal(con.escribe('lib/a.test.ts'), null, 'los tests de la app, como siempre')
+  assert.match(con.escribe('.claude/hooks/candado.check.mjs'), /bajo candado/, 'las pruebas del núcleo, nunca')
+  assert.match(con.escribe('scripts/fabrica/llave.check.mjs'), /bajo candado/, 'ni la prueba de la llave')
+  assert.match(con.escribe('scripts/fabrica/x.mjs'), /fuera de lo que probador-rojo/, 'solo pruebas: el código es del constructor')
+  const sin = conLlave(repoDePrueba({ llaveRemota: null, arbol: arbolDeTanda() }), { agente: 'probador-rojo' })
+  assert.match(sin.escribe('scripts/fabrica/proyecto-minimo.check.mjs'), /bajo candado/)
+  const sinPermiso = conLlave(repoDePrueba({ llaveRemota: { ...LLAVE, abre: ['rutas-fabrica'] }, arbol: arbolDeTanda() }), { agente: 'probador-rojo' })
+  assert.match(sinPermiso.escribe('scripts/fabrica/proyecto-minimo.check.mjs'), /bajo candado/)
+  // Los demás agentes con zona no ganan nada con la llave.
+  const revisor = conLlave(repoDePrueba({ arbol: arbolDeTanda() }), { agente: 'revisor-codigo' })
+  assert.match(revisor.escribe('scripts/fabrica/x.mjs'), /fuera de lo que revisor-codigo/)
+  assert.match(revisor.escribe('scripts/fabrica/x.check.mjs'), /fuera de lo que revisor-codigo/)
+})
+
+test('ADR-107 · fuera de la llave, el cerebro de la factory y las fichas de plataforma están bajo candado', () => {
+  for (const r of ['.fabrica/brain/reglas.md', '.fabrica/brain/decisiones/DF-001-x.md', 'plataformas/datos/ficha.json', 'plataformas/datos/skill.md', '.fabrica/llave.json'])
+    assert.match(edit(r), /bajo candado/, r)
+  assert.match(bash('echo x > plataformas/datos/ficha.json'), /bajo candado/)
+  assert.equal(edit('lib/plataformas/x.ts'), null, 'solo la carpeta de la raíz')
+})
+
+test('ADR-107 · proceso real: el hook de verdad no usa la llave de una carpeta que no es su repo', { skip: sinGit }, () => {
+  const r = repoDePrueba({ arbol: arbolDeTanda() })
+  const hook = join(dirname(fileURLToPath(import.meta.url)), 'candado.mjs')
+  const entrada = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: join(r.dir, 'scripts/fabrica/x.mjs') }, cwd: r.dir })
+  const s = spawnSync(process.execPath, [hook, '--siempre'], { input: entrada, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: r.dir } })
+  assert.equal(s.status, 2)
+  assert.match(s.stderr, /bajo candado/)
 })

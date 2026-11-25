@@ -614,7 +614,7 @@ test('bajar: no corresponde (3), sin tarea (1), sin adjuntos (0) y plan B desde 
   rmSync(carpeta, { recursive: true, force: true })
 })
 
-test('bajar sin --desde (ADR-044): no toca la red y cada archivo sale NO SE CONVIRTIÓ con la causa clara', async () => {
+test('bajar sin --desde (DF-044): no toca la red y cada archivo sale NO SE CONVIRTIÓ con la causa clara', async () => {
   const raiz = raizConTarea()
   const url = 'https://github.com/user-attachments/files/34295925/prueba-ad2.txt'
   const original = globalThis.fetch
@@ -629,7 +629,7 @@ test('bajar sin --desde (ADR-044): no toca la red y cada archivo sale NO SE CONV
   }
   assert.equal(llamadas, 0, 'sin carpeta del plan B no se intenta la red')
   assert.ok(salida.join('\n').includes(`NO SE CONVIRTIÓ: ${SIN_CAMINO}`))
-  assert.match(SIN_CAMINO, /ADR-044/)
+  assert.match(SIN_CAMINO, /DF-044/)
   await assert.rejects(descargaSinCamino()(url), (e) => e instanceof ErrorAdjunto && e.message === SIN_CAMINO)
   rmSync(raiz, { recursive: true, force: true })
 })
@@ -760,7 +760,7 @@ test('revisión · repetir la corrida borra lo convertido antes (y solo eso), ta
   rmSync(dir, { recursive: true, force: true })
 })
 
-// ── 12. AD4 · cercado, datos de clientes, claves y revisión (ADR-035) ───────────────────────────
+// ── 12. AD4 · cercado, datos de clientes, claves y revisión (DF-035) ───────────────────────────
 /** JPG con un EXIF que trae «GPS» y un comentario: lo que AD4 debe sacar. */
 function jpgConExif() {
   const seg = (m, cuerpo) => { const c = Buffer.from(cuerpo, 'latin1'); const h = Buffer.from([0xff, m, 0, 0]); h.writeUInt16BE(c.length + 2, 2); return Buffer.concat([h, c]) }

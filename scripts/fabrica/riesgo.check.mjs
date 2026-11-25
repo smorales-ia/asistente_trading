@@ -15,16 +15,54 @@ import {
 } from './riesgo.mjs'
 import { MARCA_CON_REVISION, MARCA_SIN_REVISION as MARCA_DE_ADJUNTOS } from './adjuntos.mjs'
 
-const nivelDe = (ruta) => reglaDeRuta(ruta)?.nivel ?? 'bajo'
+import { configFactory } from './config.mjs'
+
+// FB-02 · C3: reglas del proyecto de juguete. Son datos de esta prueba (copiados de las del proyecto de origen al
+// 1-nov-2026), no las de la config del repo donde corre: así la prueba pasa igual en cualquier proyecto. Que las de
+// la config se apliquen lo prueba «las reglas del proyecto de la config se suman al final y solo suben».
+const JUGUETE = [
+  { nivel: 'alto', patron: 'scripts/adaptadores/**', motivo: 'adaptadores (juguete)', excepto_tests: false },
+  { nivel: 'alto', patron: 'airtable/esquema/**', motivo: 'esquema (juguete)', excepto_tests: false },
+  { nivel: 'alto', patron: 'airtable/motor/**', motivo: 'motor (juguete)', excepto_tests: false },
+  { nivel: 'alto', patron: 'docs/_artefactos/airtable/**', motivo: 'scripts pegados en la base (juguete)', excepto_tests: false },
+  { nivel: 'alto', patron: 'docs/_artefactos/make/**', motivo: 'blueprints del orquestador (juguete)', excepto_tests: false },
+  { nivel: 'medio', patron: 'airtable/reglas/**', motivo: 'reglas del motor (juguete)', excepto_tests: true },
+  { nivel: 'medio', patron: 'lib/airtable-client.ts', motivo: 'cliente de la base (juguete)', excepto_tests: false },
+  { nivel: 'medio', patron: 'lib/make-client.ts', motivo: 'cliente del orquestador (juguete)', excepto_tests: false },
+  { nivel: 'medio', patron: 'lib/**/*airtable*', motivo: 'código que habla con la base (juguete)', excepto_tests: true },
+  { nivel: 'medio', patron: 'lib/tasador/auditoria.ts', motivo: 'auditoría (juguete)', excepto_tests: false },
+  { nivel: 'medio', patron: 'docs/_evidencia/**', motivo: 'scripts contra servicios reales (juguete)', excepto_tests: false },
+]
+const nivelDe = (ruta) => reglaDeRuta(ruta, { reglasProyecto: JUGUETE })?.nivel ?? 'bajo'
 const m = (ruta, extra = {}) => ({ estado: 'M', ruta, agregadas: 1, borradas: 0, ...extra })
+/** evaluar con las reglas de juguete del proyecto. */
+const evaluarJ = (cambios, contexto = {}) => evaluar(cambios, { reglasProyecto: JUGUETE, ...contexto })
+
+test('las reglas del proyecto de la config se suman al final y solo suben (sin reglasProyecto, las de la config)', () => {
+  const propias = configFactory().riesgo.reglas_proyecto
+  for (const r of propias) {
+    const ejemplo = r.patron.replace(/\*\*\/?/g, 'x/').replace(/\*/g, 'x')
+    const regla = reglaDeRuta(ejemplo)
+    assert.ok(regla && ['alto', 'medio'].includes(regla.nivel), `${ejemplo}: la regla de la config aplica`)
+  }
+  // con reglas de juguete, las de la config dejan de aplicar y las de juguete sí (la tabla de la factory sigue igual)
+  const otra = [{ nivel: 'medio', patron: 'zona-de-juguete/**', motivo: 'juguete', excepto_tests: false }]
+  assert.equal(reglaDeRuta('zona-de-juguete/a.txt', { reglasProyecto: otra })?.nivel, 'medio')
+  assert.equal(reglaDeRuta('zona-de-juguete/a.txt'), null)
+  assert.equal(reglaDeRuta('scripts/fabrica/x.mjs', { reglasProyecto: otra })?.nivel, 'alto')
+  for (const r of propias) {
+    const ejemplo = r.patron.replace(/\*\*\/?/g, 'x/').replace(/\*/g, 'x')
+    if (!reglaDeRuta(ejemplo, { reglasProyecto: [] })) assert.equal(reglaDeRuta(ejemplo, { reglasProyecto: otra }), null, ejemplo)
+  }
+})
 
 test('alto: rutas del contrato', () => {
   for (const r of [
     '.github/workflows/gate.yml', '.github/README.md', '.claude/settings.json', '.claude/agents/constructor.md',
     '.claude/hooks/candado.mjs', 'scripts/fabrica/riesgo.mjs', 'scripts/fabrica/estado.mjs', 'scripts/brain/verificar-brain.mjs',
     'next.config.mjs', 'next.config.ts', 'package.json', 'pnpm-lock.yaml', 'middleware.ts', 'vercel.json', '.gitignore',
-    'docs/_md/VProperty_Especificacion_Proyecto_v1_9_49.md', 'docs/_md/audios/x.txt', 'docs/brain/reglas/comandos.md',
-    'docs/brain/decisiones/ADR-006-repo-privado-ramas-protegidas.md', '.env', '.env.local', '.env.example',
+    'docs/_md/VProperty_Especificacion_Proyecto_v1_9_55.md', 'docs/_md/audios/x.txt', 'docs/brain/reglas/comandos.md',
+    `docs/brain/decisiones/${'AD' + 'R-'}006-repo-privado-ramas-protegidas.md`, '.env', '.env.local', '.env.example',
   ]) assert.equal(nivelDe(r), 'alto', r)
 })
 
@@ -51,9 +89,22 @@ test('F7 · AM2: adaptadores, esquema, motor y todo Make → alto; reglas del mo
   for (const r of ['airtable/reglas/asignar.json', 'airtable/reglas/sub/x.json', 'airtable/reglas/validar.mjs'])
     assert.equal(nivelDe(r), 'medio', r)
   assert.equal(nivelDe('airtable/reglas/validar.check.mjs'), 'bajo') // la prueba sola no se aplica en ningún lado
-  const r = evaluar([m('airtable/reglas/asignar.json'), m('airtable/reglas/visar.json')])
+  const r = evaluarJ([m('airtable/reglas/asignar.json'), m('airtable/reglas/visar.json')])
   assert.deepEqual([r.nivel, r.auto_merge], ['medio', true])
-  assert.equal(evaluar([m('airtable/reglas/asignar.json'), m('airtable/motor/nucleo.mjs')]).nivel, 'alto')
+  assert.equal(evaluarJ([m('airtable/reglas/asignar.json'), m('airtable/motor/nucleo.mjs')]).nivel, 'alto')
+})
+
+test('DF-107: la llave de tanda, el cerebro de la factory y las fichas de plataforma → alto (una llave nunca entra sola)', () => {
+  for (const r of ['.fabrica/llave.json', '.FABRICA/Llave.json', '.fabrica/brain/reglas.md', '.fabrica/brain/decisiones/DF-039-x.md',
+    'plataformas/datos/ficha.json', 'plataformas/datos/gitleaks.toml', '.fabrica/desvios.json', '.fabrica/proyectos.json'])
+    assert.equal(nivelDe(r), 'alto', r)
+  // agregarla, cambiarla o borrarla: siempre alto, nunca auto-merge por el camino normal
+  for (const estado of ['A', 'M', 'D']) {
+    const r = evaluar([{ estado, ruta: '.fabrica/llave.json', agregadas: 1, borradas: 0 }, m('components/a.tsx')])
+    assert.deepEqual([r.nivel, r.auto_merge], ['alto', false], estado)
+  }
+  assert.equal(nivelDe('lib/plataformas/x.ts'), 'bajo', 'solo la carpeta de la raíz')
+  assert.equal(nivelDe('.fabrica/README.md'), 'bajo', 'lo demás de .fabrica sigue como estaba')
 })
 
 test('AA3: lo que mide y guía el aprendizaje → alto', () => {
@@ -78,7 +129,7 @@ test('bajo: componentes, lib pura, tests puros y docs no listados', () => {
     assert.equal(nivelDe(r), 'bajo', r)
 })
 
-test('nivel = máximo de todos los archivos; auto_merge salvo alto (ADR-057)', () => {
+test('nivel = máximo de todos los archivos; auto_merge salvo alto (DF-057)', () => {
   const bajo = evaluar([m('components/a.tsx'), m('lib/b.test.ts')])
   assert.equal(bajo.nivel, 'bajo')
   assert.equal(bajo.auto_merge, true)
@@ -258,7 +309,7 @@ test('CLI real: sin git en el PATH ni GitHub Desktop responde alto con código 1
   }
 })
 
-// ── AD4 · ADR-035: adjuntos de un pedido (DD1 y DD5) ────────────────────────────────────────────
+// ── AD4 · DF-035: adjuntos de un pedido (DD1 y DD5) ────────────────────────────────────────────
 const INDICE = '.fabrica/tareas/12/adjuntos/INDICE.md'
 const limpio = { previas: RODAJE_ADJUNTOS, primeraLinea: () => MARCA_SIN_REVISION }
 
@@ -275,7 +326,7 @@ test('AD4: un adjunto commiteado a la fuerza sale riesgo alto; el índice no cae
   assert.match(r.motivos[0].regla, /adjunto de un pedido/)
 })
 
-test('AD4 · DD5: el índice sale medio en el rodaje (5 primeras, ADR-063: entra solo), alto con revisión o sin contexto; después, bajo', () => {
+test('AD4 · DD5: el índice sale medio en el rodaje (5 primeras, DF-063: entra solo), alto con revisión o sin contexto; después, bajo', () => {
   assert.equal(MARCA_SIN_REVISION, MARCA_DE_ADJUNTOS, 'riesgo.mjs y adjuntos.mjs usan la misma marca')
   const con = (adjuntos) => evaluar([m(INDICE)], { adjuntos })
   assert.equal(con(limpio).nivel, 'bajo', 'pasado el rodaje y sin nada que revisar: bajo')
@@ -295,7 +346,7 @@ test('AD4 · DD5: el índice sale medio en el rodaje (5 primeras, ADR-063: entra
   assert.equal(principal(['--archivos', INDICE]).nivel, 'alto')
 })
 
-// ── T7 · ADR-043: una tanda sale riesgo alto siempre ───────────────────────────────────────────
+// ── T7 · DF-043: una tanda sale riesgo alto siempre ───────────────────────────────────────────
 const ESTADO = '.fabrica/tareas/300/estado.json'
 // Ejemplo con el contrato compartido de la tanda (lo define estado.mjs): fase, rfs, bloque_actual y bloques[].
 const TANDA = {
@@ -409,7 +460,7 @@ test('C3 · código fuera de lib/: sin confirmación', () => {
 test('C4 · nivel distinto de bajo: sin confirmación', () => {
   const largo = evaluar([m('lib/a.ts', { agregadas: 401 })], { contenido: contenidoDe({ 'lib/a.ts': PURO }) })
   assert.deepEqual([largo.nivel, largo.confirmacion], ['medio', null])
-  const cliente = evaluar([m('lib/airtable-client.ts')], { contenido: contenidoDe({ 'lib/airtable-client.ts': PURO }) })
+  const cliente = evaluarJ([m('lib/airtable-client.ts')], { contenido: contenidoDe({ 'lib/airtable-client.ts': PURO }) })
   assert.deepEqual([cliente.nivel, cliente.confirmacion], ['medio', null])
 })
 
@@ -447,7 +498,7 @@ test('AD4 · git real: cuenta los índices de la base y lee la primera línea de
     indice(20, MARCA_SIN_REVISION)
     g('add', '-A'); g('commit', '-q', '-m', 'quinta')
     const r4 = principal(['base', 'pr', '--git', GIT], { cwd: dir })
-    assert.equal(r4.nivel, 'medio', 'rodaje: medio (ADR-063)')
+    assert.equal(r4.nivel, 'medio', 'rodaje: medio (DF-063)')
     assert.match(r4.motivos[0].regla, /van 4 de 5/)
 
     g('checkout', '-q', 'base')

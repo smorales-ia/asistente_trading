@@ -16,7 +16,7 @@ import { after, test } from 'node:test'
 import { POR_DEFECTO } from '../../scripts/fabrica/config.mjs'
 import { tmpLimpio } from '../../scripts/fabrica/tmp-limpio.mjs'
 import {
-  ErrorConfigGuardia, configDeGuardia, decidir, ejecutorGit, esRecuperacion, evaluar as evaluarCon, leerConfigRemota,
+  ErrorConfigGuardia, configDeGuardia, decidir, ejecutorGit, esRecuperacion, evaluar as evaluarCon, herramientasDeGuardia, leerConfigRemota,
 } from './guardia-comandos.mjs'
 
 const CONFIG = POR_DEFECTO
@@ -428,6 +428,57 @@ test('AA13 · configDeGuardia exige lo que usa, sin valores por defecto, y toler
     ['no es objeto', null],
   ]) assert.throws(() => configDeGuardia(c), ErrorConfigGuardia, caso)
   assert.throws(() => evaluarCon('pnpm build', {}), ErrorConfigGuardia, 'evaluar sin config no cae a valores de hoy')
+})
+
+// ── ADR-107 · lista abierta de herramientas (`herramientas[]` de la config) ─────────────────────
+test('ADR-107 · herramientas: si la config las trae, sus hosts y sus ids de producción también quedan protegidos', () => {
+  const CON = {
+    ...OTRA,
+    herramientas: [
+      { clave: 'modelos', nombre: 'Enrutador', hosts_api: ['api.enrutador.example'], produccion: 'proyprod-123456', pruebas: 'proytest-1', secretos: ['ENRUTADOR_CLAVE'], riesgo: [] },
+      { clave: 'correo', nombre: 'Cartero', hosts_api: ['cartero.example', 'api.cartero.example'], produccion: ['buzonprod01', 'buzonprod02'] },
+    ],
+  }
+  const con = (cmd) => evaluarCon(d(cmd), { config: CON, leerScripts: false })
+  const sin = (cmd) => evaluarCon(d(cmd), { config: OTRA, leerScripts: false })
+  // escribir directo en el host de una herramienta: bloqueado con la lista, libre sin ella
+  const aHerramienta = 'cu~rl -X POST https://api.enrutador.example/v1/x -d "{}"'
+  assert.match(con(aHerramienta), /Postgres o Zapier \(ni en Enrutador, Cartero\) no está permitido/)
+  assert.equal(sin(aHerramienta), null, 'sin la lista, nada cambia')
+  assert.ok(con('cu~rl -d x=1 https://eu.cartero.example/enviar'), 'también los subdominios')
+  assert.equal(con('cu~rl https://api.enrutador.example/v1/modelos'), null, 'leer sigue permitido')
+  // lo de siempre sigue igual, con y sin la lista
+  for (const f of [con, sin]) {
+    assert.match(f('cu~rl -X POST https://api.datos.io/v1/x -d "{}"'), /Postgres o Zapier/)
+    assert.equal(f('pnpm build'), null)
+  }
+  // un adaptador contra el id de producción de una herramienta: bloqueado con la lista
+  assert.ok(con('node scripts/adapta~dores/x.mjs planificar --base proyprod-123456'))
+  assert.ok(con('node scripts/adapta~dores/x.mjs planificar --base buzonprod02'))
+  assert.ok(con('node scripts/adapta~dores/x.mjs planificar --base bdprod'), 'la base de producción de siempre')
+  assert.equal(con('node scripts/adapta~dores/x.mjs planificar --base proytest-1'), null, 'el de pruebas no')
+  assert.equal(sin('node scripts/adapta~dores/x.mjs planificar --base proyprod-123456'), null)
+})
+
+test('ADR-107 · herramientas: tolerante (lo que no se entiende se salta, nunca hace fallar la config) y sin la lista no cambia nada', () => {
+  assert.deepEqual(herramientasDeGuardia(POR_DEFECTO), [])
+  assert.deepEqual(configDeGuardia(POR_DEFECTO).herramientas, [])
+  assert.deepEqual(herramientasDeGuardia({ herramientas: 'no es lista' }), [])
+  const raras = { ...POR_DEFECTO, herramientas: [
+    null, 'texto', [], {},
+    { nombre: 'Sin nada útil', hosts_api: ['.*', 'con espacio.com', 7], produccion: 'prd' }, // host inválido e id corto: se salta entera
+    { clave: 'una', hosts_api: 'solo.example', produccion: { base: 'baseprod-01', otra: 12 } }, // texto suelto y objeto: se toman los textos
+    { nombre: 'Mixta; rm', hosts_api: ['bueno.example', '(malo)'], produccion: ['idprod-0001', 'x'] },
+  ] }
+  assert.doesNotThrow(() => configDeGuardia(raras))
+  assert.deepEqual(herramientasDeGuardia(raras), [
+    { nombre: 'una', hosts: ['solo.example'], produccion: ['baseprod-01'] },
+    { nombre: null, hosts: ['bueno.example'], produccion: ['idprod-0001'] },
+  ])
+  const con = (cmd) => evaluarCon(d(cmd), { config: raras, leerScripts: false })
+  assert.ok(con('cu~rl -X POST https://bueno.example/x -d 1'))
+  assert.equal(con('cu~rl -X POST https://malo.example/x -d 1'), null)
+  assert.equal(con('node scripts/adapta~dores/x.mjs planificar --base prd'), null, 'un id corto no bloquea medio mundo')
 })
 
 /** Un git de mentira: responde según una tabla { 'arg1 arg2': salida | Error } y anota las llamadas. */

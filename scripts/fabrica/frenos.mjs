@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Frenos de la Software Factory (ADR-020). Node puro, sin dependencias. Lo usan el director (skill
+// Frenos de la Software Factory (DF-020). Node puro, sin dependencias. Lo usan el director (skill
 // `fabrica`) y el reanudador; nunca escribe nada: solo mira ramas y PR y dice «sigue» o «espera».
 //
 //   node scripts/fabrica/frenos.mjs tareas   [--json] [--quietas <horas>]          tareas vivas en ramas remotas
@@ -9,7 +9,7 @@
 //   node scripts/fabrica/frenos.mjs nuevas   --issues <archivo>                     issues `fabrica` abiertos sin rama (F8)
 //   node scripts/fabrica/frenos.mjs barrido  [--json] [--hoy AAAA-MM-DD]            ¿barrido del bibliotecario? (AA1 · AM4)
 //                                    (0 = ligero o completo · 3 = nada que barrer)
-//   node scripts/fabrica/frenos.mjs bloque   <id> [--desde <k>] [--json]            tanda: qué bloque toca y en qué etapa (T3 · ADR-042)
+//   node scripts/fabrica/frenos.mjs bloque   <id> [--desde <k>] [--json]            tanda: qué bloque toca y en qué etapa (T3 · DF-042)
 //                                    (lee estado.json del disco; 0 = trabaja · 3 = relevo, respuestas, cerrada o detenida)
 //   node scripts/fabrica/frenos.mjs respuestas --eventos <archivo> [--json]       tanda tras «solo specs»: ¿ya respondió? (T3)
 //                                    (0 = quitaron la etiqueta de revisión del PR borrador: a construir · 3 = sigue esperando)
@@ -20,13 +20,16 @@
 //
 // El registro de tareas son las RAMAS: una rama remota con un prefijo de tarea (repo.prefijos_tarea) y
 // `.fabrica/tareas/<id>/estado.json` cuyo campo `rama` es ella misma. Nada vive en otro lado.
-// Repo, ramas, etiqueta y tope salen de factory.config.json (AA11 · ADR-031).
+// Repo, ramas, etiqueta y tope salen de factory.config.json (AA11 · DF-031).
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { configFactory } from './config.mjs'
+import { huellasDe } from '../../.claude/hooks/llave.mjs'
+import { declaraBloqueo } from './bloqueo.mjs'
+import { configFactory, leerConfig, rutaDeLaFabrica } from './config.mjs'
+import { permisoDeTarea } from './llave.mjs'
 import { elegirGit } from './riesgo.mjs'
 
 const CFG = configFactory()
@@ -37,19 +40,19 @@ export const ETIQUETA_REVISION = CFG.etiquetas.revision
 export const TOPE_PR = CFG.frenos.tope_pr
 export const TOPE_REVISION = CFG.frenos.tope_revision
 export const ETIQUETA_CONFLICTO = CFG.etiquetas.conflicto
-// F4 · ADR-067: un PR listo (no borrador) que lleva este rato abierto sin el auto-merge encendido no va a entrar solo
+// F4 · DF-067: un PR listo (no borrador) que lleva este rato abierto sin el auto-merge encendido no va a entrar solo
 // (auditoría vieja, sin ruleset…): espera a una persona. Sin la lista de GitHub, una tarea cerrada que no entró a la
 // rama de integración en estas horas tampoco (el auto-merge entra en minutos, cuando el gate queda verde).
 export const MINUTOS_SIN_AUTO_MERGE = 60
 export const HORAS_SIN_ENTRAR = 2
 export const SIGUE = 0
 export const ESPERA = 3
-// Las ramas del bibliotecario no son tareas ni cuentan para el cupo (ADR-012).
+// Las ramas del bibliotecario no son tareas ni cuentan para el cupo (DF-012).
 const RAMAS_BIBLIOTECARIO = Object.values(CFG.repo.ramas_bibliotecario)
 const esRamaBibliotecario = (rama) => RAMAS_BIBLIOTECARIO.some((r) => rama === r || rama.startsWith(`${r}/`))
 const PREFIJOS = CFG.repo.prefijos_tarea
 const TERMINADAS = new Set(['cerrada', 'bloqueada'])
-// Tandas (T3 · DT4 · ADR-042): una sesión cierra a lo más estos bloques y deja el resto a otra con contexto limpio.
+// Tandas (T3 · DT4 · DF-042): una sesión cierra a lo más estos bloques y deja el resto a otra con contexto limpio.
 export const BLOQUES_POR_SESION = 3
 // Motivo con que el director deja una tanda «en espera de reanudación»: el reanudador la retoma sin esperar 3 h.
 export const MOTIVO_RELEVO = 'relevo de sesión'
@@ -90,7 +93,7 @@ export function listarTareas(git, base = BASE) {
       // Último commit de la rama = última señal de vida de la sesión que la trabaja (sube tras cada etapa).
       const segundos = Number(intentar(() => git(['log', '-1', '--format=%ct', ref]).trim()))
       const ultimoCommit = Number.isFinite(segundos) && segundos > 0 ? new Date(segundos * 1000).toISOString() : null
-      // ADR-060: qué motor escribió la última línea del historial (sin campo = la principal) y cuándo; y cuándo empezó.
+      // DF-060: qué motor escribió la última línea del historial (sin campo = la principal) y cuándo; y cuándo empezó.
       const historial = Array.isArray(e.historial) ? e.historial : []
       const ultima = historial[historial.length - 1] ?? null
       tareas.push({ id: String(e.id ?? m[1]), titulo: e.titulo ?? '', rama, ref, etapa: e.etapa,
@@ -112,7 +115,7 @@ export const empezoAntes = (a, b) => {
   return a.rama.localeCompare(b.rama) < 0
 }
 /**
- * ADR-060: dos motores pueden empezar el mismo issue en ramas distintas (el nombre lo elige cada sesión). Entre las
+ * DF-060: dos motores pueden empezar el mismo issue en ramas distintas (el nombre lo elige cada sesión). Entre las
  * ramas VIVAS de un mismo id, la que empezó antes es la tarea; las demás quedan `duplicada: true` con `original`.
  */
 export function marcarDuplicadas(tareas) {
@@ -139,19 +142,19 @@ export function resumenTanda(tanda) {
 }
 
 /**
- * Lo que el reanudador puede retomar (F8 · ADR-021): vivas (ni cerrada ni bloqueada, rama aún no en dev) y
+ * Lo que el reanudador puede retomar (F8 · DF-021): vivas (ni cerrada ni bloqueada, rama aún no en dev) y
  * quietas hace al menos `horas` (si su último commit es más nuevo, otra sesión puede estar trabajándola).
  * Ordenadas por número de issue: el reanudador toma la primera. Primero van las tandas que su director dejó
- * en relevo (T3), luego las tareas EN ESPERA (reserva o cupo, ADR-051) y después las tandas detenidas tras la fase
- * «solo specs» (ADR-049): esas sesiones ya terminaron, así que se revisan sin esperar las `horas` (una espera solo
+ * en relevo (T3), luego las tareas EN ESPERA (reserva o cupo, DF-051) y después las tandas detenidas tras la fase
+ * «solo specs» (DF-049): esas sesiones ya terminaron, así que se revisan sin esperar las `horas` (una espera solo
  * repite su chequeo y una tanda que espera respuestas solo mira la señal; si no se liberó, se pasa a la siguiente).
  */
 export function paraRetomar(tareas, { horas = 3, ahora = Date.now() } = {}) {
   const vivas = tareas.filter((t) => !t.mergeada && !TERMINADAS.has(t.etapa))
-  // Sin candado de horas: su sesión ya terminó y nadie las trabaja. El relevo; desde ADR-049 la tanda que espera las
-  // respuestas (con el candado, la señal tardaba hasta ~5 h y no 2); y desde ADR-051 toda tarea EN ESPERA: la sesión
+  // Sin candado de horas: su sesión ya terminó y nadie las trabaja. El relevo; desde DF-049 la tanda que espera las
+  // respuestas (con el candado, la señal tardaba hasta ~5 h y no 2); y desde DF-051 toda tarea EN ESPERA: la sesión
   // que escribe «en espera» sube ese commit y termina (ensayo AD8: #200 habría esperado ~3 h de más tras liberarse).
-  // ADR-067 (F5): entre las esperas, primero las que ya se liberaron (lo que esperaban entró a la integración).
+  // DF-067 (F5): entre las esperas, primero las que ya se liberaron (lo que esperaban entró a la integración).
   const grupo = (t) => (esRelevo(t.espera) ? 0 : t.espera ? (esperaLiberada(t, tareas) ? 1 : 2) : esperaRespuestas(t) ? 3 : 4)
   const sinCandado = (t) => grupo(t) < 4
   const primero = vivas.filter(sinCandado).sort((a, b) => grupo(a) - grupo(b) || compararIds(a.id, b.id))
@@ -162,7 +165,7 @@ export function paraRetomar(tareas, { horas = 3, ahora = Date.now() } = {}) {
 }
 
 /**
- * F5 · ADR-067: ¿una espera por archivos reservados ya se liberó? Sí cuando ninguna de las tareas que cita el motivo
+ * F5 · DF-067: ¿una espera por archivos reservados ya se liberó? Sí cuando ninguna de las tareas que cita el motivo
  * («archivos reservados por #280, #281 (tanda): …») sigue viva y reservando: entró a la integración, está bloqueada
  * (ya no reserva) o no tiene rama. El estado.json guarda el motivo de cuando se escribió; esto dice si sigue valiendo,
  * para retomarla primero y para que el parte no muestre como vigente un motivo que ya pasó. Otras esperas: false.
@@ -175,7 +178,7 @@ export function esperaLiberada(t, tareas = []) {
   return ids.every((id) => !tareas.some((o) => o !== t && o.id === id && !o.mergeada && o.etapa !== 'bloqueada'))
 }
 
-/** ¿Es una tanda detenida tras la fase «solo specs», esperando las respuestas del responsable? (T3 · ADR-042 · ADR-049) */
+/** ¿Es una tanda detenida tras la fase «solo specs», esperando las respuestas del responsable? (T3 · DF-042 · DF-049) */
 export const esperaRespuestas = (t) => t?.tanda?.fase === 'specs' && t.etapa === 'pruebas' && !t.espera
 
 /**
@@ -189,7 +192,9 @@ export function sinEmpezar(issues, tareas) {
     .filter((i) => i && !i.pull_request && (i.state ?? 'open') === 'open')
     .filter((i) => (i.labels ?? []).some((l) => (l?.name ?? l) === ETIQUETA))
     .filter((i) => !conRama.has(String(i.number)))
-    .map((i) => ({ numero: String(i.number), titulo: i.title ?? '' }))
+    // `llave` (DF-107) solo informa que el cuerpo trae la huella de una llave de tanda: si de verdad corresponde lo
+    // decide `issue.mjs revisar`, con la llave del remoto.
+    .map((i) => ({ numero: String(i.number), titulo: i.title ?? '', ...(huellasDe(i.body).length ? { llave: true } : {}) }))
     .sort((a, b) => compararIds(a.numero, b.numero))
 }
 
@@ -209,7 +214,7 @@ export function esPrDeFabrica(pr) {
 
 const conEtiqueta = (pr, nombre) => (pr?.labels ?? []).some((l) => (l?.name ?? l) === nombre)
 /**
- * ADR-063 · ADR-067: de qué clase es un PR de la factory para el cupo. 'bloqueado' ([BLOQUEADO] en el título: tarea
+ * DF-063 · DF-067: de qué clase es un PR de la factory para el cupo. 'bloqueado' ([BLOQUEADO] en el título: tarea
  * bloqueada o frenada), 'revision' (lleva la etiqueta de revisión: terminado, espera al responsable), 'conflicto' (lleva
  * la etiqueta de conflicto con la rama de integración: no corre el gate ni entra hasta que alguien mezcle), 'detenido'
  * (listo, sin borrador, abierto hace `MINUTOS_SIN_AUTO_MERGE` o más y GitHub dice que no tiene el auto-merge encendido:
@@ -235,14 +240,14 @@ export const CLASE_TEXTO = {
   detenido: 'detenido: no entra solo (sin auto-merge)',
 }
 
-/** Sin la lista de GitHub: ¿una tarea cerrada lleva `HORAS_SIN_ENTRAR` o más sin entrar? (ADR-067) */
+/** Sin la lista de GitHub: ¿una tarea cerrada lleva `HORAS_SIN_ENTRAR` o más sin entrar? (DF-067) */
 const sinEntrar = (t, ahora) => {
   const ultimo = Date.parse(t.ultimoCommit ?? '')
   return Number.isFinite(ultimo) && ahora - ultimo >= HORAS_SIN_ENTRAR * 3600e3
 }
 
 /**
- * Tope de PR abiertos de la factory (A3 · ADR-063 · ADR-067). Con la lista de PR de GitHub: los abiertos hacia la
+ * Tope de PR abiertos de la factory (A3 · DF-063 · DF-067). Con la lista de PR de GitHub: los abiertos hacia la
  * rama de integración de ramas con el prefijo de la factory o con la etiqueta de disparo (sin el bibliotecario ni la
  * tarea propia), en dos cuentas: los activos (tope `tope_pr`) y los que esperan a una persona —con la etiqueta de
  * revisión, [BLOQUEADO], con conflicto o detenidos sin auto-merge, `claseDePr`— (tope `tope_revision`, más alto).
@@ -325,7 +330,7 @@ export function archivosPropios(git, raiz, id, base = BASE) {
 }
 
 /**
- * Quién se queda con un archivo que comparten la propia (`id`, `tanda`) y otra `t` (T5 · ADR-042):
+ * Quién se queda con un archivo que comparten la propia (`id`, `tanda`) y otra `t` (T5 · DF-042):
  *  - una tanda gana a una tarea suelta, aunque la suelta tenga un número más bajo: la tanda dura días y lo que
  *    choca con ella espera hasta que entra a dev; salvo que la suelta ya terminó y tiene su PR abierto
  *    (solo le falta el merge): entonces la tanda espera a que entre;
@@ -343,7 +348,7 @@ export function ganador({ id, tanda = false }, t) {
 /**
  * Reserva de archivos (A4). Una tarea ajena está activa si su rama no está en dev y (tiene un PR abierto
  * o todavía no terminó). Sin la lista de PR, toda rama de tarea que no esté en dev cuenta como activa.
- * Una tarea bloqueada no reserva nada (F5 · ADR-067): no avanza hasta que una persona la mire y, si se retoma, parte
+ * Una tarea bloqueada no reserva nada (F5 · DF-067): no avanza hasta que una persona la mire y, si se retoma, parte
  * de cero (cerrar su PR borra la rama); antes dejaba esperando sin plazo a todo pedido que tocara sus archivos.
  * Si comparten archivos, gana el issue más bajo: la propia espera solo frente a uno más bajo; frente a
  * uno más alto sigue (ese esperará cuando se revise). Con tandas manda `ganador` (T5).
@@ -351,7 +356,7 @@ export function ganador({ id, tanda = false }, t) {
 export function revisarReservas({ id, propios, otras, prs = null, tanda = false, rama = null, iniciada = null }) {
   const abiertas = prs ? new Set(prs.filter(prAbierto).map((pr) => pr.head?.ref)) : null
   const choques = []
-  // ADR-060: otra rama VIVA del mismo issue (otro motor la empezó). La que empezó después no sigue: es la duplicada.
+  // DF-060: otra rama VIVA del mismo issue (otro motor la empezó). La que empezó después no sigue: es la duplicada.
   const propia = { rama: rama ?? '', iniciada }
   const gemela = otras.find((t) => t.id === String(id) && rama && t.rama !== rama && viva(t) && empezoAntes(t, propia))
   if (gemela) return { sigue: false, esperaPor: [], cedeA: [], duplicada: { rama: gemela.rama } }
@@ -366,14 +371,16 @@ export function revisarReservas({ id, propios, otras, prs = null, tanda = false,
   return { sigue: esperaPor.length === 0, esperaPor, cedeA: choques.filter((c) => c.gana === String(id)), duplicada: null }
 }
 
-// ── tandas: qué bloque toca y cuándo hay relevo (T3 · ADR-042) ─────────────────
+// ── tandas: qué bloque toca y cuándo hay relevo (T3 · DF-042) ─────────────────
 /**
  * Dónde retomar una tanda, desde su estado.json (contrato de estado.mjs). Un corte a mitad de bloque deja ese
  * bloque sin resultado: se rehace solo ese, desde la etapa que dice (lo de los bloques cerrados ya tiene commit).
  * `desde` = primer bloque de esta sesión: si ya cerró `porSesion` bloques desde ahí, toca relevo.
- * accion: specs | bloque | integracion | cerrada | detenida | sin-tanda.
+ * `sinPausa` (DF-107) = la tanda es de una llave que quita la pausa tras «solo specs» y ninguna spec quedó bloqueada:
+ * en vez de esperar las respuestas, toca construir.
+ * accion: specs | respuestas | construir | bloque | integracion | cerrada | detenida | sin-tanda.
  */
-export function siguienteBloque(e, { desde = null, porSesion = BLOQUES_POR_SESION } = {}) {
+export function siguienteBloque(e, { desde = null, porSesion = BLOQUES_POR_SESION, sinPausa = false } = {}) {
   const t = e?.tanda
   if (!t || typeof t !== 'object' || Array.isArray(t)) return { accion: 'sin-tanda', fase: null, total: 0, bloque: null, hechos: [], relevo: false }
   const bloques = (Array.isArray(t.bloques) ? t.bloques : []).filter((b) => Number.isInteger(b?.k)).sort((a, b) => a.k - b.k)
@@ -384,7 +391,7 @@ export function siguienteBloque(e, { desde = null, porSesion = BLOQUES_POR_SESIO
   const baseCaida = bloques.find((b) => b.base && b.resultado === 'bloqueado')
   if (baseCaida) return { ...r, accion: 'detenida', bloque: baseCaida, motivo: `el bloque base ${baseCaida.k} «${baseCaida.nombre ?? ''}» quedó bloqueado${baseCaida.causa ? `: ${baseCaida.causa}` : ''}` }
   // Fase «solo specs» terminada: estado.mjs la deja detenida en «pruebas» hasta `tanda <id> construir` (T1 → T2).
-  if (t.fase === 'specs' && e.etapa === 'pruebas') return { ...r, accion: 'respuestas' }
+  if (t.fase === 'specs' && e.etapa === 'pruebas') return { ...r, accion: sinPausa ? 'construir' : 'respuestas' }
   if (t.fase === 'specs' || !bloques.length) return { ...r, accion: 'specs' }
   const pendientes = bloques.filter((b) => b.resultado == null)
   if (t.fase !== 'integracion' && pendientes.length) {
@@ -402,7 +409,7 @@ export function siguienteBloque(e, { desde = null, porSesion = BLOQUES_POR_SESIO
 const nombreBloque = (b, total) => `bloque ${b.k}/${total} «${b.nombre ?? ''}»`
 
 /**
- * Señal «ya respondí» de una tanda detenida tras la fase «solo specs» (T3 · ADR-042): una persona le quitó la
+ * Señal «ya respondí» de una tanda detenida tras la fase «solo specs» (T3 · DF-042): una persona le quitó la
  * etiqueta de revisión al PR borrador de la tanda. `eventos` = JSON de `gh api "repos/<repo>/issues/<PR>/events"`.
  * Vale solo si la etiqueta se puso, después una persona (no un bot) la quitó y no se volvió a poner; sin eso, se
  * sigue esperando (falla cerrado: mejor una vuelta más que construir sin las respuestas).
@@ -422,8 +429,8 @@ export function senalConstruir(eventos, etiqueta = ETIQUETA_REVISION) {
   return { construir: true, quien, fecha: ultimo.created_at ?? null, motivo: `${quien} quitó la etiqueta «${etiqueta}»` }
 }
 
-// ── barrido del bibliotecario (AA1 · AM4 · ADR-022) ───────────────────────────
-export const REGISTRO = '.fabrica/aprendizajes/registro.json'
+// ── barrido del bibliotecario (AA1 · AM4 · DF-022) ───────────────────────────
+export const REGISTRO = '.fabrica/aprendizajes/registro.json' // bajo rutas.fuente en el repo de la fábrica (barrido)
 const RAMA_BITACORA = `origin/${CFG.repo.ramas_bibliotecario.registro}`
 // Lo que cambia el brain: si nada de esto cambió en dev después del día del último barrido completo, no hace
 // falta otro. Sin la bitácora: la escribe el propio barrido (su PR entra el mismo día y no debe pedir otro).
@@ -434,11 +441,11 @@ export const DIAS_COMPLETO_FORZADO = 7
  * Libro mayor más nuevo: el de la rama del bibliotecario mientras su PR no entra a dev (así dos corridas
  * seguidas no procesan dos veces la misma tarea); si no, el de dev. { ref, registro } (registro null si no se lee).
  */
-export function leerRegistro(git, base = BASE) {
+export function leerRegistro(git, base = BASE, ruta = REGISTRO) {
   const hayBitacora = intentar(() => git(['rev-parse', '--verify', '--quiet', RAMA_BITACORA]).trim())
   const yaEnDev = hayBitacora && intentar(() => (git(['merge-base', '--is-ancestor', RAMA_BITACORA, base]), true)) === true
   const ref = hayBitacora && !yaEnDev ? RAMA_BITACORA : base
-  const registro = intentar(() => JSON.parse(git(['show', `${ref}:${REGISTRO}`]).replace(/^﻿/, '')))
+  const registro = intentar(() => JSON.parse(git(['show', `${ref}:${ruta}`]).replace(/^﻿/, '')))
   return { ref, registro }
 }
 
@@ -570,8 +577,10 @@ export function principal(argv, { git: gitInyectado } = {}) {
 
   if (sub === 'barrido') {
     pide(0)
-    const { ref, registro } = leerRegistro(git)
-    if (!registro) throw new Error(`no pude leer ${REGISTRO} en ${ref}`)
+    // El libro mayor es estado de la fábrica: bajo `rutas.fuente` si la config de --raiz la trae (las tareas, del repo).
+    const ruta = rutaDeLaFabrica(REGISTRO, leerConfig({ raiz: op.raiz }).config)
+    const { ref, registro } = leerRegistro(git, BASE, ruta)
+    if (!registro) throw new Error(`no pude leer ${ruta} en ${ref}`)
     const hoy = op.hoy ?? new Date().toISOString().slice(0, 10)
     const d = decidirBarrido({ conCapturas: tareasConCapturas(git), sesiones: sesionesConCapturas(git), registro, hoy, cambioBrain: ultimoCambioBrain(git) })
     const codigo = d.tipo === 'nada' ? ESPERA : SIGUE
@@ -637,6 +646,34 @@ export function principal(argv, { git: gitInyectado } = {}) {
   return { codigo: ESPERA, salida: `ESPERA · ${l.join('\n')}\nMotivo para «esperar»: ${motivo}` }
 }
 
+/**
+ * Specs de la fase «solo specs» que no dejan seguir sin el responsable: las que faltan y las que se declaran
+ * BLOQUEADAS (el mismo criterio de estado.mjs, bloqueo.mjs). → lista de RF.
+ */
+export function specsQueDetienen(raiz, e) {
+  const rfs = Array.isArray(e?.tanda?.rfs) ? e.tanda.rfs : []
+  return rfs.filter((rf) => {
+    const t = intentar(() => fs.readFileSync(path.join(raiz, '.fabrica', 'tareas', String(e.id), `01-spec-${rf}.md`), 'utf8'))
+    return t === null || declaraBloqueo(t)
+  })
+}
+
+/**
+ * DF-107 · candado 5: ¿esta tanda, detenida tras «solo specs», sigue sin esperar al responsable? Solo si es de una
+ * tanda de la llave vigente del remoto que da «sin-pausa-specs» y ninguna spec falta ni quedó BLOQUEADA.
+ * `permiso` se inyecta en las pruebas. → { sinPausa, motivo }.
+ */
+export function sinPausaTrasSpecs(raiz, e, { permiso = permisoDeTarea } = {}) {
+  if (!(e?.tanda?.fase === 'specs' && e.etapa === 'pruebas')) return { sinPausa: false, motivo: null }
+  let p = null
+  try { p = permiso({ raiz, id: String(e.id), permiso: 'sin-pausa-specs' }) } catch { /* sin llave legible */ }
+  if (!p?.ok) return { sinPausa: false, motivo: null }
+  const detienen = specsQueDetienen(raiz, e)
+  if (detienen.length) return { sinPausa: false, motivo: `la llave «${p.llave.id}» quita la pausa, pero estas specs faltan o quedaron BLOQUEADAS: ${detienen.join(', ')}` }
+  if (!e.tanda.rfs?.length) return { sinPausa: false, motivo: null }
+  return { sinPausa: true, motivo: `${p.motivo}: ninguna spec quedó BLOQUEADA` }
+}
+
 /** `bloque <id> [--desde <k>]`: lee estado.json del disco (la rama de la tanda ya cambiada) y dice qué toca. */
 function bloqueCli(op, args, pide) {
   pide(1)
@@ -644,11 +681,16 @@ function bloqueCli(op, args, pide) {
   if (!RE_ID.test(id)) throw new ErrorUso(`id inválido «${id}»`)
   const e = leerEstadoLocal(op.raiz, id)
   if (!e) throw new Error(`no pude leer .fabrica/tareas/${id}/estado.json (¿cambiaste a la rama de la tarea?)`)
-  const s = siguienteBloque(e, { desde: op.desde })
+  const llave = sinPausaTrasSpecs(op.raiz, e)
+  const s = siguienteBloque(e, { desde: op.desde, sinPausa: llave.sinPausa })
   if (s.accion === 'sin-tanda') throw new Error(`la tarea #${id} no es una tanda (su estado.json no trae «tanda»)`)
   const espera = s.relevo || ['cerrada', 'detenida', 'respuestas'].includes(s.accion)
   const codigo = espera ? ESPERA : SIGUE
   if (op.json) return { codigo, salida: JSON.stringify(s, null, 2) }
+  if (s.accion === 'construir') {
+    return { codigo, salida: `CONSTRUIR · la fase «solo specs» de la tanda #${id} terminó y no espera respuestas (${llave.motivo}, DF-107): ` +
+      `sigue con «estado.mjs tanda ${id} construir»; las preguntas abiertas van al PR con el supuesto que tomó cada spec` }
+  }
   const cerrados = s.total ? `${e.tanda.bloques.filter((b) => b?.resultado != null).length} de ${s.total} bloques cerrados` : 'sin bloques todavía'
   const que = s.bloque ? nombreBloque(s.bloque, s.total) : 'la integración'
   if (s.accion === 'cerrada') return { codigo, salida: `CERRADA · la tanda #${id} ya terminó: nada que retomar` }
@@ -659,7 +701,7 @@ function bloqueCli(op, args, pide) {
   }
   if (s.accion === 'respuestas') {
     return { codigo, salida: `RESPUESTAS · la fase «solo specs» de la tanda #${id} terminó: espera las respuestas del responsable ` +
-      `(señal: quitar la etiqueta «${ETIQUETA_REVISION}» del PR borrador; «respuestas --eventos»)` }
+      `(señal: quitar la etiqueta «${ETIQUETA_REVISION}» del PR borrador; «respuestas --eventos»)${llave.motivo ? ` · ${llave.motivo}` : ''}` }
   }
   if (s.accion === 'specs') return { codigo, salida: `SPECS · la tanda #${id} está en la fase «solo specs» (${cerrados})` }
   if (s.accion === 'integracion') return { codigo, salida: `INTEGRACION · ${cerrados}: toca la integración y la auditoría de toda la tanda` }

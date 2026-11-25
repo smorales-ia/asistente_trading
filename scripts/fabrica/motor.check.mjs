@@ -1,4 +1,4 @@
-// Pruebas de scripts/fabrica/motor.mjs (ADR-060) con el runner de Node (sin dependencias ni red):
+// Pruebas de scripts/fabrica/motor.mjs (DF-060) con el runner de Node (sin dependencias ni red):
 //   node --test "scripts/fabrica/*.check.mjs"
 // GitHub se simula con un fetch falso; `cierre` usa un «origin» falso (repo desnudo) en una carpeta temporal.
 import assert from 'node:assert/strict'

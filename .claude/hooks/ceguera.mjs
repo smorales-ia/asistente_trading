@@ -151,7 +151,12 @@ const tiene = (texto, flags) => new RegExp(`(^|\\s)(${flags})(?=\\s|=|$)`).test(
 const PARCHE = '-p|--patch|-u|--full-diff|--cc|-m'
 const SOLO_NOMBRES = '--stat|--name-only|--name-status|--numstat|--shortstat|--dirstat|-s|--no-patch'
 
-function revisarGit(cmd, raiz, cwd) {
+// Un «|» entre comillas es parte del patrón, no una tubería: sin esto `rg -c "a|b" docs/x.md` (#408) o
+// `git grep -E "a|b" -- app ':(exclude).fabrica'` (#835) se cortaban en el «|» y no veían ni la carpeta ni la exclusión.
+const sinTuberiasEnComillas = (cmd) => cmd.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (q) => q.replace(/\|/g, ' '))
+
+function revisarGit(original, raiz, cwd) {
+  const cmd = sinTuberiasEnComillas(original)
   for (const m of cmd.matchAll(RE_GIT)) {
     const sub = m[2].toLowerCase().replace(/\s+/g, ' ')
     const args = m[3]
@@ -185,9 +190,7 @@ const RE_RECURSIVO = [
 
 function revisarRecursivo(original, raiz, cwd) {
   if (EXCLUYE_FABRICA.test(original)) return null
-  // Un «|» entre comillas es parte del patrón, no una tubería: sin esto `rg -c "a|b" docs/x.md` cortaba el comando en
-  // el «|» y lo leía como una búsqueda sin carpeta (#408).
-  const cmd = original.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (q) => q.replace(/\|/g, ' '))
+  const cmd = sinTuberiasEnComillas(original)
   for (const [re, conPatron, exige] of RE_RECURSIVO) {
     const m = cmd.match(re)
     if (!m) continue
