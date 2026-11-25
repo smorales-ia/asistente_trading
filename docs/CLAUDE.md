@@ -1,6 +1,6 @@
 # Reglas de `docs/`
 
-- **Una sola especificación:** `_md/Radar_Especificacion_Proyecto_v1_0_1.md`. Toda decisión de producto (RF, RN,
+- **Una sola especificación:** `_md/Radar_Especificacion_Proyecto_v1_1_0.md`. Toda decisión de producto (RF, RN,
   DE, RT, RNF) se integra ahí, en su sección. Se lee por el mapa (skill `leer-spec`), nunca entera.
   - Al bumpear la versión: versión en la cabecera y en el historial, `git mv` al nuevo número, `pnpm spec:mapa` y
     todas las referencias en el mismo commit. Nombre y versión interna coinciden (`spec:check` lo exige).
@@ -8,7 +8,7 @@
     la Spec). Los IDs (RF · RN · RNF · RT · D · IF) no se renumeran; uno retirado se marca ⛔ y se conserva.
 - `brain/` es el índice, los temas, las reglas RO-xx (`brain/reglas/`) y las decisiones (ADR): apunta a la Spec, no
   la reemplaza. Si algo choca, manda la Spec.
-- `_fuentes/` (cuando Sergio apruebe la Spec, D-00) guarda los archivos de origen: plan, stacks, blueprint y
+- `_fuentes/` (D-00 ✅, 25-nov-2026) guarda los archivos de origen: plan, stacks, blueprint y
   revisiones. Son historia: explican el **por qué**; no se editan ni se citan como norma.
 - `_sync_v0/<pantalla>/` son los prototipos de v0.dev: referencia visual, nunca código de producción (DE-07).
 - `Objetivo.md` queda vacío de actividades: el trabajo entra por issues de GitHub con la etiqueta `fabrica`.

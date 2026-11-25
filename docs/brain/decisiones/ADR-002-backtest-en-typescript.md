@@ -2,7 +2,7 @@
 
 - **Fecha:** 17-nov-2026 · **Decidió:** Sergio, con el equipo de la Spec (fábrica, cuant, operación) · **Estado:**
   vigente (es la decisión DE-02 de la Spec; este ADR solo deja constancia)
-- **Normado en:** Spec v1.0.1 §2.3 DE-02, §2.2 (stack), §2.5 (`packages/radar-core`, `packages/backtest`), RT-01,
+- **Normado en:** Spec §2.3 DE-02, §2.2 (stack), §2.5 (`packages/radar-core`, `packages/backtest`), RT-01,
   RT-02, RNF-01, RNF-02, RNF-08.
 - **Código:** `packages/radar-core/` y `packages/backtest/` (llegan con la Tanda 1, bloques 1–5 de la Spec §3.4) ·
   `tsconfig.base.json` · `pnpm deno:check` (`scripts/producto/gate-paso.mjs`).

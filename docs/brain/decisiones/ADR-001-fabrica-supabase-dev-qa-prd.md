@@ -2,7 +2,7 @@
 
 - **Fecha:** 17-nov-2026 · **Decidió:** Sergio (Fase 0 de la Spec, con la infraestructura de Supabase y Doppler que
   dejó lista ese día) · **Estado:** vigente al llegar a `dev`
-- **Normado en:** Spec v1.0.1 §2.1 (principios heredados), §2.3 DE-03 y DE-06, §6 (modelo de datos), §12 (ambientes),
+- **Normado en:** Spec §2.1 (principios heredados), §2.3 DE-03 y DE-06, §6 (modelo de datos), §12 (ambientes),
   §16 (cómo construye la fábrica). Este ADR deja constancia y apunta ahí.
 - **Código:** `factory.config.json` · `.fabrica/manifiesto.json` · las 4 skills de proyecto · `supabase/` ·
   `.github/workflows/supabase-deploy.yml` · [ambientes](../ambientes.md) · [supabase](../supabase.md) · [fabrica](../fabrica.md)

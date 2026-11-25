@@ -6,14 +6,17 @@
 
 ## Versión y origen
 
-- Fábrica **1.0.0** (`.fabrica/VERSION`), copiada el 17-nov-2026 desde `origin/dev` de `smorales-ia/if-ejecutiva`
-  (commit `3d619d35`), con `git archive`: nunca se tocó ese repo. Archivos: los de `.fabrica/manifiesto.json`.
-- Lo propio de este repo: `factory.config.json` (Spec §16.1), las 4 skills de proyecto (`reglas-proyecto`,
-  `plataforma-datos`, `plataforma-automatizacion` y `stack-app` en `.claude/skills/`, Spec §16.2), `docs/brain/` y la
-  clave `permissions` de `.claude/settings.json`.
-- **Actualizarla** (RO-150): `git -C C:/proyectos/GitHub/if-ejecutiva fetch origin` → exportar `origin/dev` a una carpeta
-  temporal → copiar los archivos del manifiesto nuevo (sin las 4 skills de proyecto) → volver a aplicar los desvíos de
-  abajo si siguen haciendo falta → `node scripts/fabrica/manifiesto.mjs generar` → `pnpm test:hooks` → PR a `dev`.
+- Fábrica **1.1.0** (`.fabrica/VERSION`), instalada el 25-nov-2026 desde `smorales-ia/fabrica` (su repo propio desde
+  el 23-nov-2026, commit `31fdef8`) con su instalador: `node <fabrica>/scripts/fabrica/instalar.mjs --desde <fabrica>
+  --raiz .`. Reemplaza a la 1.0.0 copiada a mano el 17-nov-2026 desde `if-ejecutiva`.
+- Lo propio de este repo (el instalador no lo toca): `factory.config.json` (Spec §16.1), las 4 skills de proyecto
+  (`reglas-proyecto`, `plataforma-datos`, `plataforma-automatizacion` y `stack-app`, Spec §16.2), `docs/brain/`,
+  `.fabrica/desvios.json` (si existe) y la clave `permissions` de `.claude/settings.json`.
+- **Actualizarla:** llega sola. `.github/workflows/fabrica-actualizar.yml` corre los lunes 12:29 UTC (y a mano): si
+  `smorales-ia/fabrica` publicó una versión mayor, la instala en una rama y abre el PR con las lecciones de la versión.
+  Ese PR es riesgo alto: lo mergea Sergio. Un workflow nuevo o cambiado no llega por esa vía (va en un PR a mano).
+- **Llave de tanda vigente:** `.fabrica/llave.json` (`radar-tanda1-20261125`, vence el 25-dic-2026), con el plan en
+  `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md`. La borra el PR de la Tanda 1.
 
 ## Desvíos frente a la fábrica (archivos de la fábrica tocados aquí, con motivo)
 
@@ -77,8 +80,5 @@ fábrica viaje con sus ADR y sus RO de alcance «factory»; que `config.check.mj
 
 ## Lo que Sergio deja listo una vez (Fase 0)
 
-1. Environments `dev`, `qa`, `produccion` y `fabrica` con sus secretos ([supabase](supabase.md) §Lo que hace Sergio).
-2. Ruleset «proteger dev-qa-main» y la rama `qa` ([rutinas-fabrica](rutinas-fabrica.md) §GitHub).
-3. Ambiente de nube `radar` y las dos rutinas ([rutinas-fabrica](rutinas-fabrica.md)).
-4. Variables del repo para el recolector cuando exista Sentry: `SENTRY_ORG`, `SENTRY_PROJECT`.
-5. Issue «Tanda: Backtest del Radar de Oportunidades (IF-01)» con el texto de la Spec §16.4 y la etiqueta `fabrica`.
+Ver [visita-1](visita-1.md): ahí está lo que ya hizo Claude el 25-nov-2026 (rama `qa`, environments, ruleset,
+auto-merge, permisos de Actions) y lo que falta de Sergio (secretos, ambiente de nube, rutinas, los 3 merges).

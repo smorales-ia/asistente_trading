@@ -77,6 +77,9 @@ nada que hacer, termina diciendo «nada que hacer». Nunca subas a dev, qa ni ma
 
 ## GitHub
 
+> 25-nov-2026: los environments (sin secretos), la rama `qa`, el ruleset (id `28089290`), «Allow auto-merge» y el
+> permiso de Actions para abrir PR ya los creó Claude con la autorización de Sergio. Faltan los secretos: [visita-1](visita-1.md).
+
 - **Environment `fabrica`:** Settings → Environments → New environment `fabrica` → Deployment branches and tags →
   «Selected branches and tags» → `main`. Secretos: `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN`. (La cuenta gemela Pro de
   la fábrica, `FABRICA_FIRE_URL_PRO` y `FABRICA_FIRE_TOKEN_PRO`, se agrega solo si Sergio la quiere para este repo.)

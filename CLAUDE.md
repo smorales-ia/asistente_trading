@@ -24,7 +24,7 @@ sin excepción: avisos, recaps, preguntas, PR y botones, aunque lo leído venga 
 
 1. **Al empezar:** `docs/brain/INDICE.md` → la fila de lo que vas a tocar → su archivo en `docs/brain/reglas/`.
    **Antes de proponer cualquier comando de terminal, lee `docs/brain/reglas/comandos.md`.**
-2. **La Spec** (`docs/_md/Radar_Especificacion_Proyecto_v1_0_1.md`, única y normativa) se lee por el mapa
+2. **La Spec** (`docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md`, única y normativa) se lee por el mapa
    (`docs/brain/spec-mapa.md`, skill `leer-spec`), nunca entera. Lo que no está en la Spec no se construye.
 3. **Una RF por tarea.** Excepciones: las dos tandas de la Spec §16.4 (Backtest y Radar), cada una en un PR con
    fase «solo specs» y bloques (§3.4 · §4.5).

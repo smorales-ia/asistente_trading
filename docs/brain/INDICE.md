@@ -1,7 +1,7 @@
 # Índice del brain · «si tocas X, lee Y»
 
 Punto de entrada para cualquier sesión, local o en la nube. `CLAUDE.md` tiene las reglas que aplican siempre; aquí
-está **qué leer antes de tocar cada cosa**. Si algo choca, manda la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_0_1.md`).
+está **qué leer antes de tocar cada cosa**. Si algo choca, manda la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md`).
 
 ## Antes de empezar cualquier tarea
 
@@ -20,7 +20,7 @@ La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de in
 | El núcleo `packages/radar-core` (indicadores, estrategias, motor, riesgo, tamaño, guardián, estadística) | Spec §2.2, §3.4 bloques 1–4, §5 entera por el mapa · skill `stack-app` §Paquetes · [ADR-002](decisiones/ADR-002-backtest-en-typescript.md) (TypeScript, una sola implementación; propiedades que todo motor prueba) · RT-01 (sin `node:*`, `deno check`) |
 | El backtest `packages/backtest` (descargas, matriz, informe, pre-registro) | Spec §3 (RF-01…RF-18) y §5.3–§5.8 · DE-12 (las corridas completas van en Actions o en el PC; la fábrica solo prueba con fixtures) · `packages/backtest/config/**` es riesgo alto (pre-registro) |
 | Una tabla, una RPC, un trigger, una política RLS o una migración (`supabase/**`) | Spec §6 · [supabase](supabase.md) · skill `plataforma-datos` · `.github/README.md` §Supabase (cómo se aplica a dev, qa y prd) |
-| El dashboard `apps/dashboard` (IF-01 e IF-02), un prototipo de v0.dev | Spec §8 (§8.1 reglas, §8.2 IF-01, §8.3 IF-02, §8.4 procedimiento v0) · skill `stack-app` §Innegociables · skill `reglas-proyecto` §Regla D y §Mensajes · `docs/_sync_v0/<pantalla>/` (referencia visual) |
+| El dashboard `apps/dashboard` (IF-01 sin v0; IF-02 según D-12) | Spec §8 (§8.1 reglas, §8.2 IF-01, §8.3 IF-02, §8.4 procedimiento v0 solo para IF-02) · DE-07 · skill `stack-app` §Innegociables · skill `reglas-proyecto` §Regla D y §Mensajes · `docs/_sync_v0/<pantalla>/` (referencia visual) |
 | Un workflow de n8n, Resend, Pushover, el calendario macro | Spec §9 y §7.4 · skill `plataforma-automatizacion` (n8n solo transporta; nunca el webhook de TradingView) |
 | TradingView, Pine, el webhook `ingest`, OANDA | Spec §7.2, §7.3, §7.5, DE-05 · RT-05, RT-06 · `pine/**` y `supabase/functions/ingest/**` son riesgo alto |
 | Claude API (redactor de señales, informe mensual) | Spec §7.8 · RT-07 · RN-40 (Claude no cambia ningún número) |
@@ -30,6 +30,8 @@ La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de in
 | La fábrica instalada aquí (versión, qué se adaptó, qué pruebas no corren, cómo actualizarla) | [fabrica](fabrica.md) · `.fabrica/README.md` · ADR-028 y ADR-039 de la fábrica (heredados) · RO-150 en [reglas/fabrica](reglas/fabrica.md) |
 | Lo propio del proyecto dentro de la fábrica (`factory.config.json`, las 4 skills de proyecto) | Spec §16.1 y §16.2 · skill `fabrica` (`.claude/skills/fabrica/referencia.md`) · `factory.config.json` es riesgo alto y bajo candado |
 | Factory en la nube (etiqueta `fabrica`, rutinas «Fábrica» y «Reanudador», disparo) | [rutinas-fabrica](rutinas-fabrica.md) · `.github/README.md` §Auto-merge |
+| Puesta en marcha que hace Sergio (secretos, rutinas, merges de la Fase 0) | [visita-1](visita-1.md) · Spec §16.3 |
+| La llave de tanda (`.fabrica/llave.json`) y el plan de la Tanda 1 | `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` · skill `fabrica` §Con llave |
 | Un pedido grande en un solo PR (issue «Tanda:», fase «solo specs», bloques) | Spec §16.4 (texto de los dos issues) · §3.4 y §4.5 (bloques) · skill `fabrica` §Tanda · ADR-041 de la fábrica (heredado) |
 | Aprendizaje de la fábrica (capturas, bibliotecario, libro mayor, batería ciega) | `.fabrica/README.md` · `.claude/agents/bibliotecario.md` · [pruebas/bateria-ciega.json](pruebas/bateria-ciega.json) |
 | Portabilidad del producto (instalarlo en otra empresa sin la fábrica) | Spec §12.6 y RNF-11 · `scripts/producto/portabilidad.check.mjs` (RT-13) · `docs/INSTALL.md` (cuando exista, Tanda 2) |
