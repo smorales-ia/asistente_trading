@@ -1,7 +1,7 @@
 # Ambientes, secretos y nube
 
 > Decisiones: [ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md) (dev → qa → prd, Supabase) y, heredadas de
-> la fábrica, [ADR-004](decisiones/ADR-004-ambientes-dev-qa-prd.md) y [ADR-005](decisiones/ADR-005-doppler-secretos.md)
+> la fábrica, [DF-004](../../.fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md) y [DF-005](../../.fabrica/brain/decisiones/DF-005-doppler-secretos.md)
 > (Doppler). Norma: Spec §12. Aquí ningún valor secreto: solo nombres, refs y largos.
 
 ## Mapa (verificado 2026-11-17 · pantalla · cuentas-y-accesos)
@@ -79,4 +79,4 @@ branches and tags» con la rama indicada. **Nunca como secretos del repo** (los 
 
 Windows 11 Pro; Git for Windows 2.56 en el PATH con la identidad `smorales-ia` y Git Credential Manager; `gh` autenticado
 como `smorales-ia`; Node 22.23; pnpm 9.15.9; sin Python ni Deno ni Docker (la base local de Supabase, `pnpm supabase
-start`, necesita Docker: se usa en la nube o se instala cuando haga falta pgTAP local). No se compila en el PC (RO-46).
+start`, necesita Docker: se usa en la nube o se instala cuando haga falta pgTAP local). No se compila en el PC (FA-46).

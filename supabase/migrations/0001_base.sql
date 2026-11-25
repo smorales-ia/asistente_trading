@@ -17,7 +17,7 @@ comment on column public.usuarios.rol is 'dueno: lee y decide (RPC); lector: sol
 
 alter table public.usuarios enable row level security;
 
--- Un solo dueño en v1 (RO-06: lo que es cierto por construcción se fija en el esquema, no en un comentario).
+-- Un solo dueño en v1 (FA-06: lo que es cierto por construcción se fija en el esquema, no en un comentario).
 create unique index usuarios_un_solo_dueno on public.usuarios ((rol)) where rol = 'dueno';
 
 -- Funciones estables para las políticas: security definer para poder leer `usuarios` desde cualquier política sin

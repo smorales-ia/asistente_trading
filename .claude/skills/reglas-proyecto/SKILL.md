@@ -1,11 +1,11 @@
 ---
 name: reglas-proyecto
-description: Reglas de producto e interfaz de este proyecto (Radar de Oportunidades · IF-01 Consola de Backtest · IF-02 Dashboard del Radar) — quién decide, scope de commits por interfaz, una RF por tarea salvo las dos tandas, cero lógica de negocio en la UI, Regla D, mensaje canónico, idioma, decisiones que ninguna tarea cambia (Spec §1.5), zonas y trampas de la Spec. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, ADR-028 · ADR-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
+description: Reglas de producto e interfaz de este proyecto (Radar de Oportunidades · IF-01 Consola de Backtest · IF-02 Dashboard del Radar) — quién decide, scope de commits por interfaz, una RF por tarea salvo las dos tandas, cero lógica de negocio en la UI, Regla D, mensaje canónico, idioma, decisiones que ninguna tarea cambia (Spec §1.5), zonas y trampas de la Spec. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, DF-028 · DF-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
 ---
 
 # Reglas del proyecto · producto e interfaz
 
-Skill de proyecto de nombre fijo (ADR-028 · ADR-032 de la fábrica): lo propio del Radar de Oportunidades que los
+Skill de proyecto de nombre fijo (DF-028 · DF-032 de la fábrica): lo propio del Radar de Oportunidades que los
 agentes de la fábrica no nombran. Si choca con la spec de la tarea, **gana esta skill** y lo reportas. Si choca con
 `CLAUDE.md` raíz, con la Spec o con un ADR de `docs/brain/decisiones/`, mandan ellos (esta skill quedó vieja: dilo).
 

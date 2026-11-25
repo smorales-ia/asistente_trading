@@ -8,7 +8,7 @@ está **qué leer antes de tocar cada cosa**. Si algo choca, manda la Spec (`doc
 1. [reglas/comandos](reglas/comandos.md) — antes de proponer cualquier comando de terminal.
 2. Este índice → la fila de lo que vas a tocar → sus reglas RO-xx en [reglas/](reglas/README.md).
 3. Las decisiones vigentes: [decisiones/](decisiones/README.md) (un ADR nuevo toma el número siguiente a la última
-   fila de «Decisiones de este repo»; los heredados de la fábrica conservan su número).
+   fila de «Decisiones de este repo»; las de la fábrica son DF-nnn y viven en `.fabrica/brain/`).
 
 La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de incidentes y estado de tareas.
 
@@ -25,18 +25,18 @@ La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de in
 | TradingView, Pine, el webhook `ingest`, OANDA | Spec §7.2, §7.3, §7.5, DE-05 · RT-05, RT-06 · `pine/**` y `supabase/functions/ingest/**` son riesgo alto |
 | Claude API (redactor de señales, informe mensual) | Spec §7.8 · RT-07 · RN-40 (Claude no cambia ningún número) |
 | Variables, secretos, Doppler, GitHub Environments, la nube | [ambientes](ambientes.md) · [ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md) |
-| Ramas, PR, permisos, hooks (`.claude/**`) | [fabrica](fabrica.md) · `.claude/hooks/CLAUDE.md` · ADR-006 y ADR-008 de la fábrica (heredados) |
-| El chequeo de cada PR (CI, `.github/**`) | `.github/README.md` · ADR-014 de la fábrica (heredado) · los pasos del producto: `scripts/producto/gate-paso.mjs` |
-| La fábrica instalada aquí (versión, qué se adaptó, qué pruebas no corren, cómo actualizarla) | [fabrica](fabrica.md) · `.fabrica/README.md` · ADR-028 y ADR-039 de la fábrica (heredados) · RO-150 en [reglas/fabrica](reglas/fabrica.md) |
+| Ramas, PR, permisos, hooks (`.claude/**`) | [fabrica](fabrica.md) · `.claude/hooks/CLAUDE.md` · DF-006 y DF-008 de la fábrica |
+| El chequeo de cada PR (CI, `.github/**`) | `.github/README.md` · DF-014 de la fábrica · los pasos del producto: `scripts/producto/gate-paso.mjs` |
+| La fábrica instalada aquí (versión, qué se adaptó, qué pruebas no corren, cómo actualizarla) | [fabrica](fabrica.md) · `.fabrica/README.md` · DF-028 y DF-039 de la fábrica · FA-150 en [reglas/fabrica](../../.fabrica/brain/reglas.md) |
 | Lo propio del proyecto dentro de la fábrica (`factory.config.json`, las 4 skills de proyecto) | Spec §16.1 y §16.2 · skill `fabrica` (`.claude/skills/fabrica/referencia.md`) · `factory.config.json` es riesgo alto y bajo candado |
 | Factory en la nube (etiqueta `fabrica`, rutinas «Fábrica» y «Reanudador», disparo) | [rutinas-fabrica](rutinas-fabrica.md) · `.github/README.md` §Auto-merge |
 | Puesta en marcha que hace Sergio (secretos, rutinas, merges de la Fase 0) | [visita-1](visita-1.md) · Spec §16.3 |
 | La llave de tanda (`.fabrica/llave.json`) y el plan de la Tanda 1 | `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` · skill `fabrica` §Con llave |
-| Un pedido grande en un solo PR (issue «Tanda:», fase «solo specs», bloques) | Spec §16.4 (texto de los dos issues) · §3.4 y §4.5 (bloques) · skill `fabrica` §Tanda · ADR-041 de la fábrica (heredado) |
+| Un pedido grande en un solo PR (issue «Tanda:», fase «solo specs», bloques) | Spec §16.4 (texto de los dos issues) · §3.4 y §4.5 (bloques) · skill `fabrica` §Tanda · DF-041 de la fábrica |
 | Aprendizaje de la fábrica (capturas, bibliotecario, libro mayor, batería ciega) | `.fabrica/README.md` · `.claude/agents/bibliotecario.md` · [pruebas/bateria-ciega.json](pruebas/bateria-ciega.json) |
 | Portabilidad del producto (instalarlo en otra empresa sin la fábrica) | Spec §12.6 y RNF-11 · `scripts/producto/portabilidad.check.mjs` (RT-13) · `docs/INSTALL.md` (cuando exista, Tanda 2) |
 | Documentos de `docs/` (Spec, bitácora, fuentes) | `docs/CLAUDE.md` |
-| Tests | skill `stack-app` §Tests y gate · RO-06, RO-97 y RO-134 en [reglas/fabrica](reglas/fabrica.md) |
+| Tests | skill `stack-app` §Tests y gate · FA-06, FA-97 y FA-134 en [reglas/fabrica](../../.fabrica/brain/reglas.md) |
 
 ## Cómo leer la Spec (nunca entera)
 
@@ -54,8 +54,8 @@ reglas de **trading**, no de interfaz; `INT-1` es el bloque de integración de u
 - Al cambiar la Spec: `pnpm spec:mapa` y commitear el mapa en el mismo commit. `pnpm spec:check` falla si el mapa
   quedó viejo o si brain o código citan un § o un nombre de Spec que no existe.
 - `pnpm brain:check` revisa enlaces, rutas, versiones, numeración de reglas y ADR, datos con fecha vieja y tamaños.
-  Errores cortan; avisos informan. Los avisos «falta RO-xx» y «falta ADR-xxx» son esperados: las reglas y decisiones
-  heredadas de la fábrica conservan su número ([fabrica](fabrica.md) §Lo heredado).
+  Errores cortan; avisos informan. Las reglas y decisiones de la fábrica (FA-nn, DF-nnn) viven en su propio cerebro,
+  `.fabrica/brain/`, y se citan por ese número ([fabrica](fabrica.md) §Dos cerebros).
 - Una decisión nueva → un ADR ([formato](decisiones/README.md)). Un dato que cambia → se corrige en el archivo del
   tema. Lo que solo vale para una carpeta va en el `CLAUDE.md` de esa carpeta.
 - La memoria local de Claude en el PC de Sergio **no la ve la nube**: lo que deba saber una sesión en la nube se

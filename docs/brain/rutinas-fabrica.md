@@ -1,6 +1,6 @@
 # Rutinas de la fábrica en claude.ai/code
 
-> Decisión heredada: [ADR-021](decisiones/ADR-021-motor-en-la-nube.md) (motor en la nube). Procedimiento: skill `fabrica`
+> Decisión heredada: [DF-021](../../.fabrica/brain/decisiones/DF-021-motor-en-la-nube.md) (motor en la nube). Procedimiento: skill `fabrica`
 > y su archivo `.claude/skills/fabrica/reanudador.md`. Aquí, la configuración exacta de las dos rutinas, del ambiente de
 > nube y de GitHub para **este repo**, lista para que Sergio la cree. Ningún valor secreto: solo nombres.
 
@@ -30,7 +30,7 @@ if ! command -v doppler >/dev/null 2>&1; then
   curl -Ls --tlsv1.2 --proto "=https" --retry 3 https://cli.doppler.com/install.sh | sh || echo "aviso: no se pudo instalar Doppler"
 fi
 corepack enable >/dev/null 2>&1 || npm install -g pnpm@9.15.9 >/dev/null 2>&1 || true
-pnpm install --frozen-lockfile || echo "aviso: pnpm install falló; la sesión lo repite (RO-138)"
+pnpm install --frozen-lockfile || echo "aviso: pnpm install falló; la sesión lo repite (FA-138)"
 ```
 
 ## Las dos rutinas

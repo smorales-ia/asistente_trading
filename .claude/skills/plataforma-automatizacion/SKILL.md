@@ -1,11 +1,11 @@
 ---
 name: plataforma-automatizacion
-description: El orquestador de este proyecto (n8n Community autoalojado en Railway) — solo transporta y avisa (Resend, Pushover, calendario macro, watchdog, error workflow, informe mensual); nunca recibe el webhook de TradingView ni decide una señal; firma HMAC en todo webhook; dos instancias (pruebas para dev y qa, prd); pruebas/ riesgo bajo y prd/ alto; secretos nunca en un JSON; qué revisa seguridad y qué sube el riesgo. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, ADR-028 · ADR-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
+description: El orquestador de este proyecto (n8n Community autoalojado en Railway) — solo transporta y avisa (Resend, Pushover, calendario macro, watchdog, error workflow, informe mensual); nunca recibe el webhook de TradingView ni decide una señal; firma HMAC en todo webhook; dos instancias (pruebas para dev y qa, prd); pruebas/ riesgo bajo y prd/ alto; secretos nunca en un JSON; qué revisa seguridad y qué sube el riesgo. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, DF-028 · DF-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
 ---
 
 # Plataforma de automatización · n8n
 
-Skill de proyecto de nombre fijo (ADR-028 · ADR-032 de la fábrica). Si choca con la spec de la tarea, **gana esta
+Skill de proyecto de nombre fijo (DF-028 · DF-032 de la fábrica). Si choca con la spec de la tarea, **gana esta
 skill** y lo reportas. Lectura de fondo: Spec §9 (n8n), §2.3 DE-04 y DE-05, §7.4 (Resend y Pushover) y
 `docs/brain/ambientes.md`. Hoy (Fase 0) n8n **no está instalado**: llega con la Tanda 2 (Spec §17); la Tanda 1 no lo usa.
 

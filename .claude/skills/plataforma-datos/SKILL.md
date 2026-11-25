@@ -1,11 +1,11 @@
 ---
 name: plataforma-datos
-description: La base de datos de este proyecto (Supabase · Postgres) — es el cerebro (estados, reglas, triggers, pg_cron, Vault); RLS en todas las tablas; escrituras solo por RPC security definer o service role; migraciones en supabase/migrations/ y pgTAP; proyectos iapro-dev, iapro-qa y prd (se crea al pasar a producción); qué nunca se hace en tests ni desde una sesión; qué revisa seguridad y qué sube el riesgo. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, ADR-028 · ADR-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
+description: La base de datos de este proyecto (Supabase · Postgres) — es el cerebro (estados, reglas, triggers, pg_cron, Vault); RLS en todas las tablas; escrituras solo por RPC security definer o service role; migraciones en supabase/migrations/ y pgTAP; proyectos iapro-dev, iapro-qa y prd (se crea al pasar a producción); qué nunca se hace en tests ni desde una sesión; qué revisa seguridad y qué sube el riesgo. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, DF-028 · DF-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
 ---
 
 # Plataforma de datos · Supabase (Postgres)
 
-Skill de proyecto de nombre fijo (ADR-028 · ADR-032 de la fábrica). Si choca con la spec de la tarea, **gana esta
+Skill de proyecto de nombre fijo (DF-028 · DF-032 de la fábrica). Si choca con la spec de la tarea, **gana esta
 skill** y lo reportas. Lectura de fondo: Spec §6 (modelo de datos) y RNF-04, `docs/brain/supabase.md`,
 `docs/brain/ambientes.md` y [ADR-001](../../../docs/brain/decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md).
 
@@ -53,7 +53,7 @@ skill** y lo reportas. Lectura de fondo: Spec §6 (modelo de datos) y RNF-04, `d
 - `supabase db push`, `db reset --linked` y `functions deploy` los corre solo GitHub Actions; en una sesión están
   denegados (`.claude/settings.json`). Una sesión puede leer `iapro-dev` por la API con la publishable key.
 - Nunca leer ni imprimir `SUPABASE_SECRET_KEY`, `SUPABASE_DB_PASSWORD` ni el token de acceso: se verifican por nombre
-  y largo (ADR-005 de la fábrica).
+  y largo (DF-005 de la fábrica).
 
 ## Qué mira cada agente aquí
 - **revisor-codigo:** cada tabla nueva con RLS, políticas y pgTAP; escrituras por RPC con `security definer`,

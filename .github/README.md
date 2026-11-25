@@ -36,7 +36,7 @@ proyecto de origen (`docs/brain/fabrica.md` §Desvíos).
 
 ## Auto-merge, disparo, cierre, adjuntos, parte diario, motor de respaldo
 
-Son de la fábrica y funcionan igual que en su repo de origen: la regla de Sergio (ADR-016 de la fábrica) es que lo
+Son de la fábrica y funcionan igual que en su repo de origen: la regla de Sergio (DF-016 de la fábrica) es que lo
 que pasó por la fábrica entra a `dev` solo si el riesgo es bajo o medio con auditoría PASA; `qa` y `main` esperan su
 clic. El disparo (`fabrica-disparo.yml`) llama a la rutina «Fábrica» de claude.ai/code cuando Sergio pone la etiqueta
 `fabrica` a un issue; secretos `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN` en el environment `fabrica` (solo `main`).

@@ -1,13 +1,15 @@
 {
-  "_leeme": "Lo propio del Radar de Oportunidades para la Software Factory (ADR-028 de if-ejecutiva · Spec §16.1). Lo lee scripts/fabrica/config.mjs. Riesgo alto y bajo el candado de todos los agentes: se cambia solo con el OK de Sergio. Sin secretos: solo nombres e identificadores públicos.",
+  "_leeme": "Lo propio del Radar de Oportunidades para la Software Factory (DF-028 · Spec §16.1). Lo lee scripts/fabrica/config.mjs. Este repo USA la fábrica (es_fabrica false): la recibe de repo_fabrica y le manda sus lecciones de fábrica por el buzón. Riesgo alto y bajo el candado de todos los agentes: se cambia solo con el OK de Sergio. Sin secretos: solo nombres e identificadores públicos.",
   "version": 1,
   "proyecto": {
     "nombre": "Radar",
     "producto": "Radar de Oportunidades: IF-01 Consola de Backtest, IF-02 Dashboard del Radar",
     "idioma": "es",
     "responsable": "Sergio",
-    "mencion_github": "smorales-ia"
+    "mencion_github": "smorales-ia",
+    "es_fabrica": false
   },
+  "repo_fabrica": "smorales-ia/fabrica",
   "repo": {
     "github": "smorales-ia/asistente_trading",
     "rama_integracion": "dev",
@@ -25,8 +27,8 @@
     "scope_por_defecto": "radar"
   },
   "interfaces": [
-    { "id": "IF-01", "nombre": "Consola de Backtest", "scope": "backtest", "capitulo_spec": 3 },
-    { "id": "IF-02", "nombre": "Dashboard del Radar", "scope": "radar", "capitulo_spec": 4 }
+    { "id": "IF-01", "nombre": "Backtest", "scope": "backtest", "capitulo_spec": 3 },
+    { "id": "IF-02", "nombre": "Dashboard", "scope": "radar", "capitulo_spec": 4 }
   ],
   "plataformas": {
     "_leeme": "base_pruebas = ref del proyecto Supabase iapro-dev (lo que ve la fábrica). iapro-qa (dhlwmeqvybuzncdsmpxd) vive en docs/brain/ambientes.md. base_produccion y el host de n8n-prd son marcadores hasta que existan (Spec §16.1): la guardia los exige y los usa para bloquear comandos que nombren producción.",
@@ -63,7 +65,7 @@
     "limite_lineas_riesgo": 400
   },
   "motores": {
-    "_leeme": "Igual que if-ejecutiva (ADR-060, ADR-092): interruptor, workflow del respaldo, umbrales del vigía en horas y la corrida del respaldo. Sin secretos.",
+    "_leeme": "Igual que if-ejecutiva (DF-060, DF-092): interruptor, workflow del respaldo, umbrales del vigía en horas y la corrida del respaldo. Sin secretos.",
     "etiqueta_respaldo": "fabrica-motor-respaldo",
     "workflow_respaldo": "fabrica-motor.yml",
     "vigia": { "issue_sin_rama_h": 2, "relevo_sin_commit_h": 2, "tarea_quieta_h": 5, "mediciones_para_cambiar": 2, "minimo_en_respaldo_h": 6, "espera_maxima_h": 168 },

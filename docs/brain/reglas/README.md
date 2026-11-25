@@ -1,33 +1,36 @@
-# Reglas operativas (RO-xx) · índice
+# Reglas operativas del proyecto (RO-xx) · índice
 
-Las reglas aprendidas, por tema, una en **un solo** archivo. Antes del primer comando de terminal va
-[comandos](comandos.md) (RO-131); el resto, el del tema que vas a tocar. Este repo partió el 17-nov-2026 **sin reglas
-propias**: las únicas que hay son las que la fábrica cita en sus agentes, heredadas de `smorales-ia/if-ejecutiva`.
+Las reglas aprendidas **de este proyecto**, por tema, una en **un solo** archivo. Antes del primer comando de terminal
+va [comandos](comandos.md) (FA-131); el resto, el del tema que vas a tocar.
+
+**Dos cerebros** (asesoría «dos cerebros», `docs/_planes/ASESORIA_DOS-CEREBROS-20261119.md`):
+- Las reglas **de la fábrica** se llaman FA-nn, viven en [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md),
+  viajan con ella y se actualizan solas con cada versión. Aquí no se copian.
+- Las reglas **del proyecto** (RO-xx) viven aquí y solo aquí. Hoy no hay ninguna: el proyecto partió el 17-nov-2026 sin
+  reglas propias. Las 23 RO que se habían copiado de `if-ejecutiva` se borraron el 25-nov-2026 (fábrica 1.1.0) y cada
+  cita pasó a su FA con el mismo número.
+- Una lección de alcance fábrica que aprenda este proyecto no se vuelve RO: el bibliotecario la manda al buzón de la
+  fábrica (`proyecto.es_fabrica` = false), y vuelve como FA en la versión siguiente.
 
 | Archivo | Qué cubre |
 |---|---|
-| [comandos](comandos.md) | Datos del entorno (PC de Sergio, nube, CI): qué corre dónde, git, pnpm, Supabase CLI. Sin reglas RO propias todavía |
-| [fabrica](fabrica.md) | Las 23 RO heredadas de la fábrica que citan sus agentes, skills y plantillas (método, comandos, tests, UI) |
+| [comandos](comandos.md) | Datos del entorno (PC de Sergio, nube, CI): qué corre dónde, git, pnpm, Supabase CLI. Sin RO propias todavía |
+| [tests](tests.md) | Cómo se prueba este producto. Sin RO propias todavía |
 
 ## Numeración
 
 - Cada regla conserva su número **RO-xx para siempre**: se cita en todo el repo. Nunca se renumera.
-- Las heredadas conservan el número que tienen en la fábrica (`smorales-ia/if-ejecutiva`): por eso aquí hay saltos
-  (RO-03, RO-05, RO-06, RO-16…). `pnpm brain:check` los avisa («falta RO-xx»): es esperado, no un error.
-- Una regla nueva de este repo toma el número más alto + 1 de **todos** los archivos de esta carpeta:
-  `grep -rhoE '\*\*RO-[0-9]+' docs/brain/reglas/ | sort -t- -k2 -n | tail -1` (hoy, del 151 en adelante). Si la fábrica
-  trae después una regla con ese número, la de este repo se renumera **antes** de citarla en código (es la excepción
-  que paga quien llegó segundo); por eso conviene agrupar las propias en un archivo de tema, no en `fabrica.md`.
+- Una regla nueva de este repo toma el número más alto + 1 de esta carpeta (la primera será la número 1). Los números RO del
+  proyecto y FA de la fábrica no chocan: son series distintas.
 - Una regla retirada o fundida deja una **lápida** de una línea en su archivo: `RO-xx · retirada el <fecha>` o
   `RO-xx · fundida en RO-yy el <fecha>`.
-- Agregar, cambiar, fundir o retirar una regla exige el OK de Sergio (RO-03). Una entrada de bitácora no.
+- Agregar, cambiar, fundir o retirar una regla exige el OK de Sergio (FA-03). Una entrada de bitácora no.
 - Toda RO vigente tiene su lección en `.fabrica/aprendizajes/registro.json` (`node scripts/fabrica/sembrar-registro.mjs
   --escribir` en el mismo commit; el gate lo comprueba).
 
 ## Cómo citar
 
-`RO-135` a secas (el número basta: `Grep "RO-135 " docs/brain/reglas/`), o con enlace al archivo del tema cuando el
-lector no tenga el índice a mano.
+Una RO del proyecto o `FA-135` a secas (el número basta), o con enlace al archivo del tema cuando el lector no tenga el índice a mano.
 
 ## Datos que vencen (marcas de verificación)
 

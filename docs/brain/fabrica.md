@@ -1,8 +1,8 @@
 # La Software Factory instalada en este repo
 
 > Decisión: [ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md). Qué es fábrica y qué es producto: Spec §12.6.
-> Cómo opera: `.fabrica/README.md`, skill `fabrica`, `.claude/skills/fabrica/referencia.md`. Heredados de la fábrica:
-> [ADR-028](decisiones/ADR-028-portabilidad.md) (portabilidad) y [ADR-039](decisiones/ADR-039-manifiesto-y-guardia-con-config-remota.md) (manifiesto).
+> Cómo opera: `.fabrica/README.md`, skill `fabrica`, `.claude/skills/fabrica/referencia.md`. Decisiones de la fábrica:
+> [DF-028](../../.fabrica/brain/decisiones/DF-028-portabilidad.md) (portabilidad) y [DF-039](../../.fabrica/brain/decisiones/DF-039-manifiesto-y-guardia-con-config-remota.md) (manifiesto).
 
 ## Versión y origen
 
@@ -34,44 +34,44 @@ Fuera del manifiesto, y propios de este repo: `.github/ISSUE_TEMPLATE/*.yml` (te
 No existe aquí nada de esto, a propósito: los workflows del proyecto de origen (adaptadores, capturas, medidor-corte,
 n8n-*), su configuración del robot de capturas, su archivo de servidores MCP y su launch.json del editor.
 
-## Pruebas de la fábrica que no corren aquí (`scripts/producto/test-hooks.mjs`)
+## Dos cerebros: el de la fábrica y el del proyecto
 
-| Prueba | Motivo (hoy) | Qué tendría que cambiar en la fábrica |
+Asesoría «dos cerebros» (`docs/_planes/ASESORIA_DOS-CEREBROS-20261119.md`), implementada en la fábrica 1.1.0.
+
+| | Cerebro de la fábrica | Cerebro del proyecto |
 |---|---|---|
-| `scripts/fabrica/config.check.mjs` | exige que `factory.config.json` sea igual a `POR_DEFECTO` de `config.mjs` (los valores de if-ejecutiva) y compara con archivos de ese proyecto | separar «la config del repo es válida y la leen los scripts» de «la config es la de if-ejecutiva» |
-| `scripts/fabrica/portabilidad.check.mjs` | su lista `EXCEPCIONES` nombra archivos del proyecto de origen y falla si una excepción no se usa | excepciones que no fallen cuando el archivo no existe, o leídas de la config |
-| `scripts/fabrica/riesgo.check.mjs` | prueba las `reglas_proyecto` del proyecto de origen con sus rutas | fixtures propios en vez de las reglas del repo |
-| `scripts/fabrica/base-vigente.check.mjs` | usa `rutas.plantillas_produccion` y las plantillas de correo del proyecto de origen (su carpeta de artefactos, que aquí no existe) | ídem |
-| `scripts/fabrica/capturas.check.mjs` | lee `.github/capturas.json` y `capturas.yml`, que aquí no existen (sin app todavía) | saltarse si el robot no está instalado |
-| `scripts/fabrica/bateria.check.mjs` | fija los ids de ámbito «factory» de la batería ciega de if-ejecutiva | leer los ids de la batería del repo |
-| `scripts/fabrica/entorno.check.mjs` | relanza en tres entornos las pruebas que leen el entorno y alguna de las relanzadas sigue amarrada al origen (sale en rojo adentro, aunque aquí pasa en el proceso principal) | pendiente de aislar cuál; mientras, queda fuera |
-| `scripts/fabrica/gitleaks.check.mjs` | necesita el binario de gitleaks: la corre el job `secretos` del gate con `GITLEAKS_OBLIGATORIO=1` | nada: aquí solo se evita el salto silencioso |
+| Dónde | `.fabrica/brain/`: reglas FA-nn (`reglas.md`), decisiones DF-nnn (`decisiones/`), `respuestas.json` | `docs/brain/`: índice, temas, reglas RO-xx (`reglas/`), decisiones ADR-nnn (`decisiones/`), `.fabrica/aprendizajes/registro.json` |
+| Qué guarda | Cómo trabaja la fábrica, para cualquier proyecto | El contexto del Radar: Spec, ambientes, Supabase, decisiones y reglas propias |
+| Quién lo cambia | Solo la fábrica (`smorales-ia/fabrica`). Aquí es de solo lectura: viaja en el manifiesto y el candado lo protege | El bibliotecario de este repo, con el OK de Sergio para reglas y decisiones |
+| Cómo se actualiza | Solo, con cada versión: `fabrica-actualizar.yml` abre el PR los lunes | Con el trabajo del proyecto |
 
-Y quince pruebas sueltas que se saltan por nombre (`--test-skip-pattern`, por `NODE_OPTIONS` para que rijan también en
-las que `entorno.check.mjs` relanza), con el resto de su archivo corriendo; la lista con motivos está en
-`PRUEBAS_OMITIDAS` de `scripts/producto/test-hooks.mjs`: fixtures que suponen la carpeta `lib/`, el scope `cu-002`,
-los pasos del gate, los topes de PR, la API simulada del repo de origen, las tareas reales #27/#37/#74 y las 127 RO
-del proyecto de origen.
+**El camino de vuelta (lo que el Radar aprende sobre la fábrica):** cada agente marca el alcance de lo que aprende
+(`factory`, `proyecto` o `plataforma:<nombre>`). Como este repo es una copia (`proyecto.es_fabrica` = false en
+`factory.config.json`), el bibliotecario manda lo de alcance fábrica al buzón (`scripts/fabrica/buzon.mjs`); la fábrica
+lo recoge con `fabrica-recoger.yml` (este repo ya está en su lista de proyectos), lo decide con evidencia de varios
+proyectos y lo devuelve como FA en la versión siguiente. `respuestas-fabrica.mjs aplicar` cierra aquí la lección enviada.
 
-Lo que sí corre (y pasa): el manifiesto, el candado, la guardia, la ceguera, los cierres, el estado, los frenos, el
-disparo, los adjuntos, el alcance, los formularios de issue, los workflows, el entorno, el registro y la siembra.
+**Lo que se borró el 25-nov-2026:** los 46 resúmenes de decisiones (números 003 a 092) y las 23 reglas
+(su archivo de reglas heredadas) que se habían copiado de `if-ejecutiva` el 17-nov. Cada cita del proyecto pasó a su DF o FA con el
+mismo número, y las 23 lecciones del libro mayor se cerraron apuntando a su FA. Las decisiones propias siguen siendo
+[ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md) y [ADR-002](decisiones/ADR-002-backtest-en-typescript.md).
 
-## Lo heredado (ADR y RO de la fábrica)
+## Pruebas de la fábrica que no corren aquí
 
-Los agentes, skills, hooks y plantillas de la fábrica citan por número decisiones (`ADR-003` … `ADR-092`) y reglas
-(`RO-03` … `RO-150`) de su repo de origen, y `pnpm brain:check` exige que existan aquí. Se heredan **con su número**:
-- `docs/brain/decisiones/ADR-0xx-*.md` (46 archivos con el mismo nombre que en if-ejecutiva): resumen de la decisión,
-  fecha, dónde está el texto completo y qué vale aquí. Las decisiones propias de este repo son ADR-001 y ADR-002 y las
-  siguientes toman el número después de la última fila «de este repo» del README (los heredados no se renumeran).
-- `docs/brain/reglas/fabrica.md`: las 23 RO citadas, resumidas y traducidas a este proyecto.
-Los avisos «falta ADR-0xx» y «falta RO-xx» de `brain:check` son esperados.
+Ningún archivo excluido. Una sola prueba suelta omitida, con su motivo, en `PRUEBAS_OMITIDAS` de
+`scripts/producto/test-hooks.mjs`: «código de la factory sin palabras del proyecto», por los dos primeros pendientes de abajo.
 
-**Pendientes para la fábrica** (issues en `smorales-ia/if-ejecutiva`, los abre Sergio o el bibliotecario): que la
-fábrica viaje con sus ADR y sus RO de alcance «factory»; que `config.check.mjs`, `portabilidad.check.mjs`,
-`riesgo.check.mjs`, `base-vigente.check.mjs`, `capturas.check.mjs` y `bateria.check.mjs` pasen en otro repo; que
-`gate.yml` no traiga `next typegen` ni la clave ficticia de autenticación; que `recolector.yml` y
-`recolector-sentry.mjs` no traigan la org y el proyecto de Sentry del origen; que `alcance.mjs`, `riesgo.mjs`,
-`sembrar-registro.mjs` y `verificar-brain.mjs` no nombren las plataformas del proyecto de origen.
+## Pendientes para la fábrica (se piden en `smorales-ia/fabrica`)
+
+1. `guardia-comandos.mjs` trae la lógica del «plan n8n» de `if-ejecutiva` (DF-070). En un proyecto cuya plataforma de
+   automatización es n8n, como este, la prueba de portabilidad lo marca.
+2. La prueba de portabilidad revisa también los workflows que el manifiesto declara en `deriva` (son del proyecto:
+   aquí, `supabase-deploy.yml`).
+3. **Que la actualización entre sola cuando solo trae lo publicado:** `carril-actualizacion.mjs` (FB-18) ya decide si
+   el PR de una versión nueva trae solo archivos del manifiesto con su huella, pero ningún workflow lo llama. Engancharlo
+   en `auto-merge.yml` es del núcleo de la fábrica. Mientras tanto, el PR semanal de actualización lo mergea Sergio.
+4. `capturas.yml` falla en un PR que lo toca si el proyecto aún no tiene `.github/capturas.json`. No es un check
+   requerido.
 
 ## Etiquetas del repo (las crea Claude con `gh label create`)
 

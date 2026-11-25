@@ -1,11 +1,11 @@
 ---
 name: stack-app
-description: El stack de este proyecto — monorepo pnpm (packages/radar-core en TypeScript puro sin dependencias, packages/backtest CLI, apps/dashboard Next.js 16 App Router generado en v0.dev), Vitest co-ubicado, deno check para radar-core, Tailwind v4 con @theme, shadcn sobre @base-ui/react sin Radix, paleta del Radar, Regla D, pantalla vs servidor (Server Components + RPC), Supabase Auth, Vercel, Sentry y el gate. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, ADR-028 · ADR-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
+description: El stack de este proyecto — monorepo pnpm (packages/radar-core en TypeScript puro sin dependencias, packages/backtest CLI, apps/dashboard Next.js 16 App Router generado en v0.dev), Vitest co-ubicado, deno check para radar-core, Tailwind v4 con @theme, shadcn sobre @base-ui/react sin Radix, paleta del Radar, Regla D, pantalla vs servidor (Server Components + RPC), Supabase Auth, Vercel, Sentry y el gate. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, DF-028 · DF-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
 ---
 
 # Stack de la app
 
-Skill de proyecto de nombre fijo (ADR-028 · ADR-032 de la fábrica). Si choca con la spec de la tarea, **gana esta
+Skill de proyecto de nombre fijo (DF-028 · DF-032 de la fábrica). Si choca con la spec de la tarea, **gana esta
 skill** y lo reportas. Lectura de fondo: Spec §2.2 (stack), §2.5 (estructura del repo), §8 (interfaz), §11 (RT) y
 [ADR-002](../../../docs/brain/decisiones/ADR-002-backtest-en-typescript.md).
 

@@ -8,7 +8,7 @@
   `.github/workflows/supabase-deploy.yml` · [ambientes](../ambientes.md) · [supabase](../supabase.md) · [fabrica](../fabrica.md)
 
 **Contexto.** El Radar de Oportunidades se construye con la Software Factory de `smorales-ia/if-ejecutiva`, que es
-portable por diseño (ADR-028 y ADR-039 de la fábrica, heredados aquí): lo propio de cada proyecto va en
+portable por diseño (DF-028 y DF-039 de la fábrica, heredados aquí): lo propio de cada proyecto va en
 `factory.config.json` y en 4 skills de nombre fijo, y sus archivos son los del manifiesto. La fábrica nació con otra
 plataforma de datos; este producto usa Supabase (Postgres, Auth, Storage, Edge Functions, pg_cron, Vault) y n8n solo
 para transportar y avisar. La primera versión de la Spec (1.0.0) proponía dos ambientes (dev → prd); el 17-nov-2026 Sergio dejó creados los
@@ -31,4 +31,4 @@ proyectos Supabase `iapro-dev` e `iapro-qa` y Doppler `iapro` con configs `dev`,
 **Consecuencias.** Una promoción más por cambio (`dev → qa → main`, las dos con el clic de Sergio). `factory.config.json`
 lleva `ramas_promocion: ["qa", "main"]` y el ref de `iapro-dev` como `base_pruebas`; `base_produccion` es un marcador
 hasta crear prd. Siete pruebas de la fábrica no corren aquí todavía (motivos en [fabrica](../fabrica.md)) y los ADR y
-RO que la fábrica cita se heredan como resumen con su número. Al actualizar la fábrica (RO-150) se revisa esa lista.
+RO que la fábrica cita se heredan como resumen con su número. Al actualizar la fábrica (FA-150) se revisa esa lista.

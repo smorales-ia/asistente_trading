@@ -1,8 +1,8 @@
 # Reglas · comandos y entorno
 
-Lo que se lee **antes del primer comando de terminal** de cada sesión (RO-131): dónde corre cada cosa, git, pnpm,
-Supabase CLI, secretos. Corto a propósito. Las reglas RO que aplican a comandos son las heredadas de la fábrica en
-[fabrica](fabrica.md) (RO-16, RO-46, RO-131, RO-135, RO-137, RO-138, RO-141, RO-146); este repo aún no tiene propias.
+Lo que se lee **antes del primer comando de terminal** de cada sesión (FA-131): dónde corre cada cosa, git, pnpm,
+Supabase CLI, secretos. Corto a propósito. Las reglas de la fábrica que aplican a comandos están en su
+cerebro, [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md) (FA-16, FA-46, FA-131, FA-135, FA-137, FA-138, FA-141, FA-146); este repo aún no tiene RO propias.
 
 **Datos del entorno** (hechos, no reglas):
 - **PC de Sergio:** Windows 11 + PowerShell 5.1 (sin `&&`; en la Bash del arnés sí). Git for Windows 2.56 en el PATH
@@ -11,7 +11,7 @@ Supabase CLI, secretos. Corto a propósito. Las reglas RO que aplican a comandos
   Doppler: Sergio copia con Ctrl+A / Ctrl+C (verificado 2026-11-17 · local · entorno-maquina).
 - Lo que sí corre en el PC: `pnpm test:hooks`, `pnpm brain:check`, `pnpm spec:check`, `pnpm spec:mapa`,
   `node scripts/fabrica/config.mjs validar`, `node scripts/fabrica/manifiesto.mjs verificar`, `pnpm portabilidad:check`.
-  `typecheck`, `lint`, `test`, `deno:check` y `build` corren en el gate de CI o en la nube (RO-46); mientras no haya
+  `typecheck`, `lint`, `test`, `deno:check` y `build` corren en el gate de CI o en la nube (FA-46); mientras no haya
   paquetes salen en verde con un aviso (`scripts/producto/gate-paso.mjs`).
 - **Supabase CLI** siempre fijada: `pnpm supabase <orden>` (= `pnpm dlx supabase@<versión>` de `package.json`), nunca
   `supabase` global ni `latest`. Base local: `pnpm supabase start`, `pnpm supabase db reset` (migraciones + semilla),
