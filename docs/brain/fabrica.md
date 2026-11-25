@@ -11,23 +11,25 @@
   --raiz .`. Reemplaza a la 1.0.0 copiada a mano el 17-nov-2026 desde `if-ejecutiva`.
 - Lo propio de este repo (el instalador no lo toca): `factory.config.json` (Spec §16.1), las 4 skills de proyecto
   (`reglas-proyecto`, `plataforma-datos`, `plataforma-automatizacion` y `stack-app`, Spec §16.2), `docs/brain/`,
-  `.fabrica/desvios.json` (si existe) y la clave `permissions` de `.claude/settings.json`.
+  los desvíos que se declaren en `.fabrica/` (hoy ninguno) y la clave `permissions` de `.claude/settings.json`.
 - **Actualizarla:** llega sola. `.github/workflows/fabrica-actualizar.yml` corre los lunes 12:29 UTC (y a mano): si
   `smorales-ia/fabrica` publicó una versión mayor, la instala en una rama y abre el PR con las lecciones de la versión.
   Ese PR es riesgo alto: lo mergea Sergio. Un workflow nuevo o cambiado no llega por esa vía (va en un PR a mano).
 - **Llave de tanda vigente:** `.fabrica/llave.json` (`radar-tanda1-20261125`, vence el 25-dic-2026), con el plan en
   `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md`. La borra el PR de la Tanda 1.
 
-## Desvíos frente a la fábrica (archivos de la fábrica tocados aquí, con motivo)
+## Desvíos frente a la fábrica
 
-| Archivo | Qué cambió | Por qué |
-|---|---|---|
-| `.github/workflows/gate.yml` | sin el paso «next typegen» ni la variable ficticia de autenticación del build; dos pasos nuevos, `deno:check` y `portabilidad:check` | este repo no es una app Next en la raíz; los pasos del producto son los de Spec §16.1 |
-| `.github/workflows/fabrica-motor.yml` | la lista de red del runner (`allowed-endpoints`) es la de este proyecto (Supabase, Deno, Doppler, GitHub) | la propia fábrica lo prevé: «otro proyecto pone la suya» |
-| `scripts/brain/verificar-brain.mjs` | el mapa de la Spec (`rutas.spec_mapa`) no se revisa como archivo «vivo»; en los textos de la fábrica (agentes y skills, menos las 4 de proyecto) una ruta, versión o cita que aquí no existe es aviso, no error | el mapa es generado y repite títulos de la Spec que nombran archivos de la Tanda 1; los textos de la fábrica describen su contrato para cualquier repo (nombran archivos de una app Next que aquí no hay) y se arreglan en su repo de origen |
-| `scripts/brain/spec-mapa.mjs` | `--refs` no revisa `*.check.mjs` ni `*.test.mjs` | sus fixtures citan secciones de otra Spec (`avance.check.mjs` nombra la sección 1.6.2 de la Spec del proyecto de origen) y ponían rojo `spec:check` |
-| `.github/ISSUE_TEMPLATE/*.yml` | textos de ejemplo del producto; ids y opciones intactos | no son de la fábrica (no están en el manifiesto) pero los vigila `formularios.check.mjs` |
-| `.github/gitleaks.toml` | nombre del repo, regla `supabase-secret-key`; conserva las reglas y excepciones que exige `gitleaks.check.mjs` | tampoco es del manifiesto; lo corre el job `secretos` |
+**Ninguno desde la 1.1.0** (25-nov-2026): `gate.yml` y `fabrica-motor.yml` leen sus pasos y su red de
+`factory.config.json`, y `verificar-brain.mjs` y `spec-mapa.mjs` ya sirven a cualquier repo. Si alguna vez hace falta
+uno, se declara en el archivo de desvíos de `.fabrica/` (ruta → motivo, ver `scripts/fabrica/manifiesto.mjs`) para que la actualización automática lo respete.
+
+Al instalar la 1.1.0 se borró `scripts/fabrica/formularios.check.mjs`: era un resto de la 1.0.0 que la fábrica ya no
+trae y que el instalador no borra solo. Una actualización futura puede dejar restos así: `manifiesto.mjs verificar`
+los muestra como archivos de más.
+
+Fuera del manifiesto, y propios de este repo: `.github/ISSUE_TEMPLATE/*.yml` (textos del producto),
+`.github/gitleaks.toml` (regla `supabase-secret-key`) y `.github/workflows/supabase-deploy.yml`.
 
 No existe aquí nada de esto, a propósito: los workflows del proyecto de origen (adaptadores, capturas, medidor-corte,
 n8n-*), su configuración del robot de capturas, su archivo de servidores MCP y su launch.json del editor.

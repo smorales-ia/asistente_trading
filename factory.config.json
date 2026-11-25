@@ -32,7 +32,7 @@
     "_leeme": "base_pruebas = ref del proyecto Supabase iapro-dev (lo que ve la fábrica). iapro-qa (dhlwmeqvybuzncdsmpxd) vive en docs/brain/ambientes.md. base_produccion y el host de n8n-prd son marcadores hasta que existan (Spec §16.1): la guardia los exige y los usa para bloquear comandos que nombren producción.",
     "datos": {
       "nombre": "Supabase",
-      "hosts_api": ["supabase.co", "supabase.com"],
+      "hosts_api": ["api.supabase.com", "vhqszrayahmkgaeofhvr.supabase.co", "dhlwmeqvybuzncdsmpxd.supabase.co"],
       "base_produccion": "iapro_prd_pendiente",
       "base_pruebas": "vhqszrayahmkgaeofhvr"
     },

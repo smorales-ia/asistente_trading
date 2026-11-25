@@ -12,6 +12,29 @@
 - **Norma:** la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md`) §3, §5, §6, §7.1 y §8. Este documento solo
   trae el texto del issue y las respuestas por adelantado; si algo choca, manda la Spec.
 
+## Requisitos de la tanda (índice; el texto normativo y el «Listo cuando» están en la Spec §3.3)
+
+| ID | Qué construye | Bloque (Spec §3.4) |
+|---|---|---|
+| **RF-01** | Indicadores con semilla Pine, contra una referencia independiente | 1 · cimientos |
+| **RF-02** | Configuración congelada y pre-registro; la firma es el merge de esta tanda | 1 · cimientos |
+| **RF-03** | Descarga reproducible: Yahoo, FRED, Dukascopy, Binance, Bitstamp | 2 · datos |
+| **RF-04** | Velas alineadas al cierre de cada activo y eventos macro | 2 · datos |
+| **RF-05** | Motor de simulación, con casos construidos de resultado conocido | 3 · motor |
+| **RF-06** | Gestión de posición como variante declarada | 3 · motor |
+| **RF-07** | Veto macro y fin de semana | 3 · motor |
+| **RF-08** | Estadística: t-stat, Monte Carlo, métricas | 4 · estrategias |
+| **RF-09** | Estrategias E1, E2 y E3 | 4 · estrategias |
+| **RF-10** | Matriz de corridas | 5 · matriz |
+| **RF-11** | Clasificación en TypeScript y en SQL | 5 · matriz |
+| **RF-12** | Registro en Supabase y Storage | 6 · Supabase |
+| **RF-13** | Informe por estrategia | 6 · Supabase |
+| **RF-14** | Fixtures de equivalencia para la Tanda 2 | 6 · Supabase |
+| **RF-15** | IF-01 · Corridas y detalle de corrida | 7 · IF-01 |
+| **RF-16** | IF-01 · Estrategias y combinaciones; la decisión la aplica el código | 7 · IF-01 |
+| **RF-17** | IF-01 · Pre-registro y datos | 7 · IF-01 |
+| **RF-18** | Corrida en GitHub Actions, sola al entrar a `dev`, y el issue «Puerta 1» | 8 · Actions |
+
 ## El issue (lo crea Actions solo; aquí está el texto exacto)
 
 ```

@@ -259,7 +259,6 @@
     "scripts/fabrica/fichas.mjs": "sha256-2XV2CIGsV2Hdo34wa0wBLhBcSlRrzb0Jm3J/4D8aUMU=",
     "scripts/fabrica/filtro.check.mjs": "sha256-ogkLkYibxSHO4m6XpCUCEKk7gE+ww0kJxRDnM7bCKxc=",
     "scripts/fabrica/filtro.mjs": "sha256-ArXVVpwXQsIrsAt+G7NWp8v5PTvx4kpFquqawKTaAHQ=",
-    "scripts/fabrica/formularios.check.mjs": "sha256-RzAILJcQZ734IViNC0j6cjN67vDF9OEopYwgxpP0A6I=",
     "scripts/fabrica/frenos.check.mjs": "sha256-HEllsDw0D4AxnTi307PpN3vzTtevIyh/JRwCj60uYt8=",
     "scripts/fabrica/frenos.mjs": "sha256-SGNA5LbMhfixH2lHyRMzWT0tQih/QVahfIV02zEoXUA=",
     "scripts/fabrica/gitleaks.check.mjs": "sha256-8WxxXpvExef9e4mrv62duQ7WPNDaRTL9Fb3YUdIcHRs=",
