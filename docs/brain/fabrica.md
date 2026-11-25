@@ -58,8 +58,9 @@ mismo número, y las 23 lecciones del libro mayor se cerraron apuntando a su FA.
 
 ## Pruebas de la fábrica que no corren aquí
 
-Ningún archivo excluido. Una sola prueba suelta omitida, con su motivo, en `PRUEBAS_OMITIDAS` de
-`scripts/producto/test-hooks.mjs`: «código de la factory sin palabras del proyecto», por los dos primeros pendientes de abajo.
+Ningún archivo excluido. Dos pruebas sueltas omitidas, con su motivo, en `PRUEBAS_OMITIDAS` de
+`scripts/producto/test-hooks.mjs`: «código de la factory sin palabras del proyecto» (pendientes 1 y 2) e «INT-1 · C8 · las
+dos revisiones de citas…» (pendiente 5).
 
 ## Pendientes para la fábrica (se piden en `smorales-ia/fabrica`)
 
@@ -72,6 +73,8 @@ Ningún archivo excluido. Una sola prueba suelta omitida, con su motivo, en `PRU
    en `auto-merge.yml` es del núcleo de la fábrica. Mientras tanto, el PR semanal de actualización lo mergea Sergio.
 4. `capturas.yml` falla en un PR que lo toca si el proyecto aún no tiene `.github/capturas.json`. No es un check
    requerido.
+5. `cerebro.mjs comprobar` usa su modo completo (el del repo de origen) en cuanto hay `docs/brain/` y libro mayor, aunque
+   `proyecto.es_fabrica` sea false: en una copia con cerebro propio debería quedarse en formato y citas.
 
 ## Etiquetas del repo (las crea Claude con `gh label create`)
 

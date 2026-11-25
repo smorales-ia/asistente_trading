@@ -27,6 +27,8 @@ export const EXCLUIDAS = Object.freeze({})
 export const PRUEBAS_OMITIDAS = Object.freeze({
   'código de la factory sin palabras del proyecto (salvo las excepciones justificadas)':
     'dos cosas de la fábrica 1.1.0: guardia-comandos.mjs trae la lógica del «plan n8n» de su repo de origen (DF-070) y aquí n8n es la plataforma de automatización del proyecto; y la prueba revisa también los workflows propios del proyecto que el manifiesto declara en «deriva» (supabase-deploy.yml)',
+  'INT-1 · C8 · las dos revisiones de citas dejan pasar las mismas excepciones':
+    'cerebro.mjs comprobar usa su modo completo (el del repo de origen) en cuanto encuentra docs/brain y un libro mayor, aunque proyecto.es_fabrica sea false: compara la tabla del cerebro de la fábrica con el libro mayor de este proyecto y marca las 81 reglas que pasaron en el origen. Toda copia con cerebro propio cae aquí',
 })
 
 // Patrón por nombre sin barras invertidas (NODE_OPTIONS las consume dentro de comillas): cada carácter especial de
