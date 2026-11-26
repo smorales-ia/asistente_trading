@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "pedidos": [
+    {
+      "firma": "supabase/cli3-db-push-remote",
+      "alcance": "plataforma:supabase",
+      "resumen": "Con la CLI de Supabase 3.x, «supabase db push» apunta a la base local por defecto aunque el proyecto esté enlazado: para el proyecto remoto hay que pasar --remote.",
+      "sintoma": "El job desplegar falló al conectarse a la base local (127.0.0.1:54322) y la CLI pidió pasar --remote para el proyecto enlazado.",
+      "causa_raiz": "La CLI 3.0 cambió el destino por defecto de db push de la base enlazada a la local.",
+      "prevencion": "Fijar la versión de la CLI y revisar sus notas de cambio al subirla; la ficha supabase de la fábrica debería decir que en CI se usa db push --include-all --remote.",
+      "evidencia": [
+        { "ruta": ".github/workflows/supabase-deploy.yml", "linea": 104 },
+        { "ruta": "docs/brain/supabase.md", "linea": 39 }
+      ],
+      "tarea": "2026-11-26-supabase-cli3-remote",
+      "version_fabrica": "1.1.0"
+    },
+    {
+      "firma": "supabase/cli3-yes-en-ci",
+      "alcance": "plataforma:supabase",
+      "resumen": "Con la CLI de Supabase 3.x, todo cambio en un proyecto remoto pide confirmación; en CI (sin terminal) hay que pasar --yes, si no termina en 1 sin cambiar nada.",
+      "sintoma": "La CLI pidió confirmar la aplicación de las migraciones, no pudo preguntar porque la salida no es una terminal y terminó en 1 sin cambiar nada.",
+      "causa_raiz": "La CLI 3.0 pide confirmar los cambios en proyectos remotos y no toma esa confirmación de supabase/.env.",
+      "prevencion": "Leer las notas de cambio de la CLI al subir de versión mayor; la ficha supabase de la fábrica debería traer los comandos de CI de la 3.x (db push y functions deploy con --yes).",
+      "evidencia": [
+        { "ruta": ".github/workflows/supabase-deploy.yml", "linea": 104 },
+        { "ruta": ".github/workflows/supabase-deploy.yml", "linea": 115 },
+        { "ruta": "docs/brain/supabase.md", "linea": 39 }
+      ],
+      "tarea": "2026-11-26-supabase-cli3-remote",
+      "version_fabrica": "1.1.0"
+    }
+  ]
+}
