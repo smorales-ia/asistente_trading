@@ -14,7 +14,7 @@
 - En el repo: «Allow auto-merge» activado, y Actions con permiso para abrir PR (lo necesita la actualización
   semanal de la fábrica).
 
-## Lo que haces tú (unos 45 minutos)
+## Lo que hizo Sergio (26-nov-2026, guiado; solo pegó valores)
 
 ### 1 · Secretos de Supabase en GitHub (10 min)
 
@@ -39,20 +39,11 @@ La cuarta es la que usa la corrida automática del backtest para subir los resul
 | `SUPABASE_ACCESS_TOKEN` | El mismo de `dev` |
 | `SUPABASE_DB_PASSWORD` | Doppler → `iapro` → config `qa` |
 
-### 2 · Token de Doppler para la nube (3 min)
+### 2 y 3 · Nube: ya no hacen falta (26-nov-2026)
 
-Doppler → `iapro` → config `dev` → Access → Service Tokens → «Generate» → nombre `nube-claude-code`, solo lectura.
-Cópialo: lo pegas en el paso 3 y no vuelve a mostrarse.
-
-### 3 · Ambiente de nube y rutinas en claude.ai/code (20 min)
-
-Todo lo que hay que pegar está en [rutinas-fabrica](rutinas-fabrica.md):
-1. Ambiente `radar`: red «Limitada» con los dominios de la lista; variables `BASH_DEFAULT_TIMEOUT_MS` = `600000` y
-   `DOPPLER_TOKEN` = el token del paso 2; el script de arranque.
-2. Rutina «Fábrica»: repo `smorales-ia/asistente_trading`, modelo Opus 5.5, ambiente `radar`, sin conectores, las
-   instrucciones. Al guardar: «Add API trigger» → «Generate token». **La URL y el token se ven una sola vez**: pégalos
-   al tiro en GitHub → Settings → Environments → `fabrica`, como `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN`.
-3. Rutina «Reanudador»: igual, programada «Cada hora». Claude le cambia después el minuto a `:52`.
+Claude creó las rutinas «Fábrica · Radar» y «Reanudador · Radar» por API, con el ambiente por defecto de la cuenta, y
+Sergio dio acceso a la app de Claude en GitHub a este repo. No hacen falta el token de Doppler, el ambiente `radar`
+ni el disparo por API: ver [rutinas-fabrica](rutinas-fabrica.md) §Identificadores.
 
 ### 4 · Los 3 merges (5 min)
 

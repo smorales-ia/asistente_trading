@@ -92,4 +92,18 @@ nada que hacer, termina diciendo «nada que hacer». Nunca subas a dev, qa ni ma
 
 ## Identificadores (no son secretos)
 
-Pendientes de crear: al crear cada rutina y el ambiente, anotar aquí su ID (`trig_…`, `env_…`) con la fecha.
+Creadas el 26-nov-2026 por Claude desde el PC, por la API de rutinas, con la cuenta de la fábrica (la misma de
+Embudo y SASS). Sergio dio acceso a la app de Claude en GitHub a este repo.
+
+| Rutina | ID | Disparo | Ambiente |
+|---|---|---|---|
+| Fábrica · Radar | `trig_01U7a488UUWW3j2y3UGDziSp` | sin disparo por API (ver abajo) | `env_011111111111111111111117` (el ambiente por defecto de la cuenta) |
+| Reanudador · Radar | `trig_01HHP3sDyqaA1eFpU6hfJoKz` | `52 * * * *` UTC; **en pausa** hasta que la fábrica llegue a `main` | el mismo |
+
+**Desvíos frente a lo de arriba (decididos el 26-nov-2026 para pedirle menos a Sergio):**
+- **Sin ambiente `radar` ni `DOPPLER_TOKEN`.** La Tanda 1 no necesita secretos en la nube: trabaja con fixtures y
+  las corridas reales van en GitHub Actions con los secretos de los environments. Sin el token, `doppler-env.mjs`
+  solo avisa. Se crea el ambiente propio (con su red limitada) cuando una tanda necesite secretos en la nube (Tanda 2).
+- **Sin disparo por API** (`FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN` vacíos en el environment `fabrica`).
+  `fabrica-disparo.yml` avisa y queda en verde, y el Reanudador toma el issue en su vuelta siguiente: como mucho, una
+  hora de espera. El disparo se agrega cuando se quiera la partida inmediata («Add API trigger» en la rutina).
