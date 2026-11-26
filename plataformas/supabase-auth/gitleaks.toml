@@ -1,0 +1,2 @@
+# Ficha supabase-auth · fragmento para el gitleaks.toml del proyecto.
+# sin regla propia: usa las claves del proyecto de base de datos (reglas de la ficha supabase) y sus tokens de sesión son JWT, que cubre la regla «jwt» por defecto de gitleaks.

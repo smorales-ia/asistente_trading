@@ -1,0 +1,338 @@
+# fabrica-motor · motor de respaldo de la factory en GitHub Actions (DF-060).
+#
+# Hace lo mismo que las rutinas de claude.ai/code, pero con la credencial de OTRA cuenta guardada en un solo secreto:
+# corre Claude Code (CLI en versión fija, `motores.respaldo.version_cli`) con la skill `fabrica` (modo issue) o con
+# `reanudador.md` (modo reanudar), cargando `.claude/` entero (hooks, guardia, candados, subagentes y skills).
+# Solo manda cuando el repo tiene la etiqueta del interruptor (`motores.etiqueta_respaldo`); si no, la propia sesión
+# lo ve con `motor.mjs turno` y termina sin tocar nada.
+#
+# Cuándo corre (siempre desde la rama de producción, la única que puede usar el environment):
+#   - modo issue: lo lanza fabrica-disparo cuando manda el respaldo (un issue recién etiquetado);
+#   - modo reanudar: lo lanza fabrica-vigia cada hora si hay trabajo, o este mismo workflow tras un relevo;
+#   - modo sonda: a mano («Run workflow»), para revisar credencial, modelos, hooks, remoto y secretos sin tarea.
+# Seguridad:
+#   - Secretos SOLO en el environment `fabrica-respaldo` (rama de producción): FABRICA_CLAUDE_CREDENCIAL,
+#     RESPALDO_APP_KEY y DOPPLER_TOKEN_RESPALDO. Cada uno entra solo al paso que lo usa: el paso de `claude` nunca ve
+#     la llave de la App, el token de la plataforma de secretos ni el GITHUB_TOKEN; ve un token de la App de 1 h
+#     (sin permiso de workflows) y la credencial de Claude.
+#   - Permisos de Claude por línea de comando: acceptEdits + lista de herramientas, sin preguntas, sin web, sin MCP.
+#     Nunca bypassPermissions. Al log solo va el resultado (motor.mjs detectar), los turnos y el costo; nunca la
+#     transcripción, y no se suben artefactos.
+#   - Red: harden-runner audita la salida; con la variable FABRICA_RED_BLOQUEO=1 la bloquea a la lista
+#     `motores.red_respaldo` de factory.config.json (la lee el paso anterior; config inválida → la corrida falla).
+#   - Fila única (concurrency `fabrica-respaldo`): nunca dos corridas del respaldo a la vez.
+#   - Todo dato del evento y todo secreto entra por `env:`; nada se interpola dentro de `run:`.
+
+name: fabrica-motor
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: issue (una tarea nueva) · reanudar (lo que toque) · sonda (revisar sin tarea)
+        required: true
+        type: choice
+        options: [reanudar, issue, sonda]
+        default: reanudar
+      issue:
+        description: Número del issue (solo en modo issue)
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read # el código lo sube el token de la App, no el del workflow
+  actions: write # volver a lanzarse tras un relevo
+  issues: write # avisar si la cuenta del respaldo se agotó
+
+concurrency:
+  group: fabrica-respaldo
+  cancel-in-progress: false
+
+jobs:
+  motor:
+    name: motor
+    if: ${{ github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 60
+    environment: fabrica-respaldo
+    env:
+      MODO: ${{ inputs.modo }}
+      ISSUE: ${{ inputs.issue }}
+      REPO: ${{ github.repository }}
+    steps:
+      # Primero el repo y la lista de red (motores.red_respaldo de la config): harden-runner la necesita. Antes de
+      # harden-runner no corre nada con secretos ni dependencias (FB-03 · C4; lo prueba sin-rastros.check.mjs).
+      - name: Traer el repo (rama de producción, historia completa)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Leer la lista de red de la config (motores.red_respaldo)
+        id: red
+        run: |
+          set -euo pipefail
+          lista=$(node scripts/fabrica/config.mjs ver --clave motores.red_respaldo | jq -r 'join(" ")')
+          if [ -z "$lista" ]; then echo "::error::La lista de red de la config está vacía."; exit 1; fi
+          echo "lista=$lista" >> "$GITHUB_OUTPUT"
+
+      - name: Filtrar la salida a internet
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2 (por SHA, AM2)
+        with:
+          egress-policy: ${{ vars.FABRICA_RED_BLOQUEO == '1' && 'block' || 'audit' }}
+          allowed-endpoints: ${{ steps.red.outputs.lista }}
+
+      - name: Revisar el pedido
+        run: |
+          set -euo pipefail
+          case "$MODO" in
+            issue) if [[ ! "$ISSUE" =~ ^[0-9]+$ ]]; then echo "::error::En modo issue hace falta el número del issue."; exit 1; fi ;;
+            reanudar|sonda) ;;
+            *) echo "::error::Modo desconocido."; exit 1 ;;
+          esac
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Leer la config del motor (factory.config.json)
+        id: cfg
+        run: |
+          set -euo pipefail
+          cfg() { node scripts/fabrica/config.mjs ver --clave "$1"; }
+          {
+            echo "modelo=$(cfg motores.respaldo.modelo)"
+            echo "minutos=$(cfg motores.respaldo.minutos_por_corrida)"
+            echo "usd=$(cfg motores.respaldo.usd_por_corrida)"
+            echo "version=$(cfg motores.respaldo.version_cli)"
+            echo "corridas=$(cfg motores.respaldo.corridas_por_dia)"
+            echo "workflow=$(cfg motores.workflow_respaldo)"
+            echo "produccion=$(cfg repo.rama_produccion)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4 (por SHA, AM2)
+
+      - name: Instalar dependencias (el gate de la tarea las necesita)
+        run: pnpm install --frozen-lockfile
+
+      - name: Token de la App del respaldo (1 h)
+        id: app
+        env:
+          RESPALDO_APP_ID: ${{ vars.RESPALDO_APP_ID }}
+          RESPALDO_APP_KEY: ${{ secrets.RESPALDO_APP_KEY }}
+        run: node scripts/fabrica/token-app.mjs
+
+      - name: Preparar git (remoto con el token de la App, origin/HEAD e identidad)
+        env:
+          TOKEN_APP: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          git remote set-url origin "https://x-access-token:${TOKEN_APP}@github.com/${REPO}.git"
+          git fetch --quiet --prune origin
+          git remote set-head origin --auto
+          git config user.name "fabrica-respaldo[bot]"
+          git config user.email "fabrica-respaldo[bot]@users.noreply.github.com"
+
+      - name: Secretos de pruebas a .env.local (config dev, solo lectura)
+        env:
+          DOPPLER_TOKEN_RESPALDO: ${{ secrets.DOPPLER_TOKEN_RESPALDO }}
+        run: node scripts/fabrica/doppler-respaldo.mjs
+
+      - name: Revisar la credencial (un solo tipo)
+        env:
+          TIPO: ${{ vars.FABRICA_CREDENCIAL_TIPO }}
+          HAY_CREDENCIAL: ${{ secrets.FABRICA_CLAUDE_CREDENCIAL != '' }}
+        run: |
+          set -euo pipefail
+          case "$TIPO" in
+            api|oauth) ;;
+            *) echo "::error::La variable FABRICA_CREDENCIAL_TIPO debe ser api u oauth."; exit 1 ;;
+          esac
+          if [ "$HAY_CREDENCIAL" != "true" ]; then echo "::error::Falta el secreto FABRICA_CLAUDE_CREDENCIAL en el environment fabrica-respaldo."; exit 1; fi
+          echo "Credencial de tipo $TIPO."
+
+      - name: Instalar Claude Code (versión fija)
+        env:
+          VERSION: ${{ steps.cfg.outputs.version }}
+        run: npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${VERSION}"
+
+      - name: Sonda corta (¿la cuenta del respaldo responde?)
+        id: sonda
+        env:
+          ANTHROPIC_API_KEY: ${{ vars.FABRICA_CREDENCIAL_TIPO == 'api' && secrets.FABRICA_CLAUDE_CREDENCIAL || '' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ vars.FABRICA_CREDENCIAL_TIPO == 'oauth' && secrets.FABRICA_CLAUDE_CREDENCIAL || '' }}
+          FABRICA_SIN_HUMANO: '1'
+          FABRICA_MOTOR: respaldo
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+          DISABLE_AUTOUPDATER: '1'
+          CLAUDE_CODE_MAX_RETRIES: '2'
+        run: |
+          set -uo pipefail
+          [ -n "$ANTHROPIC_API_KEY" ] || unset ANTHROPIC_API_KEY
+          [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+          if [ -n "${ANTHROPIC_API_KEY:-}" ] && [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then echo "::error::Llegaron las dos credenciales: no sigo."; exit 1; fi
+          claude -p "Responde solo OK" --model claude-haiku-5-5 --max-turns 1 \
+            --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
+            --output-format json > "$RUNNER_TEMP/sonda.json" 2> /dev/null
+          resultado=$(node scripts/fabrica/motor.mjs detectar "$RUNNER_TEMP/sonda.json")
+          echo "resultado=$resultado" >> "$GITHUB_OUTPUT"
+          echo "Sonda: $resultado"
+
+      - name: Sonda completa (modelos, guardia, remoto y secretos)
+        if: ${{ inputs.modo == 'sonda' }}
+        env:
+          ANTHROPIC_API_KEY: ${{ vars.FABRICA_CREDENCIAL_TIPO == 'api' && secrets.FABRICA_CLAUDE_CREDENCIAL || '' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ vars.FABRICA_CREDENCIAL_TIPO == 'oauth' && secrets.FABRICA_CLAUDE_CREDENCIAL || '' }}
+          FABRICA_SIN_HUMANO: '1'
+          FABRICA_MOTOR: respaldo
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+          DISABLE_AUTOUPDATER: '1'
+          CLAUDE_CODE_MAX_RETRIES: '2'
+          SONDA_CORTA: ${{ steps.sonda.outputs.resultado }}
+        run: |
+          set -uo pipefail
+          [ -n "$ANTHROPIC_API_KEY" ] || unset ANTHROPIC_API_KEY
+          [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+          fallas=0
+          fila() { echo "| $1 | $2 |" >> "$GITHUB_STEP_SUMMARY"; if [ "$2" != "✓" ]; then fallas=$((fallas + 1)); fi; }
+          { echo "### Sonda del motor de respaldo"; echo; echo "| Revisión | Resultado |"; echo "|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SONDA_CORTA" = "ok" ]; then fila "Credencial válida" "✓"; else fila "Credencial válida" "✗ ($SONDA_CORTA)"; fi
+          for modelo in claude-opus-5-5 claude-sonnet-5-5 claude-haiku-5-5 claude-fable-5-1; do
+            claude -p "Responde solo OK" --model "$modelo" --max-turns 1 \
+              --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
+              --output-format json > "$RUNNER_TEMP/modelo.json" 2> /dev/null
+            r=$(node scripts/fabrica/motor.mjs detectar "$RUNNER_TEMP/modelo.json")
+            if [ "$r" = "ok" ]; then fila "Modelo $modelo" "✓"; else fila "Modelo $modelo" "✗ ($r)"; fi
+          done
+          prompt=$(node scripts/fabrica/motor.mjs prompt --modo sonda)
+          claude -p "$prompt" --model claude-haiku-5-5 --max-turns 4 \
+            --permission-mode acceptEdits --allowedTools "Bash" \
+            --disallowedTools "AskUserQuestion,WebFetch,WebSearch" \
+            --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
+            --output-format stream-json --verbose > "$RUNNER_TEMP/guardia.jsonl" 2> /dev/null
+          if node scripts/fabrica/motor.mjs guardia "$RUNNER_TEMP/guardia.jsonl" > /dev/null; then fila "Hooks cargados (la guardia bloqueó el push)" "✓"; else fila "Hooks cargados (la guardia bloqueó el push)" "✗"; fi
+          if git rev-parse --verify --quiet refs/remotes/origin/HEAD > /dev/null; then fila "origin/HEAD presente" "✓"; else fila "origin/HEAD presente" "✗"; fi
+          n=$(grep -c '=' .env.local 2> /dev/null); n=${n:-0}
+          if [ "$n" -gt 0 ] 2> /dev/null; then fila "Secretos de pruebas ($n variables)" "✓"; else fila "Secretos de pruebas" "✗"; fi
+          fila "Un solo tipo de credencial" "✓"
+          if [ "$fallas" -gt 0 ]; then echo "::error::La sonda tiene $fallas revisiones en ✗ (ver el resumen)."; exit 1; fi
+          echo "Sonda completa: todo ✓."
+
+      - name: Trabajar (Claude Code con la skill de la factory)
+        id: claude
+        if: ${{ inputs.modo != 'sonda' && steps.sonda.outputs.resultado == 'ok' }}
+        env:
+          ANTHROPIC_API_KEY: ${{ vars.FABRICA_CREDENCIAL_TIPO == 'api' && secrets.FABRICA_CLAUDE_CREDENCIAL || '' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ vars.FABRICA_CREDENCIAL_TIPO == 'oauth' && secrets.FABRICA_CLAUDE_CREDENCIAL || '' }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          FABRICA_SIN_HUMANO: '1'
+          FABRICA_MOTOR: respaldo
+          FABRICA_SESION: gha_${{ github.run_id }}_${{ github.run_attempt }}
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+          DISABLE_AUTOUPDATER: '1'
+          CLAUDE_CODE_MAX_RETRIES: '6'
+          BASH_DEFAULT_TIMEOUT_MS: '600000' # 10 min por comando, como en la nube (el build del gate)
+          BASH_MAX_TIMEOUT_MS: '600000'
+          MODELO: ${{ steps.cfg.outputs.modelo }}
+          MINUTOS: ${{ steps.cfg.outputs.minutos }}
+          USD: ${{ steps.cfg.outputs.usd }}
+        run: |
+          set -uo pipefail
+          [ -n "$ANTHROPIC_API_KEY" ] || unset ANTHROPIC_API_KEY
+          [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+          if [ -n "${ANTHROPIC_API_KEY:-}" ] && [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then echo "::error::Llegaron las dos credenciales: no sigo."; exit 1; fi
+          if [ "$MODO" = "issue" ]; then prompt=$(node scripts/fabrica/motor.mjs prompt --modo issue --issue "$ISSUE")
+          else prompt=$(node scripts/fabrica/motor.mjs prompt --modo reanudar); fi
+          timeout --signal=TERM --kill-after=60 "${MINUTOS}m" claude -p "$prompt" --model "$MODELO" \
+            --permission-mode acceptEdits \
+            --allowedTools "Bash,Read,Edit,Write,Glob,Grep,Agent,Task,TodoWrite" \
+            --disallowedTools "AskUserQuestion,WebFetch,WebSearch" \
+            --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
+            --max-budget-usd "$USD" \
+            --output-format stream-json --verbose > "$RUNNER_TEMP/salida.jsonl" 2> "$RUNNER_TEMP/errores.log"
+          codigo=$?
+          resultado=$(node scripts/fabrica/motor.mjs detectar "$RUNNER_TEMP/salida.jsonl")
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+          echo "resultado=$resultado" >> "$GITHUB_OUTPUT"
+          echo "Claude terminó con código $codigo · resultado: $resultado"
+
+      - name: Resumen (sin la transcripción)
+        if: ${{ always() && steps.claude.outcome != 'skipped' && inputs.modo != 'sonda' }}
+        env:
+          CODIGO: ${{ steps.claude.outputs.codigo }}
+          RESULTADO: ${{ steps.claude.outputs.resultado }}
+        run: |
+          set -uo pipefail
+          datos=$(node -e '
+            const fs = require("fs"); let r = {};
+            try { for (const l of fs.readFileSync(process.argv[1], "utf8").split("\n")) { try { const j = JSON.parse(l); if (j.type === "result") r = j } catch {} } } catch {}
+            const n = (x) => (typeof x === "number" ? x : "—");
+            console.log(`${n(r.num_turns)}|${typeof r.total_cost_usd === "number" ? r.total_cost_usd.toFixed(2) : "—"}`)
+          ' "$RUNNER_TEMP/salida.jsonl")
+          {
+            echo "### Motor de respaldo · modo $MODO${ISSUE:+ · issue #$ISSUE}"
+            echo
+            echo "| Código | Resultado | Turnos | Costo (USD) |"
+            echo "|---|---|---|---|"
+            echo "| ${CODIGO:-—} | ${RESULTADO:-—} | ${datos%%|*} | ${datos##*|} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Token nuevo de la App para el cierre
+        id: app2
+        if: ${{ always() && steps.claude.outcome != 'skipped' && inputs.modo != 'sonda' }}
+        env:
+          RESPALDO_APP_ID: ${{ vars.RESPALDO_APP_ID }}
+          RESPALDO_APP_KEY: ${{ secrets.RESPALDO_APP_KEY }}
+        run: node scripts/fabrica/token-app.mjs
+
+      - name: Cierre (sube lo hecho y deja el relevo si se cortó)
+        id: cierre
+        if: ${{ always() && steps.app2.outcome == 'success' }}
+        env:
+          TOKEN_APP: ${{ steps.app2.outputs.token }}
+          CODIGO: ${{ steps.claude.outputs.codigo }}
+          FABRICA_MOTOR: respaldo # el relevo queda anotado como del respaldo
+          FABRICA_SESION: gha_${{ github.run_id }}_${{ github.run_attempt }}
+        run: |
+          set -uo pipefail
+          git remote set-url origin "https://x-access-token:${TOKEN_APP}@github.com/${REPO}.git"
+          if node scripts/fabrica/motor.mjs cierre --salida "$RUNNER_TEMP/salida.jsonl" --codigo "${CODIGO:-1}"; then
+            echo "relevo=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevo=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Seguir en otra corrida (relevo, con tope diario)
+        if: ${{ always() && steps.cierre.outputs.relevo == 'si' && steps.claude.outputs.resultado != 'agotada' && steps.claude.outputs.resultado != 'credencial' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ steps.cfg.outputs.workflow }}
+          PRODUCCION: ${{ steps.cfg.outputs.produccion }}
+          TOPE: ${{ steps.cfg.outputs.corridas }}
+        run: |
+          set -euo pipefail
+          hoy=$(date -u +%F)
+          n=$(gh api -X GET "repos/$REPO/actions/workflows/$WORKFLOW/runs" -f created=">=$hoy" -f per_page=100 --jq '.total_count')
+          if [ "$n" -ge "$TOPE" ]; then
+            echo "Ya van $n corridas hoy (tope $TOPE): la tarea queda en relevo y la retoma el vigía mañana."
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/actions/workflows/$WORKFLOW/dispatches" -f ref="$PRODUCCION" -f "inputs[modo]=reanudar" > /dev/null
+          echo "Relevo: lancé otra corrida en modo reanudar ($((n + 1))/$TOPE hoy)."
+
+      - name: Avisar si la cuenta del respaldo se agotó o su credencial no sirve
+        if: ${{ always() && (steps.sonda.outputs.resultado == 'agotada' || steps.sonda.outputs.resultado == 'credencial' || steps.claude.outputs.resultado == 'agotada' || steps.claude.outputs.resultado == 'credencial') }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TIPO: ${{ (steps.claude.outputs.resultado == 'agotada' || steps.claude.outputs.resultado == 'credencial') && steps.claude.outputs.resultado || steps.sonda.outputs.resultado }}
+        run: |
+          set -euo pipefail
+          if [ "$MODO" = "issue" ]; then node scripts/fabrica/motor.mjs avisar --tipo "$TIPO" --issue "$ISSUE"
+          else node scripts/fabrica/motor.mjs avisar --tipo "$TIPO"; fi

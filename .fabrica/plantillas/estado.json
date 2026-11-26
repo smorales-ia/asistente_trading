@@ -1,0 +1,18 @@
+{
+  "id": "42",
+  "titulo": "Ejemplo: botón Guardar del panel de detalle",
+  "rama": "<prefijo>/42-boton-guardar",
+  "etapa": "revision",
+  "vueltas": 1,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    { "etapa": "recepcion", "resultado": "iniciada", "fecha": "2026-10-30T12:00:00.000Z" },
+    { "etapa": "recepcion", "resultado": "ok", "fecha": "2026-10-30T12:03:10.000Z" },
+    { "etapa": "spec", "resultado": "ok", "fecha": "2026-10-30T12:15:42.000Z" },
+    { "etapa": "pruebas", "resultado": "rojo", "fecha": "2026-10-30T12:31:05.000Z" },
+    { "etapa": "construccion", "resultado": "ok", "fecha": "2026-10-30T13:02:51.000Z" },
+    { "etapa": "gate", "resultado": "verde", "fecha": "2026-10-30T13:14:20.000Z" }
+  ]
+}

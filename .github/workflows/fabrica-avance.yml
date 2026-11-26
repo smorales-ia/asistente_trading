@@ -1,0 +1,66 @@
+# fabrica-avance · avisa en el issue lo que entendió la factory de tu pedido (AD6 · DF-037).
+#
+# Cuando la recepción deja `.fabrica/tareas/<N>/00-recepcion.md` en la rama de la tarea, corre
+# scripts/fabrica/avance.mjs: copia al issue #N «Lo que entendí de tu documento» (≤ 10 líneas, con las citas que
+# dejó la recepción) o su línea BLOQUEADO, y recuerda cómo frenar la tarea (quitar la etiqueta de disparo). La
+# sesión de la factory no puede comentar (DF-021): por eso lo hace este workflow.
+#
+# - Solo permiso de leer el repo y comentar issues; sin secretos ni environment. El informe se lee por la API como
+#   dato (nunca se ejecuta) y cada línea pasa por el filtro de datos personales, HTML y menciones.
+# - El script sale SIEMPRE de la rama por defecto (`main`): una rama de tarea no puede cambiar lo que hace. En un
+#   `push` GitHub toma este YAML de la rama empujada (que nace de la rama de integración): rige cuando el cambio
+#   llega a la integración y a `main`.
+# - Sin filtro de ramas en `on:` (YAML no lee la config): el script descarta lo que no sea `<prefijo>/<N>-<slug>`
+#   con su estado.json (p. ej. el merge a la rama de integración, que también trae el informe), o una rama de la sesión
+#   en la nube `claude/<nombre>` que trae una sola carpeta de tarea con su estado.json (DF-075).
+# - Sin duplicados: el comentario lleva la huella del contenido; un push que no cambia el informe no avisa otra vez.
+# - Todo dato del evento entra por `env:`; nada se interpola dentro de `run:`.
+
+name: fabrica-avance
+
+on:
+  push:
+    paths:
+      - '.fabrica/tareas/*/00-recepcion.md'
+
+permissions:
+  contents: read # traer el script y leer el informe del commit
+  issues: write # el comentario en el issue
+
+concurrency:
+  # Un aviso por rama a la vez: dos pushes seguidos no comentan dos veces.
+  group: fabrica-avance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  avance:
+    name: avance
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 5
+    steps:
+      - name: Traer la rama por defecto (de aquí sale el script)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Avisar en el issue lo que entendió la recepción
+        env:
+          RAMA: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          # No es un secreto: con la variable del repo FABRICA_AVANCE_SIMULAR=1 solo dice qué comentaría.
+          AVANCE_SIMULAR: ${{ vars.FABRICA_AVANCE_SIMULAR }}
+        run: |
+          # Mientras este cambio esté en la rama de integración y no en `main`, `main` no trae el script: verde y nada.
+          if [ ! -f scripts/fabrica/avance.mjs ]; then
+            echo "La rama por defecto aún no trae scripts/fabrica/avance.mjs: no aviso nada."; exit 0
+          fi
+          node scripts/fabrica/avance.mjs

@@ -1,0 +1,69 @@
+# fabrica-cuenta · cambia la cuenta de Claude de la factory y la hace partir al tiro (DF-092).
+#
+# Es el botón de cambio de cuenta: GitHub → Actions → fabrica-cuenta → «Run workflow» → elegir `max` o `pro`.
+# Corre scripts/fabrica/cuenta.mjs, que en una sola corrida:
+#   1. deja la cuenta elegida en la etiqueta `fabrica-cuenta-pro` del repo (existe = Pro; no existe = Max), que lee el
+#      disparo. Es una etiqueta y no la variable FABRICA_CUENTA porque este token no puede escribir variables;
+#   2. deja «en relevo de sesión» las tareas que la cuenta anterior dejó a medias (commit y push en su rama), para que
+#      nadie espere el candado de 3 h;
+#   3. llama a la rutina «Fábrica» de la cuenta nueva por cada issue `fabrica` abierto con trabajo (retoma o empieza),
+#      con los mismos filtros y avisos del disparo.
+# Con la factory en pausa o el motor de respaldo mandando, solo cambia la cuenta.
+#
+# - Rige desde la rama por defecto (de ahí sale el script; si se lanza desde otra, el job no corre) y solo esa rama
+#   puede usar el environment `fabrica`, donde viven
+#   FABRICA_FIRE_URL / FABRICA_FIRE_TOKEN (Max) y FABRICA_FIRE_URL_PRO / FABRICA_FIRE_TOKEN_PRO (Pro).
+# - Los pushes de este token no disparan otros workflows (a propósito: el relevo no es avance de la tarea).
+# - El «Reanudador» programado de la cuenta anterior se pausa a mano en claude.ai (nunca dos encendidos, DF-062).
+# - Todo dato y todo secreto entra por `env:`; nada se interpola dentro de `run:`.
+
+name: fabrica-cuenta
+
+on:
+  workflow_dispatch:
+    inputs:
+      cuenta:
+        description: Cuenta de Claude con la que trabaja la factory desde ahora
+        required: true
+        type: choice
+        options: [max, pro]
+
+permissions:
+  contents: write # subir el relevo a las ramas de las tareas
+  issues: write # la etiqueta de la cuenta y los avisos en los issues
+
+concurrency:
+  group: fabrica-cuenta
+  cancel-in-progress: false
+
+jobs:
+  cuenta:
+    name: cuenta
+    if: ${{ github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 10
+    environment: fabrica
+    steps:
+      - name: Traer la rama por defecto con su historia (de aquí sale el script; las ramas las trae el script)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Cambiar de cuenta y retomar lo cortado
+        env:
+          CUENTA: ${{ inputs.cuenta }}
+          REMITENTE: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          FABRICA_FIRE_URL: ${{ secrets.FABRICA_FIRE_URL }}
+          FABRICA_FIRE_TOKEN: ${{ secrets.FABRICA_FIRE_TOKEN }}
+          FABRICA_FIRE_URL_PRO: ${{ secrets.FABRICA_FIRE_URL_PRO }}
+          FABRICA_FIRE_TOKEN_PRO: ${{ secrets.FABRICA_FIRE_TOKEN_PRO }}
+          DISPARO_SIMULAR: ${{ vars.FABRICA_DISPARO_SIMULAR }}
+        run: node scripts/fabrica/cuenta.mjs

@@ -1,0 +1,17 @@
+{
+  "_leeme": "Ficha de plataforma (FB-14): lo general de la herramienta, sin datos de un proyecto. La revisa node scripts/fabrica/fichas.mjs revisar.",
+  "version": 1,
+  "clave": "doppler",
+  "nombre": "Doppler",
+  "tipo": "secretos",
+  "skill": "stack-app",
+  "hosts_api": ["api.doppler.com"],
+  "patron_produccion": "^prd(_[a-z0-9]+)*$",
+  "_patron_produccion": "nombre de la config de producción («prd» y sus ramas de config «prd_…»); dev y qa tienen las suyas",
+  "dominios_nube": ["api.doppler.com", "cli.doppler.com"],
+  "secretos": ["DOPPLER_TOKEN"],
+  "riesgo": [
+    { "nivel": "alto", "patron": "doppler.yaml", "motivo": "qué proyecto y qué config de secretos usa cada carpeta", "excepto_tests": false },
+    { "nivel": "alto", "patron": ".env*", "motivo": "archivo de variables locales: nunca debe llegar al repo", "excepto_tests": false }
+  ]
+}

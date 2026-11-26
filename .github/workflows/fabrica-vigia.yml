@@ -1,0 +1,58 @@
+# fabrica-vigia · vigía del motor de la factory y reanudador del motor de respaldo (DF-060).
+#
+# Cada hora (a los :22, lejos del Reanudador :52, adaptadores :45, issues :47 y recolector :15) corre
+# `node scripts/fabrica/motor.mjs vigia`, que:
+#   - con la etiqueta del interruptor puesta y trabajo pendiente, lanza fabrica-motor en modo reanudar (hace de
+#     reanudador del respaldo: la rutina «Reanudador» es de la cuenta principal);
+#   - mide si la cuenta principal se cayó (trabajo pendiente sin avance) y, solo con la variable
+#     FABRICA_MOTOR_AUTO=1, pone o quita el interruptor con histéresis (2 mediciones para cambiar, 6 h mínimas,
+#     vuelta de prueba con espera que se duplica). Con FABRICA_VIGIA_SIMULAR=1 solo dice qué haría;
+#   - guarda su estado en un comentario marcado del issue del parte diario y avisa ahí.
+# Seguridad: no tiene ninguna credencial de Claude (quien decide no es quien ejecuta); solo el token del workflow,
+# con permisos para comentar, poner o quitar la etiqueta y lanzar el motor. Nunca mergea, desbloquea ni re-etiqueta
+# issues, y no cambia de motor por fallas de una tarea (bloqueada, gate rojo).
+
+name: fabrica-vigia
+
+on:
+  schedule:
+    - cron: '22 * * * *' # cada hora, a los :22 UTC (GitHub puede atrasarlo unos minutos)
+  workflow_dispatch:
+
+permissions:
+  contents: read # leer las ramas de las tareas
+  issues: write # su comentario de estado, avisos y la etiqueta del interruptor
+  actions: write # lanzar fabrica-motor
+  pull-requests: read # contar los PR de la factory
+
+concurrency:
+  group: fabrica-vigia
+  cancel-in-progress: false
+
+jobs:
+  vigia:
+    name: vigia
+    # El schedule corre siempre desde la rama por defecto; a mano, solo desde ella.
+    if: ${{ github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 10
+    steps:
+      - name: Traer el repo (de aquí salen el script y la config)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          # Con credenciales (solo lectura): el vigía trae las ramas de las tareas con git. Aquí no corre ningún agente.
+          fetch-depth: 0
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Vigía del motor
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          FABRICA_MOTOR_AUTO: ${{ vars.FABRICA_MOTOR_AUTO }}
+          FABRICA_VIGIA_SIMULAR: ${{ vars.FABRICA_VIGIA_SIMULAR }}
+        run: node scripts/fabrica/motor.mjs vigia

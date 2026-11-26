@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitectura del Radar de Oportunidades (Tanda 2 · IF-02)</title>
+<style>
+  :root { color-scheme: light dark; --bg: #FFFFFF; --fg: #0F172A; --muted: #475569; --linea: #334155; --borde: #E2E8F0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0B1220; --fg: #E5EEF7; --muted: #A3B2C7; --linea: #C7D2E0; --borde: #243041; } }
+  :root[data-theme="dark"] { --bg: #0B1220; --fg: #E5EEF7; --muted: #A3B2C7; --linea: #C7D2E0; --borde: #243041; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 40px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: baseline; justify-content: space-between; }
+  h1 { font-size: 22px; margin: 0; }
+  p.sub { margin: 4px 0 0; color: var(--muted); }
+  button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--borde); background: transparent; color: var(--fg); cursor: pointer; }
+  svg { display: block; width: 100%; height: auto; margin-top: 16px; }
+  .t { font-weight: 700; font-size: 14px; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .l { font-size: 12.5px; fill: var(--fg); }
+  .e { font-size: 11.5px; fill: var(--fg); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  .flecha polyline { stroke: var(--linea); stroke-width: 1.5; }
+  #punta path, #puntaInicio path { fill: var(--linea); }
+  .zona { font-size: 12px; fill: var(--muted); font-weight: 600; letter-spacing: .04em; }
+  footer { margin-top: 16px; display: grid; gap: 10px; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+  .ley i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid transparent; opacity: .9; }
+  .notas { font-size: 13px; color: var(--muted); border-top: 1px solid var(--borde); padding-top: 10px; }
+  .notas li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Arquitectura del Radar de Oportunidades (Tanda 2 · IF-02)</h1>
+      <p class="sub">La base es el cerebro, n8n solo transporta y avisa, la UI solo muestra y captura. El sistema nunca opera solo.</p>
+    </div>
+    <button type="button" id="tema" aria-label="Cambiar entre claro y oscuro">Claro / oscuro</button>
+  </header>
+  <svg viewBox="0 0 1340 990" role="img" aria-label="Arquitectura del Radar de Oportunidades (Tanda 2 · IF-02)">
+    <defs>
+      <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z"/></marker>
+      <marker id="puntaInicio" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 10 0 L 0 5 L 10 10 z"/></marker>
+    </defs>
+  <text class="zona" x="40" y="48">ENTRADA Y DESPLIEGUE</text>
+  <text class="zona" x="360" y="48">SUPABASE · EL CEREBRO</text>
+  <text class="zona" x="1040" y="48">SERGIO, LA PANTALLA Y LOS AVISOS</text>
+  <g class="caja">
+    <rect x="40" y="110" width="250" height="110" rx="8" fill="#D97706" fill-opacity="0.10" stroke="#D97706" stroke-width="1.6"/>
+    <text class="t" x="52" y="132" fill="#D97706">TradingView · Pine v6</text>
+    <text class="s" x="280" y="212" text-anchor="end">Spec §7.2 · RF-30</text>
+    <text class="l" x="52" y="154">pine/&lt;estrategia&gt;_radar.pine</text>
+    <text class="l" x="52" y="171">alert() al cierre confirmado; JSON</text>
+    <text class="l" x="52" y="188">   con str.format() y el secreto k</text>
+    <text class="l" x="52" y="205">1 alerta por activo + latido (≤ 8)</text>
+  </g>
+  <g class="caja">
+    <rect x="40" y="270" width="250" height="100" rx="8" fill="#4B5563" fill-opacity="0.10" stroke="#4B5563" stroke-width="1.6"/>
+    <text class="t" x="52" y="292" fill="#4B5563">GitHub Actions</text>
+    <text class="s" x="280" y="362" text-anchor="end">RF-39 · §9.4</text>
+    <text class="l" x="52" y="314">supabase-deploy.yml: db push y</text>
+    <text class="l" x="52" y="331">   functions deploy al llegar a</text>
+    <text class="l" x="52" y="348">   dev, qa y main</text>
+    <text class="l" x="52" y="365">n8n-prd.yml: workflows a n8n-prd</text>
+  </g>
+  <g class="caja">
+    <rect x="40" y="420" width="250" height="110" rx="8" fill="#D97706" fill-opacity="0.10" stroke="#D97706" stroke-width="1.6"/>
+    <text class="t" x="52" y="442" fill="#D97706">Observabilidad</text>
+    <text class="s" x="280" y="522" text-anchor="end">RF-37 · RNF-06</text>
+    <text class="l" x="52" y="464">healthchecks.io: un check por cron</text>
+    <text class="l" x="52" y="481">   + keep-alive (RT-04)</text>
+    <text class="l" x="52" y="498">Sentry: Edge Functions y dashboard,</text>
+    <text class="l" x="52" y="515">   sin payloads ni secretos</text>
+  </g>
+  <g class="caja">
+    <rect x="40" y="580" width="250" height="100" rx="8" fill="#7C3AED" fill-opacity="0.10" stroke="#7C3AED" stroke-width="1.6"/>
+    <text class="t" x="52" y="602" fill="#7C3AED">Claude API</text>
+    <text class="s" x="280" y="672" text-anchor="end">§7.8 · RN-40 · RT-07</text>
+    <text class="l" x="52" y="624">claude-haiku-5-5: redactor (effort</text>
+    <text class="l" x="52" y="641">   low, salida estructurada)</text>
+    <text class="l" x="52" y="658">claude-sonnet-5-5 vía Batch: informe</text>
+    <text class="l" x="52" y="675">Nunca cambia una cifra</text>
+  </g>
+  <g class="caja">
+    <rect x="40" y="735" width="250" height="120" rx="8" fill="#0F766E" fill-opacity="0.10" stroke="#0F766E" stroke-width="1.6"/>
+    <text class="t" x="52" y="757" fill="#0F766E">packages/radar-core</text>
+    <text class="s" x="280" y="847" text-anchor="end">Spec §3.5 · RT-02</text>
+    <text class="l" x="52" y="779">El mismo código del backtest:</text>
+    <text class="l" x="52" y="796">   indicadores, estrategias, motor,</text>
+    <text class="l" x="52" y="813">   tamaño, escalera, clúster, guardián</text>
+    <text class="l" x="52" y="830">Lo importan las Edge Functions</text>
+    <text class="l" x="52" y="847">   (deno.json) y el dashboard</text>
+  </g>
+  <rect x="360" y="60" width="600" height="855" rx="10" fill="#15803D" fill-opacity="0.05" stroke="#15803D" stroke-width="1.2" stroke-dasharray="3 4"/>
+  <text class="t" x="372" y="84" fill="#15803D">Supabase · iapro-dev → iapro-qa → prd (Spec §6, §12.1) · RLS en todas las tablas</text>
+  <g class="caja">
+    <rect x="375" y="110" width="180" height="100" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="387" y="132" fill="#15803D">Edge Function ingest</text>
+    <text class="s" x="545" y="202" text-anchor="end">RF-21 · DE-05</text>
+    <text class="l" x="387" y="154">valida k (tiempo constante)</text>
+    <text class="l" x="387" y="171">   e IP de TradingView</text>
+    <text class="l" x="387" y="188">inserta crudo; 200 en &lt; 300 ms</text>
+  </g>
+  <g class="caja">
+    <rect x="575" y="110" width="180" height="100" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="587" y="132" fill="#15803D">Edge Function guardian</text>
+    <text class="s" x="745" y="202" text-anchor="end">RF-24 · RN-32</text>
+    <text class="l" x="587" y="154">pg_cron 17:10 NY, días de</text>
+    <text class="l" x="587" y="171">   mercado; lee posiciones</text>
+    <text class="l" x="587" y="188">EMA50 · día 15 · día 25 · gap</text>
+  </g>
+  <g class="caja">
+    <rect x="775" y="110" width="180" height="100" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="787" y="132" fill="#15803D">Edge Function detectar</text>
+    <text class="s" x="945" y="202" text-anchor="end">RF-23</text>
+    <text class="l" x="787" y="154">radar-core: señal o «ninguna»</text>
+    <text class="l" x="787" y="171">valida RN-34..RN-39 en orden</text>
+    <text class="l" x="787" y="188">entrada · stop · 2R · pasos</text>
+  </g>
+  <g class="caja">
+    <rect x="375" y="260" width="180" height="80" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="387" y="282" fill="#15803D">eventos_webhook</text>
+    <text class="s" x="545" y="332" text-anchor="end">§6.3</text>
+    <text class="l" x="387" y="304">UNIQUE(alert_name, symbol,</text>
+    <text class="l" x="387" y="321">   bar_time): sin duplicados</text>
+  </g>
+  <g class="caja">
+    <rect x="575" y="260" width="180" height="120" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="587" y="282" fill="#15803D">evaluaciones_guardian</text>
+    <text class="s" x="745" y="372" text-anchor="end">§6.3</text>
+    <text class="l" x="587" y="304">regla ema50 · t15 · t25 · gap</text>
+    <text class="l" x="587" y="321">   · be · ninguna; acción</text>
+    <text class="l" x="587" y="338">UNIQUE (posicion_id, dia)</text>
+    <text class="l" x="587" y="355">alertas_tv: latido, vence_el</text>
+  </g>
+  <g class="caja">
+    <rect x="775" y="260" width="180" height="120" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="787" y="282" fill="#15803D">senales</text>
+    <text class="s" x="945" y="372" text-anchor="end">§6.3</text>
+    <text class="l" x="787" y="304">nueva · notificada · ejecutada</text>
+    <text class="l" x="787" y="321">   ignorada · rechazada · vencida</text>
+    <text class="l" x="787" y="338">input_snapshot · validaciones[]</text>
+    <text class="l" x="787" y="355">vence_en · explicacion · prompt_id</text>
+  </g>
+  <g class="caja">
+    <rect x="375" y="420" width="180" height="110" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="387" y="442" fill="#15803D">parámetros y contexto</text>
+    <text class="s" x="545" y="522" text-anchor="end">§6.3 · RN-43</text>
+    <text class="l" x="387" y="464">parametros (versionada, 1/mes)</text>
+    <text class="l" x="387" y="481">parametros_semana · eventos_macro</text>
+    <text class="l" x="387" y="498">prompts · jobs_runs</text>
+    <text class="l" x="387" y="515">combinaciones ← Tanda 1</text>
+  </g>
+  <g class="caja">
+    <rect x="575" y="420" width="180" height="110" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="587" y="442" fill="#15803D">notificaciones (cola)</text>
+    <text class="s" x="745" y="522" text-anchor="end">RF-29</text>
+    <text class="l" x="587" y="464">senal · cerrar · sistema</text>
+    <text class="l" x="587" y="481">   · semana · informe</text>
+    <text class="l" x="587" y="498">pendiente → enviada | fallida</text>
+    <text class="l" x="587" y="515">≤ 3 intentos; trigger → n8n</text>
+  </g>
+  <g class="caja">
+    <rect x="775" y="420" width="180" height="110" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="787" y="442" fill="#15803D">posiciones</text>
+    <text class="s" x="945" y="522" text-anchor="end">§6.3</text>
+    <text class="l" x="787" y="464">abierta · breakeven · cerrada</text>
+    <text class="l" x="787" y="481">stop_actual solo a favor</text>
+    <text class="l" x="787" y="498">r_real · slippage_r · swap_usd</text>
+    <text class="l" x="787" y="515">trigger limite_posiciones()</text>
+  </g>
+  <g class="caja">
+    <rect x="375" y="570" width="580" height="125" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="387" y="592" fill="#15803D">RPC security definer · las únicas escrituras de la UI y de n8n</text>
+    <text class="s" x="945" y="687" text-anchor="end">Spec §6.4</text>
+    <text class="l" x="387" y="614">decidir_senal(senal_id, decision, precio_real, motivo): valida estado y vencimiento</text>
+    <text class="l" x="387" y="631">   ejecutada → crea posiciones (3 máximo, 1 por clúster) · ignorada → exige motivo</text>
+    <text class="l" x="387" y="648">cerrar_posicion(id, precio, motivo, swap_usd, captura_url) → R real, costos, días, USD</text>
+    <text class="l" x="387" y="665">mover_stop() solo a favor · nueva_version_parametros() una al mes salvo emergencia</text>
+    <text class="l" x="387" y="682">tomar_notificacion() · estado_sistema() (n8n) · vistas journal · metricas_mensuales</text>
+  </g>
+  <g class="caja">
+    <rect x="375" y="735" width="280" height="150" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="387" y="757" fill="#15803D">pg_cron · pg_net · Vault · Realtime</text>
+    <text class="s" x="645" y="877" text-anchor="end">§6.1 · §6.4</text>
+    <text class="l" x="387" y="779">vencer_senales() cada 15 min</text>
+    <text class="l" x="387" y="796">lanzar_guardian() 17:10 America/New_York</text>
+    <text class="l" x="387" y="813">refrescar_metricas() el día 1</text>
+    <text class="l" x="387" y="830">trigger en eventos_webhook → pg_net</text>
+    <text class="l" x="387" y="847">   llama a detectar (RF-22)</text>
+    <text class="l" x="387" y="864">Vault: url · service_role · secreto n8n</text>
+    <text class="l" x="387" y="881">Realtime privado: senales, posiciones</text>
+  </g>
+  <g class="caja">
+    <rect x="675" y="735" width="280" height="150" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="687" y="757" fill="#15803D">Edge Functions redactar · semana</text>
+    <text class="s" x="945" y="877" text-anchor="end">RF-27 · Flujo A</text>
+    <text class="l" x="687" y="779">redactar: Haiku con el JSON de la señal;</text>
+    <text class="l" x="687" y="796">   20 s, 1 reintento; cifra que no está</text>
+    <text class="l" x="687" y="813">   en el input → llm_rechazado y plantilla</text>
+    <text class="l" x="687" y="830">semana: drawdown → escalón de riesgo</text>
+    <text class="l" x="687" y="847">   (RN-39); sesgo macro como etiqueta</text>
+    <text class="l" x="687" y="864">   (RN-42, si D-01) → parametros_semana</text>
+  </g>
+  <g class="caja">
+    <rect x="1040" y="110" width="260" height="190" rx="8" fill="#1D4ED8" fill-opacity="0.10" stroke="#1D4ED8" stroke-width="1.6"/>
+    <text class="t" x="1052" y="132" fill="#1D4ED8">IF-02 · Dashboard del Radar</text>
+    <text class="s" x="1290" y="292" text-anchor="end">Spec §4.4 · §8.3</text>
+    <text class="l" x="1052" y="154">apps/dashboard en Vercel · /entrar</text>
+    <text class="l" x="1052" y="171">/radar señales (RF-32)</text>
+    <text class="l" x="1052" y="188">/radar/posiciones (RF-33)</text>
+    <text class="l" x="1052" y="205">/radar/journal · /metricas (RF-34)</text>
+    <text class="l" x="1052" y="222">/radar/sistema (RF-35) · semáforo</text>
+    <text class="l" x="1052" y="239">/radar/parametros (RF-36)</text>
+    <text class="l" x="1052" y="256">Lee bajo RLS; escribe solo por RPC</text>
+    <text class="l" x="1052" y="273">Widget gratuito «Advanced Chart»</text>
+  </g>
+  <g class="caja">
+    <rect x="1040" y="340" width="260" height="100" rx="8" fill="#BE185D" fill-opacity="0.10" stroke="#BE185D" stroke-width="1.6"/>
+    <text class="t" x="1052" y="362" fill="#BE185D">Sergio · 21:05–21:40 Chile</text>
+    <text class="s" x="1290" y="432" text-anchor="end">§4.2 Flujo C</text>
+    <text class="l" x="1052" y="384">Pone la orden bracket en OANDA</text>
+    <text class="l" x="1052" y="401">Marca Ejecuté (precio) o Ignoré (motivo)</text>
+    <text class="l" x="1052" y="418">Cierra cuando avisa el guardián</text>
+    <text class="l" x="1052" y="435">Mensual: fila nueva en parametros</text>
+  </g>
+  <g class="caja">
+    <rect x="1040" y="480" width="260" height="90" rx="8" fill="#D97706" fill-opacity="0.10" stroke="#D97706" stroke-width="1.6"/>
+    <text class="t" x="1052" y="502" fill="#D97706">OANDA Global Markets</text>
+    <text class="s" x="1290" y="562" text-anchor="end">§7.3 · RT-09</text>
+    <text class="l" x="1052" y="524">Cuenta USD vinculada a TradingView</text>
+    <text class="l" x="1052" y="541">Demo desde la Puerta 0; real mes 4</text>
+    <text class="l" x="1052" y="558">Stop y objetivo en el broker; sin API</text>
+  </g>
+  <g class="caja">
+    <rect x="1040" y="610" width="260" height="100" rx="8" fill="#D97706" fill-opacity="0.10" stroke="#D97706" stroke-width="1.6"/>
+    <text class="t" x="1052" y="632" fill="#D97706">Resend · Pushover</text>
+    <text class="s" x="1290" y="702" text-anchor="end">Spec §7.4</text>
+    <text class="l" x="1052" y="654">Resend: email desde dominio propio</text>
+    <text class="l" x="1052" y="671">   🟢 señal · 🟠 cerrar · 🔴 sistema</text>
+    <text class="l" x="1052" y="688">Pushover: normal, alta, emergency</text>
+    <text class="l" x="1052" y="705">   (retry 60 s, expire 2 h, callback)</text>
+  </g>
+  <g class="caja">
+    <rect x="1040" y="750" width="260" height="130" rx="8" fill="#EA580C" fill-opacity="0.10" stroke="#EA580C" stroke-width="1.6"/>
+    <text class="t" x="1052" y="772" fill="#EA580C">n8n · radar-n8n-pruebas / prd</text>
+    <text class="s" x="1290" y="872" text-anchor="end">Spec §9 · RF-31</text>
+    <text class="l" x="1052" y="794">RD-notificar: Resend y Pushover</text>
+    <text class="l" x="1052" y="811">RD-watchdog: cada 15 min, 19:30–21:00</text>
+    <text class="l" x="1052" y="828">RD-semana: domingo 19:30</text>
+    <text class="l" x="1052" y="845">RD-informe: día 1 · RD-error: global</text>
+    <text class="l" x="1052" y="862">Verifica HMAC; 401 si no calza</text>
+  </g>
+  <g class="flecha">
+    <polyline points="290,160 375,160" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="332" y="150" text-anchor="middle">webhook JSON (k, IP)</text>
+  </g>
+  <g class="flecha">
+    <polyline points="465,210 465,260" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="457" y="240" text-anchor="end">fila cruda</text>
+  </g>
+  <g class="flecha">
+    <polyline points="555,300 565,300 565,235 800,235 800,210" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="680" y="229" text-anchor="middle">trigger after insert → pg_net (RF-22)</text>
+  </g>
+  <g class="flecha">
+    <polyline points="865,210 865,260" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="873" y="232" text-anchor="start">nueva | rechazada</text>
+    <text class="e" x="873" y="247" text-anchor="start">con motivo</text>
+  </g>
+  <g class="flecha">
+    <polyline points="665,210 665,260" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="673" y="240" text-anchor="start">regla → acción</text>
+  </g>
+  <g class="flecha">
+    <polyline points="865,380 865,400 665,400 665,420" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="765" y="395" text-anchor="middle">encola 🟢 señal</text>
+  </g>
+  <g class="flecha">
+    <polyline points="620,380 620,420" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="612" y="405" text-anchor="end">🟠 cerrar</text>
+  </g>
+  <g class="flecha">
+    <polyline points="865,570 865,530" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="873" y="555" text-anchor="start">decidir_senal crea</text>
+  </g>
+  <g class="flecha">
+    <polyline points="955,300 1010,300 1010,250 1040,250" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="1000" y="318" text-anchor="middle">Realtime privado:</text>
+    <text class="e" x="1000" y="333" text-anchor="middle">aparece sin recargar</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1040,200 990,200 990,640 955,640" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="990" y="445" text-anchor="middle">RPC (RF-25):</text>
+    <text class="e" x="990" y="460" text-anchor="middle">decidir_senal</text>
+    <text class="e" x="990" y="475" text-anchor="middle">cerrar_posicion</text>
+    <text class="e" x="990" y="490" text-anchor="middle">mover_stop</text>
+    <text class="e" x="990" y="505" text-anchor="middle">nueva_version_</text>
+    <text class="e" x="990" y="520" text-anchor="middle">parametros</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1170,340 1170,300" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="1178" y="325" text-anchor="start">Ejecuté · Ignoré · Cerré</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1170,440 1170,480" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="1178" y="465" text-anchor="start">orden bracket a mano</text>
+  </g>
+  <g class="flecha">
+    <polyline points="665,530 665,550 975,550 975,815 1040,815" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="790" y="563" text-anchor="middle">webhook firmado HMAC-SHA256 · X-Radar-Signature → RD-notificar (RF-29)</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1040,790 1020,790 1020,665 955,665" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="1000" y="728" text-anchor="middle">RPC tomar_notificacion()</text>
+    <text class="e" x="1000" y="743" text-anchor="middle">estado_sistema() · marca enviada</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1170,750 1170,710" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="1178" y="735" text-anchor="start">email · push</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1300,640 1322,640 1322,390 1300,390" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="1322" y="520" text-anchor="middle">aviso</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1040,860 1020,860 1020,945 815,945 815,885" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="900" y="962" text-anchor="middle">RD-semana → semana · RD-informe → metricas_mensuales</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1020,945 25,945 25,630 40,630" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="440" y="962" text-anchor="middle">RD-informe → claude-sonnet-5-5 vía Batch → email mensual (RF-28)</text>
+  </g>
+  <g class="flecha">
+    <polyline points="815,735 815,715 330,715 330,630 290,630" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="600" y="709" text-anchor="middle">redactar → Haiku: solo el JSON numérico de la señal (RN-40); la señal ya fue notificada</text>
+  </g>
+  <g class="flecha">
+    <polyline points="375,800 320,800 320,475 290,475" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="330" y="815" text-anchor="middle">ping · errores</text>
+  </g>
+  <g class="flecha">
+    <polyline points="290,320 360,320" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="325" y="302" text-anchor="middle">migraciones</text>
+    <text class="e" x="325" y="317" text-anchor="middle">y funciones</text>
+  </g>
+  <g class="flecha">
+    <polyline points="290,780 360,780" fill="none" marker-end="url(#punta)" stroke-dasharray="5 4"/>
+    <text class="e" x="325" y="770" text-anchor="middle">import (RT-02)</text>
+  </g>
+  </svg>
+  <footer>
+    <div class="leyenda">
+      <span class="ley"><i style="background:#D97706"></i>Servicios externos</span>
+      <span class="ley"><i style="background:#15803D"></i>Supabase (Postgres, Storage, Edge Functions)</span>
+      <span class="ley"><i style="background:#0F766E"></i>Producto en TypeScript (radar-core, backtest)</span>
+      <span class="ley"><i style="background:#1D4ED8"></i>Dashboard Next.js en Vercel</span>
+      <span class="ley"><i style="background:#EA580C"></i>n8n en Railway (solo transporta y avisa)</span>
+      <span class="ley"><i style="background:#7C3AED"></i>Claude API</span>
+      <span class="ley"><i style="background:#4B5563"></i>GitHub Actions</span>
+      <span class="ley"><i style="background:#BE185D"></i>Sergio (decide y ejecuta a mano)</span>
+    </div>
+    <div class="notas">
+      <strong>Fuente:</strong> Spec v1.0.1 §2.4, §4, §6, §7.2–§7.4, §7.8, §9, §12.1. Nada que la Spec no diga.
+      <ul>
+        <li>Camino crítico (webhook → señal → aviso) en una sola plataforma: TradingView → ingest → eventos_webhook → detectar → senales → notificaciones → n8n (DE-04, DE-05). Señal persistida y avisada en menos de 2 minutos (RNF-05).</li>
+        <li>Claude redacta después de que la señal ya fue notificada y no puede cambiar ningún número (RN-40); n8n nunca recibe el webhook de TradingView ni evalúa una señal (§9.1).</li>
+        <li>Toda escritura va por RPC security definer o service role; RLS en todas las tablas; webhooks Supabase ↔ n8n firmados (RNF-04). El stop solo se mueve a favor (mover_stop).</li>
+        <li>Prerrequisito de la Tanda 2: Puerta 1 pasada y una estrategia aprobada traducida a Pine (§4.1). La Tanda 2 importa radar-core y lee combinaciones de la Tanda 1 (§3.5).</li>
+      </ul>
+    </div>
+  </footer>
+</main>
+<script>
+  (function () {
+    var r = document.documentElement, b = document.getElementById('tema');
+    function actual() { return r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+    b.addEventListener('click', function () { r.setAttribute('data-theme', actual() === 'dark' ? 'light' : 'dark'); });
+  })();
+</script>
+</body>
+</html>

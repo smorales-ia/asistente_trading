@@ -1,0 +1,2 @@
+# Ficha railway · fragmento para el gitleaks.toml del proyecto.
+# sin regla propia: los tokens de Railway son UUID sin prefijo y no se distinguen de cualquier otro identificador; se cuidan por su nombre (RAILWAY_TOKEN), nunca escritos.

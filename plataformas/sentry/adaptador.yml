@@ -1,0 +1,36 @@
+# Modelo de adaptador (DF-019) para Sentry. No corre: vive fuera de .github/workflows/. El proyecto lo copia y cambia
+# «<producción>» por su rama de producción.
+# Con el merge a la rama de producción crea la versión (release) en Sentry y la asocia al commit, para que cada error
+# diga en qué versión ocurrió. Solo con el token del environment de producción.
+name: adaptador sentry
+
+on:
+  push:
+    branches: ['<producción>']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    environment: produccion
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Instalar dependencias (la CLI de Sentry va fijada en package.json)
+        run: corepack enable && pnpm install --frozen-lockfile
+      - name: Crear la versión en Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          VERSION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          pnpm exec sentry-cli releases new "$VERSION"
+          pnpm exec sentry-cli releases set-commits "$VERSION" --auto
+          pnpm exec sentry-cli releases finalize "$VERSION"

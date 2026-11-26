@@ -1,0 +1,13 @@
+{
+  "nivel": "medio",
+  "motivos": [
+    "script: app/api/x/route.ts — medio — app/api/**"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "medio",
+    "auto_merge": true,
+    "motivos": [{ "archivo": "app/api/x/route.ts", "nivel": "medio", "regla": "app/api/**" }],
+    "lineas": 120
+  }
+}

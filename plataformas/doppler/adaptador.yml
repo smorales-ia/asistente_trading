@@ -1,0 +1,29 @@
+# Modelo de adaptador (DF-019) para Doppler. No corre: vive fuera de .github/workflows/. El proyecto lo copia y cambia
+# «<integración>» y «<producción>» por sus ramas.
+# Los valores viven solo en Doppler; este modelo verifica, por NOMBRE, que la config del ambiente trae cada secreto
+# que el proyecto declara (nunca imprime un valor). Con el push a la rama de integración mira dev; con el merge a la de
+# producción, prd (con el token de solo lectura del environment de producción).
+name: adaptador doppler
+
+on:
+  push:
+    branches: ['<integración>', '<producción>']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == '<producción>' && 'produccion' || 'pruebas' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+      - name: Verificar los nombres de los secretos
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+        run: |
+          set -euo pipefail
+          node scripts/adaptadores/doppler.mjs verificar --solo-nombres

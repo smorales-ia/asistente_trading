@@ -1,0 +1,8 @@
+# Ficha clerk · fragmento para el gitleaks.toml del proyecto (sin title ni [extend]: los pone el proyecto).
+
+# Clave secreta de Clerk (la publicable «pk_» no es secreta; la «sk_» sí).
+[[rules]]
+id = "clerk-secret-key"
+description = "Clave secreta de Clerk"
+regex = '''\bsk_(?:test|live)_[A-Za-z0-9]{20,}'''
+keywords = ["sk_test_", "sk_live_"]

@@ -1,0 +1,43 @@
+# Modelo de adaptador (DF-019) para Make. No corre: vive fuera de .github/workflows/. El proyecto lo copia, cambia
+# «<integración>» y «<producción>» por sus ramas y apunta a su script de adaptador.
+# Pruebas con el push a la rama de integración (solo los escenarios de pruebas); producción solo con el merge a la de
+# producción y la variable ADAPTADOR_PRODUCCION_HABILITADO en «true» (antes, solo planifica). Un PR nunca alcanza un
+# secreto; todo secreto entra por env:.
+name: adaptador make
+
+on:
+  push:
+    branches: ['<integración>', '<producción>']
+    paths:
+      - 'make/**'
+      - 'scripts/adaptadores/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adaptador-make
+  cancel-in-progress: false
+
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == '<producción>' && 'produccion' || 'pruebas' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+      - name: Planificar y aplicar los escenarios
+        env:
+          MAKE_API_TOKEN: ${{ secrets.MAKE_API_TOKEN }}
+          MAKE_ZONA: ${{ vars.MAKE_ZONA }}
+          MAKE_EQUIPO: ${{ vars.MAKE_EQUIPO }}
+          HABILITADO: ${{ vars.ADAPTADOR_PRODUCCION_HABILITADO }}
+          RAMA: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          node scripts/adaptadores/make.mjs planificar
+          if [ "$RAMA" = '<producción>' ] && [ "$HABILITADO" != 'true' ]; then echo "Producción solo planifica."; exit 0; fi
+          node scripts/adaptadores/make.mjs aplicar
+          node scripts/adaptadores/make.mjs verificar

@@ -1,0 +1,13 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "components/x.tsx",
+      "linea": 72,
+      "detalle": "El mensaje de error no es el canónico (skill reglas-proyecto §Mensajes).",
+      "sugerencia": "Usar literal «No pudimos completar la acción. Intenta nuevamente en unos segundos.»"
+    }
+  ]
+}

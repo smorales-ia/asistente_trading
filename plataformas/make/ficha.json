@@ -1,0 +1,17 @@
+{
+  "_leeme": "Ficha de plataforma (FB-14): lo general de la herramienta, sin datos de un proyecto. La revisa node scripts/fabrica/fichas.mjs revisar.",
+  "version": 1,
+  "clave": "make",
+  "nombre": "Make",
+  "tipo": "automatizacion",
+  "skill": "plataforma-automatizacion",
+  "hosts_api": ["eu1.make.com", "eu2.make.com", "us1.make.com", "us2.make.com"],
+  "patron_produccion": null,
+  "_patron_produccion": "los ids de equipo y de escenario son números sin forma propia: el proyecto los escribe en su config",
+  "dominios_nube": ["*.make.com"],
+  "secretos": ["MAKE_API_TOKEN", "MAKE_HMAC_SECRET"],
+  "riesgo": [
+    { "nivel": "alto", "patron": "make/**", "motivo": "blueprints de escenarios: al llegar a la rama de producción se aplican en la cuenta real", "excepto_tests": false },
+    { "nivel": "medio", "patron": "lib/**/*make-client*", "motivo": "cliente que llama a los webhooks de Make", "excepto_tests": false }
+  ]
+}

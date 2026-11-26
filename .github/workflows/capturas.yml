@@ -1,0 +1,187 @@
+# capturas · fotos de pantalla a lo ancho de un celular (375 px) y de un computador (1280 px) en cada PR que toca
+# pantallas (C5 · ADR-038). Arma la app con el código del PR y la base de PRUEBAS, entra con el usuario de prueba
+# (pase de un solo uso, sin contraseña), saca las fotos de las rutas tocadas, mide lo que se puede medir (texto
+# cortado, botones tapados o fuera de pantalla, toques chicos, poco contraste) y, con clave, el revisor UI mira las
+# fotos. Deja las fotos como artefacto del run y un comentario en el PR (uno solo, que se actualiza).
+#
+# Informativo: NO es un check requerido. Rojo = hallazgo alto o el robot falló; el log dice cuál.
+# Secretos del repo (Settings → Secrets and variables → Actions), todos de PRUEBAS / desarrollo, nunca de producción:
+#   PRUEBAS_DATOS_TOKEN · PRUEBAS_ENTRADA_CLAVE_SECRETA · PRUEBAS_ENTRADA_CLAVE_PUBLICA · REVISOR_UI_CLAVE (opcional)
+# Sin los tres primeros termina en verde con un aviso y sin fotos. El script se niega a correr si la base no es la de
+# pruebas de factory.config.json o si la clave de entrada es de producción.
+# La rama de `on:` queda literal: YAML no lee factory.config.json (como en gate.yml).
+
+name: capturas
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'app/**'
+      - '!app/api/**'
+      - 'components/**'
+      - 'lib/use-*.ts'
+      - 'middleware.ts'
+      - '.github/capturas.json'
+      - '.github/workflows/capturas.yml'
+      - 'scripts/fabrica/capturas.mjs'
+      - 'scripts/fabrica/entrada-*.mjs'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: capturas-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  capturas:
+    name: capturas
+    # Un PR desde un fork no recibe secretos: no corre. Un borrador tampoco (se corre al pasar a listo).
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      # Sin punto al inicio: upload-artifact deja fuera las carpetas ocultas.
+      SALIDA: ${{ github.workspace }}/capturas-salida
+    steps:
+      - name: Traer el código del PR (con historia, para el diff)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Ver si están los secretos
+        id: secretos
+        env:
+          T: ${{ secrets.PRUEBAS_DATOS_TOKEN }}
+          S: ${{ secrets.PRUEBAS_ENTRADA_CLAVE_SECRETA }}
+          P: ${{ secrets.PRUEBAS_ENTRADA_CLAVE_PUBLICA }}
+        run: |
+          if [ -n "$T" ] && [ -n "$S" ] && [ -n "$P" ]; then
+            echo "listos=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::capturas: faltan los secretos de pruebas; no se sacan fotos (ver ADR-038)."
+            echo "listos=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Archivos del PR y rutas a fotografiar
+        id: plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          CABEZA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "$BASE...$CABEZA" > "$RUNNER_TEMP/archivos.txt"
+          node scripts/fabrica/capturas.mjs rutas --archivos "$RUNNER_TEMP/archivos.txt" > "$RUNNER_TEMP/plan.json"
+          cat "$RUNNER_TEMP/plan.json"
+          echo "cuantas=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).rutas.length)' "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+          echo "base=$(node scripts/fabrica/config.mjs ver --clave plataformas.datos.base_pruebas)" >> "$GITHUB_OUTPUT"
+
+      - name: Instalar pnpm (versión de packageManager)
+        if: ${{ steps.secretos.outputs.listos == '1' && steps.plan.outputs.cuantas != '0' }}
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4 (por SHA, AM2)
+
+      - name: Instalar Node (versión de .nvmrc) con caché de pnpm
+        if: ${{ steps.secretos.outputs.listos == '1' && steps.plan.outputs.cuantas != '0' }}
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependencias y armar la app con datos de pruebas
+        if: ${{ steps.secretos.outputs.listos == '1' && steps.plan.outputs.cuantas != '0' }}
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.PRUEBAS_DATOS_TOKEN }}
+          AIRTABLE_BASE_ID: ${{ steps.plan.outputs.base }}
+          CLERK_SECRET_KEY: ${{ secrets.PRUEBAS_ENTRADA_CLAVE_SECRETA }}
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.PRUEBAS_ENTRADA_CLAVE_PUBLICA }}
+          NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+          VP_AMBIENTE: dev
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Levantar la app en el puerto 3000
+        if: ${{ steps.secretos.outputs.listos == '1' && steps.plan.outputs.cuantas != '0' }}
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.PRUEBAS_DATOS_TOKEN }}
+          AIRTABLE_BASE_ID: ${{ steps.plan.outputs.base }}
+          CLERK_SECRET_KEY: ${{ secrets.PRUEBAS_ENTRADA_CLAVE_SECRETA }}
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.PRUEBAS_ENTRADA_CLAVE_PUBLICA }}
+          NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+          VP_AMBIENTE: dev
+          # IPv4 primero en las llamadas de Node a servicios de afuera (RO-120): sin IPv6, un fetch puede quedar colgado.
+          NODE_OPTIONS: --dns-result-order=ipv4first
+        timeout-minutes: 6
+        run: |
+          # Igual que el hosting: sin -H. Amarrado a 127.0.0.1, toda ruta que pasa por el middleware quedaba colgada
+          # (corridas #4 y #5: un archivo estático respondía en 0,02 s; /api/health y /sign-in, nunca).
+          nohup pnpm exec next start -p 3000 < /dev/null > "$RUNNER_TEMP/servidor.log" 2>&1 &
+          # Cualquier respuesta HTTP (también 307 o 404) prueba que el servidor está arriba; cada intento, máx. 8 s.
+          for i in $(seq 1 20); do
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 http://127.0.0.1:3000/sign-in || true)
+            echo "intento $i: HTTP ${codigo:-sin respuesta}"
+            if [ -n "$codigo" ] && [ "$codigo" != "000" ]; then echo "app arriba"; exit 0; fi
+            sleep 3
+          done
+          echo "::error::la app no respondió"
+          exit 1
+
+      # Siempre que se levantó la app: lo que dijo el servidor (sin secretos: la app no los imprime).
+      - name: Log del servidor
+        if: ${{ always() && steps.secretos.outputs.listos == '1' && steps.plan.outputs.cuantas != '0' }}
+        run: |
+          (ss -ltnp 2>/dev/null | grep ':3000' || echo "nadie escucha en el puerto 3000") || true
+          # Qué responde y qué no: un archivo estático (sin middleware), la ruta de salud y la entrada.
+          for url in http://127.0.0.1:3000/icon.svg http://127.0.0.1:3000/api/health http://127.0.0.1:3000/sign-in http://localhost:3000/sign-in; do
+            curl -s -o /dev/null --max-time 15 -w "$url → HTTP %{http_code} en %{time_total} s\n" "$url" || echo "$url → sin respuesta"
+          done
+          tail -n 80 "$RUNNER_TEMP/servidor.log" 2>/dev/null || echo "sin log del servidor"
+
+      - name: Sacar las fotos y medir
+        id: sacar
+        if: ${{ steps.secretos.outputs.listos == '1' && steps.plan.outputs.cuantas != '0' }}
+        timeout-minutes: 12
+        env:
+          AIRTABLE_BASE_ID: ${{ steps.plan.outputs.base }}
+          CLERK_SECRET_KEY: ${{ secrets.PRUEBAS_ENTRADA_CLAVE_SECRETA }}
+          ANTHROPIC_API_KEY: ${{ secrets.REVISOR_UI_CLAVE }}
+          CAPTURAS_COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set +e
+          node scripts/fabrica/capturas.mjs sacar --archivos "$RUNNER_TEMP/archivos.txt" --salida "$SALIDA"
+          echo "codigo=$?" >> "$GITHUB_OUTPUT"
+          cat "$SALIDA/comentario.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          exit 0
+
+      - name: Guardar las fotos (artefacto «capturas», 14 días)
+        if: ${{ always() && steps.sacar.outcome == 'success' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: capturas
+          path: ${{ env.SALIDA }}
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Comentar en el PR
+        if: ${{ always() && steps.sacar.outcome == 'success' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: node scripts/fabrica/capturas.mjs comentar --salida "$SALIDA" --pr "$PR"
+
+      - name: Resultado
+        if: ${{ always() && steps.sacar.outcome == 'success' }}
+        env:
+          CODIGO: ${{ steps.sacar.outputs.codigo }}
+        run: |
+          if [ "$CODIGO" = "3" ]; then echo "::error::capturas: hay hallazgos altos (botón tapado o fuera de pantalla). Mira el comentario del PR."; exit 1; fi
+          if [ "$CODIGO" != "0" ]; then echo "::error::capturas: el robot no pudo terminar (código $CODIGO). Mira el comentario del PR."; tail -n 60 "$RUNNER_TEMP/servidor.log" || true; exit 1; fi
+          echo "capturas listas"
