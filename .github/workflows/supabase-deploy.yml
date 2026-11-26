@@ -101,7 +101,7 @@ jobs:
         if: ${{ steps.secretos.outputs.listos == '1' }}
         run: |
           set -euo pipefail
-          pnpm supabase db push --include-all
+          pnpm supabase db push --include-all --remote
           echo "### supabase-deploy · $RAMA" >> "$GITHUB_STEP_SUMMARY"
           echo "Migraciones aplicadas en el proyecto del environment «$RAMA» (ref de ${#SUPABASE_PROJECT_REF} caracteres)." >> "$GITHUB_STEP_SUMMARY"
           ls supabase/migrations >> "$GITHUB_STEP_SUMMARY"
