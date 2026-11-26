@@ -101,7 +101,7 @@ jobs:
         if: ${{ steps.secretos.outputs.listos == '1' }}
         run: |
           set -euo pipefail
-          pnpm supabase db push --include-all --remote
+          pnpm supabase db push --include-all --remote --yes
           echo "### supabase-deploy · $RAMA" >> "$GITHUB_STEP_SUMMARY"
           echo "Migraciones aplicadas en el proyecto del environment «$RAMA» (ref de ${#SUPABASE_PROJECT_REF} caracteres)." >> "$GITHUB_STEP_SUMMARY"
           ls supabase/migrations >> "$GITHUB_STEP_SUMMARY"
@@ -112,7 +112,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -d supabase/functions ] && [ -n "$(ls -A supabase/functions 2>/dev/null | grep -v '^_shared$' || true)" ]; then
-            pnpm supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+            pnpm supabase functions deploy --yes
           else
             echo "Sin Edge Functions todavía (llegan con la Tanda 2)."
           fi

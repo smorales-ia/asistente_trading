@@ -36,7 +36,7 @@ Database y Migrations (lectura/escritura); vence el **1-nov-2027** (anotar su re
 3. Al llegar a `dev`, job `desplegar` con el environment `dev`: `supabase link --project-ref $SUPABASE_PROJECT_REF` y
    `supabase db push` → `iapro-dev`. Al llegar a `qa` (PR `dev → qa`), lo mismo con el environment `qa` → `iapro-qa`.
    Al llegar a `main`, el environment `produccion`: hoy avisa «prd no existe» y termina en verde.
-   **CLI 3.x:** `db push` apunta a la base local por defecto; el workflow usa `db push --include-all --remote` (26-nov-2026).
+   **CLI 3.x:** `db push` apunta a la base local por defecto; el workflow usa `db push --include-all --remote --yes` y `functions deploy --yes` (sin terminal, todo cambio en el proyecto remoto pide `--yes`; 26-nov-2026).
 4. Una migración ya aplicada en `dev` no se edita: el cambio siguiente es otra migración.
 5. **La primera migración (`0001_base.sql`) se aplica en `iapro-dev` cuando Sergio mergea el PR de la Fase 0 a `dev`**
    con los secretos del environment `dev` ya pegados. Si el environment está vacío, el job avisa y queda en verde; se
