@@ -7,7 +7,9 @@
     "2026-11-26-supabase-cli3-remote"
   ],
   "barrido": {
-    "version_fabrica": "1.1.0"
+    "version_fabrica": "1.1.0",
+    "ultimo": "2026-11-26",
+    "ultimo_completo": "2026-11-26"
   },
   "firmas": {
     "fabrica/ro-03": {
@@ -472,7 +474,34 @@
     }
   },
   "lapidas": {},
-  "salud": {},
+  "salud": {
+    "fecha": "2026-11-26",
+    "ventana_tareas": 0,
+    "vueltas_promedio_aprobador": null,
+    "vueltas_extra_promedio": null,
+    "gates_rojos_por_tarea": null,
+    "auditorias_falla": 0,
+    "fugas_30d": 0,
+    "no_encontrado_por_tarea": null,
+    "firmas_sin_canonizar": 0,
+    "bateria_ciega": {
+      "puntaje": 0.765,
+      "factory": 0.8,
+      "proyecto": 0.75,
+      "fecha": "2026-11-26"
+    },
+    "fugas": 0,
+    "fabrica": {
+      "enviadas": 2,
+      "respondidas": 23,
+      "fugas_fa": 0
+    },
+    "anterior": null,
+    "flechas": null,
+    "historial": [
+      {}
+    ]
+  },
   "vencimientos": {
     "cuentas-y-accesos": 90,
     "entorno-maquina": 30,
