@@ -1,9 +1,11 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-11-17",
+  "actualizado": "2026-11-26",
   "tareas_procesadas": [],
-  "sesiones_procesadas": [],
+  "sesiones_procesadas": [
+    "2026-11-26-supabase-cli3-remote"
+  ],
   "barrido": {
     "version_fabrica": "1.1.0"
   },
@@ -421,6 +423,52 @@
       "respondida": "2026-11-25",
       "version_respuesta": "1.1.0",
       "nota": "Sembrada el 17-nov-2026 como copia de la RO-150 de if-ejecutiva; desde la fábrica 1.1.0 la regla vive en su cerebro como FA-150 (dos cerebros)."
+    },
+    "supabase/cli3-db-push-remote": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "ultima_cita": "2026-11-26",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        ".github/workflows"
+      ],
+      "enviada": "2026-11-26",
+      "destino_actual": "enviada a la fábrica (buzón FB-08) · dato en docs/brain/supabase.md:39",
+      "ocurrencias": [
+        {
+          "issue": "2026-11-26-supabase-cli3-remote",
+          "sesion": "2026-11-26-supabase-cli3-remote",
+          "fecha": "2026-11-26",
+          "fuga": false
+        }
+      ]
+    },
+    "supabase/cli3-yes-en-ci": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "ultima_cita": "2026-11-26",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        ".github/workflows"
+      ],
+      "enviada": "2026-11-26",
+      "destino_actual": "enviada a la fábrica (buzón FB-08) · dato en docs/brain/supabase.md:39",
+      "ocurrencias": [
+        {
+          "issue": "2026-11-26-supabase-cli3-remote",
+          "sesion": "2026-11-26-supabase-cli3-remote",
+          "fecha": "2026-11-26",
+          "fuga": false
+        }
+      ]
     }
   },
   "lapidas": {},
