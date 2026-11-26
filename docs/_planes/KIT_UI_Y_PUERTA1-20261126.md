@@ -14,6 +14,10 @@
 
 ## 2. Lo que haces tú en v0.dev (por pantalla, unos 10 minutos)
 
+> **Versión recomendada (26-nov-2026):** [PROMPT_V0_RADAR-20261126](PROMPT_V0_RADAR-20261126.md): un prompt maestro y
+> después una pantalla por mensaje en el mismo chat, con el diseño, los tipos de datos y la corrección por si v0 se
+> desvía. Lo de abajo queda como resumen corto.
+
 1. Entra a v0.dev y abre un chat nuevo por cada pantalla de las tablas de abajo.
 2. Pega el **prompt base** y, debajo, el texto de la pantalla.
 3. Pide ajustes en el mismo chat hasta que te guste.
