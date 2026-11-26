@@ -1,0 +1,11 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-seguridad] app/api/x/route.ts:18 — comprobar la sesión antes de escribir — verifica: test 401 sin sesión",
+    "[rev-ux] components/x.tsx:72 — usar el mensaje canónico literal — verifica: grep del literal"
+  ],
+  "descartes": [
+    { "origen": "rev-codigo", "hallazgo": "lib/y.ts:12 — duplica una constante", "razon": "ya existía en la rama de integración; fuera del alcance SÍ" }
+  ]
+}

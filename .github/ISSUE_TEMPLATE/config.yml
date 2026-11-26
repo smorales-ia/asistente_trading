@@ -1,0 +1,2 @@
+# Sin issues en blanco: todo issue nuevo usa uno de los tres formularios (error, pedido, mejora).
+blank_issues_enabled: false

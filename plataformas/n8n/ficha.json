@@ -1,0 +1,20 @@
+{
+  "_leeme": "Ficha de plataforma (FB-14): lo general de la herramienta, sin datos de un proyecto. La revisa node scripts/fabrica/fichas.mjs revisar.",
+  "version": 1,
+  "clave": "n8n",
+  "nombre": "n8n",
+  "tipo": "automatizacion",
+  "skill": "plataforma-automatizacion",
+  "hosts_api": [],
+  "_hosts_api": "n8n Community corre en una instancia propia de cada proyecto: sus hosts (pruebas y producción) van en la config del proyecto",
+  "patron_produccion": null,
+  "dominios_nube": [],
+  "_dominios_nube": "la nube alcanza solo la instancia de pruebas, por el dominio de su hosting (ver la ficha de hosting); la de producción nunca",
+  "secretos": ["N8N_API_KEY_PRUEBAS", "N8N_API_KEY_PRD", "N8N_ENCRYPTION_KEY", "N8N_HMAC_SECRET"],
+  "_secretos": "N8N_API_KEY_PRD solo en el environment de producción de GitHub Actions: ninguna sesión la lee",
+  "riesgo": [
+    { "nivel": "alto", "patron": "n8n/workflows/prd/**", "motivo": "workflows de producción: al llegar a la rama de producción se aplican en la instancia real", "excepto_tests": false },
+    { "nivel": "alto", "patron": "infra/n8n/prd/**", "motivo": "versión y configuración de la instancia de producción", "excepto_tests": false },
+    { "nivel": "medio", "patron": "scripts/n8n/aplicar.mjs", "motivo": "lo corre el workflow contra la instancia de producción", "excepto_tests": true }
+  ]
+}

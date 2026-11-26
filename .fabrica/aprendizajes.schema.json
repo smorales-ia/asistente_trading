@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fabrica/aprendizajes.schema.json",
+  "title": "Captura de aprendizajes de un agente en una tarea de la factory, o de una sesión manual",
+  "description": "Tarea: un archivo por agente y por pasada, .fabrica/tareas/<issue>/aprendizajes/<NN>-<agente>[-vueltaK].json (uno por agente = sin conflictos entre revisores en paralelo). Sesión manual (AA4, versión 2 o 3): un archivo por sesión, .fabrica/sesiones/<AAAA-MM-DD>-<slug>.json, con origen «sesion». Lo lee solo el bibliotecario en su barrido (DF-012). Nadie más escribe docs/aprendizajes.md, docs/brain/reglas/ ni CLAUDE.md. Nunca contiene valores secretos.",
+  "type": "object",
+  "required": ["version", "agente", "modelo", "fecha", "paso", "lecturas", "items"],
+  "additionalProperties": false,
+  "allOf": [
+    { "if": { "properties": { "origen": { "const": "sesion" } }, "required": ["origen"] },
+      "then": { "required": ["nombre", "titulo"], "properties": { "version": { "enum": [2, 3] }, "agente": { "enum": ["sesion-local", "sesion-nube"] } } },
+      "else": { "required": ["issue"] } },
+    { "if": { "properties": { "version": { "const": 3 } }, "required": ["version"] },
+      "then": { "properties": { "items": { "items": { "required": ["alcance"] } } } } }
+  ],
+  "properties": {
+    "version": { "enum": [1, 2, 3], "description": "1 = captura de tarea (la de siempre) · 2 = admite además «origen: sesion» (AA4) · 3 = cada ítem dice su «alcance» (FB-07)." },
+    "origen": { "enum": ["tarea", "sesion"], "description": "Sin el campo = tarea. «sesion» = una sesión manual de Claude (PC o nube), no un agente de la factory." },
+    "issue": { "type": "integer", "minimum": 1, "description": "Obligatorio en una tarea; en una sesión, el issue si lo hubo." },
+    "nombre": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(-[a-z0-9]+)*$", "description": "Solo sesión: igual al nombre del archivo sin .json (AAAA-MM-DD-slug)." },
+    "titulo": { "type": "string", "maxLength": 120, "description": "Solo sesión: título corto para el encabezado de la bitácora («### AAAA-MM-DD — <titulo>»)." },
+    "contexto": { "type": "string", "maxLength": 400, "description": "Solo sesión: en qué paso, RF o tarea se estaba (la línea **Contexto:** de la bitácora)." },
+    "pr": { "type": "string", "description": "Solo sesión: URL del PR donde viaja la captura, si lo hay." },
+    "agente": {
+      "enum": ["recepcion", "redactor-spec", "probador-rojo", "constructor", "probador-gate",
+               "revisor-seguridad", "revisor-codigo", "revisor-ux", "revisor-ui",
+               "aprobador", "revisor-riesgo", "auditor-ciego", "bibliotecario", "director",
+               "sesion-local", "sesion-nube"],
+      "description": "«director» = la sesión que lleva la tarea (skill fabrica), en aprendizajes/09-director.json (AM5). «sesion-local» / «sesion-nube» = una sesión manual (AA4)."
+    },
+    "modelo": { "type": "string", "description": "Modelo con que corrió el agente (p. ej. claude-sonnet-…). El director pone el modelo REAL de su sesión." },
+    "sesion": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$", "description": "Id de la sesión de la nube (el que muestra estado.mjs ver). Solo el director; opcional." },
+    "operacion": {
+      "description": "Rastro del director (AM5): lo que no queda en ningún informe. Solo en 09-director.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minutos": { "type": "integer", "minimum": 0, "description": "Desde «iniciar» hasta el cierre." },
+        "relanzados": {
+          "type": "array",
+          "items": { "type": "object", "required": ["agente", "motivo"], "additionalProperties": false,
+            "properties": { "agente": { "type": "string" }, "motivo": { "type": "string", "maxLength": 300 } } }
+        },
+        "bloqueos_guardia": {
+          "type": "array",
+          "items": { "type": "object", "required": ["motivo"], "additionalProperties": false,
+            "properties": { "motivo": { "type": "string", "maxLength": 300 }, "comando": { "type": "string", "maxLength": 200, "description": "El comando recortado, sin valores secretos." } } }
+        }
+      }
+    },
+    "fecha": { "type": "string", "format": "date-time" },
+    "paso": { "type": "string", "description": "Paso del flujo en estado.json (p. ej. 'construccion', 'gate', 'revision', 'aprobacion-vuelta-2')." },
+    "vuelta": { "type": "integer", "minimum": 1, "maximum": 3, "description": "Vuelta del aprobador en que se produjo (si aplica)." },
+    "lecturas": {
+      "description": "Qué leyó del brain y si le sirvió. Alimenta la poda del contexto y la batería ciega.",
+      "type": "object",
+      "required": ["archivos", "no_encontrado"],
+      "additionalProperties": false,
+      "properties": {
+        "archivos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["ruta", "util"],
+            "additionalProperties": false,
+            "properties": {
+              "ruta": { "type": "string" },
+              "seccion": { "type": "string", "description": "Sección o regla leída (p. ej. 'FA-03', '§Testing')." },
+              "util": { "enum": ["si", "no", "parcial"] }
+            }
+          }
+        },
+        "no_encontrado": {
+          "description": "Preguntas que el brain no respondió (o respondió mal). Cada una es candidata a corrección del índice o del tema y a pregunta nueva de docs/brain/pruebas/bateria-ciega.json.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["pregunta", "donde_busco"],
+            "additionalProperties": false,
+            "properties": {
+              "pregunta": { "type": "string" },
+              "donde_busco": { "type": "array", "items": { "type": "string" } },
+              "respuesta_hallada_en": { "type": "string", "description": "Si al final la encontró fuera del brain (código, schema, Make), dónde." }
+            }
+          }
+        }
+      }
+    },
+    "items": { "type": "array", "items": { "$ref": "#/$defs/item" } }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "required": ["id", "tipo", "resumen", "firma", "evidencia", "destino_sugerido", "verificable_con_codigo", "severidad", "confianza"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z-]+-[0-9]{2}$", "description": "Único dentro del archivo, p. ej. 'constructor-01'." },
+        "tipo": {
+          "enum": ["leccion", "error_gate", "hallazgo_revisor", "hallazgo_auditor", "motivo_vuelta_aprobador",
+                   "dato_brain_falso", "puntero_roto", "regla_aplicada", "regla_contradictoria",
+                   "decision_tomada", "decision_de_producto_pendiente"],
+          "description": "regla_aplicada = una regla existente evitó un error (cuenta como cita y mantiene viva la regla)."
+        },
+        "resumen": { "type": "string", "maxLength": 200, "description": "Una línea en español simple." },
+        "sintoma": { "type": "string" },
+        "causa_raiz": { "type": "string" },
+        "solucion": { "type": "string" },
+        "prevencion": { "type": "string" },
+        "firma": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "Clave estable para contar repeticiones y deduplicar: dominio/tema. Dominios: comandos, metodo, airtable, make, carbone, ui, api, tests, entorno, nube, git, secretos, spec, brain, factory. Ej.: airtable/fecha-date-utc."
+        },
+        "alcance": {
+          "type": "string",
+          "pattern": "^(factory|proyecto|plataforma:[a-z0-9]+(-[a-z0-9]+)*)$",
+          "description": "De quién es la lección (AA6 · FB-07). Obligatorio en la versión 3. factory = si la lección cambia un archivo de la fábrica; plataforma:<nombre> = si vale para cualquier proyecto con esa herramienta (nombre en kebab minúsculas); proyecto = si depende del producto. Un ítem de versión 1 o 2 sin el campo se lee como «sin clasificar». En el libro mayor cada lección ligada a una RO lo lleva y no cambia sin el carril reglas."
+        },
+        "candidata_fabrica": { "type": "boolean", "description": "Opcional (FB-07): true = quien captura cree que la lección podría volver a la fábrica." },
+        "reglas_relacionadas": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^(RO-[0-9]+|ADR-[0-9]{3}|CI-[0-9]+|RN-[0-9]+|RF-[0-9]+|D-[0-9]+)$" },
+          "description": "Reglas o decisiones que aplican. Si la regla existía y no se aplicó, marcar fuga."
+        },
+        "fuga": { "type": "boolean", "default": false, "description": "true = había una regla que lo prevenía y no se aplicó." },
+        "evidencia": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "ruta": { "type": "string" },
+              "linea": { "type": "integer", "minimum": 1 },
+              "comando": { "type": "string" },
+              "extracto": { "type": "string", "maxLength": 600, "description": "Salida textual recortada. Jamás valores secretos." }
+            }
+          }
+        },
+        "costo": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "vueltas_aprobador": { "type": "integer", "minimum": 0 },
+            "reintentos_gate": { "type": "integer", "minimum": 0 },
+            "minutos_aprox": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "destino_sugerido": {
+          "enum": ["bitacora", "regla_nueva", "ampliar_regla", "claude_carpeta", "adr", "dato_brain", "indice",
+                   "bateria", "test", "hook", "check_ci", "issue_producto", "ninguno"],
+          "description": "Sugerencia: el destino final lo decide el bibliotecario con la escalera de DF-012."
+        },
+        "destino_ruta": { "type": "string", "description": "Archivo destino sugerido (p. ej. docs/brain/reglas/airtable.md, components/CLAUDE.md)." },
+        "verificable_con_codigo": { "type": "boolean" },
+        "propuesta_verificacion": { "type": "string", "description": "Si es verificable: el grep, test o hook concreto." },
+        "dato_con_fecha": {
+          "type": "object",
+          "description": "Si el ítem corrige o confirma un dato del brain que vence: se escribe con la marca (verificado AAAA-MM-DD · ambiente).",
+          "additionalProperties": false,
+          "required": ["ruta", "clase", "verificado"],
+          "properties": {
+            "ruta": { "type": "string" },
+            "clase": { "enum": ["estado-make", "schema-airtable", "entorno-maquina", "cuentas-y-accesos", "otro"] },
+            "verificado": { "type": "string", "format": "date" },
+            "ambiente": { "enum": ["dev", "qa", "prd", "local"] }
+          }
+        },
+        "severidad": { "enum": ["baja", "media", "alta", "critica"], "description": "critica = secretos, producción o escritura irreversible; la regla que nazca no se archiva nunca." },
+        "confianza": { "enum": ["medida", "inferida"], "description": "medida = con comando y salida; inferida = razonamiento." }
+      }
+    }
+  }
+}

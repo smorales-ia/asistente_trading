@@ -1,0 +1,2 @@
+# Ficha vercel · fragmento para el gitleaks.toml del proyecto.
+# sin regla propia: los tokens de acceso de Vercel no tienen un prefijo fijo que los distinga; se cuidan por su nombre (VERCEL_TOKEN), nunca escritos.

@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-11-26-supabase-cli3-remote",
+  "titulo": "Supabase CLI 3: db push apunta a la base local si no se le pasa --remote",
+  "contexto": "Primer despliegue de supabase-deploy.yml al entrar el PR #1 a dev (Fase 0 del Radar), sesión en el PC del responsable.",
+  "agente": "sesion-local",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-26T16:05:00Z",
+  "paso": "cierre",
+  "pr": "https://github.com/smorales-ia/asistente_trading/pull/1",
+  "lecturas": {
+    "archivos": [
+      ".github/workflows/supabase-deploy.yml"
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "Con la CLI de Supabase 3.x, «supabase db push» apunta a la base local por defecto aunque el proyecto esté enlazado: para el proyecto remoto hay que pasar --remote.",
+      "sintoma": "El job desplegar falló con «failed to connect to postgres … 127.0.0.1:54322» y «pass --remote for iapro-dev».",
+      "causa_raiz": "La CLI 3.0 cambió el destino por defecto de db push de la base enlazada a la local.",
+      "solucion": "pnpm supabase db push --include-all --remote en supabase-deploy.yml.",
+      "prevencion": "Fijar la versión de la CLI (ya lo está: supabase@3.2.0) y revisar sus notas de cambio al subirla; la ficha supabase de la fábrica debería decirlo.",
+      "firma": "supabase/cli3-db-push-remote",
+      "alcance": "plataforma:supabase",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "pnpm supabase db push --include-all",
+          "extracto": "Target: local stack (127.0.0.1:54322) · default; pass --remote for iapro-dev"
+        }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "Con la CLI de Supabase 3.x, todo cambio en un proyecto remoto pide confirmación; en CI (sin terminal) hay que pasar --yes, si no termina en 1 sin cambiar nada.",
+      "sintoma": "«Confirmation required: Apply 2 migrations … This run can't ask because stdout is not a terminal. Nothing was changed. Re-run with --yes».",
+      "causa_raiz": "La CLI 3.0 pide confirmar los cambios en proyectos remotos y no la toma de supabase/.env.",
+      "solucion": "db push --include-all --remote --yes y functions deploy --yes en supabase-deploy.yml.",
+      "prevencion": "Leer las notas de cambio de la CLI al subir de versión mayor; la ficha supabase de la fábrica debería traer los comandos de CI de la 3.x.",
+      "firma": "supabase/cli3-yes-en-ci",
+      "alcance": "plataforma:supabase",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "pnpm supabase db push --include-all --remote",
+          "extracto": "Confirmation required … Re-run with --yes to confirm."
+        }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

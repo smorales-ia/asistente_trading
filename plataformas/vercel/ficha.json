@@ -1,0 +1,16 @@
+{
+  "_leeme": "Ficha de plataforma (FB-14): lo general de la herramienta, sin datos de un proyecto. La revisa node scripts/fabrica/fichas.mjs revisar.",
+  "version": 1,
+  "clave": "vercel",
+  "nombre": "Vercel",
+  "tipo": "hosting",
+  "skill": "stack-app",
+  "hosts_api": ["api.vercel.com"],
+  "patron_produccion": "^prj_[A-Za-z0-9]+$",
+  "_patron_produccion": "id del proyecto en Vercel; producción es su despliegue desde la rama de producción",
+  "dominios_nube": ["api.vercel.com", "*.vercel.app"],
+  "secretos": ["VERCEL_TOKEN", "VERCEL_ORG_ID", "VERCEL_PROJECT_ID"],
+  "riesgo": [
+    { "nivel": "alto", "patron": "vercel.json", "motivo": "configuración del despliegue: rutas, cabeceras, crons y funciones", "excepto_tests": false }
+  ]
+}

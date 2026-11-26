@@ -1,0 +1,91 @@
+# fabrica-adjuntos · baja los archivos adjuntos de un issue para la factory (plan B · DD9 · DF-044 · DF-046).
+#
+# La sesión de la nube no puede bajar un adjunto de este repo privado (DF-044). Este workflow sí, con un pase del
+# responsable: corre scripts/fabrica/adjuntos-rama.mjs preparar, que revisa el issue (issue.mjs: abierto, con la etiqueta
+# de disparo puesta por alguien con escritura), baja sus adjuntos SIN convertir y los deja nombrados por clave
+# (files-<id> · assets-<uuid>) con un lista.json. Después los sube, solos, a la rama temporal `adjuntos/<N>`
+# (historia propia, sin código). El director los trae con «adjuntos-rama.mjs traer <N>» (skill `fabrica` §1.7) y
+# fabrica-cierre borra la rama cuando el PR de la tarea se cierra.
+#
+# Cuándo corre:
+#   - al recibir un issue la etiqueta de disparo (la misma que enciende la factory, en paralelo con fabrica-disparo:
+#     la rama llega antes de que el director la necesite). Sin adjuntos no sube nada. Una etiqueta puesta por otro
+#     workflow no lo dispara (GitHub no encadena GITHUB_TOKEN): es a propósito;
+#   - a mano, «Run workflow» con el número del issue (si la sesión dijo «NO LLEGÓ»). Siempre desde `main`.
+# Seguridad:
+#   - FABRICA_ADJUNTOS_PAT (PAT clásico con `repo`, vence en 1 año) vive SOLO en el environment `fabrica`, que acepta
+#     solo `main`: una rama de trabajo no puede leerlo. Solo lo ve el paso que baja; el que sube usa el token del workflow.
+#     Sin él, cada archivo queda en lista.json con la causa y la tarea se bloquea con ella.
+#   - Todo dato del evento y todo secreto entra por `env:`; nada se interpola dentro de `run:`. El número lo valida
+#     el script (y el paso de subida).
+#   - `if:` del job literal: GitHub lo evalúa antes del checkout (config.check.mjs lo compara con la config).
+
+name: fabrica-adjuntos
+
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Número del issue cuyos adjuntos se preparan
+        required: true
+        type: string
+
+permissions:
+  contents: write # subir la rama adjuntos/<N>
+  issues: read # leer el issue, sus eventos y el permiso de quien puso la etiqueta
+
+jobs:
+  adjuntos:
+    name: adjuntos
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.label.name == 'fabrica' && !github.event.issue.pull_request) }}
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 10
+    environment: fabrica
+    # En el job y no en el workflow: así una etiqueta que no es la de disparo no cancela ni hace esperar a nadie.
+    concurrency:
+      group: fabrica-adjuntos-${{ github.event.issue.number || inputs.issue }}
+      cancel-in-progress: false
+    env:
+      ISSUE_NUMERO: ${{ github.event.issue.number || inputs.issue }}
+    steps:
+      - name: Traer la rama por defecto (de aquí sale el script)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Bajar los adjuntos del issue (con el pase de la factory)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FABRICA_ADJUNTOS_PAT: ${{ secrets.FABRICA_ADJUNTOS_PAT }}
+        run: node scripts/fabrica/adjuntos-rama.mjs preparar "$ISSUE_NUMERO" --carpeta "$RUNNER_TEMP/adjuntos"
+
+      - name: Subir los archivos a la rama adjuntos/<N>
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          carpeta="$RUNNER_TEMP/adjuntos"
+          if [ ! -f "$carpeta/lista.json" ]; then echo "Nada que subir (el issue no trae adjuntos o no corresponde)."; exit 0; fi
+          if [[ ! "$ISSUE_NUMERO" =~ ^[0-9]+$ ]]; then echo "::error::Número de issue inválido."; exit 1; fi
+          rama="adjuntos/$ISSUE_NUMERO"
+          cd "$carpeta"
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "adjuntos del issue #$ISSUE_NUMERO (plan B · DF-046)"
+          # Historia propia y forzada: cada corrida reemplaza la anterior (el issue pudo cambiar de archivos).
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push -q --force "https://github.com/$REPO.git" "HEAD:refs/heads/$rama"
+          echo "Rama $rama lista: la factory toma los archivos de ahí. La borra fabrica-cierre al cerrar el PR de la tarea."

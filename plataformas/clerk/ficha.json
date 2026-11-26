@@ -1,0 +1,17 @@
+{
+  "_leeme": "Ficha de plataforma (FB-14): lo general de la herramienta, sin datos de un proyecto. La revisa node scripts/fabrica/fichas.mjs revisar.",
+  "version": 1,
+  "clave": "clerk",
+  "nombre": "Clerk",
+  "tipo": "autenticacion",
+  "skill": "stack-app",
+  "hosts_api": ["api.clerk.com"],
+  "patron_produccion": "^pk_live_[A-Za-z0-9]+$",
+  "_patron_produccion": "la clave publicable de la instancia de producción empieza con pk_live_ (la de desarrollo, con pk_test_); no es secreta",
+  "dominios_nube": ["api.clerk.com", "*.clerk.accounts.dev", "img.clerk.com"],
+  "secretos": ["CLERK_SECRET_KEY"],
+  "riesgo": [
+    { "nivel": "alto", "patron": "middleware.ts", "motivo": "middleware de autenticación: decide qué rutas piden sesión", "excepto_tests": true },
+    { "nivel": "alto", "patron": "proxy.ts", "motivo": "nombre del middleware de autenticación desde Next.js 16", "excepto_tests": true }
+  ]
+}

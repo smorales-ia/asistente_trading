@@ -1,0 +1,18 @@
+{
+  "_leeme": "Ficha de plataforma (FB-14): lo general de la herramienta, sin datos de un proyecto. La revisa node scripts/fabrica/fichas.mjs revisar.",
+  "version": 1,
+  "clave": "airtable",
+  "nombre": "Airtable",
+  "tipo": "datos",
+  "skill": "plataforma-datos",
+  "hosts_api": ["api.airtable.com"],
+  "patron_produccion": "^app[A-Za-z0-9]{14}$",
+  "_patron_produccion": "id de la base: «app» y 14 letras o dígitos; el de pruebas tiene la misma forma, así que el proyecto escribe los dos en su config",
+  "dominios_nube": ["api.airtable.com", "dl.airtable.com", "*.airtableusercontent.com"],
+  "secretos": ["AIRTABLE_TOKEN"],
+  "riesgo": [
+    { "nivel": "alto", "patron": "airtable/esquema/**", "motivo": "tablas y campos que el adaptador crea en la base", "excepto_tests": false },
+    { "nivel": "alto", "patron": "scripts/adaptadores/**", "motivo": "adaptadores que escriben en la base desde GitHub Actions", "excepto_tests": false },
+    { "nivel": "medio", "patron": "lib/**/*airtable*", "motivo": "código que habla con Airtable", "excepto_tests": true }
+  ]
+}

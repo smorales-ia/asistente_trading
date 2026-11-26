@@ -1,0 +1,28 @@
+{
+  "name": "asistente-trading",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Radar de Oportunidades · backtest (IF-01) y radar (IF-02). Monorepo pnpm construido con la Software Factory.",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "typecheck": "node scripts/producto/gate-paso.mjs typecheck",
+    "lint": "node scripts/producto/gate-paso.mjs lint",
+    "test": "node scripts/producto/gate-paso.mjs test",
+    "test:hooks": "node scripts/producto/test-hooks.mjs",
+    "deno:check": "node scripts/producto/gate-paso.mjs deno:check",
+    "brain:check": "node scripts/brain/verificar-brain.mjs",
+    "spec:mapa": "node scripts/brain/spec-mapa.mjs",
+    "spec:check": "node scripts/brain/spec-mapa.mjs --check && node scripts/brain/spec-mapa.mjs --refs",
+    "portabilidad:check": "node --test scripts/producto/portabilidad.check.mjs",
+    "build": "node scripts/producto/gate-paso.mjs build",
+    "backtest": "node scripts/producto/gate-paso.mjs backtest",
+    "supabase": "pnpm dlx supabase@3.2.0"
+  },
+  "devDependencies": {
+    "typescript": "5.7.3",
+    "vitest": "4.1.10"
+  }
+}

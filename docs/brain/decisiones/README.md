@@ -1,0 +1,22 @@
+# Decisiones (ADR)
+
+Una decisión por archivo, ~15 líneas: fecha, quién decidió, estado, dónde está normada, contexto, decisión y
+consecuencias. Las decisiones de **producto** se normalizan en la Spec (§2.3 DE-xx, §15 D-xx); el ADR solo deja
+constancia y apunta a la sección. Las de arquitectura u operación viven aquí.
+
+## Decisiones de este repo
+
+Un ADR nuevo toma el número siguiente a la última fila de esta tabla. Los números de este repo son solo suyos: las
+decisiones de la fábrica se llaman DF-nnn y viven en su propio cerebro (abajo).
+
+| ADR | Decisión | Fecha |
+|---|---|---|
+| [001](ADR-001-fabrica-supabase-dev-qa-prd.md) | La fábrica se instala en este repo; Supabase es la plataforma de datos y el cerebro; ambientes dev → qa → prd (prd se crea al pasar a producción) | 17-nov-2026 |
+| [002](ADR-002-backtest-en-typescript.md) | El backtest se escribe en TypeScript: una sola implementación (`radar-core`) para backtest y radar (DE-02) | 17-nov-2026 |
+
+## Las decisiones de la fábrica (DF-nnn)
+
+No se copian aquí. Viajan con la fábrica en `.fabrica/brain/decisiones/` ([índice](../../../.fabrica/brain/README.md)),
+se citan `DF-nnn` y se actualizan solas con cada versión (`fabrica-actualizar.yml`). Hasta el 25-nov-2026 este repo
+guardaba 46 resúmenes heredados de `if-ejecutiva` con números ADR-0xx; se borraron al instalar la fábrica 1.1.0 y cada
+cita pasó a su DF con el mismo número (asesoría «dos cerebros», `docs/_planes/ASESORIA_DOS-CEREBROS-20261119.md` §5).

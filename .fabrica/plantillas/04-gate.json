@@ -1,0 +1,16 @@
+{
+  "ok": false,
+  "sha": "780c462abcdef0123456789abcdef0123456789a",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "frozen-lockfile sin cambios" },
+    { "nombre": "typegen", "ok": true, "resumen": "tipos de rutas generados" },
+    { "nombre": "typecheck", "ok": true, "resumen": "0 errores" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores · 3 avisos react-hooks (deuda conocida)" },
+    { "nombre": "test", "ok": false, "resumen": "1415/1416; falla C3 en components/x.test.tsx:42 expected 'Guardar' to be 'Guardando…'" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "7/7" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores · 2 avisos" },
+    { "nombre": "spec:check", "ok": true, "resumen": "mapa al día · 0 referencias rotas" },
+    { "nombre": "build", "ok": true, "resumen": "compilado sin errores" }
+  ],
+  "fecha": "2026-10-30T13:14:20Z"
+}

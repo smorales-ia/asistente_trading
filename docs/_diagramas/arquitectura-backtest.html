@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitectura del Backtest (Tanda 1 · IF-01)</title>
+<style>
+  :root { color-scheme: light dark; --bg: #FFFFFF; --fg: #0F172A; --muted: #475569; --linea: #334155; --borde: #E2E8F0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0B1220; --fg: #E5EEF7; --muted: #A3B2C7; --linea: #C7D2E0; --borde: #243041; } }
+  :root[data-theme="dark"] { --bg: #0B1220; --fg: #E5EEF7; --muted: #A3B2C7; --linea: #C7D2E0; --borde: #243041; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 40px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: baseline; justify-content: space-between; }
+  h1 { font-size: 22px; margin: 0; }
+  p.sub { margin: 4px 0 0; color: var(--muted); }
+  button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--borde); background: transparent; color: var(--fg); cursor: pointer; }
+  svg { display: block; width: 100%; height: auto; margin-top: 16px; }
+  .t { font-weight: 700; font-size: 14px; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .l { font-size: 12.5px; fill: var(--fg); }
+  .e { font-size: 11.5px; fill: var(--fg); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  .flecha polyline { stroke: var(--linea); stroke-width: 1.5; }
+  #punta path, #puntaInicio path { fill: var(--linea); }
+  .zona { font-size: 12px; fill: var(--muted); font-weight: 600; letter-spacing: .04em; }
+  footer { margin-top: 16px; display: grid; gap: 10px; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+  .ley i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid transparent; opacity: .9; }
+  .notas { font-size: 13px; color: var(--muted); border-top: 1px solid var(--borde); padding-top: 10px; }
+  .notas li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Arquitectura del Backtest (Tanda 1 · IF-01)</h1>
+      <p class="sub">De los datos gratuitos a la decisión por combinación. Un solo código (radar-core) que después usará el radar.</p>
+    </div>
+    <button type="button" id="tema" aria-label="Cambiar entre claro y oscuro">Claro / oscuro</button>
+  </header>
+  <svg viewBox="0 0 1340 790" role="img" aria-label="Arquitectura del Backtest (Tanda 1 · IF-01)">
+    <defs>
+      <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z"/></marker>
+      <marker id="puntaInicio" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 10 0 L 0 5 L 10 10 z"/></marker>
+    </defs>
+  <text class="zona" x="40" y="48">DATOS</text>
+  <text class="zona" x="380" y="48">CÓDIGO DEL PRODUCTO</text>
+  <text class="zona" x="770" y="48">DÓNDE CORRE Y DÓNDE QUEDA</text>
+  <text class="zona" x="1110" y="48">QUIÉN LO LEE</text>
+  <g class="caja">
+    <rect x="40" y="60" width="240" height="200" rx="8" fill="#D97706" fill-opacity="0.10" stroke="#D97706" stroke-width="1.6"/>
+    <text class="t" x="52" y="82" fill="#D97706">Fuentes de datos gratuitas</text>
+    <text class="s" x="270" y="252" text-anchor="end">Spec §7.1</text>
+    <text class="l" x="52" y="104">Yahoo · ^GSPC ^NDX ^GDAXI (1d) · FRED</text>
+    <text class="l" x="52" y="121">Dukascopy 1h · XAUUSD EURUSD</text>
+    <text class="l" x="52" y="138">   USDJPY XAGUSD DAX (2003+)</text>
+    <text class="l" x="52" y="155">Binance · BTCUSDT ETHUSDT 4h y 1d</text>
+    <text class="l" x="52" y="172">   (ZIP mensual + CHECKSUM)</text>
+    <text class="l" x="52" y="189">Bitstamp · BTCUSD 2011–2017</text>
+    <text class="l" x="52" y="206">Fed y BLS · fechas FOMC, CPI, NFP</text>
+    <text class="l" x="52" y="223">Respaldo: CSV a mano en el repo</text>
+  </g>
+  <g class="caja">
+    <rect x="380" y="60" width="280" height="290" rx="8" fill="#0F766E" fill-opacity="0.10" stroke="#0F766E" stroke-width="1.6"/>
+    <text class="t" x="392" y="82" fill="#0F766E">packages/backtest · CLI Node</text>
+    <text class="s" x="650" y="342" text-anchor="end">Spec §2.2 · §3.3</text>
+    <text class="l" x="392" y="104">pnpm backtest &lt;orden&gt;: descargar · velas</text>
+    <text class="l" x="392" y="121">   correr · informe · fixtures · subir</text>
+    <text class="l" x="392" y="138">   prereg · verificar-datos</text>
+    <text class="l" x="392" y="155">config/ params.yaml · criteria.yaml</text>
+    <text class="l" x="392" y="172">   instruments.yaml · prereg.md (RF-02)</text>
+    <text class="l" x="392" y="189">events/ fomc.csv cpi.csv nfp.csv (RF-04)</text>
+    <text class="l" x="392" y="206">data/ (gitignored) · data/manifest.json</text>
+    <text class="l" x="392" y="223">   con sha256 por archivo (RF-03)</text>
+    <text class="l" x="392" y="240">results/&lt;run_id&gt;/ trades.csv equity.csv</text>
+    <text class="l" x="392" y="257">   metrics.json params_hash.txt (RF-10)</text>
+    <text class="l" x="392" y="274">Matriz RN-26: base · gestion · veto · sesgo</text>
+    <text class="l" x="392" y="291">   robustez · no_vistos · prueba · portafolio</text>
+    <text class="l" x="392" y="308">Informe por estrategia (RF-13)</text>
+  </g>
+  <g class="caja">
+    <rect x="380" y="420" width="280" height="190" rx="8" fill="#0F766E" fill-opacity="0.10" stroke="#0F766E" stroke-width="1.6"/>
+    <text class="t" x="392" y="442" fill="#0F766E">packages/radar-core · TS puro</text>
+    <text class="s" x="650" y="602" text-anchor="end">Spec §2.2 · RT-01</text>
+    <text class="l" x="392" y="464">Cero dependencias; lo importan backtest,</text>
+    <text class="l" x="392" y="481">   Edge Functions (Deno) y dashboard</text>
+    <text class="l" x="392" y="498">indicadores/ ema sma rma rsi atr bb (RF-01)</text>
+    <text class="l" x="392" y="515">estrategias/ e1 e2 e3: velas → señales (RF-09)</text>
+    <text class="l" x="392" y="532">motor/ fills costos financiacion tamano</text>
+    <text class="l" x="392" y="549">   escalera portafolio (RF-05 · 06 · 07)</text>
+    <text class="l" x="392" y="566">estadistica/ t-stat · Monte Carlo (RF-08)</text>
+    <text class="l" x="392" y="583">canonicalHash() · clasificarBacktest()</text>
+  </g>
+  <g class="caja">
+    <rect x="770" y="60" width="230" height="130" rx="8" fill="#4B5563" fill-opacity="0.10" stroke="#4B5563" stroke-width="1.6"/>
+    <text class="t" x="782" y="82" fill="#4B5563">GitHub Actions</text>
+    <text class="s" x="990" y="182" text-anchor="end">RF-18 · DE-12</text>
+    <text class="l" x="782" y="104">backtest-corrida.yml</text>
+    <text class="l" x="782" y="121">   (workflow_dispatch: bloque,</text>
+    <text class="l" x="782" y="138">   ambiente dev | prd)</text>
+    <text class="l" x="782" y="155">Secretos solo del environment</text>
+    <text class="l" x="782" y="172">results/ como artefacto 14 días</text>
+  </g>
+  <g class="caja">
+    <rect x="770" y="230" width="230" height="410" rx="8" fill="#15803D" fill-opacity="0.10" stroke="#15803D" stroke-width="1.6"/>
+    <text class="t" x="782" y="252" fill="#15803D">Supabase · iapro-dev / iapro-qa</text>
+    <text class="s" x="990" y="632" text-anchor="end">Spec §6.2 · §6.4</text>
+    <text class="l" x="782" y="274">Tablas (RLS en todas):</text>
+    <text class="l" x="782" y="291">  estrategias · activos (espejo</text>
+    <text class="l" x="782" y="308">    de instruments.yaml)</text>
+    <text class="l" x="782" y="325">  preregistros (1 vigente,</text>
+    <text class="l" x="782" y="342">    oos_corrido)</text>
+    <text class="l" x="782" y="359">  criterios (= criteria.yaml)</text>
+    <text class="l" x="782" y="376">  backtests · UNIQUE(estrategia,</text>
+    <text class="l" x="782" y="393">    activo, timeframe, periodo,</text>
+    <text class="l" x="782" y="410">    variante, params_hash)</text>
+    <text class="l" x="782" y="427">  combinaciones ← solo por RPC</text>
+    <text class="l" x="782" y="444">Trigger clasificar_backtest()</text>
+    <text class="l" x="782" y="461">   al insertar, criterio vigente</text>
+    <text class="l" x="782" y="478">RPC security definer:</text>
+    <text class="l" x="782" y="495">  firmar_preregistro() · al merge</text>
+    <text class="l" x="782" y="512">  decidir_combinacion() · exige</text>
+    <text class="l" x="782" y="529">    corrida prueba (RN-30)</text>
+    <text class="l" x="782" y="546">Storage privado: backtests/</text>
+    <text class="l" x="782" y="563">   (CSV, curva, informe) y</text>
+    <text class="l" x="782" y="580">   datos-mercado/ (manifiesto)</text>
+    <text class="l" x="782" y="597">Auth magic link · usuarios</text>
+    <text class="l" x="782" y="614">Esquema por supabase-deploy.yml</text>
+  </g>
+  <g class="caja">
+    <rect x="770" y="660" width="230" height="110" rx="8" fill="#0F766E" fill-opacity="0.10" stroke="#0F766E" stroke-width="1.6"/>
+    <text class="t" x="782" y="682" fill="#0F766E">Lo que recibe la Tanda 2</text>
+    <text class="s" x="990" y="762" text-anchor="end">Spec §3.5</text>
+    <text class="l" x="782" y="704">radar-core: se importa, no se</text>
+    <text class="l" x="782" y="721">   reescribe</text>
+    <text class="l" x="782" y="738">fixtures: 300 velas por activo,</text>
+    <text class="l" x="782" y="755">   20 operaciones por estrategia</text>
+  </g>
+  <g class="caja">
+    <rect x="1110" y="230" width="190" height="250" rx="8" fill="#1D4ED8" fill-opacity="0.10" stroke="#1D4ED8" stroke-width="1.6"/>
+    <text class="t" x="1122" y="252" fill="#1D4ED8">IF-01 · Consola de Backtest</text>
+    <text class="s" x="1290" y="472" text-anchor="end">Spec §3.2 · §8.2</text>
+    <text class="l" x="1122" y="274">apps/dashboard · Next.js</text>
+    <text class="l" x="1122" y="291">   App Router · Vercel</text>
+    <text class="l" x="1122" y="308">/backtest (RF-15)</text>
+    <text class="l" x="1122" y="325">/backtest/corridas/[codigo]</text>
+    <text class="l" x="1122" y="342">/backtest/combinaciones</text>
+    <text class="l" x="1122" y="359">   (RF-16)</text>
+    <text class="l" x="1122" y="376">/backtest/preregistro (RF-17)</text>
+    <text class="l" x="1122" y="393">/backtest/datos</text>
+    <text class="l" x="1122" y="410">Lee con la clave publishable</text>
+    <text class="l" x="1122" y="427">   bajo RLS; escribe por RPC</text>
+    <text class="l" x="1122" y="444">Prototipo v0: docs/_sync_v0/</text>
+    <text class="l" x="1122" y="461">   if01-* (DE-07)</text>
+  </g>
+  <g class="caja">
+    <rect x="1110" y="530" width="190" height="100" rx="8" fill="#BE185D" fill-opacity="0.10" stroke="#BE185D" stroke-width="1.6"/>
+    <text class="t" x="1122" y="552" fill="#BE185D">Sergio</text>
+    
+    <text class="l" x="1122" y="574">Lee corridas y métricas</text>
+    <text class="l" x="1122" y="591">Firma el pre-registro (1 vez)</text>
+    <text class="l" x="1122" y="608">Decide cada combinación</text>
+    <text class="l" x="1122" y="625">Lanza la corrida en Actions</text>
+  </g>
+  <g class="caja">
+    <rect x="40" y="660" width="240" height="110" rx="8" fill="#64748B" fill-opacity="0.10" stroke="#64748B" stroke-width="1.6" stroke-dasharray="6 4"/>
+    <text class="t" x="52" y="682" fill="#64748B">Software Factory (nube)</text>
+    <text class="s" x="270" y="762" text-anchor="end">DE-12 · RT-12</text>
+    <text class="l" x="52" y="704">Construye los bloques de §3.4</text>
+    <text class="l" x="52" y="721">Prueba solo con fixtures congelados</text>
+    <text class="l" x="52" y="738">Nunca descarga ni corre la matriz</text>
+    <text class="l" x="52" y="755">Sin red a Yahoo, FRED, Dukascopy, Binance</text>
+  </g>
+  <g class="flecha">
+    <polyline points="280,160 380,160" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="330" y="150" text-anchor="middle">CSV · ZIP · HTML</text>
+  </g>
+  <g class="flecha">
+    <polyline points="280,200 380,200" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="330" y="218" text-anchor="middle">una vez, con caché</text>
+    <text class="e" x="330" y="233" text-anchor="middle">y reintentos (RF-03)</text>
+  </g>
+  <g class="flecha">
+    <polyline points="770,110 660,110" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="715" y="100" text-anchor="middle">corre un bloque</text>
+  </g>
+  <g class="flecha">
+    <polyline points="660,300 770,300" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="715" y="265" text-anchor="middle">subir (RF-12): fila en</text>
+    <text class="e" x="715" y="280" text-anchor="middle">backtests (upsert) y</text>
+    <text class="e" x="715" y="295" text-anchor="middle">archivos a Storage</text>
+  </g>
+  <g class="flecha">
+    <polyline points="660,340 770,340" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="715" y="358" text-anchor="middle">prereg (RF-02): fila</text>
+    <text class="e" x="715" y="373" text-anchor="middle">en preregistros + tag git</text>
+  </g>
+  <g class="flecha">
+    <polyline points="885,190 885,230" fill="none" marker-end="url(#punta)" marker-start="url(#puntaInicio)"/>
+    <text class="e" x="893" y="205" text-anchor="start">datos-mercado/ con el</text>
+    <text class="e" x="893" y="220" text-anchor="start">mismo manifiesto (RF-18)</text>
+  </g>
+  <g class="flecha">
+    <polyline points="500,350 500,420" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="492" y="380" text-anchor="end">velas alineadas (RN-19)</text>
+    <text class="e" x="492" y="395" text-anchor="end">parámetros de params.yaml</text>
+  </g>
+  <g class="flecha">
+    <polyline points="580,420 580,350" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="588" y="380" text-anchor="start">señales · llenados · R neto</text>
+    <text class="e" x="588" y="395" text-anchor="start">métricas · clasificación · hash</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1000,320 1110,320" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="1055" y="302" text-anchor="middle">lee bajo RLS</text>
+    <text class="e" x="1055" y="317" text-anchor="middle">CSV y curva</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1110,420 1000,420" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="1055" y="445" text-anchor="middle">solo lectura:</text>
+    <text class="e" x="1055" y="460" text-anchor="middle">el workflow decide</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1205,530 1205,480" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="1213" y="510" text-anchor="start">mira (firma = su merge)</text>
+  </g>
+  <g class="flecha">
+    <polyline points="1300,580 1322,580 1322,125 1000,125" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="1160" y="118" text-anchor="middle">lanza la corrida (workflow_dispatch)</text>
+  </g>
+  <g class="flecha">
+    <polyline points="520,610 520,715 770,715" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="645" y="707" text-anchor="middle">pnpm backtest fixtures (RF-14)</text>
+  </g>
+  <g class="flecha">
+    <polyline points="885,640 885,660" fill="none" marker-end="url(#punta)"/>
+    <text class="e" x="893" y="655" text-anchor="start">combinaciones con params_hash</text>
+  </g>
+  <g class="flecha">
+    <polyline points="280,715 330,715 330,560 380,560" fill="none" marker-end="url(#punta)" stroke-dasharray="5 4"/>
+    <text class="e" x="330" y="630" text-anchor="middle">construye</text>
+    <text class="e" x="330" y="645" text-anchor="middle">y prueba</text>
+  </g>
+  </svg>
+  <footer>
+    <div class="leyenda">
+      <span class="ley"><i style="background:#D97706"></i>Servicios externos</span>
+      <span class="ley"><i style="background:#0F766E"></i>Producto en TypeScript (radar-core, backtest)</span>
+      <span class="ley"><i style="background:#4B5563"></i>GitHub Actions</span>
+      <span class="ley"><i style="background:#15803D"></i>Supabase (Postgres, Storage, Edge Functions)</span>
+      <span class="ley"><i style="background:#1D4ED8"></i>Dashboard Next.js en Vercel</span>
+      <span class="ley"><i style="background:#BE185D"></i>Sergio (decide y ejecuta a mano)</span>
+      <span class="ley"><i style="background:#64748B;border-style:dashed"></i>Software Factory (construye; no corre en producción)</span>
+    </div>
+    <div class="notas">
+      <strong>Fuente:</strong> Spec v1.0.1 §2.2, §2.4, §2.5, §3, §5.3–§5.5, §6.2, §6.4, §7.1, §7.5, §8.2. Nada que la Spec no diga.
+      <ul>
+        <li>Las corridas completas (≈ 60 + robustez, menos de 10 minutos) corren en GitHub Actions o en el PC; la fábrica solo prueba con fixtures (DE-12, RT-12).</li>
+        <li>El bloque «prueba» (fuera de muestra) corre una sola vez y exige pre-registro firmado (RN-25); un fuera de muestra negativo descarta sin discusión.</li>
+        <li>Supabase es el cerebro desde la Tanda 1 (DE-03): cada corrida deja su fila en backtests; combinaciones se escribe solo con decidir_combinacion() y es la única tabla que lee el radar.</li>
+        <li>La Tanda 1 no construye nada del radar: ni ingesta, ni notificaciones, ni guardián (§3.1). Puerta 1 = al menos una estrategia activa en 3 de 5 activos (RN-30).</li>
+      </ul>
+    </div>
+  </footer>
+</main>
+<script>
+  (function () {
+    var r = document.documentElement, b = document.getElementById('tema');
+    function actual() { return r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+    b.addEventListener('click', function () { r.setAttribute('data-theme', actual() === 'dark' ? 'light' : 'dark'); });
+  })();
+</script>
+</body>
+</html>

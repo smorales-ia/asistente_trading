@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "components/x.tsx",
+      "linea": 40,
+      "detalle": "Nombre de variable poco claro (d).",
+      "sugerencia": "Renombrar a fechaVisita."
+    }
+  ]
+}

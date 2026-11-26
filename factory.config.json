@@ -1,0 +1,104 @@
+{
+  "_leeme": "Lo propio del Radar de Oportunidades para la Software Factory (DF-028 · Spec §16.1). Lo lee scripts/fabrica/config.mjs. Este repo USA la fábrica (es_fabrica false): la recibe de repo_fabrica y le manda sus lecciones de fábrica por el buzón. Riesgo alto y bajo el candado de todos los agentes: se cambia solo con el OK de Sergio. Sin secretos: solo nombres e identificadores públicos.",
+  "version": 1,
+  "proyecto": {
+    "nombre": "Radar",
+    "producto": "Radar de Oportunidades: IF-01 Consola de Backtest, IF-02 Dashboard del Radar",
+    "idioma": "es",
+    "responsable": "Sergio",
+    "mencion_github": "smorales-ia",
+    "es_fabrica": false
+  },
+  "repo_fabrica": "smorales-ia/fabrica",
+  "repo": {
+    "github": "smorales-ia/asistente_trading",
+    "rama_integracion": "dev",
+    "ramas_promocion": ["qa", "main"],
+    "rama_produccion": "main",
+    "ramas_protegidas": ["main", "master", "qa", "dev"],
+    "prefijos_tarea": ["fabrica", "claude"],
+    "ramas_bibliotecario": {
+      "registro": "fabrica/bitacora",
+      "reglas": "fabrica/aprendizajes"
+    }
+  },
+  "commits": {
+    "tipos": ["feat", "fix", "refactor", "docs", "test", "chore", "perf", "style"],
+    "scope_por_defecto": "radar"
+  },
+  "interfaces": [
+    { "id": "IF-01", "nombre": "Backtest", "scope": "backtest", "capitulo_spec": 3 },
+    { "id": "IF-02", "nombre": "Dashboard", "scope": "radar", "capitulo_spec": 4 }
+  ],
+  "plataformas": {
+    "_leeme": "base_pruebas = ref del proyecto Supabase iapro-dev (lo que ve la fábrica). iapro-qa (dhlwmeqvybuzncdsmpxd) vive en docs/brain/ambientes.md. base_produccion y el host de n8n-prd son marcadores hasta que existan (Spec §16.1): la guardia los exige y los usa para bloquear comandos que nombren producción.",
+    "datos": {
+      "nombre": "Supabase",
+      "hosts_api": ["api.supabase.com", "vhqszrayahmkgaeofhvr.supabase.co", "dhlwmeqvybuzncdsmpxd.supabase.co"],
+      "base_produccion": "iapro_prd_pendiente",
+      "base_pruebas": "vhqszrayahmkgaeofhvr"
+    },
+    "automatizacion": { "nombre": "n8n", "hosts_api": ["radar-n8n-prd.pendiente.invalid"] },
+    "app": { "nombre": "Next.js", "hosting": "Vercel", "autenticacion": "Supabase Auth" },
+    "secretos": { "nombre": "Doppler" },
+    "errores": { "nombre": "Sentry", "ambientes": ["qa", "production"] }
+  },
+  "etiquetas": {
+    "disparo": "fabrica",
+    "pausa": "fabrica-pausa",
+    "revision": "revision-sergio",
+    "en_integracion": "en-dev",
+    "riesgo": ["riesgo:bajo", "riesgo:medio", "riesgo:alto"],
+    "origen_sentry": "origen:sentry",
+    "origen_bibliotecario": "origen:bibliotecario",
+    "origen_pedido": "origen:pedido",
+    "parte_diario": "parte-diario",
+    "actualizar_rama": "actualizar-rama",
+    "conflicto": "conflicto-dev",
+    "cuenta_pro": "fabrica-cuenta-pro"
+  },
+  "frenos": {
+    "tope_pr": 3,
+    "tope_revision": 6,
+    "max_vueltas": 3,
+    "max_retomas": 2,
+    "limite_lineas_riesgo": 400
+  },
+  "motores": {
+    "_leeme": "Igual que if-ejecutiva (DF-060, DF-092): interruptor, workflow del respaldo, umbrales del vigía en horas y la corrida del respaldo. Sin secretos.",
+    "etiqueta_respaldo": "fabrica-motor-respaldo",
+    "workflow_respaldo": "fabrica-motor.yml",
+    "vigia": { "issue_sin_rama_h": 2, "relevo_sin_commit_h": 2, "tarea_quieta_h": 5, "mediciones_para_cambiar": 2, "minimo_en_respaldo_h": 6, "espera_maxima_h": 168 },
+    "respaldo": { "modelo": "claude-opus-5-5", "minutos_por_corrida": 50, "corridas_por_dia": 12, "usd_por_corrida": 30, "version_cli": "2.1.302" }
+  },
+  "riesgo": {
+    "_leeme": "Reglas de riesgo propias del proyecto: scripts/fabrica/riesgo.mjs las suma después de las suyas. Solo alto o medio (Spec §16.1).",
+    "reglas_proyecto": [
+      { "nivel": "alto", "patron": "supabase/migrations/**", "motivo": "esquema, RLS y RPC: al llegar a dev, qa y main se aplican en iapro-dev, iapro-qa y prd", "excepto_tests": false },
+      { "nivel": "alto", "patron": "supabase/functions/ingest/**", "motivo": "entrada del webhook de TradingView", "excepto_tests": false },
+      { "nivel": "alto", "patron": "n8n/workflows/prd/**", "motivo": "workflows de n8n-prd: al llegar a main se aplican en producción", "excepto_tests": false },
+      { "nivel": "alto", "patron": "infra/n8n/prd/**", "motivo": "versión y configuración de n8n-prd", "excepto_tests": false },
+      { "nivel": "alto", "patron": "packages/backtest/config/**", "motivo": "parámetros y criterios pre-registrados: cambiarlos invalida el pre-registro", "excepto_tests": false },
+      { "nivel": "alto", "patron": "pine/**", "motivo": "lo que dispara la alerta en vivo", "excepto_tests": false },
+      { "nivel": "medio", "patron": "packages/radar-core/src/motor/**", "motivo": "motor de simulación compartido con el radar", "excepto_tests": true },
+      { "nivel": "medio", "patron": "packages/radar-core/src/estrategias/**", "motivo": "reglas de las estrategias", "excepto_tests": true },
+      { "nivel": "medio", "patron": "supabase/functions/**", "motivo": "lógica del radar en vivo", "excepto_tests": true },
+      { "nivel": "medio", "patron": "n8n/workflows/pruebas/**", "motivo": "si cambia la firma de un webhook o un nodo Code sin test", "excepto_tests": true }
+    ]
+  },
+  "gate": {
+    "completo": ["typecheck", "lint", "test", "test:hooks", "deno:check", "brain:check", "spec:check", "portabilidad:check", "build"],
+    "liviano": ["test:hooks", "brain:check", "spec:check"]
+  },
+  "rutas": {
+    "spec": "docs/_md/Radar_Especificacion_Proyecto_v*.md",
+    "spec_mapa": "docs/brain/spec-mapa.md",
+    "indice": "docs/brain/INDICE.md",
+    "reglas_proyecto": "docs/brain/reglas/",
+    "decisiones": "docs/brain/decisiones/",
+    "plantillas_produccion": ["n8n/workflows/prd/**"],
+    "alias_fuentes": [
+      { "patron": "\\bEspecificaci[oó]n del Radar v(\\d+(?:\\.\\d+)+)", "raiz": "Radar_Especificacion_Proyecto" }
+    ]
+  }
+}
