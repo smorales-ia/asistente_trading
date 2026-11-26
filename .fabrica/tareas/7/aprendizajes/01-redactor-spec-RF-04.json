@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-26T21:00:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "util": "parcial" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.2-§3.4, §5.1, §5.3-§5.4, §5.8, §6.2, §7.1-§7.6, §10, §11, §15", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RN-13, RN-19, §5.x, §7.x", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "seccion": "paso backtest", "util": "si" },
+      { "ruta": "package.json", "util": "si" },
+      { "ruta": ".gitignore", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "no" },
+      { "ruta": "docs/CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué fecha se anota para una reunión de FOMC de dos días en events/fomc.csv?",
+        "donde_busco": ["Spec §3.3 RF-04", "Spec §5.1 RN-13", "Spec §7.1"]
+      },
+      {
+        "pregunta": "¿De qué fuente salen las velas 4h de ^GSPC y ^NDX que pide la matriz base?",
+        "donde_busco": ["Spec §5.4 RN-26", "Spec §7.1", "Spec §15 D-03 y D-11"]
+      },
+      {
+        "pregunta": "¿Quién graba las páginas del Fed y del BLS para los fixtures y llena el respaldo a mano de events/*.csv, si la nube no descarga?",
+        "donde_busco": ["Spec §7.1", "Spec §2.3 DE-12", "Spec §11 RT-12", "issue #7 Respuestas"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La matriz base pide 2 timeframes para los 5 activos, pero ^GSPC y ^NDX solo tienen diario de Yahoo: no hay fuente de sus velas 4h.",
+      "firma": "spec/indices-sin-fuente-4h",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 466, "extracto": "base | 3 estrategias × 5 activos × 2 timeframes = 30" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 622, "extracto": "^GSPC, ^NDX, ^GDAXI diario | Yahoo (v1.1.0, D-11)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-04", "RF-10", "D-03", "D-11"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice qué día se anota para una reunión de FOMC de dos días; cambia la ventana del veto de 24 h (RN-13). Supuesto: el día del comunicado.",
+      "firma": "spec/fecha-fomc-dos-dias",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 266, "extracto": "fomc.csv trae todas las reuniones 2005–2026 con date_utc,event,source_url" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 398, "extracto": "Sin entradas en las 24 h previas a FOMC, CPI, NFP (fechas históricas en events/)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-04", "RF-07"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-04 pide fomc.csv completo 2005–2026 y §7.1 respuestas grabadas, pero la nube no descarga: el PR llega con events/*.csv solo con encabezado y fixtures imitados.",
+      "firma": "spec/eventos-macro-fuera-de-la-nube",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 627, "extracto": "FOMC 2005–2026 | Fed | Scraper ... | Sin CSV oficial | Archivo a mano en el repo" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 630, "extracto": "Los tests nunca usan la red: respuestas grabadas en packages/backtest/src/datos/__fixtures__/" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 853, "extracto": "RT-12 La nube de la fábrica no sale a Yahoo, FRED, Dukascopy ni Binance" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-04", "RF-18"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda las specs de un mismo bloque se escriben en paralelo: la ruta de la CLI compartida (src/cli.ts) quedó como supuesto porque la spec de RF-02 aún no existía.",
+      "firma": "factory/tanda-archivo-compartido-entre-rf",
+      "evidencia": [
+        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 39, "extracto": "pnpm --filter backtest run cli -- <orden>" },
+        { "comando": "Glob .fabrica/tareas/7/01-spec*", "extracto": "No files found" }
+      ],
+      "destino_sugerido": "bitacora",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

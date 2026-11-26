@@ -2,10 +2,14 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "spec",
+  "etapa": "bloqueada",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "spec",
+    "motivo": "spec: 2 rechazos seguidos de formato (FA-137) en RF-05, RF-08, RF-09, RF-15 y RF-17: el primer rechazo pidió excluir .fabrica (--exclude-dir=.fabrica) y el segundo rechaza que el criterio nombre .fabrica; RF-01, RF-02, RF-16 y RF-18 pasaron con el flag antes de la ruta. Además INT-1 quedó BLOQUEADA: alcance sin dueño (lectura de data/manifest.json en el bucket datos-mercado entre RF-17 y RF-18)",
+    "fecha": "2026-11-26T20:48:46.719Z"
+  },
   "espera": null,
   "historial": [
     {
@@ -18,6 +22,12 @@
       "etapa": "recepcion",
       "resultado": "ok",
       "fecha": "2026-11-26T19:58:37.681Z",
+      "sesion": "cse_012gisQPCzAvVkMtRpn9m8Nt"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "BLOQUEADO: spec: 2 rechazos seguidos de formato (FA-137) en RF-05, RF-08, RF-09, RF-15 y RF-17: el primer rechazo pidió excluir .fabrica (--exclude-dir=.fabrica) y el segundo rechaza que el criterio nombre .fabrica; RF-01, RF-02, RF-16 y RF-18 pasaron con el flag antes de la ruta. Además INT-1 quedó BLOQUEADA: alcance sin dueño (lectura de data/manifest.json en el bucket datos-mercado entre RF-17 y RF-18)",
+      "fecha": "2026-11-26T20:48:46.719Z",
       "sesion": "cse_012gisQPCzAvVkMtRpn9m8Nt"
     }
   ],

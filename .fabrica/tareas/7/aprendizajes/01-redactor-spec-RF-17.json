@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-26T23:30:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-17, §3.2, §3.3, §6.2, §6.4, §8.1, §8.2", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§2.5, §3.1-§3.4, §6.1-§6.4, §7.1 (cierre), §8.1, §8.2, RNF-07", "util": "si" },
+      { "ruta": "supabase/migrations/0001_base.sql", "util": "si" },
+      { "ruta": "pnpm-workspace.yaml", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "fila RF-17", "util": "no" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-03.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "seccion": "§3, §4, C15, §6", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Quién crea el bucket datos-mercado, con qué política de lectura, y en qué ruta del bucket queda manifest.json?",
+        "donde_busco": ["Spec §7.1", "Spec §8.2 fila Datos", "Spec §3.3 RF-18", "01-spec-RF-12.md §3 NO", "01-spec-RF-03.md P1"]
+      },
+      {
+        "pregunta": "¿Qué rótulos y textos de estado literales llevan las pantallas Pre-registro y Datos?",
+        "donde_busco": ["Spec §3.2", "Spec §8.2", "Spec §14 glosario (no leído: los rótulos no son términos del dominio)"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La pantalla Datos lee el manifiesto 'subido a Storage', pero la Spec no dice quién lo sube, a qué ruta del bucket datos-mercado, ni quién crea el bucket y su política de lectura; RF-12 lo dejó a RF-18 y RF-03 lo pregunta (P1). La spec de RF-17 supone datos-mercado/manifest.json, bucket y política de RF-18.",
+      "firma": "spec/datos-mercado-manifiesto-sin-dueno-explicito",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 718, "extracto": "| Datos | Tabla del manifiesto | `data/manifest.json` (subido a Storage) | — |" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 631, "extracto": "en el bucket `datos-mercado/` de Storage con el mismo manifiesto" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "linea": 42, "extracto": "El bucket `datos-mercado/` y subir velas o datos (→ RF-18 de esta tanda #7" }
+      ],
+      "destino_sugerido": "ninguno",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-17", "RF-18", "RF-03"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "la spec INT-1 comprueba que RF-18 sube manifest.json a la ruta que lee apps/dashboard/lib/backtest/manifiesto.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no da los rótulos ni los textos de estado de Pre-registro y Datos (sin firmar, sin datos, fuera de muestra corrido o no); la spec los toma como supuesto conservador (S4) y van a los pendientes del PR.",
+      "firma": "spec/if01-rotulos-preregistro-datos",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 717, "extracto": "| Pre-registro | Texto de `prereg.md` · hash · tag · fecha · estado del fuera de muestra | `preregistros` |" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-17"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "Spec §2.5 dice que data/manifest.json va 'en git', pero la spec de RF-03 prohíbe commitear un manifiesto inventado, la corrida de Actions no commitea y §8.2 lee el manifiesto desde Storage: el 'en git' de §2.5 no tiene quién lo escriba.",
+      "firma": "spec/manifest-en-git-sin-escritor",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 209, "extracto": "data/ (gitignored) · data/manifest.json (en git)" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-03.md", "linea": 39, "extracto": "Commitear un `data/manifest.json` o archivos de `data/raw/` con datos inventados" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03", "RF-17", "RF-18"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "En la fase specs de una tanda las RF del mismo bloque se redactan sin la spec de la RF base (aquí RF-15 deja la app Next.js, el cliente de sesión y components/ui); la spec de RF-17 tiene que suponer rutas y piezas ajenas. Inyectar el cliente por parámetro en los lectores evita depender de una ruta aún no fijada.",
+      "firma": "factory/tanda-specs-del-bloque-sin-la-base",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/tanda.md", "linea": 38, "extracto": "| RF-15 | 7 | falta | — |" }
+      ],
+      "destino_sugerido": "regla_factory",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Un grep -r en «Verifica» se rechaza (FA-137) aunque sus carpetas no contengan .fabrica: hay que listar los archivos exactos sin -r, o poner --exclude-dir=.fabrica. C16 y C17 de RF-17 volvieron por eso.",
+      "firma": "factory/verifica-grep-recursivo-sin-excluir-fabrica",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-17.md", "linea": 113, "extracto": "grep -lE \"[\\\"']use client[\\\"']\" apps/dashboard/app/backtest/preregistro/page.tsx … (sin `-r`: solo esos siete archivos, ninguno bajo `.fabrica`)" }
+      ],
+      "destino_sugerido": "regla_factory",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-137"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "la skill spec-factory §Criterios y el prompt del redactor nombran la regla del grep -r junto a la del git diff con ':(exclude).fabrica'",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

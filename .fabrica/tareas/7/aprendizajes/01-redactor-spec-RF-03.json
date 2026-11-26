@@ -1,0 +1,95 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-26T21:00:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "util": "parcial" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§2.5, §3.2–§3.5, §7.1, §7.5, §10, §11, DE-12, D-01, D-11, RN-24", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-002-backtest-en-typescript.md", "util": "parcial" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "seccion": "paso backtest", "util": "si" },
+      { "ruta": "scripts/fabrica/alcance.mjs", "seccion": "leerTabla, CE1", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "package.json y lockfile", "util": "si" },
+      { "ruta": "docs/brain/rutinas-fabrica.md", "seccion": "red de la nube", "util": "si" },
+      { "ruta": ".gitignore", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué rango de fechas baja por defecto `pnpm backtest descargar <fuente>` para Yahoo y Dukascopy?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-03", "§7.1", "§5 RN-24"]
+      },
+      {
+        "pregunta": "¿Quién commitea el primer data/manifest.json real si la corrida de Actions no commitea?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-17 y RF-18", "§7.1", ".gitignore"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-03 no fija el rango de fechas por defecto de cada fuente; se tomó 2005-01 (Yahoo), 2003-01 (Dukascopy) hasta 2026-10 por RN-24 y §7.1, como supuesto conservador.",
+      "firma": "spec/rango-descarga-por-defecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 265, "extracto": "RF-03 Descarga reproducible: Yahoo, FRED, Dukascopy 1h, Binance, Bitstamp 2011–2017, con caché por mes" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 457, "extracto": "RN-24 Períodos: diseño 2005-01-01 a 2018-12-31; prueba hasta 2026-11-01; no vistos: todo el histórico disponible" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec pone data/manifest.json en git (§2.5) y la pantalla Datos lo lee (RF-17), pero ninguna RF dice quién lo commitea tras la descarga real en Actions o en el PC.",
+      "firma": "spec/manifiesto-real-sin-dueno",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 209, "extracto": "data/ (gitignored) · data/manifest.json (en git)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 254, "extracto": "Datos /backtest/datos: data/manifest.json por archivo" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Las «respuestas grabadas» que §7.1 pide para los tests no se pueden grabar desde la nube (RT-12): la spec las pide escritas a mano con la forma documentada y deja la grabación real como pendiente del PR.",
+      "firma": "spec/respuestas-grabadas-sin-red",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 630, "extracto": "Los tests nunca usan la red: respuestas grabadas en packages/backtest/src/datos/__fixtures__/" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 853, "extracto": "RT-12 La nube de la fábrica no sale a Yahoo, FRED, Dukascopy ni Binance" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "alcance": "proyecto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_contradictoria",
+      "resumen": "referencia.md §Con llave dice que un issue con «Llave de tanda» es una tanda de la propia factory con requisitos de otro documento, pero #7 trae llave y sus requisitos son RF de la Spec del producto; se siguió la Spec como fuente.",
+      "firma": "fabrica/llave-de-tanda-de-producto",
+      "evidencia": [
+        { "ruta": ".claude/skills/fabrica/referencia.md", "linea": 110, "extracto": "si la cabecera de <T>/issue.md trae la línea «Llave de tanda», es una tanda de la propia factory" },
+        { "ruta": ".fabrica/tareas/7/issue.md", "linea": 15, "extracto": "Requisitos: RF-01 … RF-18" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

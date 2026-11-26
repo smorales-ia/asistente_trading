@@ -2,8 +2,9 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** specs · **Etapa:** spec
+- **Fase:** specs · **Etapa:** bloqueada
 - **Bloques:** 9 · listos 0 · parciales 0 · bloqueados 0 · por hacer 9
+- **BLOQUEADA** en «spec»: spec: 2 rechazos seguidos de formato (FA-137) en RF-05, RF-08, RF-09, RF-15 y RF-17: el primer rechazo pidió excluir .fabrica (--exclude-dir=.fabrica) y el segundo rechaza que el criterio nombre .fabrica; RF-01, RF-02, RF-16 y RF-18 pasaron con el flag antes de la ruta. Además INT-1 quedó BLOQUEADA: alcance sin dueño (lectura de data/manifest.json en el bucket datos-mercado entre RF-17 y RF-18)
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
@@ -21,25 +22,110 @@
 ## Specs de la fase «solo specs»
 | RF | Bloque | Spec | Causa |
 |---|---|---|---|
-| RF-01 | 1 | falta | — |
-| RF-02 | 1 | falta | — |
-| RF-03 | 2 | falta | — |
-| RF-04 | 2 | falta | — |
-| RF-05 | 3 | falta | — |
-| RF-06 | 3 | falta | — |
-| RF-07 | 3 | falta | — |
-| RF-08 | 4 | falta | — |
-| RF-09 | 4 | falta | — |
-| RF-10 | 5 | falta | — |
-| RF-11 | 5 | falta | — |
-| RF-12 | 6 | falta | — |
-| RF-13 | 6 | falta | — |
-| RF-14 | 6 | falta | — |
-| RF-15 | 7 | falta | — |
-| RF-16 | 7 | falta | — |
-| RF-17 | 7 | falta | — |
-| RF-18 | 8 | falta | — |
-| INT-1 | 9 | falta | — |
+| RF-01 | 1 | lista | — |
+| RF-02 | 1 | lista | — |
+| RF-03 | 2 | lista | — |
+| RF-04 | 2 | lista | — |
+| RF-05 | 3 | lista | — |
+| RF-06 | 3 | lista | — |
+| RF-07 | 3 | lista | — |
+| RF-08 | 4 | lista | — |
+| RF-09 | 4 | lista | — |
+| RF-10 | 5 | lista | — |
+| RF-11 | 5 | lista | — |
+| RF-12 | 6 | lista | — |
+| RF-13 | 6 | lista | — |
+| RF-14 | 6 | lista | — |
+| RF-15 | 7 | lista | — |
+| RF-16 | 7 | lista | — |
+| RF-17 | 7 | lista | — |
+| RF-18 | 8 | lista | — |
+| INT-1 | 9 | BLOQUEADA | alcance sin dueño — que la pantalla Datos lea `data/manifest.json` del bucket `datos-mercado` con la sesión de un `dueno` o `lector` (Spec §8.2 fila «Datos», §6.1, §3.2): lo excluyen RF-17 (§3 NO, «→ RF-18») y RF-18 (§3 SÍ «sin políticas para `authenticated` ni `anon`» y C27, que exige que ninguna política nombre `'datos-mercado'`); además RF-17 baja `manifest.json` (C10) y RF-18 sube `data/manifest.json` (C14, C15) |
 
 ## Preguntas para Sergio
-Ninguna: las specs no dejaron preguntas abiertas.
+- **RF-01** · P1 · ¿Quién baja las 300 velas reales por activo para los fixtures de RF-01, y cuándo (una corrida a mano de Actions o el PC de Sergio)? · **Bloquea:** no · **Se resuelve con:** RT-12, DE-12 y `issue.md` §Respuestas (última línea: supuesto conservador + pendiente del PR); va a los pendientes del PR.
+- **RF-01** · P2 · Con `rma(d) = 0` (14 velas seguidas solo al alza) la fórmula del manual de Pine v6 divide por cero; la Spec no fija el valor. · **Bloquea:** no · **Se resuelve con:** el manual de Pine v6 (`ta.rsi`); el generador evita esas ventanas en las velas sintéticas y esta RF no tiene criterio para ese caso.
+- **RF-02** · P1 · Después de firmado el pre-registro, ¿cómo se completa un valor que quedó `null` + pendiente (p. ej. costos y tasas de DAX, USD/JPY, ETH y plata, que usa el bloque `no_vistos`)? La Spec no define una versión nueva del pre-registro; mientras, lo conservador es que Sergio los complete en el PR antes de mergear (el merge es la firma) · **Bloquea:** no · **Se resuelve con:** Spec §5.3 RN-25 y §6.2 `preregistros` (respuesta de Sergio en el issue)
+- **RF-02** · P2 · ¿La variante de gestión es `trailing_2atr_tras_1r` (RN-09) o `trailing_2atr` (RF-06), y el trailing empieza tras 1R o desde la entrada? Esta spec usa el nombre de RN-09 (S5) · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-09 y §3.3 RF-06
+- **RF-02** · P3 · RN-02 no dice qué riesgo aplica con drawdown entre 8 % y 10 %; queda `null` + pendiente (S6) · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-02
+- **RF-02** · P4 · `ethusdt.permite_corto`: RN-14 solo nombra BTC; lo conservador es `false` (S10) · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-14, §11 RT-11
+- **RF-03** · P1 · ¿Quién deja en git el primer `data/manifest.json` real (la corrida de Actions no commitea y la pantalla «Datos», RF-17, lo lee)? · **Bloquea:** no · **Se resuelve con:** spec de RF-18 y RF-17 de esta tanda (Spec §3.2, §7.1 «el mismo manifiesto» en `datos-mercado/`); mientras, S6.
+- **RF-03** · P2 · ¿El rango por defecto de S5 es el que quiere Sergio para Yahoo (2005-01) y Dukascopy (2003-01)? · **Bloquea:** no · **Se resuelve con:** Spec RN-24 y §7.1; queda en los pendientes del PR (issue §Respuestas, supuesto conservador).
+- **RF-04** · P1 · Una reunión de FOMC de dos días: ¿`date_utc` es el día del comunicado (segundo día) o el primero? Cambia desde cuándo corren las «24 h previas» del veto (RN-13, RF-07). · **Bloquea:** no (se toma S5: el día del comunicado) · **Se resuelve con:** Sergio, al leer los pendientes del PR; Spec §5.1 RN-13.
+- **RF-04** · P2 · `events/{fomc,cpi,nfp}.csv` llegan a `dev` solo con el encabezado y los lectores se probaron con páginas imitadas: si el scraper falla en Actions (el BLS puede bloquear, §7.1), la corrida automática de RF-18 se detiene en `velas`. ¿Sergio carga el respaldo a mano o se corre `pnpm backtest velas` en el PC y se commitean los tres archivos antes del merge? · **Bloquea:** no (pendiente del PR) · **Se resuelve con:** Spec §7.1 (respaldo «archivo a mano en el repo») y RF-18.
+- **RF-04** · P3 · La matriz base pide 5 activos × 2 timeframes (RN-26), pero ^GSPC y ^NDX solo tienen diario (Yahoo, §7.1 y D-11): ¿de dónde salen sus velas 4h? RF-04 no las inventa. · **Bloquea:** no para RF-04 (afecta a RF-10) · **Se resuelve con:** Sergio; Spec §5.4 RN-26, §7.1 y D-03.
+- **RF-05** · P1 · RN-02 dice «6–8 % → 0,5 % y sin entradas el resto del mes · ≥ 10 % → cero»: ¿qué riesgo va con un drawdown entre 8 % y 10 %? · **Bloquea:** no (S8) · **Se resuelve con:** Spec §5.1 RN-02
+- **RF-05** · P2 · Con escalón 0,75 % o 0,5 % (RN-02), ¿el rango ejecutable 0,7–1,1 % de RN-03 se mide fijo sobre el capital (con 0,5 % nada se opera) o en proporción al escalón (70 %–110 % de 0,5 % = 0,35–0,55 %)? · **Bloquea:** no (S6) · **Se resuelve con:** Spec §5.1 RN-02 y RN-03
+- **RF-05** · P3 · ¿En E3 también rige la salida del día 15 y 25 de RN-10, o solo sus 15 velas (RN-22)? · **Bloquea:** no (S13) · **Se resuelve con:** Spec §5.1 RN-10 · §5.2 RN-22
+- **RF-05** · P4 · ¿Qué activos cuentan «en dirección USD» para el límite de 2 % de RN-04 (¿S&P, Nasdaq y BTC largos cuentan como contra el USD?) y qué clúster tienen los cortos de EUR/USD y oro? · **Bloquea:** no (S9, S11) · **Se resuelve con:** Spec §5.1 RN-04
+- **RF-05** · P5 · El costo de RN-15 («por operación»), ¿es por lado o ida y vuelta? · **Bloquea:** no (S4) · **Se resuelve con:** Spec §5.1 RN-15 · RN-09
+- **RF-05** · P6 · Un objetivo saltado por gap a favor, ¿sale al open o al nivel del objetivo? · **Bloquea:** no (S3) · **Se resuelve con:** Spec §5.1 RN-06 · §5.6 RN-32
+- **RF-05** · P7 (para RF-02 e INT-1) · `activos.cluster` es una sola columna (Spec §6.2) y RN-04 pone los largos risk-on en dos clústeres: la representación en `instruments.yaml` tiene que permitirlo · **Bloquea:** no (S9) · **Se resuelve con:** Spec §6.2 · RN-04 · spec de RF-02
+- **RF-06** · P1 · ¿El nombre de la variante es `trailing_2atr` (RF-06) o `trailing_2atr_tras_1r` (RN-09)? · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-09 (regla de trading) frente a §3.3 RF-06; se usa el de RN-09 (S1) y se avisa en el PR.
+- **RF-06** · P2 · ¿El trailing de 2 ATR se mide desde el cierre de cada día (`close − 2·ATR14`) o desde el máximo desde el llenado? · **Bloquea:** no · **Se resuelve con:** la Spec no lo dice (RN-09); se toma el cierre diario, coherente con RN-32 (las reglas corren al cierre), y queda en los pendientes del PR (issue #7 §Respuestas, último punto).
+- **RF-06** · P3 · En 4 h, ¿las reglas de gestión y salida corren en cada vela de 4 h o solo al cierre diario, y con qué EMA50 y ATR? · **Bloquea:** no · **Se resuelve con:** RN-11 y RN-32 dicen «cierre diario»; se toma eso (S3) y el motor (RF-05) pasa `ema50` y `atr14` de la serie que corresponda.
+- **RF-06** · P4 · ¿El BE se actualiza con el swap que se sigue acumulando después de activarse? · **Bloquea:** no · **Se resuelve con:** RN-09 no lo dice; se fija al activarse (S6).
+- **RF-06** · P5 · ¿Qué pasa si el día 15 o 25 cae en fin de semana o feriado? · **Bloquea:** no · **Se resuelve con:** RN-10 «cerrar al cierre»; se cierra en la primera vela diaria con ≥ 15 (≥ 25) días (S4).
+- **RF-07** · P1 · El viernes: RN-12 prohíbe entradas (llenados) el viernes en índices y oro; RF-07 pide que la señal del viernes no entre; RN-37 (radar, Tanda 2) dice que la señal del viernes «se coloca el domingo». Esta spec aplica RN-12 y RF-07 a la vez (S4), así que en diario no entran ni la señal del jueves ni la del viernes. ¿Es lo que quieres, y el radar de la Tanda 2 se ajusta a eso (Spec §1.5 regla 2)? · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-12, §3.3 RF-07, §5.7 RN-37
+- **RF-07** · P2 · El 2 % del fin de semana: ¿se cumple rechazando entradas que lo superen (esta spec, S6: en la práctica el riesgo en CFD queda ≤ 2 % toda la semana) o cerrando posiciones el viernes (la Spec no define esa salida)? · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-12, §5.7 RN-37
+- **RF-07** · P3 · Los eventos traen solo la fecha (RF-04): ¿se veta también la señal que cierra el mismo día del evento, después del anuncio? Esta spec dice que sí (S3); con la hora del anuncio en `events/*.csv` se podría afinar · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-13, §3.3 RF-04
+- **RF-07** · P4 · ¿La plata (XAGUSD, activo no visto) cuenta como «oro» para la regla del viernes? Esta spec la deja fuera (lectura literal de RN-12); DAX sí cuenta como índice · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-12, §6.2 `activos`
+- **RF-07** · P5 · Ni `instruments.yaml` (spec hermana RF-02 C8) ni `activos` (Spec §6.2) traen la clase del activo (índice, oro, forex, cripto), que RF-07 necesita (y RF-05 para el triple viernes o miércoles). RF-07 la recibe en el tipo del instrumento; falta quién la escribe por activo antes de la corrida: agregarla a `instruments.yaml` es tocar el pre-registro (alto) y tiene que estar antes del merge que firma · **Bloquea:** no para RF-07 (sus tests usan instrumentos de prueba); sí para la corrida real · **Se resuelve con:** Spec §6.2, spec hermana RF-02, INT-1
+- **RF-07** · P6 · Spec §7.5 lista `veto` como `exit_reason`, pero ninguna RN define una salida por veto en v1 (la reducción del 50 % de RN-12 es Fase 3). RF-07 no produce salidas `veto`; ¿se quita de §7.5 o queda reservada para la Fase 3? · **Bloquea:** no · **Se resuelve con:** Spec §7.5, §5.1 RN-12, RF-14
+- **RF-07** · P7 · Una orden que se llena con gap tiene un riesgo real mayor que el planificado; esta spec mide el 2 % con el riesgo al colocar y no anula el llenado (la orden ya está en el broker). ¿Basta? · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-12, §5.6 RN-32
+- **RF-08** · P1 · ¿Algún generador de azar en particular para el Monte Carlo, o vale mulberry32 con la semilla 20261113? · **Bloquea:** no (S1) · **Se resuelve con:** Spec §3.3 RF-08 · RNF-02
+- **RF-08** · P2 · El profit factor, el ratio ganancia/pérdida y la mayor ganadora, ¿se miden en USD de la cuenta (con la escalera, las operaciones pesan distinto) o en R? · **Bloquea:** no (S3) · **Se resuelve con:** Spec §5.4 RN-27 · §5.5 RN-28
+- **RF-08** · P3 · El «desvío» del t-stat, ¿muestral (n − 1) o poblacional? · **Bloquea:** no (S4) · **Se resuelve con:** Spec §3.3 RF-08 · §5.5 RN-28
+- **RF-08** · P4 (para RF-11) · Una cifra sin definición (`null`: PF sin perdedoras, mayor ganadora con neto ≤ 0), ¿cuenta como criterio no cumplido? · **Bloquea:** no (S8) · **Se resuelve con:** Spec §5.5 RN-28 · spec de RF-11
+- **RF-08** · P5 · ¿La «hoja de cálculo congelada» puede ser un JSON producido por un generador independiente, o Sergio quiere además un archivo de hoja de cálculo para abrirlo? · **Bloquea:** no (S10) · **Se resuelve con:** Spec §3.3 RF-08
+- **RF-09** · P1 · ¿Dónde va la orden de entrada de E2 y E3, que no tienen fila «Entrada» en RN-21 y RN-22? Se toma: E2 en el máximo o mínimo de la vela de ruptura ± 0,1 ATR; E3 en el máximo o mínimo de las velas de extremo y confirmación ± 0,1 ATR · **Bloquea:** no (S1) · **Se resuelve con:** Spec §5.1 RN-06 · §5.2 RN-21, RN-22
+- **RF-09** · P2 · En E3 en 4h, ¿«ATR(14) diario» significa el ATR de las velas diarias también para la pendiente de la EMA50, y las EMA son del 4h? · **Bloquea:** no (S7) · **Se resuelve con:** Spec §5.2 RN-22 · §5.8
+- **RF-09** · P3 · ¿ETH/USDT (no visto) también queda sin filtro de sesión en 4h, como BTC? · **Bloquea:** no (S10) · **Se resuelve con:** Spec §5.2 RN-21
+- **RF-09** · P4 · ¿BTC y los activos no vistos operan sin tope de stop, porque RN-07 solo lo da para índices, oro y EUR/USD? · **Bloquea:** no (S9) · **Se resuelve con:** Spec §5.1 RN-07
+- **RF-09** · P5 · El objetivo de E3 (media de Bollinger), ¿queda fijo al valor de la vela de señal o sigue a la media mientras la posición está abierta? · **Bloquea:** no (S8) · **Se resuelve con:** Spec §5.1 RN-08 · §5.2 RN-22
+- **RF-09** · P6 (para RF-02 e INT-1) · El C5 de RF-02 no lista la EMA20 de E2 ni la EMA50, EMA200 y RSI 14 de E3; esta spec los agrega a `params.yaml` en el bloque 4 y regenera el hash. Si se prefiere, RF-02 los puede traer desde el bloque 1 y esta RF solo los lee · **Bloquea:** no (S11) · **Se resuelve con:** Spec §5.2 RN-21, RN-22 · `01-spec-RF-02.md` C5
+- **RF-10** · P1 · Si la corrida `prueba` falla después de marcar `oos_corrido` (p. ej. se cae el runner), ¿el fuera de muestra queda gastado o se permite repetirla? · **Bloquea:** no (S13) · **Se resuelve con:** Spec §5.3 RN-25 y §6.2 `preregistros`
+- **RF-10** · P2 · ¿Qué 6 parámetros (y con qué valores) son las «6 variantes ±20 %» de robustez de cada estrategia? Sin ellos en `params.yaml` antes del merge, `robustez` no corre · **Bloquea:** no (S9) · **Se resuelve con:** Spec §5.4 RN-26, §5.5 RN-28 y RN-31; `prereg.md` «Variantes permitidas» (RN-25)
+- **RF-10** · P3 · ¿Con qué gestión y con o sin veto corre `base`, y qué métrica define «la mejor» variante de RN-09? · **Bloquea:** no (S2, S4) · **Se resuelve con:** Spec §5.1 RN-09 y RN-13, §5.4 RN-26
+- **RF-10** · P4 · El fuera de muestra de BTC, ¿empieza en 2019 (RN-24 literal, se solapa con su diseño 2017–2021) o en 2022? · **Bloquea:** no (S5) · **Se resuelve con:** Spec §5.3 RN-24
+- **RF-10** · P5 · `base` necesita velas 4h de `^GSPC` y `^NDX`, que Yahoo no trae (RF-04 P3), y valores que `instruments.yaml` deja en `null`: ¿de dónde salen antes del merge? · **Bloquea:** no (C13 falla y avisa) · **Se resuelve con:** Spec §7.1, §5.4 RN-26, §15 D-02 y D-03; spec de RF-02 P1
+- **RF-10** · P6 · ¿La corrida base con 3.000 USD de RN-01 es un bloque más (RF-18 fija 30 filas en `base`) o queda para después? · **Bloquea:** no (fuera de RF-10) · **Se resuelve con:** Spec §5.1 RN-01, §3.3 RF-18
+- **RF-10** · P7 (para RF-11, RF-12 e INT-1) · Las corridas agrupadas (`gestion`, `veto`, `portafolio`) no calzan con `backtests.timeframe {1d, 4h}` ni con un `activo_id` de `activos` (Spec §6.2), y «combinación viva» y «estrategia viva» no están definidas en la Spec · **Bloquea:** no (S3, S8, S10) · **Se resuelve con:** Spec §6.2, §5.4 RN-26, §5.5 RN-28
+- **RF-10** · P8 · ¿Cómo filtra el sesgo macro una señal (qué valor de `usd_bias`, `rates_bias`, `risk_bias` exige cada activo y dirección)? Mientras, `sesgo` no corre y el filtro no se adopta · **Bloquea:** no (S7) · **Se resuelve con:** Spec §5.4 RN-26, §15 D-01, §5.7 RN-42
+- **RF-10** · P9 · `params_hash` de una corrida, ¿es el hash de `params.yaml` (uno por versión) o el de los parámetros efectivos de esa corrida (distinto en cada variante de robustez)? · **Bloquea:** no (S12) · **Se resuelve con:** Spec §5.4 RN-26, §6.2
+- **RF-11** · P1 · ¿Quién escribe la fila de `criterios` desde `criteria.yaml` en `iapro-dev` antes de la primera corrida (¿`pnpm backtest subir`, como hace con `activos`, o el paso de firma de RF-18?)? Sin ella ningún insert en `backtests` pasa (S4) · **Bloquea:** no (para RF-11; lo deben tomar RF-12 o RF-18 de esta tanda) · **Se resuelve con:** Spec §6.2 filas `criterios` y `activos`, §3.3 RF-12 y RF-18
+- **RF-11** · P2 · ¿La clasificación de una corrida de un solo activo usa los mínimos de RN-28 pensados para el agregado («operaciones agrupadas ≥ 300»)? Con S1 casi toda corrida de un activo en el bloque `base` saldrá `descartada` por operaciones, aunque la estrategia agrupada apruebe; la decisión que cuenta sigue siendo la de RF-16 · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-28 y §6.2 `backtests.clasificacion`
+- **RF-11** · P3 · RN-28 pide 0,35R «si la duración media supera 10 días en CFD largos»: la fila no dice si son largos ni CFD; S3 lo aplica a todas · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-28
+- **RF-11** · P4 · RN-29 «no menor a la mitad de la del diseño»: ¿la expectativa de qué corrida de diseño (variante base o la de gestión elegida; por activo o agrupada)? S6 toma la mayor del mismo activo y timeframe · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-29, §5.4 RN-26
+- **RF-12** · P1 · ¿Cómo se identifican en `backtests` las corridas agrupadas (bloque `gestion`) y las de `portafolio`, que no son de un solo activo ni, quizás, de un solo timeframe? Esta spec deja `activo_id` y `timeframe` en `null` para ellas (S3) · **Bloquea:** no · **Se resuelve con:** Spec §5.4 RN-26 y §6.2 `backtests`
+- **RF-12** · P2 · `activos.spread_costo` es un solo número y `instruments.yaml` trae `costo_por_operacion` con unidades distintas por activo (pt, usd, pips, pct); esta spec no lo sincroniza. ¿Se llena, y en qué unidad? · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-15 y §6.2 `activos`
+- **RF-12** · P3 · Nombres de las claves de `metrics.json` y de la imagen de la curva: los fija esta spec (S7) y RF-10 debe escribirlos así · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-10 y la spec de RF-10 de esta tanda
+- **RF-13** · P1 (para RF-16 e INT-1) · ¿La decisión por combinación de RF-16 debe salir de la misma evaluación que el informe (`evaluarEstrategia`), para que el informe y `combinaciones` nunca digan cosas distintas? Esta spec la exporta (S5) · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-13 y RF-16, §5.5 RN-30
+- **RF-13** · P2 · «Activos con PF ≥ 1,0: ≥ 3 de 5» (RN-28): ¿el PF de un activo es el de cada combinación (activo × timeframe, basta una) o el de sus dos timeframes juntos? Esta spec cuenta el activo si una combinación llega a 1,0 (S4) · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-28 y RN-30
+- **RF-13** · P3 · RN-29 «no menor a la mitad de la del diseño»: ¿la del diseño agrupado de la estrategia (esta spec, S6) o la de cada combinación (RF-11 S6, por fila)? · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-29
+- **RF-13** · P4 · ¿En qué bucket y ruta de Storage vive el informe? Esta spec usa `backtests/informes/` (S1) · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-13, §6 (Storage)
+- **RF-14** · P1 · ¿Quién corre `pnpm backtest fixtures` con los datos reales y commitea los archivos al repo, y cuándo? RF-18 no lo pone en la secuencia de la corrida automática y los fixtures deben estar en git antes de la Tanda 2 · **Bloquea:** no (S7) · **Se resuelve con:** Spec §3.3 RF-18, §3.5, §16.4; spec de RF-18 o INT-1 de esta tanda
+- **RF-14** · P2 · ¿De qué corrida y período salen las 20 operaciones (diseño con la configuración elegida, fuera de muestra o todo el histórico) y cuáles 20 (las más recientes, las primeras, una muestra que cubra gap, stop y objetivo en la misma vela)? · **Bloquea:** no (S2, S3) · **Se resuelve con:** Spec §3.3 RF-14, §7.5, RNF-01
+- **RF-14** · P3 · «`warmup=1` en las primeras 2.000 velas excluidas de la comparación»: ¿la exclusión vale para el test CSV ↔ JSON de RF-14 o solo para la paridad con el Pine (RF-30), que es donde la historia previa difiere? · **Bloquea:** no (S4) · **Se resuelve con:** Spec §3.3 RF-14 y RF-30, RN-18
+- **RF-14** · P4 · `decidir_combinacion(estrategia, activo, timeframe, decision, motivo)` no recibe `params_hash`, `variante_gestion` ni `veto_macro`, que §6.2 lista en `combinaciones` y que esta orden necesita: ¿la RPC los toma de las corridas registradas? · **Bloquea:** no (S6) · **Se resuelve con:** Spec §6.2, §6.4; spec de RF-16 de esta tanda
+- **RF-14** · P5 · «La serie completa de indicadores por activo y timeframe»: ¿de todos los activos y timeframes o solo de los de las combinaciones activas? Esta spec deja solo los de las activas (lo que la Tanda 2 verifica) para no cargar el repo con series que nadie compara · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-14, §3.5
+- **RF-15** · P1 · La tabla de criterios del Detalle pide «✓/✗» por criterio, pero la base solo guarda en `motivo` los que fallan: ¿basta con S4, o `clasificar_backtest()` debe guardar la evaluación de todos los criterios (columna nueva, cambio de RF-11)? · **Bloquea:** no · **Se resuelve con:** Spec §3.2, §8.2 Detalle y §6.2 `backtests`
+- **RF-15** · P2 · ¿`summary.csv` de la pantalla es el archivo que escribe la matriz en `results/` y se sube a Storage (§2.5), o el que se genera desde la base (S5)? · **Bloquea:** no · **Se resuelve con:** Spec §2.5 y §3.2
+- **RF-15** · P3 · ¿Qué es el «`params_hash` vigente» del pie: el de la última corrida del pre-registro vigente (S6) o el `canonical_hash` del pre-registro? · **Bloquea:** no · **Se resuelve con:** Spec §3.2 y §6.2
+- **RF-15** · P4 · La pantalla «Entrar» está en §8.3 (IF-02, Tanda 2) sin RF propia y RF-15 redirige a ella: ¿se confirma que la Tanda 1 la construye (S1)? · **Bloquea:** no · **Se resuelve con:** Spec §4.4, §8.3 y §3.3 RF-15
+- **RF-15** · P5 · ¿`descartada` va en rojo (S3) o en ámbar? La paleta asigna rojo a «sistema» y ámbar a «cerrar / atención», pensados para IF-02 · **Bloquea:** no · **Se resuelve con:** Spec §8.1 y §3.2
+- **RF-16** · P1 · RN-30 dice que una estrategia es `activa` si «aprobó diseño, robustez, no vistos y fuera de muestra», pero la Spec no dice con qué corridas de `backtests` se mide cada paso cuando hay filas por activo y filas agrupadas. Esta spec fija R1–R6 (S2–S4). ¿Lo confirmas? · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-28 a RN-31, §5.4 RN-26
+- **RF-16** · P2 · «El tamaño es ejecutable» (RN-30) no tiene una medida propia en `backtests`. ¿Basta con que el fuera de muestra llegue a 50 operaciones (S5)? · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-30, §5.1 RN-03
+- **RF-16** · P3 · ¿Quién pone `estrategias.activa = true` cuando una estrategia queda `activa`? Ninguna RF lo dice; esta spec no lo toca y el radar lee solo `combinaciones` · **Bloquea:** no · **Se resuelve con:** Spec §6.2 `estrategias` y `combinaciones`; `supabase/migrations/0002_backtest.sql:17`
+- **RF-16** · P4 (para INT-1, RF-13 y RF-18) · `pnpm backtest decidir` deja `results/decision.json` con la Puerta 1 y las estrategias activas, para que RF-18 arme el issue «Puerta 1» y RF-13 cite la decisión. ¿Lo toman así? · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-13 y RF-18
+- **RF-16** · P5 (para RF-10, RF-11 y RF-12) · Las tres specs no coinciden en cómo se marca una corrida agrupada: RF-10 escribe `activo_id`/`timeframe` = `agrupado`, RF-11 dice `timeframe` no nulo y RF-12 lo admite nulo. Esta spec trata igual nulo y `agrupado` (S10) · **Bloquea:** no · **Se resuelve con:** Spec §6.2 `backtests`; las tres specs hermanas
+- **RF-17** · P1 · ¿La spec de RF-15 deja en su SÍ la base de `apps/dashboard` y la redirección a `/entrar` para todo `/backtest/**` (S1)? Si la deja fuera, es «alcance sin dueño» del bloque 7 · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-15.md` de esta tanda (Spec §3.3 RF-15) y la spec INT-1 (clase permisos).
+- **RF-17** · P2 · ¿La spec de RF-18 deja en su SÍ el bucket privado `datos-mercado` con política de lectura para `authenticated` con `es_lector()` y la subida de `manifest.json` a su raíz (S2)? Sin eso la pantalla Datos queda siempre en «Todavía no hay datos descargados.» · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-18.md` de esta tanda (Spec §3.3 RF-18, §7.1), `01-spec-RF-12.md` §3 NO línea 42 y la spec INT-1; `01-spec-RF-03.md` P1 pregunta lo mismo desde el lado de los datos.
+- **RF-17** · P3 · ¿El constructor de RF-03 deja la raíz de `manifest.json` como arreglo (S3)? Si deja un objeto, el lector de esta RF lo trata como error y INT-1 debe alinearlos · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-03.md` C9 y el código de `packages/backtest/src/datos/manifiesto.ts` al construir.
+- **RF-18** · P1 · Con una corrida manual de `veto`, `robustez`, `no_vistos`, `portafolio` o `prueba`, `results/` del runner está vacío y RF-10 se niega por falta del bloque previo; ¿la corrida manual debe bajar antes los `results/` de una corrida anterior (artefacto o Storage)? Esta spec no lo hace: a mano solo sirven `base`, `gestion` y `sesgo` · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-10 y RF-18
+- **RF-18** · P2 · ¿Quién deja en git el primer `data/manifest.json` real (Spec §2.5 «en git»)? El workflow no puede empujar a `dev` (ruleset con PR obligatorio); el manifiesto queda en el bucket `datos-mercado` (Spec §7.1 «con el mismo manifiesto») · **Bloquea:** no · **Se resuelve con:** Spec §2.5, §7.1; `01-spec-RF-03.md` P1
+- **RF-18** · P3 · ¿El resumen «Puerta 1» debe decir además «pasa / no pasa»? Esta spec da la cifra de activos y el umbral, sin veredicto: confirmar la Puerta 1 es de Sergio (Spec §1.3, RF-16). Nota: `pnpm backtest decidir` imprime «Puerta 1: sí» o «Puerta 1: no» en el log (`01-spec-RF-16.md` §3 SÍ); el issue no lo repite · **Bloquea:** no · **Se resuelve con:** Spec §1.3, §3.3 RF-16 y RF-18
+- **INT-1** · BLOQUEADA: alcance sin dueño — que la pantalla Datos lea `data/manifest.json` del bucket `datos-mercado` con la sesión de un `dueno` o `lector` (Spec §8.2 fila «Datos», §6.1, §3.2): lo excluyen RF-17 (§3 NO, «→ RF-18») y RF-18 (§3 SÍ «sin políticas para `authenticated` ni `anon`» y C27, que exige que ninguna política nombre `'datos-mercado'`); además RF-17 baja `manifest.json` (C10) y RF-18 sube `data/manifest.json` (C14, C15) · **Bloquea:** sí
+- **INT-1** · P1 · ¿Se reescriben las specs de RF-18 (política `select` sobre `datos-mercado/data/manifest.json` con `es_lector()`, y su C27) y de RF-17 (ruta `data/manifest.json`) como dice «Qué destraba»? · **Bloquea:** sí · **Se resuelve con:** Spec §8.2 fila «Datos», §6.1, §7.1; `01-spec-RF-17.md` §3 NO y C10; `01-spec-RF-18.md` §3 SÍ y C27
+- **INT-1** · P2 · RF-13 exporta `evaluarEstrategia` y RF-16 decide con su propio `decidirCombinaciones`: ¿el informe y `combinaciones` deben salir de la misma evaluación? INT-1 no lo une (sería cambiar un bloque) · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-13 y RF-16, §5.5 RN-30; `01-spec-RF-13.md` P1
+- **INT-1** · P3 · ¿Quién corre `pnpm backtest fixtures` con datos reales y los commitea antes de la Tanda 2? Ninguna spec de la tanda lo pone en la corrida · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-14 y RF-18, §3.5; `01-spec-RF-14.md` P1

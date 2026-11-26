@@ -1,0 +1,124 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-26T21:00:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-02, §3.3, §5, §6.2", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§2.5, §3, §5.1-§5.8, §6.2, §6.4, §1.3-§1.4, §15 D-02 y D-03", "util": "si" },
+      { "ruta": "supabase/migrations/0002_backtest.sql", "util": "si" },
+      { "ruta": "supabase/seed.sql", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "seccion": "orden backtest", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "fila RF-02", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se hace una versión nueva del pre-registro después de firmado (valores pendientes)?",
+        "donde_busco": ["Spec §5.3 RN-25", "Spec §6.2 preregistros", "Spec §6.4"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no da costos, tasas, pasos ni horario de los 4 no vistos ni valor_por_paso/margen de ningún activo; el merge firma el pre-registro con esos null.",
+      "firma": "spec/preregistro-valores-faltantes",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 400, "extracto": "RN-15 costos solo para S&P, Nasdaq, oro, EUR/USD y BTC" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 401, "extracto": "RN-16 tasas solo para índices, oro (largo), EUR/USD y BTC" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 577, "extracto": "preregistros: firmar_preregistro() rechaza una segunda firma" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-15", "RN-16", "RN-25", "RF-02"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "packages/backtest/src/config.test.ts › C8 (h) y C9",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Nombre de la variante de gestión: RN-09 dice trailing_2atr_tras_1r y RF-06 dice trailing_2atr.",
+      "firma": "spec/variante-trailing-dos-nombres",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 394, "extracto": "RN-09 {sin_be, be_1r, be_1_5r, trailing_2atr_tras_1r}" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 268, "extracto": "RF-06 {sin_be, be_1r, be_1_5r, trailing_2atr}" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-09", "RF-06"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-02 no define el riesgo con drawdown entre 8 % y 10 %.",
+      "firma": "spec/escalera-tramo-8-10",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 387, "extracto": "6–8 % → 0,5 % y sin entradas el resto del mes · ≥ 10 % → cero y revisión" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-02"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "§6.4 da firmar_preregistro(id) pero RF-02 exige guardar firmado_por (y RF-17 muestra el tag): la firma de §6.4 está incompleta.",
+      "firma": "spec/firma-firmar-preregistro",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 604, "extracto": "firmar_preregistro(id) → preregistros · Una sola firma" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 264, "extracto": "llama firmar_preregistro() con firmado_por = quien mergeó" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-02", "RF-17"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "dato_brain_falso",
+      "resumen": "El comentario de 0002_backtest.sql manda preregistros al bloque 6 (RF-12); la Spec la pone en el Listo cuando de RF-02 (bloque 1).",
+      "firma": "spec/preregistros-bloque",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0002_backtest.sql", "linea": 4, "extracto": "Las demás tablas de §6.2 (preregistros, criterios, backtests, combinaciones) llegan con el bloque 6 de la Tanda 1 (RF-12)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "alcance": "proyecto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La validación FA-137 rechazó un «grep -rnE … packages/radar-core/src» en un Verifica aunque la ruta no abarca .fabrica: todo grep -r de un criterio lleva --exclude-dir=.fabrica; la instrucción del redactor solo lo dice para git diff.",
+      "firma": "spec/grep-recursivo-sin-exclude-fabrica",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "extracto": "C4 · Verifica: grep -rnE --include='*.ts' --exclude-dir=.fabrica … packages/radar-core/src" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-137"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs avanzar <id> spec rechaza un grep -r sin --exclude-dir=.fabrica; agregar la regla junto a la de git diff en el prompt del redactor y en la skill spec-factory §Criterios",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

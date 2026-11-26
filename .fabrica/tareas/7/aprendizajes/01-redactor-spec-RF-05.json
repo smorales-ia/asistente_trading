@@ -1,0 +1,144 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-26T21:30:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-05, §3.x, §5.x", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3 (231-309), §5 (376-555), §6.2, §10, §11", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/plantillas/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué riesgo aplica la escalera de RN-02 con un drawdown entre 8 % y 10 %?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §5.1 RN-02", "§5.7 RN-39"]
+      },
+      {
+        "pregunta": "¿Cómo se representa en activos/instruments.yaml que un largo risk-on pertenece a dos clústeres (RN-04)?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §6.2", "§5.1 RN-04"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-02 no dice qué riesgo va con drawdown entre 8 % y 10 % (salta de «6–8 %» a «≥ 10 %»).",
+      "firma": "spec/escalera-hueco-8-10",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 387, "extracto": "DD 0–4 % → 1 % · 4–6 % → 0,75 % · 6–8 % → 0,5 % y sin entradas el resto del mes · ≥ 10 % → cero y revisión" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-02", "RF-05"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El rango ejecutable 0,7–1,1 % de RN-03 choca con los escalones 0,75 % y 0,5 % de RN-02: leído fijo, con 0,5 % nada se opera.",
+      "firma": "spec/rango-tamano-vs-escalera",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 388, "extracto": "La operación se salta si el riesgo real queda fuera de 0,7–1,1 %" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 387, "extracto": "6–8 % → 0,5 % … 3 pérdidas seguidas → 0,5 % hasta 2 ganancias" }
+      ],
+      "solucion": "Supuesto S6 de la spec: 70 %–110 % del riesgo del escalón vigente; queda en pendientes del PR.",
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-02", "RN-03", "RF-05"],
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-04: los largos risk-on están en dos clústeres y la dirección USD no está definida por activo; activos.cluster es una sola columna.",
+      "firma": "spec/clusteres-y-direccion-usd",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 389, "extracto": "risk_on = {S&P, Nasdaq, BTC}, anti_usd = {EUR/USD largo, oro largo, largos risk-on} … Riesgo neto en dirección USD ≤ 2 %" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 576, "extracto": "activos … permite_corto, cluster, session_close_utc" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-04", "RF-02", "RF-05"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "No queda claro si RN-10 (día 15 y 25) rige también en E3, que trae su propia salida de 15 velas (RN-22).",
+      "firma": "spec/salida-tiempo-e3",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 395, "extracto": "RN-10 Día 15 calendario desde el llenado sin tocar +1R → cerrar al cierre; día 25 → cerrar siempre" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 446, "extracto": "Salida por tiempo | 15 velas sin objetivo → cerrar (sin salida por EMA50)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-10", "RN-22"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-15 dice costo «por operación» sin decir si es por lado o ida y vuelta; y la Spec no dice cómo sale un objetivo saltado por gap.",
+      "firma": "spec/costos-por-lado-y-objetivo-gap",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 400, "extracto": "Costos por operación | Medio spread + slippage por instrumento" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 394, "extracto": "BE = entrada + costos ida y vuelta + swap acumulado" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-15", "RN-09", "RN-06"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "En una tanda, los casos de RF-05 piden «≥ 5 por estrategia» pero las estrategias llegan en el bloque 4: la spec del motor debe recibir la señal escrita en el fixture.",
+      "firma": "spec/tanda-dependencia-entre-bloques",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 267, "extracto": "velas sintéticas en packages/radar-core/fixtures/casos/, ≥ 5 por estrategia" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 271, "extracto": "RF-09 Listo cuando: Los casos construidos de RF-05 de cada estrategia" }
+      ],
+      "destino_sugerido": "bitacora",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "leccion",
+      "resumen": "El chequeo FA-137 rechaza todo «grep -r» de un criterio que no excluya .fabrica, aunque la ruta ya esté acotada a una carpeta del producto.",
+      "firma": "factory/grep-criterio-excluir-fabrica",
+      "sintoma": "C28 usaba grep -rnE sobre packages/radar-core/src/motor sin --exclude-dir=.fabrica y la spec fue rechazada.",
+      "solucion": "Agregar --exclude-dir=.fabrica a todo grep -r de un Verifica, aunque la ruta no la incluya.",
+      "prevencion": "Que la skill spec-factory diga junto a la regla de git diff: todo grep -r lleva --exclude-dir=.fabrica (o rg -g '!.fabrica').",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "extracto": "RECHAZADO: C28 grep -rnE … packages/radar-core/src/motor --include=*.ts --exclude=*.test.ts abarca .fabrica (FA-137)" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "alcance": "factory",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El mismo chequeo de estado.mjs avanzar <id> spec que ya lo rechaza.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-26T22:00:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-11..RF-14, §3, §5.3-§5.5, §6", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.1-§3.5, §5.3-§5.5, §6.1-§6.4", "util": "si" },
+      { "ruta": "supabase/migrations/0001_base.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0002_backtest.sql", "util": "si" },
+      { "ruta": "supabase/seed.sql", "util": "si" },
+      { "ruta": "supabase/tests/0001_base.test.sql", "util": "si" },
+      { "ruta": "supabase/config.toml", "seccion": "[db] major_version, [storage]", "util": "si" },
+      { "ruta": ".github/workflows/supabase-deploy.yml", "seccion": "línea 104 (db push sin --include-seed)", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "util": "parcial" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "fila RF-12", "util": "no" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "seccion": "§2 premisa", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué activo_id y timeframe lleva en backtests una corrida agrupada (gestion) o de portafolio?",
+        "donde_busco": ["Spec §5.4 RN-26", "Spec §6.2 backtests", "Spec §3.3 RF-10 y RF-12"]
+      },
+      {
+        "pregunta": "¿Cómo se llena activos.spread_costo (un número) desde costo_por_operacion con unidades distintas?",
+        "donde_busco": ["Spec §5.1 RN-15", "Spec §6.2 activos"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La UNIQUE de backtests incluye activo_id y timeframe, pero RN-26 tiene corridas agrupadas (gestion) y de portafolio que no son de un activo; la spec asume null con nulls not distinct.",
+      "firma": "spec/backtests-corridas-agrupadas-identidad",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 467, "extracto": "gestion | 4 variantes × 3 estrategias (agrupado) = 12" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 473, "extracto": "portafolio | 1 por estrategia viva | Curva combinada" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 579, "extracto": "UNIQUE (estrategia_id, activo_id, timeframe, periodo, variante, params_hash)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-26", "RF-12", "RNF-03"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "supabase/tests/0005_backtests.test.sql › C14",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "activos.spread_costo es un número único y RN-15 da costos en unidades distintas por activo (pt, usd, pips, pct); la Spec no dice cómo se sincroniza.",
+      "firma": "spec/activos-spread-costo-unidad",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 576, "extracto": "activos ... spread_costo ... Espejo de instruments.yaml" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-15", "RF-12"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "seed.sql y docs/brain/supabase.md dicen que la semilla corre en dev y qa, pero supabase-deploy.yml aplica db push sin --include-seed: estrategias y activos no llegan a iapro-dev y las FK de backtests fallarían.",
+      "firma": "brain/semilla-no-llega-a-dev",
+      "evidencia": [
+        { "ruta": "supabase/seed.sql", "linea": 1, "extracto": "la corre `supabase db reset` en la base local y la misma CLI en dev y qa" },
+        { "ruta": ".github/workflows/supabase-deploy.yml", "linea": 104, "extracto": "pnpm supabase db push --include-all --remote --yes" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "alcance": "proyecto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n include-seed .github/workflows/supabase-deploy.yml sin salida",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "docs/brain/supabase.md atribuye la sincronización de activos a RF-14 y manda crear los buckets en el panel; la Spec la pone en pnpm backtest subir (RF-12) y la skill plataforma-datos prohíbe cambios en el panel (esta spec crea el bucket backtests por migración).",
+      "firma": "brain/supabase-md-sincronizacion-y-buckets",
+      "evidencia": [
+        { "ruta": "docs/brain/supabase.md", "linea": 24, "extracto": "lo demás lo sincroniza la orden «subir» del backtest desde su archivo de instrumentos (Tanda 1, RF-14)" },
+        { "ruta": "docs/brain/supabase.md", "linea": 59, "extracto": "Buckets `backtests`, `datos-mercado`, `capturas` (privados) | Storage → New bucket" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 576, "extracto": "Espejo de `instruments.yaml`; `pnpm backtest subir` lo sincroniza" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "alcance": "proyecto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "dato_brain_falso",
+      "resumen": "Orden de bloques: RF-11 (bloque 5) pone un trigger en backtests, pero la Spec y 0002_backtest.sql dejan la tabla backtests a RF-12 (bloque 6); la spec de RF-12 mide el esquema final para que no importe quién la cree.",
+      "firma": "spec/backtests-tabla-antes-del-trigger",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 273, "extracto": "la misma lógica en SQL clasificar_backtest() (trigger al insertar)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 292, "extracto": "| 5 | matriz de corridas y clasificación | RF-10, RF-11 | no |" },
+        { "ruta": "supabase/migrations/0002_backtest.sql", "linea": 4, "extracto": "llegan con el bloque 6 de la Tanda 1 (RF-12)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-11", "RF-12"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "dato_brain_falso",
+      "resumen": "El redactor-spec no tiene terminal (solo Read, Grep, Glob, Write): no puede correr los greps de Verifica antes de escribirlos como pide spec-factory §Criterios, ni editar parcialmente (sin Edit) su propia spec.",
+      "firma": "factory/redactor-sin-terminal-para-verificar",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo" }
+      ],
+      "destino_sugerido": "regla_factory",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-26T21:00:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-05..RF-07, §5.x", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3 (231-309) y §5 (376-555)", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "tabla de RF por bloque", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Desde qué precio se mide el trailing de 2 ATR (cierre diario o máximo desde el llenado)?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-06", "§5.1 RN-09", "§5.6 RN-32"]
+      },
+      {
+        "pregunta": "¿En el timeframe 4h las reglas de gestión y salida corren en cada vela o solo al cierre diario?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §5.1 RN-10, RN-11", "§5.6 RN-32"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El nombre de la variante de trailing difiere: RF-06 dice trailing_2atr y RN-09 trailing_2atr_tras_1r; la spec usa el de RN-09.",
+      "firma": "spec/nombre-variante-trailing",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 268, "extracto": "RF-06: {sin_be, be_1r, be_1_5r, trailing_2atr}" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 394, "extracto": "RN-09: {sin_be, be_1r, be_1_5r, trailing_2atr_tras_1r}" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-06", "RN-09"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de 'trailing_2atr' en la Spec: todas las apariciones con el mismo identificador",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-09 no dice desde qué precio se mide el trailing de 2 ATR ni si el BE se recalcula con el swap posterior; la spec toma cierre diario y BE fijo.",
+      "firma": "spec/trailing-y-be-sin-detalle",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 394, "extracto": "RN-09: trailing_2atr_tras_1r; BE = entrada + costos ida y vuelta + swap acumulado" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-09", "RF-06"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-10 y RN-11 hablan de cierre diario pero el backtest corre también en 4h; la spec aplica las reglas solo en la vela 4h del cierre diario.",
+      "firma": "spec/gestion-en-4h",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 396, "extracto": "RN-11: Cierre diario contra la EMA50 -> cerrar (E1 y E2; no en E3)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 515, "extracto": "RN-32: Se ejecutan al cierre diario" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-10", "RN-11", "RF-06"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Un escenario de velas único que da cuatro resultados distintos (uno por variante) cumple el «Listo cuando» de RF-06 con números verificables a mano.",
+      "firma": "spec/escenario-unico-por-variante",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-06.md", "extracto": "Escenario A: R brutos -1; 0,05; 0,07; 0,7 para sin_be, be_1r, be_1_5r y trailing" }
+      ],
+      "destino_sugerido": "ninguno",
+      "alcance": "proyecto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "gestion.test.ts C2..C5",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

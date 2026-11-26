@@ -1,0 +1,84 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T00:30:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3 (231-307), §6.1-§6.4 (560-613), §7.1 (616-632), §8.2 (714-729)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-15.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-17.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "seccion": "§2-§7", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "seccion": "C15, C16, S1-S14, P1-P9", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "§4, C18-C21", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "seccion": "§4, S3", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Quién da a dueno/lector la lectura de data/manifest.json del bucket datos-mercado que necesita la pantalla Datos?",
+        "donde_busco": [".fabrica/tareas/7/01-spec-RF-17.md §3 NO", ".fabrica/tareas/7/01-spec-RF-18.md §3 SÍ y C27", "Spec §8.2, §6.1, §7.1"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-int1-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "Alcance sin dueño entre specs hermanas: RF-17 deja a RF-18 la lectura del manifiesto en datos-mercado y RF-18 deja el bucket sin políticas para authenticated (C27 lo exige); además RF-17 baja manifest.json y RF-18 sube data/manifest.json. La pantalla Datos quedaría siempre vacía. INT-1 no lo puede unir sin romper tests de bloques anteriores.",
+      "firma": "factory/specs-hermanas-contrato-storage-sin-cruce",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-17.md", "linea": 33, "extracto": "Crear el bucket datos-mercado, su política de lectura en storage.objects para authenticated con es_lector() y subir ahí manifest.json (→ RF-18" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "linea": 37, "extracto": "Migración del bucket privado datos-mercado (sin políticas para authenticated ni anon: solo el service role)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 718, "extracto": "| Datos | Tabla del manifiesto | data/manifest.json (subido a Storage) | — |" }
+      ],
+      "destino_sugerido": "regla_fabrica",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-17", "RF-18", "DF-063"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs en la fase specs: cruzar las líneas «→ RF-xx» de cada spec de la tanda con el SÍ de la RF destino (hoy el Grep «→ #N» de DF-063 no cubre RF dentro de una misma tanda)",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-int1-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "Contrato de archivos entre RF-10 (salida de la matriz: equity.svg; activo_id/timeframe = 'agrupado') y RF-12 (subir exige curva.png|curva.svg; FK y check que rechazan 'agrupado'). Cada spec se escribió sin la otra; INT-1 lo une en subir.ts.",
+      "firma": "factory/specs-tanda-contrato-productor-consumidor",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "linea": 218, "extracto": "results/<run_id>/ tiene exactamente trades.csv, equity.csv, metrics.json, params_hash.txt y equity.svg" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "linea": 79, "extracto": "(c) sin curva.png ni curva.svg ... sale con código 1" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "linea": 308, "extracto": "activo_id y timeframe = agrupado" }
+      ],
+      "destino_sugerido": "regla_fabrica",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-10", "RF-12", "DF-043"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-int1-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice si la decisión por combinación (RF-16) y el informe (RF-13) deben salir de la misma evaluación; las specs las implementan por separado y podrían diferir.",
+      "firma": "spec/informe-y-decision-misma-evaluacion",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-13.md", "linea": 300, "extracto": "¿La decisión por combinación de RF-16 debe salir de la misma evaluación que el informe (evaluarEstrategia)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 275, "extracto": "RF-13 ... no contiene recomendaciones de operar: solo cifras y la decisión" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-13", "RF-16", "RN-30"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
