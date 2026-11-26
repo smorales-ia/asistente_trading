@@ -1,0 +1,2 @@
+# Ficha n8n · fragmento para el gitleaks.toml del proyecto.
+# sin regla propia: las claves de la API de n8n son JWT y las cubre la regla «jwt» por defecto de gitleaks; las URL de webhook son secretas pero no tienen una forma propia (dependen del host de cada instancia).

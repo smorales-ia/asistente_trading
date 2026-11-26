@@ -1,0 +1,44 @@
+# Modelo de adaptador (DF-019) para Vercel. No corre: vive fuera de .github/workflows/. El proyecto lo copia y cambia
+# «<integración>» y «<producción>» por sus ramas.
+# Lo normal es que Vercel despliegue solo con su integración de GitHub; este modelo es para cuando el despliegue lo
+# dispara Actions: preview con el push a la rama de integración, producción solo con el merge a la de producción y la
+# variable ADAPTADOR_PRODUCCION_HABILITADO en «true».
+name: adaptador vercel
+
+on:
+  push:
+    branches: ['<integración>', '<producción>']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adaptador-vercel
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == '<producción>' && 'produccion' || 'pruebas' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+      - name: Instalar dependencias (la CLI de Vercel va fijada en package.json)
+        run: corepack enable && pnpm install --frozen-lockfile
+      - name: Construir y desplegar
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          HABILITADO: ${{ vars.ADAPTADOR_PRODUCCION_HABILITADO }}
+          RAMA: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$RAMA" = '<producción>' ]; then
+            if [ "$HABILITADO" != 'true' ]; then echo "Producción deshabilitada."; exit 0; fi
+            pnpm exec vercel deploy --prod
+          else
+            pnpm exec vercel deploy
+          fi

@@ -1,0 +1,17 @@
+{
+  "_leeme": "Ficha de plataforma (FB-14): lo general de la herramienta, sin datos de un proyecto. La revisa node scripts/fabrica/fichas.mjs revisar.",
+  "version": 1,
+  "clave": "sentry",
+  "nombre": "Sentry",
+  "tipo": "errores",
+  "skill": "stack-app",
+  "hosts_api": ["sentry.io"],
+  "patron_produccion": null,
+  "_patron_produccion": "la organización y el proyecto se nombran con texto libre; el DSN no es secreto y no identifica un ambiente",
+  "dominios_nube": ["sentry.io", "*.ingest.sentry.io"],
+  "secretos": ["SENTRY_AUTH_TOKEN"],
+  "riesgo": [
+    { "nivel": "medio", "patron": "sentry.*.config.ts", "motivo": "qué se envía a Sentry: un cambio puede filtrar datos o secretos", "excepto_tests": true },
+    { "nivel": "medio", "patron": "instrumentation*.ts", "motivo": "arranque de Sentry en el servidor y en el navegador", "excepto_tests": true }
+  ]
+}

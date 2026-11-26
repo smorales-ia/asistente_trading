@@ -1,0 +1,56 @@
+# fabrica-actualizar · cada proyecto recibe solo las versiones nuevas de la fábrica (FB-17 · tanda C de la fábrica
+# multiproyecto).
+#
+# Una vez por semana y a mano («Run workflow»), llama a la acción `.github/actions/actualizar`, guardada en el repo de
+# la fábrica (`repo_fabrica` de factory.config.json): si la fábrica publicó una versión mayor que la de esta copia, la
+# instala con el instalador de la fábrica (sin tocar .github/workflows), sube la rama `<prefijo>/actualiza-<versión>`,
+# abre el PR con «Lecciones de esta versión» y lanza el gate. Sin versión nueva termina verde sin tocar nada.
+# Este archivo es el mismo en la fábrica y en cada copia (viaja en el manifiesto): en el repo fuente de la fábrica la
+# acción dice «es la fuente» y termina verde.
+#
+# Seguridad (plan §7 y §10): solo el token del workflow, ningún secreto, App ni pase nuevo. El token no puede cambiar
+# workflows (por eso el instalador corre sin ellos) y un PR abierto con él no dispara otros workflows (por eso la acción
+# lanza el gate con workflow_dispatch). La acción se llama por rama, no por SHA, a propósito: es lo que trae cada
+# versión nueva; lo que llega a esa rama de la fábrica pasa antes por el responsable.
+# Ajustes del repo que pide (clics del responsable): el «Access» de Actions del repo de la fábrica, para que la acción
+# se pueda usar desde aquí, y «Allow GitHub Actions to create and approve pull requests» (Settings → Actions → General),
+# para que el token abra el PR. OJO: `schedule` solo corre desde la rama por defecto.
+
+name: fabrica-actualizar
+
+on:
+  schedule:
+    - cron: '29 12 * * 1' # lunes 12:29 UTC (minuto 29: lejos del Reanudador :52, el vigía :22, issues :47, recolector :15, recoger :41 y el parte :07)
+  workflow_dispatch:
+
+permissions:
+  contents: write # subir la rama de la versión nueva
+  pull-requests: write # abrir el PR de actualización
+  actions: write # lanzar gate.yml sobre la rama
+
+concurrency:
+  # Una corrida a la vez: dos juntas propondrían la misma versión.
+  group: fabrica-actualizar
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    name: actualizar
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 15
+    steps:
+      - name: Traer el proyecto con todas sus ramas
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          fetch-depth: 0 # trae la rama de integración y deja ver si la rama de la versión ya existe
+          persist-credentials: false
+
+      - name: Instalar Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version: '22'
+
+      - name: Traer la versión nueva de la fábrica y proponerla en un PR
+        uses: smorales-ia/fabrica/.github/actions/actualizar@main
+        with:
+          token: ${{ github.token }}

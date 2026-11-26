@@ -1,0 +1,16 @@
+# Ficha airtable · fragmento para el gitleaks.toml del proyecto (sin title ni [extend]: los pone el proyecto).
+
+# Token personal de acceso: «pat» + 14 caracteres, un punto y 64 hexadecimales.
+[[rules]]
+id = "airtable-personal-access-token"
+description = "Token personal de acceso de Airtable"
+regex = '''\bpat[A-Za-z0-9]{14}\.[a-f0-9]{64}\b'''
+keywords = ["pat"]
+
+# Los ids de la base (app/tbl/fld/rec/viw/sel… + 14 caracteres) son identificadores, no claves, pero calzan con la
+# regla genérica «airtable-api-key» de gitleaks. Un token real empieza con «pat» y lo cubre la regla de arriba.
+[[allowlists]]
+description = "Identificadores de Airtable (no son secretos)"
+regexes = [
+  '''^(app|tbl|fld|rec|viw|sel|usr|wsp|ent|ach|att)[A-Za-z0-9]{14}$''',
+]

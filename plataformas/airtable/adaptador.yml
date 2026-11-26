@@ -1,0 +1,41 @@
+# Modelo de adaptador (DF-019) para Airtable. No corre: vive fuera de .github/workflows/. El instalador o el proyecto
+# lo copia, cambia «<integración>» y «<producción>» por sus ramas y apunta a su script de adaptador.
+# Pruebas con el push a la rama de integración; producción solo con el merge a la de producción, y solo aplica si la
+# variable ADAPTADOR_PRODUCCION_HABILITADO es «true». Un PR nunca alcanza un secreto; todo secreto entra por env:.
+name: adaptador airtable
+
+on:
+  push:
+    branches: ['<integración>', '<producción>']
+    paths:
+      - 'airtable/**'
+      - 'scripts/adaptadores/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adaptador-airtable
+  cancel-in-progress: false
+
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == '<producción>' && 'produccion' || 'pruebas' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+      - name: Planificar y aplicar
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          AIRTABLE_BASE_ID: ${{ vars.AIRTABLE_BASE_ID }}
+          HABILITADO: ${{ vars.ADAPTADOR_PRODUCCION_HABILITADO }}
+          RAMA: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          node scripts/adaptadores/airtable.mjs planificar
+          if [ "$RAMA" = '<producción>' ] && [ "$HABILITADO" != 'true' ]; then echo "Producción solo planifica."; exit 0; fi
+          node scripts/adaptadores/airtable.mjs aplicar
+          node scripts/adaptadores/airtable.mjs verificar

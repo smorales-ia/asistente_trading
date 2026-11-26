@@ -1,0 +1,70 @@
+name: Quiero mejorar algo
+description: Algo que ya existe y funciona, pero que convendría cambiar.
+title: '[mejora] '
+labels: [mejora]
+body:
+  - type: input
+    id: donde
+    attributes:
+      label: ¿Qué parte de la app?
+      placeholder: La pantalla Señales del radar
+    validations:
+      required: true
+  - type: textarea
+    id: que-cambiarias
+    attributes:
+      label: ¿Qué cambiarías?
+      description: Cómo es hoy y cómo te gustaría que fuera. Si está en un documento, basta con una línea y lo adjuntas más abajo.
+      placeholder: Hoy el journal muestra el resultado solo en USD; me gustaría ver también los pesos.
+    validations:
+      required: true
+  - type: textarea
+    id: por-que
+    attributes:
+      label: ¿Por qué ayudaría?
+      placeholder: Se demora menos y hay menos errores al escribir.
+  # Campo de subida de GitHub (type: upload, AD1). Los nombres de abajo los leen la factory y el plan: no cambiarlos sin revisar .github/README.md §Formularios.
+  - type: upload
+    id: archivos
+    attributes:
+      label: Archivos adjuntos
+      description: Si tienes un Word, Excel, PDF, PowerPoint, txt o imágenes, arrástralos aquí. Hasta 5 archivos de 25 MB cada uno (las imágenes, hasta 10 MB). Desde el celular, usa el navegador (github.com), no la app.
+    validations:
+      required: false
+      accept: '.docx,.xlsx,.txt,.pdf,.pptx,.png,.jpg,.jpeg,.gif'
+  - type: textarea
+    id: que-hacer-documento
+    attributes:
+      label: ¿Qué quieres que haga la factory con el documento?
+      description: Solo si adjuntaste archivos. De 1 a 3 líneas.
+      placeholder: Aplica los cambios de texto de la página 2; las capturas son de cómo se ve hoy.
+  - type: dropdown
+    id: parte-documento
+    attributes:
+      label: ¿Qué parte del documento?
+      options:
+        - No adjunto archivos
+        - Todo es una sola cosa
+        - Solo el punto que escribo arriba
+        - 'Son varias cosas: sepáralas'
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: urgencia
+    attributes:
+      label: ¿Qué tan importante es?
+      options:
+        - Mucho — se nota todos los días
+        - Algo — sería bueno tenerlo
+        - Poco — cuando se pueda
+    validations:
+      required: true
+  - type: checkboxes
+    id: cuidado-datos
+    attributes:
+      label: Cuidado con los datos
+      description: Es un recordatorio. Lo que adjuntas queda guardado en GitHub aunque después borres el enlace.
+      options:
+        - label: Mis archivos no tienen claves ni datos reales de clientes (RUT, correos, teléfonos, direcciones); las imágenes van pegadas como PNG/JPG; si una captura mostraba datos, los tapé.
+          required: true

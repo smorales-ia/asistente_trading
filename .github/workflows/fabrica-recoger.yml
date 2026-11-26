@@ -1,0 +1,155 @@
+# fabrica-recoger · recoge lo que cada proyecto le manda a la fábrica (FB-10 · tanda B de la fábrica multiproyecto).
+#
+# Cada proyecto que lleva una copia de la fábrica deja en su buzón de salida (.fabrica/aprendizajes/para-la-fabrica.json,
+# FB-08) las lecciones de alcance factory o plataforma. Este workflow, solo en el repo de la fábrica, lee ese buzón de
+# cada proyecto de .fabrica/proyectos.json con scripts/fabrica/recoger.mjs bajar (API de contenidos de GitHub: un solo
+# archivo JSON por proyecto, que se parsea y se valida como dato; nada del proyecto se ejecuta ni se clona) y suma lo
+# válido a .fabrica/aprendizajes/entradas/<nombre>.json en la rama del carril registro del bibliotecario.
+# La lista y las entradas son estado de la fábrica: en su repo viven bajo rutas.fuente de factory.config.json
+# (<fuente>/.fabrica/…, lo que se publica); sin esa clave, en la raíz. La ruta sale de la config, nunca escrita aquí.
+#
+# Cuándo corre: una vez al día y a mano («Run workflow»). OJO: `schedule` y «Run workflow» solo corren desde la rama
+# por defecto, y el environment de la fábrica acepta solo esa rama: rige al llegar a ella. Desde otra rama no ve el
+# pase y termina verde con un aviso.
+# Seguridad (sin App ni secreto nuevo, plan §7 decisión 7):
+#   - El pase que ya existe (FABRICA_ADJUNTOS_PAT, del environment de la fábrica) entra por `env:` SOLO al paso que
+#     lee los buzones; ese paso no sube ni toca PR. Los pasos que escriben usan el token del workflow.
+#   - Todo dato entra por `env:`; nada se interpola dentro de `run:`. Ramas e integración salen de factory.config.json.
+# El juez (plan §10, GitHub Actions): un push con el token del workflow no dispara otros workflows, así que
+# auto-merge.yml no vuelve a juzgar la rama registro tras este push. Por eso, antes de subir, se revisa todo el diff con
+# scripts/fabrica/carril-registro.mjs de la rama por defecto y se apaga el auto-merge del PR abierto de esa rama: lo
+# recogido entra a la integración recién cuando el barrido del bibliotecario sube a la rama y auto-merge.yml la juzga.
+# Este workflow no abre el PR: lo abre o lo actualiza el barrido (bibliotecario §Barrido paso 4).
+# Un push rechazado (la rama se movió) no se fuerza: aviso y fin verde; la próxima corrida reintenta (solo agrega).
+
+name: fabrica-recoger
+
+on:
+  schedule:
+    - cron: '41 10 * * *' # una vez al día (minuto 41: lejos del Reanudador :52, el vigía :22, issues :47, recolector :15 y el parte 11:07)
+  workflow_dispatch:
+
+permissions:
+  contents: write # subir la rama del carril registro
+  pull-requests: write # apagar el auto-merge del PR abierto de esa rama
+
+concurrency:
+  # Una corrida a la vez: dos juntas subirían a la misma rama.
+  group: fabrica-recoger
+  cancel-in-progress: false
+
+jobs:
+  recoger:
+    name: recoger
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 10
+    environment: fabrica
+    env:
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Traer la rama por defecto con todas las ramas (de aquí salen los scripts y la lista)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0 # trae la integración y la rama registro: no hace falta otro fetch con credenciales
+          persist-credentials: false
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Leer la config de la factory
+        run: |
+          set -euo pipefail
+          cfg() { node scripts/fabrica/config.mjs ver --clave "$1"; }
+          node scripts/fabrica/config.mjs validar
+          # rutas.fuente es opcional (solo el repo de la fábrica la trae): sin ella, el estado va en la raíz.
+          fuente=$(cfg rutas.fuente 2>/dev/null || true)
+          pre="${fuente:+$fuente/}"
+          {
+            echo "INTEGRACION=$(cfg repo.rama_integracion)"
+            echo "REGISTRO=$(cfg repo.ramas_bibliotecario.registro)"
+            echo "SCOPE=$(cfg commits.scope_por_defecto)"
+            echo "RESPONSABLE=$(cfg proyecto.responsable)"
+            echo "PROYECTOS=${pre}.fabrica/proyectos.json"
+            echo "ENTRADAS=${pre}.fabrica/aprendizajes/entradas"
+            echo "RECOGIDO=$RUNNER_TEMP/recogido"
+            echo "ARBOL=$RUNNER_TEMP/registro"
+          } >> "$GITHUB_ENV"
+
+      - name: Bajar el buzón de cada proyecto (con el pase, solo lectura)
+        env:
+          FABRICA_ADJUNTOS_PAT: ${{ secrets.FABRICA_ADJUNTOS_PAT }}
+        run: node scripts/fabrica/recoger.mjs bajar --proyectos "$PROYECTOS" --carpeta "$RECOGIDO"
+
+      - name: ¿Hay algo que fundir?
+        id: hay
+        run: |
+          set -uo pipefail
+          if [ -d "$RECOGIDO" ] && [ -n "$(ls -A "$RECOGIDO" 2>/dev/null)" ]; then hay=si; else hay=no; echo "No se bajó ningún pedido válido: nada que subir."; fi
+          echo "hay=$hay" >> "$GITHUB_OUTPUT"
+
+      # La misma regla del bibliotecario (§Barrido paso 0), en un árbol aparte para que los scripts sigan siendo los de
+      # la rama por defecto.
+      - name: Armar la rama del carril registro
+        id: rama
+        if: ${{ steps.hay.outputs.hay == 'si' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git rev-parse --verify --quiet "refs/remotes/origin/$REGISTRO" >/dev/null \
+            || git merge-base --is-ancestor "origin/$REGISTRO" "origin/$INTEGRACION"; then
+            git worktree add --no-track -B "$REGISTRO" "$ARBOL" "origin/$INTEGRACION"
+          else
+            git worktree add --no-track -B "$REGISTRO" "$ARBOL" "origin/$REGISTRO"
+            if ! git -C "$ARBOL" merge --no-edit "origin/$INTEGRACION"; then
+              git -C "$ARBOL" merge --abort || true
+              echo "::warning::La rama $REGISTRO choca con $INTEGRACION: no recojo hoy. La ordena el barrido del bibliotecario."
+              echo "lista=no" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "lista=si" >> "$GITHUB_OUTPUT"
+
+      - name: Fundir lo recogido, revisar el carril y subir
+        if: ${{ steps.rama.outputs.lista == 'si' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/fabrica/recoger.mjs fundir --carpeta "$RECOGIDO" --entradas "$ARBOL/$ENTRADAS"
+          if [ -z "$(git -C "$ARBOL" status --porcelain -- "$ENTRADAS")" ]; then
+            echo "Nada nuevo en las entradas: no subo nada."
+            exit 0
+          fi
+          git -C "$ARBOL" add -- "$ENTRADAS"
+          # Commit local: el carril se juzga sobre HEAD. Si no pasa, no se sube.
+          git -C "$ARBOL" commit -q -m "chore($SCOPE): recoge los pedidos de los proyectos para la fábrica (FB-10)"
+          crudo="$RUNNER_TEMP/carril.json"
+          (cd "$ARBOL" && node "$GITHUB_WORKSPACE/scripts/fabrica/carril-registro.mjs" "origin/$INTEGRACION" HEAD) > "$crudo" || true
+          cat "$crudo"
+          if ! jq -e '.ok == true' "$crudo" >/dev/null 2>&1; then
+            echo "::warning::El carril registro no acepta el cambio: no subo nada. Lo revisa $RESPONSABLE."
+            exit 0
+          fi
+          # Nada entra sin que auto-merge.yml lo vuelva a juzgar: si no se puede apagar, no se sube.
+          pr=$(gh pr list --repo "$REPO" --head "$REGISTRO" --base "$INTEGRACION" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            auto=$(gh pr view "$pr" --repo "$REPO" --json autoMergeRequest --jq '.autoMergeRequest != null')
+            if [ "$auto" = "true" ] && ! gh pr merge --disable-auto "$pr" --repo "$REPO"; then
+              echo "::warning::No pude apagar el auto-merge del PR #$pr: no subo nada; la próxima corrida reintenta."
+              exit 0
+            fi
+          fi
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          cd "$ARBOL"
+          # Sin forzar: si la rama se movió, el push se rechaza y la próxima corrida reintenta (solo agrega, no duplica).
+          if ! GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+            git push -q origin "HEAD:refs/heads/$REGISTRO"; then
+            echo "::warning::No pude subir a $REGISTRO (la rama se movió): la próxima corrida reintenta."
+            exit 0
+          fi
+          echo "Subido a $REGISTRO. El PR lo abre o actualiza el barrido del bibliotecario, que lo vuelve a juzgar."

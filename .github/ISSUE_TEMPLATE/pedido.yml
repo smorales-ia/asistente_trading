@@ -1,0 +1,71 @@
+name: Necesito algo nuevo
+description: Una pantalla, un botón, un informe o una función que hoy no existe.
+title: '[pedido] '
+labels: [pedido]
+body:
+  - type: textarea
+    id: que-necesitas
+    attributes:
+      label: ¿Qué necesitas?
+      description: Descríbelo con tus palabras. No hace falta saber cómo se construye. Si está en un documento, basta con una línea y lo adjuntas más abajo.
+      placeholder: Un botón en la lista de corridas del backtest para descargar el informe en CSV.
+    validations:
+      required: true
+  - type: textarea
+    id: para-que
+    attributes:
+      label: ¿Para qué lo necesitas?
+      description: Qué problema resuelve o qué tarea te ahorra. Ayuda a construir lo correcto.
+      placeholder: Hoy hay que abrir cada corrida para bajarlo y se pierde mucho tiempo.
+    validations:
+      required: true
+  # Campo de subida de GitHub (type: upload, AD1). Los nombres de abajo los leen la factory y el plan: no cambiarlos sin revisar .github/README.md §Formularios.
+  - type: upload
+    id: archivos
+    attributes:
+      label: Archivos adjuntos
+      description: Si tienes un Word, Excel, PDF, PowerPoint, txt o imágenes, arrástralos aquí. Hasta 5 archivos de 25 MB cada uno (las imágenes, hasta 10 MB). Desde el celular, usa el navegador (github.com), no la app.
+    validations:
+      required: false
+      accept: '.docx,.xlsx,.txt,.pdf,.pptx,.png,.jpg,.jpeg,.gif'
+  - type: textarea
+    id: que-hacer-documento
+    attributes:
+      label: ¿Qué quieres que haga la factory con el documento?
+      description: Solo si adjuntaste archivos. De 1 a 3 líneas.
+      placeholder: Haz solo el punto 3 del Word; el resto es contexto.
+  - type: dropdown
+    id: parte-documento
+    attributes:
+      label: ¿Qué parte del documento?
+      options:
+        - No adjunto archivos
+        - Todo es una sola cosa
+        - Solo el punto que escribo arriba
+        - 'Son varias cosas: sepáralas'
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: quien
+    attributes:
+      label: ¿Quién lo va a usar?
+      placeholder: Sergio en la consola del backtest (IF-01), Sergio en el radar (IF-02)…
+  - type: dropdown
+    id: urgencia
+    attributes:
+      label: ¿Para cuándo?
+      options:
+        - Lo antes posible
+        - Este mes
+        - Cuando se pueda
+    validations:
+      required: true
+  - type: checkboxes
+    id: cuidado-datos
+    attributes:
+      label: Cuidado con los datos
+      description: Es un recordatorio. Lo que adjuntas queda guardado en GitHub aunque después borres el enlace.
+      options:
+        - label: Mis archivos no tienen claves ni datos reales de clientes (RUT, correos, teléfonos, direcciones); las imágenes van pegadas como PNG/JPG; si una captura mostraba datos, los tapé.
+          required: true

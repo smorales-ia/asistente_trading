@@ -1,0 +1,16 @@
+# Ficha make · fragmento para el gitleaks.toml del proyecto (sin title ni [extend]: los pone el proyecto).
+
+# URL de un webhook de Make: quien la tenga puede disparar el escenario.
+[[rules]]
+id = "make-webhook-url"
+description = "URL de webhook de Make con su token"
+regex = '''hook\.[a-z0-9]+\.make\.com/[a-z0-9]{20,}'''
+keywords = ["make.com"]
+
+# Marcadores que reemplazan las credenciales en los blueprints saneados (***REINYECTAR***…).
+[[allowlists]]
+description = "Marcadores de credencial saneada"
+regexTarget = "match"
+regexes = [
+  '''\*\*\*REINYECTAR[A-Za-z0-9_.\-]*\*\*\*''',
+]

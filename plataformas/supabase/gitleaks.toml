@@ -1,0 +1,15 @@
+# Ficha supabase · fragmento para el gitleaks.toml del proyecto (sin title ni [extend]: los pone el proyecto).
+# La clave «publishable» (sb_publishable_…) no es secreta; las claves JWT antiguas las cubre la regla «jwt» de gitleaks.
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Clave secreta de Supabase (sb_secret_…)"
+regex = '''\bsb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
+
+# Token de acceso personal de la CLI y de la API de gestión.
+[[rules]]
+id = "supabase-access-token"
+description = "Token de acceso de Supabase (sbp_…)"
+regex = '''\bsbp_[a-f0-9]{40}\b'''
+keywords = ["sbp_"]

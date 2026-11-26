@@ -1,0 +1,30 @@
+# Modelo de adaptador (DF-019) para Clerk. No corre: vive fuera de .github/workflows/. El proyecto lo copia y cambia
+# «<integración>» y «<producción>» por sus ramas.
+# Clerk se configura en su panel; este modelo solo verifica, con la API de solo lectura, que la instancia de cada
+# ambiente responde con la clave del environment y que los usuarios con rol no cambiaron sin aviso. Nunca escribe.
+name: adaptador clerk
+
+on:
+  push:
+    branches: ['<integración>', '<producción>']
+  schedule:
+    - cron: '15 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == '<producción>' && 'produccion' || 'pruebas' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+      - name: Verificar la instancia
+        env:
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          node scripts/adaptadores/clerk.mjs verificar
