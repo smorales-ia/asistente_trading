@@ -1,0 +1,24 @@
+{
+  "_leeme": "Páginas de prueba de GET /api/v2/ohlc/btcusd/?step=14400&limit=1000&start=… de Bitstamp (RF-03 · S2): forma de la respuesta, precios inventados; no es una grabación. La segunda página empieza en la última vela de la primera + 14400. El caso C8 (1000 + 200 velas) arma sus páginas en el propio test.",
+  "paginas": [
+    {
+      "data": {
+        "pair": "BTC/USD",
+        "ohlc": [
+          {"timestamp": "1420070400", "open": "320.5", "high": "321.5", "low": "319.5", "close": "320.75", "volume": "10.25"},
+          {"timestamp": "1420084800", "open": "320.75", "high": "322", "low": "320", "close": "321.5", "volume": "8.5"},
+          {"timestamp": "1420099200", "open": "321.5", "high": "323.25", "low": "321", "close": "322.75", "volume": "12"}
+        ]
+      }
+    },
+    {
+      "data": {
+        "pair": "BTC/USD",
+        "ohlc": [
+          {"timestamp": "1420113600", "open": "322.75", "high": "323.5", "low": "321.75", "close": "322", "volume": "9.75"},
+          {"timestamp": "1420128000", "open": "322", "high": "322.5", "low": "320.25", "close": "320.5", "volume": "11.5"}
+        ]
+      }
+    }
+  ]
+}

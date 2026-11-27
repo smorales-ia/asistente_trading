@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "dukascopy-node": "1.51.1",
     "radar-core": "workspace:*",
     "yaml": "2.8.1"
   },

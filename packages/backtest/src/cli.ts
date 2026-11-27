@@ -1,20 +1,67 @@
-// Entrada de `pnpm backtest <orden>` (Spec §2.2 · `scripts/producto/gate-paso.mjs`). Hoy solo la orden `prereg` (RF-02);
-// las demás (descargar, velas, correr, informe, fixtures, subir) llegan con sus RF.
-import { ejecutarPrereg } from './prereg.ts'
+// Entrada de `pnpm backtest <orden>` (Spec §2.2 · `scripts/producto/gate-paso.mjs`). Órdenes: `prereg` (RF-02),
+// `descargar <fuente>` y `verificar-datos` (RF-03), `velas` (RF-04); las demás (correr, informe, fixtures, subir)
+// llegan con sus RF. `descargar` y `velas` salen a la red: solo en Actions o en el PC, nunca en la nube de la fábrica
+// (DE-12, RT-12).
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { descargar, type OpcionesDescarga } from './datos/descargar.ts'
+import { verificarDatos } from './datos/verificar-datos.ts'
+import { actualizarEventos } from './eventos/eventos.ts'
+import { ejecutarPrereg, type Resultado } from './prereg.ts'
+import { ejecutarVelas } from './velas/construir.ts'
 
-const ORDENES = ['prereg'] as const
+const ORDENES = ['prereg', 'descargar', 'verificar-datos', 'velas'] as const
+
+/** Carpeta del paquete backtest (donde viven `data/` y `events/`). */
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+const dormir = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+/** `descargar <fuente> [--desde AAAA-MM] [--hasta AAAA-MM] [--simbolo X] [--timeframe tf]`. */
+async function ordenDescargar(args: readonly string[]): Promise<Resultado> {
+  const [fuente, ...resto] = args
+  const banderas: Partial<Pick<OpcionesDescarga, 'desde' | 'hasta' | 'simbolo' | 'timeframe'>> = {}
+  for (let i = 0; i < resto.length; i += 2) {
+    const clave = resto[i]?.replace(/^--/, '')
+    const valor = resto[i + 1]
+    if ((clave !== 'desde' && clave !== 'hasta' && clave !== 'simbolo' && clave !== 'timeframe') || valor === undefined)
+      return { codigo: 2, stdout: '', stderr: `descargar: opción desconocida «${resto[i] ?? ''}»; válidas: --desde, --hasta, --simbolo, --timeframe\n` }
+    banderas[clave] = valor
+  }
+  try {
+    await descargar(fuente ?? '', { raiz: RAIZ, ...banderas, fetch: globalThis.fetch, sleep: dormir, ahora: () => new Date() })
+    return { codigo: 0, stdout: `descargar: ${fuente} al día (data/manifest.json)\n`, stderr: '' }
+  } catch (e) {
+    return { codigo: 1, stdout: '', stderr: `${(e as Error).message}\n` }
+  }
+}
+
+async function ejecutar(orden: string | undefined, resto: readonly string[]): Promise<Resultado | null> {
+  switch (orden) {
+    case 'prereg':
+      return ejecutarPrereg({ argv: resto, env: process.env, fetch: globalThis.fetch })
+    case 'descargar':
+      return ordenDescargar(resto)
+    case 'verificar-datos':
+      return verificarDatos({ raiz: RAIZ })
+    case 'velas':
+      return ejecutarVelas({ raiz: RAIZ, actualizarEventos, fetch: globalThis.fetch, sleep: dormir, ahora: () => new Date() })
+    default:
+      return null
+  }
+}
 
 async function main(argv: readonly string[]): Promise<number> {
   const args = argv[0] === '--' ? argv.slice(1) : argv
   const [orden, ...resto] = args
-  if (orden === 'prereg') {
-    const r = await ejecutarPrereg({ argv: resto, env: process.env, fetch: globalThis.fetch })
-    if (r.stdout) process.stdout.write(r.stdout)
-    if (r.stderr) process.stderr.write(r.stderr)
-    return r.codigo
+  const r = await ejecutar(orden, resto)
+  if (r === null) {
+    process.stderr.write(`backtest: orden desconocida «${orden ?? ''}»; válidas: ${ORDENES.join(', ')}\n`)
+    return 2
   }
-  process.stderr.write(`backtest: orden desconocida «${orden ?? ''}»; válidas: ${ORDENES.join(', ')}\n`)
-  return 2
+  if (r.stdout) process.stdout.write(r.stdout)
+  if (r.stderr) process.stderr.write(r.stderr)
+  return r.codigo
 }
 
 process.exitCode = await main(process.argv.slice(2))
