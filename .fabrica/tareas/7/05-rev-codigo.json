@@ -4,31 +4,31 @@
   "hallazgos": [
     {
       "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/dukascopy.ts",
+      "linea": 34,
+      "detalle": "Vuelta 2: el pendiente del aprobador quedó resuelto (líneas 65-66: wafMode 'off' y wafTokenCache false, con comentario veraz; el diff de la vuelta solo toca ese archivo, 4 líneas, ningún test). Sigue abierta una baja de la vuelta 1: la versión de la librería se lee con readFileSync en cada llamada de idDukascopy y instrument/timeframe se fuerzan con `as never`.",
+      "sugerencia": "Leer la versión una sola vez (constante perezosa) y tipar INSTRUMENTOS y TIMEFRAMES con los tipos que exporta dukascopy-node para quitar los `as never`."
+    },
+    {
+      "severidad": "baja",
       "archivo": "packages/backtest/src/datos/descargar.ts",
       "linea": 153,
-      "detalle": "Un mes que la fuente entrega vacío con HTTP 200 (p. ej. Yahoo limitando o devolviendo resultado sin velas) se anota en data/meses-sin-datos.json y no se vuelve a pedir; ese archivo no entra al manifiesto ni a verificar-datos, así que un hueco transitorio queda oculto hasta que alguien borre el archivo. El desvío está declarado en 03-construccion.md y la spec exige C13.",
-      "sugerencia": "Cuando el último pedido de una serie termine, imprimir en stdout los meses anotados como vacíos fuera del primer tramo de la serie (aviso, no error), para que la corrida de Actions los muestre."
+      "detalle": "Los meses anotados como vacíos en data/meses-sin-datos.json no entran al manifiesto, así que un hueco transitorio de la fuente queda oculto (desvío declarado; C13 lo exige).",
+      "sugerencia": "Imprimir en stdout, al terminar una serie, los meses anotados vacíos fuera del primer tramo (aviso, no error)."
     },
     {
       "severidad": "baja",
       "archivo": "packages/backtest/src/eventos/eventos.ts",
       "linea": 49,
-      "detalle": "paginaEnCache guarda para siempre cualquier respuesta 2xx: fomccalendars.htm (calendario vigente) o una página de error del BLS con 200 quedan en data/raw/eventos/ y se reusan en la corrida siguiente del PC.",
-      "sugerencia": "No guardar en la caché el HTML de una página que no produzca filas al leerla, o documentar en el comentario de cabecera que para refrescar el calendario vigente hay que borrar data/raw/eventos/."
+      "detalle": "paginaEnCache guarda cualquier respuesta 2xx, incluida una página de error con 200, y la reutiliza en corridas siguientes.",
+      "sugerencia": "No cachear HTML que no produzca filas al leerla, o documentar que para refrescar hay que borrar data/raw/eventos/."
     },
     {
       "severidad": "baja",
       "archivo": "packages/backtest/src/datos/manifiesto.ts",
       "linea": 44,
-      "detalle": "leerManifiesto valida que la raíz sea arreglo pero castea las entradas sin comprobar sus claves; un manifiesto editado a mano con una entrada sin path o sha256 falla con un TypeError poco claro en verificarDatos o leerCrudo.",
-      "sugerencia": "Comprobar por entrada que path y sha256 son strings y lanzar un Error con el índice de la entrada."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "packages/backtest/src/datos/dukascopy.ts",
-      "linea": 34,
-      "detalle": "La versión de la librería para source_url se lee de package.json con readFileSync en cada llamada, y instrument y timeframe se fuerzan con `as never`.",
-      "sugerencia": "Leer la versión una sola vez (constante perezosa) y tipar INSTRUMENTOS con los tipos que exporta dukascopy-node (Instrument, Timeframe) para quitar los `as never`."
+      "detalle": "leerManifiesto castea las entradas sin comprobar path y sha256; un manifiesto editado falla con un TypeError poco claro.",
+      "sugerencia": "Validar por entrada que path y sha256 sean strings (sha256 de 64 hex) y lanzar un Error con el índice."
     }
   ]
 }
