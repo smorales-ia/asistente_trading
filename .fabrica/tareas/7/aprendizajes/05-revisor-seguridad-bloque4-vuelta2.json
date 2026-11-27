@@ -1,0 +1,118 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-11-27T22:48:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas §1.5 · Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-08 y RF-09: §3 Alcance, §4 Archivos a tocar, C10–C14 y C17–C21 (comandos), §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (revisión omitida por gate rojo)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Contrato asumido · Candado · Vuelta 2", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/bloques/3/05-rev-seguridad.json", "seccion": "formato del informe y método del bloque anterior", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque3-vuelta2.json", "seccion": "lección «primera revisión en vuelta 2» y patrón del grep de pureza", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Reglas", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo · plataformas · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/tipos.ts", "seccion": "Vela, Senal, Instrumento (RF-05)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "El grep de secretos sobre toda la tanda devuelve `Bearer ${var}` de bloques ya revisados: se resuelve leyendo la definición de la variable, no se repite como hallazgo.",
+      "sintoma": "El barrido de secretos sobre origin/dev...HEAD (toda la tanda) marcó dos líneas con `Bearer ${CLAVE}` y `Bearer ${clave}` en prereg.test.ts y prereg.ts (bloque 1); el diff del bloque 4 no las trae.",
+      "causa_raiz": "En una tanda el PR acumula los bloques anteriores; un revisor de bloque que barre todo el PR vuelve a ver patrones de cabeceras con plantilla que ya se midieron. La plantilla con variable no es un valor: hay que leer de dónde sale la variable.",
+      "solucion": "Dos barridos: el del bloque (`git diff <relevo del bloque anterior>...HEAD -- . ':(exclude).fabrica'`, aquí 7be0972) para los hallazgos, y el de la tanda solo como red de seguridad. Lo que la red atrape se cierra con la definición: prereg.test.ts:15 `CLAVE = 'clave-de-prueba-123'` (valor ficticio) y prereg.ts:87 `clave = String(opciones.env['SUPABASE_SECRET_KEY'])` (variable de entorno), y con `git diff --name-only <relevo>...HEAD -- <archivo>` vacío (no tocado en el bloque).",
+      "prevencion": "En el informe, anotar en «verificado» el archivo, la línea de la plantilla y la línea donde la variable se define (sin el valor), para que el aprobador y el auditor no lo lean como secreto expuesto ni el siguiente bloque lo vuelva a medir.",
+      "firma": "secretos/bearer-con-variable-no-es-secreto",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-02", "RF-08", "RF-09"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -inE 'bearer ' ",
+          "extracto": "+      expect(cab.get('authorization')).toBe(`Bearer ${CLAVE}`)\n+  return { apikey: clave, Authorization: `Bearer ${clave}`, ...extra }"
+        },
+        { "ruta": "packages/backtest/src/prereg.test.ts", "linea": 15, "extracto": "const CLAVE = 'clave-de-prueba-123'" },
+        { "ruta": "packages/backtest/src/prereg.ts", "linea": 87, "extracto": "const clave = String(opciones.env['SUPABASE_SECRET_KEY'])" },
+        {
+          "comando": "git diff --name-only 7be0972...HEAD -- packages/backtest/src/prereg.ts packages/backtest/src/prereg.test.ts; echo exit=$?",
+          "extracto": "exit=0 (sin salida: no tocados en el bloque 4)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada línea con `Bearer ${X}` que atrape el grep de la tanda: `grep -n 'const X\\b\\|X = ' <archivo>` debe mostrar un literal de prueba o una lectura de env; si muestra un literal con forma de clave real, es hallazgo alto.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un script de producto que corre con `deno run` sin ningún `--allow-*` y solo importa módulos relativos y JSON es verificable por el revisor sin riesgo: no puede leer env, red ni disco.",
+      "sintoma": "C13 pide `pnpm exec deno run scripts/producto/montecarlo-paridad.ts` sin permisos; corrió en verde desde la revisión («paridad montecarlo: OK», código 0) y el grep de process.env|fetch(|https?:// en el script salió vacío.",
+      "causa_raiz": "La spec de RF-08 (S11) fijó el patrón «sin permisos: el script solo importa mod.ts y los dos JSON»; Deno niega por defecto env, red y disco, así que un script así no puede filtrar nada aunque el código cambiara.",
+      "solucion": "Tratar `deno run` sin `--allow-*` como un comando de solo lectura que el revisor puede correr para medir un criterio (igual que el `--verificar` del generador de la hoja, que no escribe); si un bloque futuro agrega `--allow-env`, `--allow-net` o `--allow-write` a un script de scripts/producto, es un cambio que el revisor de seguridad mira con la lista de qué variable, host o ruta abre.",
+      "prevencion": "En el informe, dejar el comando literal corrido y su salida; en la skill `stack-app` ya está la base (Deno para `deno check`, radar-core sin node:*): el patrón «scripts de paridad sin permisos» vale para cualquier proyecto con Deno.",
+      "firma": "entorno/deno-run-sin-permisos-es-lectura",
+      "alcance": "plataforma:deno",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-08"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "pnpm exec deno run scripts/producto/montecarlo-paridad.ts; echo exit=$?", "extracto": "paridad montecarlo: OK\nexit=0" },
+        { "ruta": "scripts/producto/montecarlo-paridad.ts", "linea": 9, "extracto": "import { calcularMetricas, crearAzar } from '../../packages/radar-core/src/mod.ts'" },
+        { "comando": "grep -nE 'process\\.env|fetch\\(|https?://' scripts/producto/referencia-estadistica.mjs scripts/producto/montecarlo-paridad.ts; echo exit=$?", "extracto": "exit=1" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rnE -- '--allow-' scripts/producto package.json .github/workflows: cualquier aparición nueva en un script de paridad o referencia es revisión obligatoria del revisor de seguridad.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Los greps de pureza y de «nunca por activo» que la spec fija como criterios (C14, C20, C21) salieron limpios al primer intento en estadística y estrategias: RT-01 y RNF-02 ya guían al constructor.",
+      "sintoma": "Ninguno: sin Date.now, Math.random, process.env, new Date() sin argumento ni imports node:/npm:/jsr: en 10 módulos; sin ids de activos salvo `btcusdt` en e2.ts:9 (la excepción de sesión de RN-21); azar solo por mulberry32 con la semilla recibida.",
+      "solucion": "Mantener el grep como comprobación fija del revisor cuando el diff toca `packages/radar-core/src/**`, con `--exclude=*.test.ts` (los tests usan `new Date(Date.UTC(...))` y `Date.parse` para armar fechas) y, en estrategias, el grep de activos por archivo para que la única excepción permitida sea la que la Spec nombra.",
+      "prevencion": "Cuando una spec trae criterios en forma de comando (grep, deno run, --verificar), el revisor los corre literalmente y deja la salida en «verificado»: cuesta segundos y cierra la duda sin inferir.",
+      "firma": "tests/pureza-radar-core-grep",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-08", "RF-09", "RN-23"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "grep -rnE --include=*.ts --exclude=*.test.ts --exclude-dir=.fabrica \"Date\\.now|Math\\.random|new Date\\(\\)|process\\.env|from ['\\\"](node|npm|jsr):\" packages/radar-core/src/estadistica; echo exit=$?",
+          "extracto": "exit=1"
+        },
+        {
+          "comando": "grep -nwE --exclude-dir=.fabrica 'spx|ndx|xauusd|eurusd|dax|usdjpy|ethusdt|xagusd' packages/radar-core/src/estrategias/{tipos,comun,e1,e2,e3}.ts; echo exit=$?; grep -ln btcusdt packages/radar-core/src/estrategias/*.ts | grep -v test",
+          "extracto": "exit=1\npackages/radar-core/src/estrategias/e2.ts"
+        },
+        { "ruta": "packages/radar-core/src/estadistica/azar.ts", "linea": 6, "extracto": "let a = semilla >>> 0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los mismos greps deben salir con código 1 (y el de btcusdt listar solo e2.ts) en cada bloque que toque packages/radar-core/src/.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
