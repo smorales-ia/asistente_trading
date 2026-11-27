@@ -6,7 +6,7 @@ del hash; lo calcula y lo escribe `pnpm backtest prereg` (RF-02). Si cambia cual
 el hash. La firma es el merge del PR de la Tanda 1 a `dev`: el workflow de la corrida llama `firmar_preregistro()` antes
 de cualquier bloque (RF-18), y la firma no se repite.
 
-canonical_hash: f8a711ef686720b9582f533ee5dc73fe431717d2faf671f450adabdf9579d35b
+canonical_hash: ff28e291408668c74a7b3957fc9c47934ec3e4802ef2b17735b09f2e90d46687
 
 ## Reglas
 

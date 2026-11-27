@@ -77,6 +77,7 @@ e1:
 
 e2:
   ema_tendencia: 200                            # RN-21
+  ema_extension: 20                             # RN-21: |cierre − EMA20| ≤ 2 ATR
   ruptura_velas:
     1d: 20                                      # RN-21
     4h: 120                                     # RN-21
@@ -85,6 +86,8 @@ e2:
   sesion_4h_utc: ["07:00", "21:00"]             # RN-21: vela de señal 4h entre 07:00 y 21:00 UTC; BTC sin filtro
 
 e3:
+  ema: [50, 200]                                # RN-22: EMA50 y EMA200 del filtro sin tendencia
+  rsi_periodo: 14                               # RN-22
   bollinger:
     periodo: 20                                 # RN-22
     desvios: 2                                  # RN-22
