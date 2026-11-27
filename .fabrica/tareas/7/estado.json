@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 4/9 «estrategias E1, E2, E3 y estadística»",
+    "desde": "2026-11-27T21:13:19.396Z",
+    "ultima": "2026-11-27T21:13:19.396Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -216,6 +220,12 @@
       "resultado": "bloque 4/9 «estrategias E1, E2, E3 y estadística»: empieza",
       "fecha": "2026-11-27T21:13:12.155Z",
       "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/9 «estrategias E1, E2, E3 y estadística»",
+      "fecha": "2026-11-27T21:13:19.396Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
     }
   ],
   "tanda": {
@@ -368,7 +378,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "1a6c4452991fa30e5f89846e7d8df6c44f1741c2",
         "archivos": [
           "packages/backtest/src/eventos/cargar.test.ts",
           "packages/backtest/src/eventos/cargar.ts",
