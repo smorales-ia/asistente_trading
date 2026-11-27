@@ -65,3 +65,10 @@ Archivos de test creados (el constructor no puede editarlos):
 - `packages/radar-core/src/estrategias/comun.test.ts`
 - `packages/radar-core/src/estrategias/casos.test.ts`
 - `packages/backtest/src/estrategias.test.ts`
+
+## Vuelta 2 · correcciones de tests (pendientes del aprobador)
+- e1/e2/e3.test.ts: helper `velas` tipado `readonly (readonly number[])[]` con campos `as number` (sin aflojar `Vela`); `pnpm typecheck` código 0.
+- metricas.test.ts C2: `cerca(muestral, 0.877058)` reemplazada por tolerancia 1e-5; líneas siguientes intactas.
+- percentil.test.ts C7: permutación `(i * 377 + 1) % 1000` (el primero deja de ser 1).
+- Comando: `pnpm exec vitest run packages/radar-core/src/estadistica packages/radar-core/src/estrategias` → 10 archivos, 34 pasados, 0 fallidos.
+- Candado: los mismos archivos de la lista anterior (tocados: e1, e2, e3, metricas, percentil).

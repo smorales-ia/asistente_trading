@@ -33,8 +33,15 @@ const P: any = {
 const SPX = { id: 'spx', stopTopePct: 2.5 }
 
 const fechaDiaria = (i: number): string => new Date(Date.UTC(2025, 0, 6 + i, 21, 0, 0)).toISOString().replace('.000Z', 'Z')
-const velas = (ohlc: number[][]) =>
-  ohlc.map(([open, high, low, close], i) => ({ tiempoCierreUtc: fechaDiaria(i), open, high, low, close, cierreDiario: true }))
+const velas = (ohlc: readonly (readonly number[])[]) =>
+  ohlc.map((f, i) => ({
+    tiempoCierreUtc: fechaDiaria(i),
+    open: f[0] as number,
+    high: f[1] as number,
+    low: f[2] as number,
+    close: f[3] as number,
+    cierreDiario: true,
+  }))
 const llena = (n: number, v: number): number[] => new Array<number>(n).fill(v)
 const cerca = (a: number, b: number): void => expect(Math.abs(a - b)).toBeLessThanOrEqual(1e-9)
 

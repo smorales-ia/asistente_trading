@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T22:30:00Z",
+  "paso": "pruebas",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".fabrica/tareas/7/06-aprobacion.json",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-01",
+      "tipo": "leccion",
+      "resumen": "Un helper de test que desestructura number[][] falla con noUncheckedIndexedAccess; tipar la fila o castear cada índice, y correr pnpm typecheck además de vitest.",
+      "firma": "tests/helper-indexado-sin-tipo",
+      "alcance": "plataforma:typescript",
+      "evidencia": [
+        {
+          "comando": "pnpm typecheck && pnpm exec vitest run packages/radar-core/src/estadistica packages/radar-core/src/estrategias",
+          "extracto": "typecheck Done; 10 files, 34 tests passed"
+        }
+      ],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

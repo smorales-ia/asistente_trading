@@ -6,7 +6,7 @@ describe('RF-08 · percentil', () => {
   it('C7 · PERCENTIL.INC', () => {
     const valores = Array.from({ length: 1000 }, (_, i) => i + 1)
     // desordenados con un orden determinista (sin azar)
-    const desordenados = valores.map((_, i) => valores[(i * 377) % 1000] as number)
+    const desordenados = valores.map((_, i) => valores[(i * 377 + 1) % 1000] as number)
     expect(new Set(desordenados).size).toBe(1000)
     expect(desordenados[0]).not.toBe(1)
     expect(Math.abs(percentil(desordenados, 0.95) - 950.05)).toBeLessThanOrEqual(1e-9)

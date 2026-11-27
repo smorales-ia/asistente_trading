@@ -61,7 +61,7 @@ describe('RF-08 · métricas por corrida', () => {
     const m = calcular(EJEMPLO_A)
     const muestral = 2 / 3 / (Math.sqrt(52 / 15) / Math.sqrt(6))
     const poblacional = 2 / 3 / (Math.sqrt(26 / 9) / Math.sqrt(6))
-    cerca(muestral, 0.877058)
+    expect(Math.abs(muestral - 0.877058)).toBeLessThan(1e-5)
     expect(Math.abs((m.t_stat as number) - 0.877058)).toBeLessThan(1e-5)
     cerca(m.t_stat, muestral)
     expect(Math.abs((m.t_stat as number) - poblacional)).toBeGreaterThan(0.01)
