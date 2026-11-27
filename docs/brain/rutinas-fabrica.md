@@ -106,7 +106,7 @@ en la otra cuenta de Sergio (la misma donde viven las gemelas de Embudo), con su
 | Rutina (gemela) | ID | Disparo | Ambiente |
 |---|---|---|---|
 | Fábrica · Radar | `trig_01B3SZiSqxt5PJVYYfeagufU` | sin disparo por API (se agrega con «Add API trigger» y va al environment `fabrica` como `FABRICA_FIRE_URL_PRO` y `FABRICA_FIRE_TOKEN_PRO`, o sin sufijo, según qué cuenta mande) | `env_01EAN97CmryoDi47qx6tzQjH` (el ambiente por defecto de esa cuenta) |
-| Reanudador · Radar | `trig_019sEKcjep6CSopu3NBNtSvi` | `52 * * * *` UTC; **en pausa** (nunca dos Reanudadores encendidos: Sergio enciende solo el de la cuenta que manda) | el mismo |
+| Reanudador · Radar | `trig_019sEKcjep6CSopu3NBNtSvi` | `52 * * * *` UTC; **encendido** desde el 27-nov-2026 por pedido de Sergio (nunca dos Reanudadores encendidos: el de la otra cuenta queda en pausa) | el mismo |
 
 **Desvíos frente a lo de arriba (decididos el 26-nov-2026 para pedirle menos a Sergio):**
 - **Sin ambiente `radar` ni `DOPPLER_TOKEN`.** La Tanda 1 no necesita secretos en la nube: trabaja con fixtures y
