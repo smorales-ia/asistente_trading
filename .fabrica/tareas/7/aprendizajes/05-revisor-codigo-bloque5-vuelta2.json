@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T23:45:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "util": "si" },
+      { "ruta": "supabase/migrations/0004_backtests.sql", "util": "si" },
+      { "ruta": "packages/radar-core/src/clasificacion/clasificar.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/correr.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/corrida.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/oos.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/elecciones.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-b5-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un catch vacio en la carga de eventos con el veto apagado oculta un CSV corrupto que la validacion previa no mira.",
+      "firma": "proyecto/catch-vacio-eventos-sin-veto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "ruta": "packages/backtest/src/matriz/corrida.ts", "linea": 140 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test con events/fomc.csv ilegible y veto_macro false que espere error o aviso",
+      "severidad": "baja",
+      "confianza": 0.7
+    },
+    {
+      "id": "revisor-codigo-b5-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un tipo ensanchado en la API publica solo para que typecheckeen los dobles de la etapa 2 obliga a casts en el codigo de produccion.",
+      "firma": "factory/tipo-ensanchado-por-dobles-de-test",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "ruta": "packages/backtest/src/matriz/correr.ts", "linea": 42 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "propuesta_verificacion": "",
+      "severidad": "baja",
+      "confianza": 0.6
+    }
+  ]
+}
