@@ -2,8 +2,8 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -276,6 +276,18 @@
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-11-27T22:40:59.404Z",
       "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-27T22:42:22.806Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 5/9 «matriz de corridas y clasificación»: empieza",
+      "fecha": "2026-11-27T22:42:22.820Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
     }
   ],
   "tanda": {
@@ -301,7 +313,7 @@
       "RF-18",
       "INT-1"
     ],
-    "bloque_actual": 4,
+    "bloque_actual": 5,
     "bloques": [
       {
         "k": 1,
@@ -468,8 +480,8 @@
           "RF-09"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -516,12 +528,36 @@
           "RF-11"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "packages/backtest/src/clasificacion-fixture.test.ts",
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/matriz/correr.test.ts",
+          "packages/backtest/src/matriz/correr.ts",
+          "packages/backtest/src/matriz/corrida.test.ts",
+          "packages/backtest/src/matriz/corrida.ts",
+          "packages/backtest/src/matriz/elecciones.test.ts",
+          "packages/backtest/src/matriz/elecciones.ts",
+          "packages/backtest/src/matriz/entrada.test.ts",
+          "packages/backtest/src/matriz/entrada.ts",
+          "packages/backtest/src/matriz/oos.test.ts",
+          "packages/backtest/src/matriz/oos.ts",
+          "packages/backtest/src/matriz/plan.test.ts",
+          "packages/backtest/src/matriz/plan.ts",
+          "packages/backtest/src/matriz/rendimiento.test.ts",
+          "packages/backtest/src/matriz/salida.test.ts",
+          "packages/backtest/src/matriz/salida.ts",
+          "packages/radar-core/fixtures/clasificacion/filas.json",
+          "packages/radar-core/src/clasificacion/clasificar.test.ts",
+          "packages/radar-core/src/clasificacion/clasificar.ts",
+          "packages/radar-core/src/mod.ts",
+          "supabase/migrations/0004_backtests.sql",
+          "supabase/tests/0004_backtests.test.sql"
+        ]
       },
       {
         "k": 6,

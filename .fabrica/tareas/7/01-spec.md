@@ -1,723 +1,671 @@
-# Spec · bloque 4/9 · estrategias E1, E2, E3 y estadística (tarea 7)
+# Spec · bloque 5/9 · matriz de corridas y clasificación (tarea 7)
 
 Estado: LISTA
 <!-- La compone scripts/fabrica/estado.mjs al empezar el bloque con las specs de la fase specs; no se edita a mano.
-     Con varias RF, los criterios se citan con su RF: «RF-08 · C1». -->
+     Con varias RF, los criterios se citan con su RF: «RF-10 · C1». -->
 
-- **Bloque:** 4/9 · **RF:** RF-08, RF-09 · **Base:** no
+- **Bloque:** 5/9 · **RF:** RF-10, RF-11 · **Base:** no
 
 ---
 
-<!-- 01-spec-RF-08.md -->
-# Spec · tarea 7 · RF-08 Estadística (bloque 4 de la tanda)
+<!-- 01-spec-RF-10.md -->
+# Spec · tarea 7 · RF-10 · Matriz de corridas (`pnpm backtest correr --bloque <bloque>`)
 
 Estado: LISTA
 
-- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 · **Bloque:** 4 (estrategias y estadística) con RF-09
+- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 5 «matriz», junto con RF-11)
 
 ## 1. Objetivo
-Construir en `packages/radar-core/src/estadistica/` las funciones puras que convierten la lista de operaciones cerradas
-de una corrida en las métricas de RN-27: profit factor, retorno, drawdown, acierto, expectativa en R, t-stat, peor año,
-Monte Carlo DD P95 por permutación y PF P5 por bootstrap, con semilla fija. Son las cifras con las que RF-11 clasifica y
-RF-13 informa; se comprueban contra una hoja de valores congelada y dan lo mismo en Node y en Deno.
+La CLI del backtest gana la orden `pnpm backtest correr --bloque <bloque>`, que arma y corre las corridas de cada bloque
+de la matriz de RN-26 (base, gestión, veto, sesgo, robustez, no vistos, portafolio y prueba) con el núcleo `radar-core`, y
+deja cada corrida en `packages/backtest/results/<run_id>/` lista para subir (RF-12) y para el informe (RF-13). Es lo que
+corre `backtest-corrida.yml` (RF-18) tras el merge. El bloque `prueba` corre una sola vez y solo con el pre-registro
+firmado (RN-25): así el fuera de muestra no se puede repetir hasta que salga bien.
 
 ## 2. Contexto (fuentes)
-- Spec §3.3 **RF-08** (requisito y «Listo cuando»: hoja congelada en fixtures con ≤ 1e-9 de diferencia; misma semilla,
-  mismo Monte Carlo en Node y en Deno) · Spec §3.4 bloque 4 · Spec §3.5 (la Tanda 2 importa la estadística).
-- Spec §5.4 **RN-27** (lista de métricas por corrida) · §5.4 **RN-26** bloque `portafolio` («Monte Carlo 1.000
-  remuestreos») · §5.5 **RN-28** (t-stat ≥ 2, MC DD P95 ≤ 25 %, MC PF P5 ≥ 1,1, peor año ≥ −8 %, mayor ganadora ≤ 25 %
-  del neto: los usa RF-11) · §5.8 «Elegir el mejor de muchos» y «Una operación explica el 40 %».
-- Spec §6.2 tabla `backtests` (nombres de las columnas de métricas: `operaciones`, `saltadas_por_tamano`,
-  `profit_factor`, `retorno_neto_pct`, `drawdown_max_pct`, `acierto_pct`, `ratio_promedio`, `expectativa_r`, `t_stat`,
-  `peor_anio_pct`, `mayor_ganadora_pct`, `racha_perdedora`, `costo_promedio_r`, `dias_promedio`, `mc_dd_p95`,
-  `mc_pf_p5`, y `metrics jsonb` para el resto).
-- Spec §10 **RNF-02** (determinismo, Monte Carlo con semilla fija, pruebas repetidas en Node y Deno) · **RNF-08**
-  (semilla fija) · Spec §11 **RT-01** (`radar-core` sin `node:*`/`npm:*`/`jsr:*`, imports relativos `.ts`, `deno check`
-  sobre `src/mod.ts`) · Spec §2.3 **DE-02** y **DE-12** (TypeScript; tests con fixtures, sin red) · ADR-002.
-- Hermanas en esta tanda: spec de **RF-01** (crea `packages/radar-core`, `src/mod.ts`, el `tsconfig` que incluye los
-  JSON de `fixtures/`, y `deno` como devDependency de la raíz, su S2) · spec de **RF-02** C5 (`params.yaml` trae
-  `estadistica.semilla` 20261113 y `estadistica.remuestreos` 1000) · spec de **RF-05** (la operación del motor: R neto,
-  costos, financiación, 1R en USD; motivos de salto `riesgo_fuera_de_rango` y `margen`, sus C12 y C13; su §2 lista los
-  campos que lee RF-08) · spec de **RF-10** (escribe en `metrics.json` las claves de §6.2 que devuelve esta RF) · spec de
-  **RF-11** (convención: `drawdown_max_pct` y `mc_dd_p95` como magnitud positiva; `peor_anio_pct` con signo) · spec de
-  **RF-12** C8 (`retorno_por_anio` con años como texto, `{ "2005": 3.1 }`).
-- Respuestas del issue: «Si algo de la Spec no alcanza para decidir, toma el supuesto más conservador (el que no cambia
-  ninguna regla de trading) y déjalo en los pendientes del PR».
-- Mapa de la Spec: RF-08 y RN-27 sin ⚠. Fuente del requisito en esta tanda con llave: la Spec (el plan
-  `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` dice «Norma: la Spec … si algo choca, manda la Spec»).
-- `factory.config.json` → `riesgo.reglas_proyecto`: `src/estadistica/**` no figura (sí `src/motor/**` y
-  `src/estrategias/**`). Skills: `stack-app` §Paquetes y §Tests y gate; `reglas-proyecto` §Decisiones (§1.5).
-- Código actual (FA-48): `packages/` no existe en la rama; nada de RF-08 está hecho. `radar-core` y `src/mod.ts` los crea
-  RF-01 en el bloque 1.
+- **Spec §3.3 RF-10**: orden, los 8 bloques, archivos por corrida (`trades.csv`, `equity.csv`, `metrics.json`,
+  `params_hash.txt` e imagen PNG o SVG de la curva). Listo cuando: la matriz completa (≈ 60 corridas + robustez) en menos
+  de 10 minutos en el runner de GitHub; `--bloque prueba` se niega con `preregistros.vigente.oos_corrido = true` (RN-25).
+- **Spec §5.4 RN-26** (tabla de bloques y cantidades; `sesgo` «solo si D-01 está resuelto») · **RN-27** (métricas por
+  corrida) · **§5.3 RN-24** (períodos: diseño 2005–2018, BTC 2017–2021; prueba 2019-01-01 a 2026-11-01; no vistos = todo
+  el histórico) · **RN-25** (prueba se niega sin pre-registro firmado y se niega dos veces) · **§5.5 RN-28** (in-sample
+  agrupando los 5 activos, «todos deben cumplirse», incluido «activos con PF ≥ 1,0: ≥ 3 de 5»; robustez en las 6
+  variantes; no vistos PF agrupado) · **RN-30** (por activo dentro de una estrategia activa: PF ≥ 1,0) · **RN-31**
+  (robustez pasa / no pasa; nunca se adopta una variante) · **§5.1 RN-09** (variante de gestión elegida en el agregado
+  in-sample por estrategia) · **RN-11** (salida por EMA50 al cierre diario) · **RN-13** (veto con y sin; si empeora PF, se
+  quita) · **RN-01** (capital 5.000 USD) · **RN-04** (clústeres y dirección USD) · **RN-19** (cierre de sesión).
+- **Spec §6.2**: `preregistros.oos_corrido` «lo pone `pnpm backtest correr --bloque prueba`»; columnas de `backtests`
+  (nombres de `metrics.json`, `periodo {diseno, gestion, veto, sesgo, robustez, no_visto, prueba, portafolio, guardian}`).
+- **Spec §2.5** (`results/` fuera de git; `summary.csv` se sube a Storage) · **§3.2** (Corridas: «descargar
+  `summary.csv`») · **§7.5** (CSV canónico y columnas de operaciones) · **§5.8** (fuera de muestra no ciego, elegir el
+  mejor de muchos, mirar el futuro).
+- **Spec §10 RNF-02** (determinismo), **RNF-08** (matriz completa < 10 min en el runner) · **§11 RT-08** y **RT-12** (sin
+  red ni base remota en tests; la nube de la fábrica no descarga) · **§15 D-01 ✅** (fórmulas de `usd_bias`, `rates_bias`,
+  `risk_bias`).
+- Issue #7 §Respuestas: «Pre-registro (RF-02): la firma es el merge…»; «Si algo de la Spec no alcanza para decidir, toma
+  el supuesto más conservador (el que no cambia ninguna regla de trading) y déjalo en los pendientes del PR» (base de
+  S1–S20 y P1–P12). ADR-002 (backtest en TypeScript) · ADR-001 (la base solo la escribe Actions). Tanda con llave: la
+  fuente del requisito es la Spec (el plan `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` solo lista RF-10 en el bloque 5).
+- Specs hermanas leídas (todas de esta tarea #7) y lo que dejan a RF-10, todo en el SÍ de abajo:
+  - RF-02: el `--bloque prueba` y quién pone `oos_corrido`; `config.ts` (lee los yaml), `prereg.ts` (hash de los
+    archivos), `cli.ts`; `params.yaml` trae `periodos.*`, `capital.base_usd`, `estadistica.{semilla,remuestreos}`,
+    `veto_macro.*`, `gestion.variantes`, `stop.atr_periodo`, `portafolio.clusters.risk_on` y `portafolio.anti_usd_largos`;
+    `instruments.yaml` trae `clase` y deja en `null` `valor_por_paso` y `margen_pct` en los 9 activos (su C8 (j)).
+  - RF-04: velas en `data/velas/<activo>_<tf>.csv` con `ts_utc` = apertura; `events/{fomc,cpi,nfp}.csv` con
+    `date_utc,event,source_url`; cierre de sesión en `src/velas/horario.ts`; su P3 (índices sin 4h) «afecta a RF-10».
+  - RF-05: `Vela = { tiempoCierreUtc, open, high, low, close, cierreDiario }`, `Instrumento` con `clusters` y `usd` (sus
+    S9 y S11; su P7 pregunta quién los escribe por activo), series `ema50` y `atr14` que «recibe la simulación».
+  - RF-06: elegir la variante de gestión (→ RF-10); su P7: quién calcula y pasa `ema50` y `atr14` (en 4h, la diaria
+    alineada con `alinearDiario`).
+  - RF-07: «Leer `packages/backtest/events/*.csv` y pasarlos al motor, y correr el bloque `veto` con y sin (→ RF-10)».
+  - RF-08: `calcularMetricas(operaciones, saltadas, opciones)` procesa en el orden recibido; ordenar es de quien llama;
+    PF en USD con `resultado_usd`; «escribir `metrics.json` y la curva de portafolio (→ RF-10)».
+  - RF-09: `Senal`, `velasDiarias` en 4h y `alinearDiario`; «armar las corridas por activo, timeframe y bloque (→ RF-10)».
+  - RF-11: `clasificarBacktest(fila, criterios, contexto)`: la sección de `criteria.yaml` la elige `fila.periodo`.
+  - RF-12: lee `metrics.json` y sube `trades.csv` y la curva (INT-1 une `equity.svg` y `agrupado`).
+  - RF-13: usa `agrupar` y `pfPorCombinacion` de `src/matriz/` y la regla del veto elegido (su C4, C19 y S2).
+  - RF-14: copia las columnas §7.5 de `trades.csv`. RF-18: corre los 8 bloques en orden y `subir` por carpeta.
+- Mapa: RF-10, RN-24…RN-31 sin ⚠. Skills `stack-app` (CLI Node en `packages/backtest`, Vitest co-ubicado, sin
+  dependencias nuevas) y `plataforma-datos` (service role solo en scripts y Actions; mocks del cliente; nunca qa ni prd).
+- Premisa medida (FA-48): `packages/` no existe en la rama (Glob `packages/**` vacío); `scripts/producto/gate-paso.mjs`
+  líneas 36–40 llevan `pnpm backtest <orden>` a `pnpm --filter backtest run cli -- <orden>`; `.gitignore` líneas 16–18
+  ignoran `packages/backtest/data/*` y `packages/backtest/results/`. Nada de RF-10 está hecho.
 
 ## 3. Alcance
 **SÍ**
-- Tipos de entrada en `tipos.ts`: operación cerrada con `llenado` y `salida` (instantes UTC), `resultado_usd` (neto de
-  costos y financiación), `r_neto`, `costos_usd`, `financiacion_usd`, `riesgo_usd` (1R en USD); lista de saltadas con su
-  `motivo`; opciones `capital_inicial`, `semilla`, `remuestreos` (obligatorias: sus valores vienen de `params.yaml`,
-  RF-02; `radar-core` no lee archivos).
-- `crearAzar(semilla)`: generador mulberry32 (S1) que devuelve una función sin argumentos con valores en [0, 1).
-- `percentil(valores, p)`: interpolación lineal de hoja de cálculo (PERCENTIL.INC, en inglés PERCENTILE.INC; S2).
-- `calcularMetricas(operaciones, saltadas, opciones)`: un objeto con las claves de §6.2 nombradas en §2 más
-  `retorno_por_anio` (año UTC de salida como texto de 4 cifras, p. ej. `"2024"` → %), `costo_promedio_r_spread` y
-  `costo_promedio_r_financiacion`, con las definiciones de S3–S8. Las operaciones se procesan en el orden recibido (S3).
-- Monte Carlo DD P95 por permutación (Fisher–Yates) y PF P5 por bootstrap con reemplazo, `remuestreos` veces cada uno,
-  con la semilla recibida (S9).
-- Cifra no definida → `null` (S8).
-- Hoja congelada `packages/radar-core/fixtures/estadistica/hoja.json` (operaciones inventadas y valores esperados) y su
-  generador independiente `scripts/producto/referencia-estadistica.mjs`, con modo `--verificar` (S10).
-- Paridad Node–Deno: `packages/radar-core/fixtures/estadistica/paridad.json` con las cifras del Monte Carlo de la hoja
-  tal como las da `radar-core`, comprobadas igual (`===`) desde Vitest (Node) y desde un script de Deno (S11).
-- Exportar `crearAzar`, `percentil` y `calcularMetricas` desde `packages/radar-core/src/mod.ts`.
+- Orden `correr` en la CLI de `packages/backtest` con `--bloque` obligatorio y uno de: `base`, `gestion`, `veto`, `sesgo`,
+  `robustez`, `no_vistos`, `portafolio`, `prueba`. Cualquier otro valor (también `guardian`, Fase 3) falla sin correr nada.
+- Plan de cada bloque (función pura) con las cantidades de RN-26, cada corrida con `codigo` = `run_id`, `estrategia_id`,
+  `activo_id`, `timeframe`, `periodo`, `variante`, `variante_gestion`, `veto_macro`, `fecha_inicio`, `fecha_fin` (S1–S6),
+  con los períodos leídos de `params.periodos` (C31):
+  - `base`: E1, E2, E3 × `spx`, `ndx`, `xauusd`, `eurusd`, `btcusdt` × `1d`, `4h` = 30; periodo `diseno`; gestión `sin_be`
+    y veto macro activo.
+  - `gestion`: 3 estrategias × las 4 variantes de `params.gestion.variantes` = 12; cada una agrupa los 5 activos × 2
+    timeframes del diseño; periodo `gestion`.
+  - `veto`: 3 estrategias × con / sin veto = 6, con la variante elegida en `gestion`; agrupadas; periodo `veto`.
+  - `sesgo`: no corre (S7): avisa y deja el sesgo sin adoptar.
+  - `robustez`: 6 por combinación viva, con las 6 variantes declaradas en `params.robustez.variantes`; periodo `robustez`.
+  - `no_vistos`: `dax`, `usdjpy`, `ethusdt`, `xagusd` × estrategias vivas, en los timeframes donde la estrategia tiene
+    combinaciones vivas; todo el histórico de cada archivo de velas; periodo `no_visto`.
+  - `portafolio`: 1 por estrategia viva, con sus combinaciones vivas sobre `portafolio.ts` (RF-05); periodo `portafolio`.
+  - `prueba`: 1 por combinación viva; 2019-01-01 a 2026-11-01 (`btcusdt`: 2022-01-01 a 2026-11-01); periodo `prueba`.
+- Elecciones entre bloques, recalculadas desde `results/` (sin archivo de estado aparte): variante de gestión por
+  estrategia (mayor `profit_factor`; empate: la primera en el orden de `params.gestion.variantes`), veto por estrategia
+  (se quita solo si `profit_factor` sin veto > con veto), y combinaciones y estrategias vivas (S8–S10) con la clasificación
+  de RF-11 inyectada como función y la regla «activos con PF ≥ 1,0» de RN-28.
+- Funciones exportadas desde `src/matriz/elecciones.ts` para que el informe (RF-13) use las mismas: `pfPorCombinacion`,
+  `agrupar` y `vetoElegido` (C25).
+- Entrada de una corrida (`src/matriz/entrada.ts`): velas del CSV de RF-04 al tipo `Vela` de RF-05 (C26), instrumento de
+  `instruments.yaml` y `params.portafolio` al tipo `Instrumento` de RF-05 (C27), series diarias `ema50` y `atr14` y, en 4h,
+  `velasDiarias` para la estrategia (C28), y eventos macro de `events/*.csv` para el motor (C29).
+- Una corrida: pasa a la estrategia (RF-09) también las velas anteriores a `fecha_inicio` (calentamiento), simula solo las
+  señales cuya vela de señal cae entre `fecha_inicio` y `fecha_fin` (incluidas) con el motor (RF-05, RF-06, RF-07), y
+  calcula las métricas de RN-27 con RF-08; capital inicial `params.capital.base_usd`; semilla y remuestreos de
+  `params.estadistica`.
+- Validación previa, antes de simular nada: cada archivo de velas que el plan necesita existe (en 4h, también el `1d` del
+  mismo activo); cada instrumento del plan tiene no nulos `clase`, `valor_por_paso`, `margen_pct`, `costo_por_operacion`,
+  `tasa_largo` y, si `permite_corto`, `tasa_corto`; y si alguna corrida del plan lleva `veto_macro: true`, cada archivo
+  `events/<evento>.csv` de `params.veto_macro.eventos` existe y tiene al menos una fila. Si no, la orden falla nombrando el
+  archivo o el activo y el campo, sin escribir en `results/`.
+- Requisitos entre bloques: `veto` necesita `gestion`; `robustez` necesita `veto`; `no_vistos` necesita `robustez`;
+  `portafolio` y `prueba` necesitan `no_vistos`. Sin ellos en `results/`, la orden falla nombrando el bloque que falta.
+- Salida por corrida en `packages/backtest/results/<run_id>/`: `trades.csv`, `equity.csv`, `metrics.json`,
+  `params_hash.txt`, `equity.svg` y `operaciones.json` (S11, S12, S15); y `packages/backtest/results/summary.csv` con una
+  fila por corrida.
+- Misma entrada → mismos bytes en todos los archivos de `results/` (RNF-02).
+- Bloque `prueba` contra `preregistros` por la API REST, con `SUPABASE_URL` y `SUPABASE_SECRET_KEY` del entorno: se niega
+  sin variables, sin fila vigente, sin firma (`firmado_en` nulo), con `oos_corrido = true` o con un hash de los archivos
+  distinto de `canonical_hash`; si todo está bien, marca `oos_corrido = true` de forma atómica antes de la primera
+  simulación (S13).
+- Prueba de tiempo con velas sintéticas del tamaño real: `--bloque base` (30 corridas) en menos de 120 s en el gate.
 
 **NO**
-- Estrategias E1, E2, E3 (→ #7 RF-09, mismo bloque 4 · Spec §3.3 RF-09 · issue.md:15).
-- Producir las operaciones (llenados, salidas, costos, tamaño): lo entrega el motor (→ #7 RF-05 · Spec §3.3 RF-05;
-  su spec deja «métricas, Monte Carlo y estadística» a RF-08). Ordenar operaciones o recalcular `r_neto` aquí.
-- Correr la matriz, escribir `results/<run_id>/metrics.json` y la curva de portafolio del bloque `portafolio` (→ #7 RF-10
-  · Spec §3.3 RF-10 · issue.md:15).
-- Comparar las métricas con `criteria.yaml` o decidir `aprobada`/`descartada` (→ #7 RF-11 · Spec §3.3 RF-11 ·
-  issue.md:15). El informe (→ #7 RF-13 · issue.md:15) y la fila de `backtests` (→ #7 RF-12 · issue.md:15).
-- Leer `params.yaml` o fijar la semilla o los remuestreos dentro de `radar-core` (los pasa quien llama; → #7 RF-02).
-- Leer archivos, red, `process.env` o la hora del sistema desde `src/estadistica/` (RT-01, RNF-02); `Math.random`.
-- Ninguna dependencia nueva (ni de estadística ni de azar). No tocar `packages/radar-core/src/motor/**`,
-  `src/estrategias/**`, `packages/backtest/**`, `supabase/**`, `apps/**`, `package.json` ni `.github/**`.
+- Clasificar una corrida, la tabla `criterios` y `clasificar_backtest()` en SQL (→ RF-11 de esta tanda #7 · Spec §3.3
+  RF-11): RF-10 llama la función de clasificación de RF-11 y no reimplementa ningún umbral de `criteria.yaml`.
+- Subir corridas a `backtests` o a Storage y sincronizar `activos` (→ RF-12 de esta tanda #7 · Spec §3.3 RF-12); el informe
+  (→ RF-13 · §3.3); los fixtures de equivalencia (→ RF-14 · §3.3); `decidir_combinacion()` (→ RF-16 · §3.3).
+- Firmar el pre-registro, crear el tag y que ningún bloque del workflow corra sin firma; bajar datos del bucket
+  `datos-mercado/`; el orden de los bloques en `backtest-corrida.yml` (→ RF-18 de esta tanda #7 · Spec §3.3 RF-18; RF-02
+  ya lo dejó ahí). Fuera de `prueba`, la orden no consulta la base.
+- Indicadores, estrategias, motor, gestión, vetos, métricas y el cierre de sesión (→ RF-01, RF-09, RF-05, RF-06, RF-07,
+  RF-08, RF-04 de esta tanda #7 · Spec §3.3): RF-10 los importa y compone, no los reescribe, no los copia ni modifica sus
+  archivos (`packages/radar-core/src/**`, `packages/backtest/src/velas/**`).
+- Tocar `packages/backtest/config/**` (pre-registro, riesgo alto): RF-10 no agrega `robustez.variantes` ni completa los
+  `null` de `instruments.yaml`; si faltan, el bloque falla y avisa (P2, P5).
+- Inventar la regla de filtro del sesgo macro, las 6 variantes de robustez, velas 4h de `^GSPC` o `^NDX`, fechas de
+  eventos o valores de instrumentos que la Spec no da (Respuestas del issue: supuesto conservador).
+- La corrida base con capital 3.000 USD (RN-01): RF-18 fija «una corrida `base` … deja 30 filas» (P6).
+- Elegir entre 4h y diario (RN-05) ni la decisión final por combinación (RN-30, RF-16).
+- Bloque `guardian` (Fase 3, RN-33) y correr la matriz real en la nube de la fábrica (DE-12, RT-12).
+- Dependencias nuevas (el SVG se escribe como texto; `fetch`, `node:fs` y `node:crypto` de Node 22 alcanzan), o modificar
+  `prereg.ts` y `config.ts` de RF-02 (se importan tal cual).
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `packages/radar-core/src/estadistica/tipos.ts` | crear | operación cerrada, saltada, opciones y objeto de métricas |
-| `packages/radar-core/src/estadistica/azar.ts` | crear | `crearAzar` (mulberry32, S1) |
-| `packages/radar-core/src/estadistica/azar.test.ts` | crear | C6 |
-| `packages/radar-core/src/estadistica/percentil.ts` | crear | `percentil` (PERCENTIL.INC, S2) |
-| `packages/radar-core/src/estadistica/percentil.test.ts` | crear | C7 |
-| `packages/radar-core/src/estadistica/metricas.ts` | crear | `calcularMetricas`: métricas de S3–S8 |
-| `packages/radar-core/src/estadistica/metricas.test.ts` | crear | C1–C5 |
-| `packages/radar-core/src/estadistica/montecarlo.ts` | crear | DD P95 por permutación y PF P5 por bootstrap (S9) |
-| `packages/radar-core/src/estadistica/montecarlo.test.ts` | crear | C8, C9, C12 |
-| `packages/radar-core/src/estadistica/hoja.test.ts` | crear | C10 |
-| `packages/radar-core/fixtures/estadistica/hoja.json` | crear | hoja congelada: opciones, ≥ 60 operaciones inventadas, saltadas, `azar_primeros` y `esperado` |
-| `packages/radar-core/fixtures/estadistica/paridad.json` | crear | `mc_dd_p95`, `mc_pf_p5` y `azar_primeros` de la hoja según `radar-core` |
-| `scripts/producto/referencia-estadistica.mjs` | crear | generador independiente de `hoja.json` (Node, sin dependencias); `--verificar` |
-| `scripts/producto/montecarlo-paridad.ts` | crear | script de Deno: compara con `paridad.json` y escribe `paridad montecarlo: OK` |
-| `packages/radar-core/src/mod.ts` | modificar | exportar `crearAzar`, `percentil`, `calcularMetricas` (el archivo lo crea RF-01) |
+| `packages/backtest/src/matriz/plan.ts` | crear | plan puro de cada bloque: corridas, `run_id`, períodos desde `params.periodos` (RN-24, RN-26) |
+| `packages/backtest/src/matriz/plan.test.ts` | crear | C2, C3, C9, C10, C31 |
+| `packages/backtest/src/matriz/elecciones.ts` | crear | variante de gestión, veto, vivas; exporta `pfPorCombinacion`, `agrupar`, `vetoElegido`; clasificador inyectado |
+| `packages/backtest/src/matriz/elecciones.test.ts` | crear | C4, C5, C7, C8, C25 |
+| `packages/backtest/src/matriz/entrada.ts` | crear | velas → `Vela`, yaml → `Instrumento`, series `ema50`/`atr14`, `velasDiarias`, eventos macro |
+| `packages/backtest/src/matriz/entrada.test.ts` | crear | C26, C27, C28, C29 |
+| `packages/backtest/src/matriz/corrida.ts` | crear | una corrida: entrada, calentamiento, filtro de período, estrategia + motor + métricas |
+| `packages/backtest/src/matriz/corrida.test.ts` | crear | C12 |
+| `packages/backtest/src/matriz/salida.ts` | crear | escribe `results/<run_id>/*` y `results/summary.csv` |
+| `packages/backtest/src/matriz/salida.test.ts` | crear | C15, C16, C30 |
+| `packages/backtest/src/matriz/oos.ts` | crear | consulta del pre-registro vigente y marca atómica de `oos_corrido` por `fetch` |
+| `packages/backtest/src/matriz/oos.test.ts` | crear | C18–C22 |
+| `packages/backtest/src/matriz/correr.ts` | crear | orden `correr`: argumentos, validación previa, requisitos entre bloques, orquestación |
+| `packages/backtest/src/matriz/correr.test.ts` | crear | C1, C6, C11, C13, C14, C17 |
+| `packages/backtest/src/matriz/rendimiento.test.ts` | crear | C23 (velas sintéticas del tamaño real, semilla fija) |
+| `packages/backtest/src/cli.ts` | modificar | registrar la orden `correr` (C24) |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 7`; no se repiten abajo):
 CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-Convenciones: cifras inventadas; tolerancia absoluta 1e-9 en toda cifra (RF-08); porcentajes como número (1 = 1 %).
-**Ejemplo A** (capital inicial 5.000 USD, `riesgo_usd` 50 y `costos_usd` 5 en todas, en este orden):
+**Del cambio.** En todos, la raíz del paquete es una carpeta temporal del test con `config/`, `data/velas/`, `events/` y
+`results/` de prueba (velas sintéticas, eventos inventados con al menos una fila por archivo, instrumentos con todos los
+campos inventados salvo que el criterio diga otra cosa), `fetch` es un doble del test y, salvo C12, C23 y C26–C28, la
+simulación de una corrida y el clasificador de RF-11 son funciones inyectadas. Se corren con
+`pnpm --filter backtest exec vitest run src/matriz`. «Criterios» = `criteria.yaml` de RF-02 C7.
 
-| # | llenado (UTC) | salida (UTC) | resultado_usd | r_neto | financiacion_usd |
-|---|---|---|---:|---:|---:|
-| 1 | 2024-01-02 22:00 | 2024-01-05 22:00 | 100 | 2 | 2,5 |
-| 2 | 2024-03-04 22:00 | 2024-03-05 22:00 | −50 | −1 | 0 |
-| 3 | 2024-06-03 22:00 | 2024-06-04 22:00 | −50 | −1 | 0 |
-| 4 | 2024-09-02 22:00 | 2024-09-03 22:00 | −50 | −1 | 0 |
-| 5 | 2025-02-03 22:00 | 2025-02-13 22:00 | 150 | 3 | 5 |
-| 6 | 2025-05-05 22:00 | 2025-05-09 22:00 | 100 | 2 | 0 |
+*Orden y plan*
+- **C1** · Dado la orden `correr` · Cuando se llama con `--bloque guardian`, con `--bloque otro` y sin `--bloque` ·
+  Entonces las tres terminan con código distinto de 0, el mensaje contiene los 8 valores válidos (`base`, `gestion`,
+  `veto`, `sesgo`, `robustez`, `no_vistos`, `portafolio`, `prueba`), `results/` queda vacía y `fetch` no se llama
+  · **Verifica:** `packages/backtest/src/matriz/correr.test.ts` › «C1 · bloque desconocido no corre nada»
+- **C2** · Dado el plan del bloque `base` con el `params.yaml` de RF-02 · Cuando se pide · Entonces trae 30 corridas, una
+  por cada combinación de E1, E2, E3 × `spx`, `ndx`, `xauusd`, `eurusd`, `btcusdt` × `1d`, `4h`; `run_id` con la forma
+  `<bloque>-<estrategia>-<activo>-<timeframe>-<variante>` en minúsculas (p. ej. `base-e1-spx-1d-base`), los 30 distintos;
+  `periodo` `diseno`, `variante` `base`, `variante_gestion` `sin_be`, `veto_macro` `true`; `fecha_inicio` / `fecha_fin`
+  `2005-01-01` / `2018-12-31`, salvo `btcusdt`: `2017-01-01` / `2021-12-31` (RN-24)
+  · **Verifica:** `packages/backtest/src/matriz/plan.test.ts` › «C2 · plan base de 30 corridas»
+- **C3** · Dado `params.gestion.variantes` = `[sin_be, be_1r, be_1_5r, trailing_2atr_tras_1r]` y la variante elegida
+  `be_1r` para E1 · Cuando se piden los planes `gestion` y `veto` · Entonces `gestion` trae 12 corridas con `run_id`
+  `gestion-<e>-agrupado-agrupado-<variante>` (e ∈ e1, e2, e3; las 4 variantes), `periodo` `gestion`, `veto_macro` `true`,
+  cada una con las 10 combinaciones de su estrategia (5 activos × 2 timeframes, fechas de diseño de C2); y `veto` trae 6
+  con `run_id` `veto-<e>-agrupado-agrupado-con` y `-sin`, `periodo` `veto`, `veto_macro` `true` / `false`, y las dos de E1
+  con `variante_gestion` `be_1r`
+  · **Verifica:** `packages/backtest/src/matriz/plan.test.ts` › «C3 · planes gestion y veto agrupados»
 
-**Del cambio**
+*Elecciones entre bloques*
+- **C4** · Dado en `results/` los `metrics.json` de `gestion` con `profit_factor` de E1 = 1,2 (`sin_be`), 1,4 (`be_1r`),
+  1,4 (`be_1_5r`), 1,1 (`trailing_2atr_tras_1r`) y de E2 = 1,0 en las cuatro · Cuando se calcula la variante elegida ·
+  Entonces E1 = `be_1r` (mayor PF; empate con `be_1_5r` gana la primera del orden de `params.gestion.variantes`) y
+  E2 = `sin_be`
+  · **Verifica:** `packages/backtest/src/matriz/elecciones.test.ts` › «C4 · variante de gestión por mayor PF agregado»
+- **C5** · Dado los `metrics.json` de `veto` con `profit_factor` con / sin: E1 1,30 / 1,35 · E2 1,30 / 1,30 · E3 1,40 /
+  1,35 · Cuando se calcula el veto elegido con `vetoElegido` · Entonces E1 `false` (sin veto mejora el PF: se quita), E2
+  `true` y E3 `true` (RN-13)
+  · **Verifica:** `packages/backtest/src/matriz/elecciones.test.ts` › «C5 · el veto se quita solo si empeora el PF»
+- **C6** · Dado `results/` vacía · Cuando corre `correr --bloque sesgo` · Entonces termina con código 0, la salida contiene
+  «sesgo» y «sin regla de filtro en la Spec», no crea ninguna carpeta en `results/`, no llama la simulación ni `fetch`, y
+  las elecciones posteriores usan sesgo `false` (S7)
+  · **Verifica:** `packages/backtest/src/matriz/correr.test.ts` › «C6 · sesgo no se adopta sin regla»
+- **C7** · Dado las corridas de `veto` de C5, un clasificador inyectado que devuelve `aprobada` para la corrida elegida de
+  E1 (`veto-e1-…-sin`) y de E3 (`veto-e3-…-con`) y `descartada` para la de E2; en `operaciones.json` de la corrida elegida
+  de E1 operaciones que dan PF por combinación `spx-1d` 1,2 · `spx-4h` 0,9 · `ndx-1d` 1,0 · `xauusd-1d` 1,5 y < 1,0 en las
+  otras 6; y en la de E3 PF `spx-1d` 1,1 · `ndx-4h` 1,2 y < 1,0 en las otras 8 · Cuando se calculan las combinaciones vivas
+  tras el diseño · Entonces el clasificador se llamó una vez por estrategia, con el objeto completo de los criterios y una
+  fila con `periodo` `veto` y las métricas de la corrida elegida (RF-11 la juzga con `diseno.*`); E1 tiene vivas
+  exactamente `spx-1d`, `ndx-1d`, `xauusd-1d` (PF ≥ `decision.activo_pf_min` = 1,0, RN-30; 3 activos ≥
+  `diseno.activos_pf_1_min` = 3, RN-28); E2 ninguna; y E3 ninguna (aprobada, pero solo 2 activos con PF ≥ 1,0)
+  · **Verifica:** `packages/backtest/src/matriz/elecciones.test.ts` › «C7 · vivas tras el diseño»
+- **C8** · Dado las vivas de C7 para E1 y los `metrics.json` de sus 18 corridas de `robustez` (6 por combinación), con un
+  clasificador inyectado que devuelve `descartada` solo para `robustez-e1-ndx-1d-r4` · Cuando se calculan las vivas tras
+  la robustez · Entonces el clasificador se llamó 18 veces, una por corrida, con una fila de `periodo` `robustez`, y E1
+  queda viva en `spx-1d` y `xauusd-1d`, no en `ndx-1d` (una sola variante caída descarta la combinación, RN-28 y RN-31)
+  · **Verifica:** `packages/backtest/src/matriz/elecciones.test.ts` › «C8 · robustez pasa o no pasa en las 6 variantes»
+- **C9** · Dado E1 viva en `spx-1d` y `xauusd-1d` y `params.robustez.variantes` con 6 entradas `{ ruta, valor }` (p. ej.
+  `{ ruta: e1.ema.0, valor: 16 }`) cuyo valor está a no más de 20 % del valor base de esa ruta · Cuando se pide el plan
+  `robustez` · Entonces trae 12 corridas `robustez-e1-<activo>-1d-r1` … `-r6`, `periodo` `robustez`, fechas de diseño,
+  y la corrida `rK` usa los parámetros de `params.yaml` con solo la ruta de la entrada K cambiada a su valor; y Dado
+  `params.robustez.variantes` ausente, `null`, con 5 entradas (distinto de `robustez.variantes` = 6 de los criterios) o
+  con una entrada a más de 20 % del base, Cuando corre `correr --bloque robustez`, Entonces termina con código distinto
+  de 0, el mensaje contiene `params.robustez.variantes` y no se crea ninguna carpeta `robustez-*` (S9)
+  · **Verifica:** `packages/backtest/src/matriz/plan.test.ts` › «C9 · plan robustez con las 6 variantes declaradas»
+- **C10** · Dado E1 con vivas `spx-1d` y `btcusdt-1d` tras la robustez, la variante elegida `be_1r`, y un clasificador que
+  aprueba sus no vistos · Cuando se piden los planes `no_vistos`, `portafolio` y `prueba` · Entonces `no_vistos` trae
+  4 corridas `no_vistos-e1-<dax|usdjpy|ethusdt|xagusd>-1d-be_1r`, `periodo` `no_visto`, con `fecha_inicio` y `fecha_fin` =
+  primera y última vela de cada archivo; la evaluación llama al clasificador con una fila de `periodo` `no_visto` cuyas
+  métricas son las que devuelve `agrupar` con los `codigo` de las 4 corridas; `portafolio` trae 1 corrida
+  `portafolio-e1-agrupado-agrupado-be_1r`, `periodo` `portafolio`, fechas de diseño, con `spx-1d` y `btcusdt-1d`; y
+  `prueba` trae `prueba-e1-spx-1d-be_1r` (`2019-01-01` / `2026-11-01`) y `prueba-e1-btcusdt-1d-be_1r` (`2022-01-01` /
+  `2026-11-01`), `periodo` `prueba` (S5, S10)
+  · **Verifica:** `packages/backtest/src/matriz/plan.test.ts` › «C10 · planes no_vistos, portafolio y prueba»
+- **C11** · Dado elecciones sin ninguna combinación viva y un pre-registro vigente firmado con `oos_corrido = false` ·
+  Cuando corre `correr --bloque robustez`, luego `no_vistos`, `portafolio` y `prueba` · Entonces las cuatro terminan con
+  código 0 y una salida que contiene «ninguna combinación viva», no crean carpetas en `results/` y en `prueba` no hay
+  ninguna llamada `PATCH` a `fetch`
+  · **Verifica:** `packages/backtest/src/matriz/correr.test.ts` › «C11 · sin vivas no corre ni marca el fuera de muestra»
 
-*Métricas por corrida (RN-27, RF-08)*
-- **C1** · Dado el Ejemplo A y saltadas vacías · Cuando se llama `calcularMetricas` · Entonces `operaciones` = 6,
-  `profit_factor` = 350 ÷ 150 = 2,333333333…, `retorno_neto_pct` = 4, `acierto_pct` = 50, `ratio_promedio` =
-  (350 ÷ 3) ÷ 50 = 2,333333333…, `expectativa_r` = 4 ÷ 6 = 0,666666666… y `mayor_ganadora_pct` = 150 ÷ 200 × 100 = 75
-  · **Verifica:** `packages/radar-core/src/estadistica/metricas.test.ts` › «C1 · profit factor, retorno, acierto, ratio, expectativa y mayor ganadora»
-- **C2** · Dado el Ejemplo A · Cuando se llama `calcularMetricas` · Entonces `t_stat` = (2/3) ÷ (√(52/15) ÷ √6) ≈
-  0,877058 (desvío muestral, n − 1; S4) y difiere en más de 0,01 de (2/3) ÷ (√(26/9) ÷ √6) ≈ 0,960769 (desvío poblacional)
-  · **Verifica:** `packages/radar-core/src/estadistica/metricas.test.ts` › «C2 · t-stat con desvío muestral»
-- **C3** · Dado el Ejemplo A · Cuando se llama `calcularMetricas` · Entonces `drawdown_max_pct` = 150 ÷ 5.100 × 100 =
-  2,941176470…, `racha_perdedora` = 3, `retorno_por_anio` = { "2024": −1, "2025": 250 ÷ 4.950 × 100 = 5,050505050… }
-  (solo esas dos claves) y `peor_anio_pct` = −1 (S5, S6)
-  · **Verifica:** `packages/radar-core/src/estadistica/metricas.test.ts` › «C3 · drawdown, racha y retorno por año»
-- **C4** · Dado el Ejemplo A y saltadas con motivos `riesgo_fuera_de_rango`, `margen` y `cluster_risk_on` · Cuando se
-  llama `calcularMetricas` · Entonces `costo_promedio_r_spread` = 0,1, `costo_promedio_r_financiacion` = 0,025,
-  `costo_promedio_r` = 0,125, `dias_promedio` = 20 ÷ 6 = 3,333333333… y `saltadas_por_tamano` = 2 (S7)
-  · **Verifica:** `packages/radar-core/src/estadistica/metricas.test.ts` › «C4 · costo en R, días y saltadas por tamaño»
-- **C5** · Dado saltadas vacías, capital 5.000 y, por separado: (a) ninguna operación; (b) dos operaciones +100 y +50;
-  (c) tres operaciones −50, 0, −50; (d) tres operaciones +50 con `r_neto` 1; (e) dos operaciones −50 y +30 · Cuando se
-  llama `calcularMetricas` · Entonces (a) `operaciones` 0, `saltadas_por_tamano` 0, `retorno_neto_pct` 0,
-  `drawdown_max_pct` 0, `racha_perdedora` 0, `retorno_por_anio` {} y todas las demás cifras `null`; (b) `profit_factor`
-  y `ratio_promedio` `null`, `mayor_ganadora_pct` 66,666666666…; (c) `acierto_pct` 0, `profit_factor` 0,
-  `ratio_promedio` `null` y `racha_perdedora` 1 (el 0 corta la racha); (d) `t_stat` `null`; (e) `mayor_ganadora_pct`
-  `null` (S6, S8)
-  · **Verifica:** `packages/radar-core/src/estadistica/metricas.test.ts` › «C5 · casos sin cifra definida»
+*Una corrida*
+- **C12** · Dado `data/velas/spx_1d.csv` con velas diarias de lunes a viernes del 2004-06-01 al 2019-03-29, una estrategia
+  espía que devuelve señales largas en las velas del 2004-12-31, 2005-01-03, 2018-12-31 y 2019-01-02, y el motor real de
+  RF-05 · Cuando se corre `base-e1-spx-1d-base` · Entonces la estrategia recibió velas desde el 2004-06-01; `trades.csv`
+  solo trae operaciones cuyo `signal_ts` es la vela del 2005-01-03 o la del 2018-12-31 (las otras dos quedan fuera del
+  período); y la operación del 2018-12-31 puede tener `exit_ts` en 2019 (la salida usa velas posteriores a `fecha_fin`)
+  · **Verifica:** `packages/backtest/src/matriz/corrida.test.ts` › «C12 · calentamiento y filtro de período»
+- **C13** · Dado un `instruments.yaml` de prueba con `spx.valor_por_paso: null` (y, en otros casos, `xauusd.tasa_corto:
+  null` con `permite_corto: true`; `eurusd` sin `clase`; sin `data/velas/ndx_4h.csv`; con `data/velas/xauusd_4h.csv` pero
+  sin `data/velas/xauusd_1d.csv`) · Cuando corre `correr --bloque base` · Entonces termina con código distinto de 0; el
+  mensaje contiene `spx` y `valor_por_paso` (o `xauusd` y `tasa_corto`, `eurusd` y `clase`, `ndx_4h.csv`, `xauusd_1d.csv`);
+  la simulación inyectada no se llamó ni una vez y `results/` queda sin carpetas nuevas
+  · **Verifica:** `packages/backtest/src/matriz/correr.test.ts` › «C13 · validación previa de velas e instrumentos»
+- **C14** · Dado `results/` sin las corridas del bloque requisito · Cuando corre `--bloque veto` (sin `gestion`),
+  `robustez` (sin `veto`), `no_vistos` (sin `robustez`), `portafolio` (sin `no_vistos`) y `prueba` (sin `no_vistos`) ·
+  Entonces cada una termina con código distinto de 0, el mensaje nombra el bloque que falta (`gestion`, `veto`,
+  `robustez`, `no_vistos`, `no_vistos`), no se crea ninguna carpeta y en `prueba` no hay `PATCH`
+  · **Verifica:** `packages/backtest/src/matriz/correr.test.ts` › «C14 · requisitos entre bloques»
 
-*Azar con semilla y percentil (RF-08, RNF-02)*
-- **C6** · Dado `crearAzar(20261113)` creado dos veces y `crearAzar(20261114)` · Cuando se piden 1.000 valores a cada uno
-  · Entonces las dos secuencias con 20261113 son iguales valor a valor (`===`), todos los valores están en [0, 1), el
-  primer valor con 20261114 es distinto del primero con 20261113 y los 5 primeros con 20261113 son iguales a
-  `hoja.json › azar_primeros` con diferencia ≤ 1e-9 (S1)
-  · **Verifica:** `packages/radar-core/src/estadistica/azar.test.ts` › «C6 · mulberry32 con semilla fija»
-- **C7** · Dado los valores 1, 2, …, 1.000 (desordenados) y, aparte, [3, 1, 2] · Cuando se llama `percentil` con p 0,95 y
-  0,05, y con p 0,5 sobre [3, 1, 2] · Entonces devuelve 950,05, 50,95 y 2 (S2)
-  · **Verifica:** `packages/radar-core/src/estadistica/percentil.test.ts` › «C7 · PERCENTIL.INC»
+*Salida*
+- **C15** · Dado una corrida simulada con 3 operaciones y un `params.yaml` de prueba · Cuando se escribe su salida ·
+  Entonces `results/<run_id>/` tiene exactamente `trades.csv`, `equity.csv`, `metrics.json`, `params_hash.txt`,
+  `equity.svg` y `operaciones.json`; `trades.csv` tiene encabezado `activo,timeframe,` seguido de las columnas de
+  operaciones de Spec §7.5 (de `trade_id` a `params_hash`, en ese orden, sin columnas después) y 3 filas; `equity.csv`
+  tiene encabezado `ts_utc,capital_usd`, una fila inicial con `fecha_inicio` y `params.capital.base_usd` y una por
+  operación cerrada en orden de `exit_ts`; `metrics.json` tiene las claves `codigo`, `estrategia_id`, `activo_id`,
+  `timeframe`, `periodo`, `variante`, `variante_gestion`, `veto_macro`, `params_hash`, `fecha_inicio`, `fecha_fin` y las de
+  métricas de `backtests` (Spec §6.2: `operaciones`, `saltadas_por_tamano`, `profit_factor`, `retorno_neto_pct`,
+  `drawdown_max_pct`, `acierto_pct`, `ratio_promedio`, `expectativa_r`, `t_stat`, `peor_anio_pct`, `mayor_ganadora_pct`,
+  `racha_perdedora`, `costo_promedio_r`, `dias_promedio`, `mc_dd_p95`, `mc_pf_p5`), además de las otras claves que
+  devuelve `calcularMetricas` de RF-08 (`retorno_por_anio`, `costo_promedio_r_spread`, `costo_promedio_r_financiacion`)
+  con sus mismos valores; `params_hash.txt` es exactamente el `canonicalHash` del objeto de `params.yaml` (64 caracteres
+  `[0-9a-f]`) seguido de un salto de línea, igual al `params_hash` de `metrics.json` y de cada fila de `trades.csv`;
+  `equity.svg` empieza con `<svg`, trae `xmlns="http://www.w3.org/2000/svg"` y un `<polyline` cuyo atributo `points` tiene
+  tantos pares como filas de datos tiene `equity.csv`; y `operaciones.json` es `{ "operaciones": [...], "saltadas": [...] }`
+  con las 3 operaciones (cada una con `activo`, `timeframe`, `llenado`, `salida`, `resultado_usd`, `r_neto`, `costos_usd`,
+  `financiacion_usd`, `riesgo_usd`) y las saltadas con su `motivo`
+  · **Verifica:** `packages/backtest/src/matriz/salida.test.ts` › «C15 · archivos de una corrida»
+- **C16** · Dado `results/` con las carpetas `base-e1-spx-1d-base` y `base-e2-ndx-4h-base` y una corrida nueva
+  `veto-e1-agrupado-agrupado-con` · Cuando se escribe la salida · Entonces `results/summary.csv` tiene como encabezado las
+  claves de `metrics.json` de C15 hasta `mc_pf_p5`, en ese orden (sin las claves extra de RF-08), y 3 filas, una por
+  carpeta, ordenadas por `codigo`
+  · **Verifica:** `packages/backtest/src/matriz/salida.test.ts` › «C16 · summary.csv con una fila por corrida»
+- **C17** · Dado la misma raíz de prueba · Cuando corre `correr --bloque base` dos veces, borrando `results/` entre una y
+  otra · Entonces el sha256 de cada archivo de `results/` es igual en las dos corridas (RNF-02)
+  · **Verifica:** `packages/backtest/src/matriz/correr.test.ts` › «C17 · misma entrada, mismos bytes»
 
-*Monte Carlo (RF-08, RN-27, RN-26 «1.000 remuestreos»)*
-- **C8** · Dado capital 5.000, semilla 20261113, 1.000 remuestreos y, por separado, 10 operaciones de −50 y 20
-  operaciones de +10 · Cuando se llama `calcularMetricas` · Entonces con las 10 pérdidas `mc_dd_p95` = 10 y `mc_pf_p5` = 0;
-  con las 20 ganancias `mc_dd_p95` = 0 y `mc_pf_p5` `null` (S8, S9)
-  · **Verifica:** `packages/radar-core/src/estadistica/montecarlo.test.ts` › «C8 · Monte Carlo con resultado conocido»
-- **C9** · Dado las operaciones y opciones de `hoja.json` · Cuando se llama `calcularMetricas` dos veces con semilla
-  20261113 y una vez con 20261114 · Entonces las dos primeras dan `mc_dd_p95` y `mc_pf_p5` iguales (`===`) y la tercera
-  difiere en al menos uno de los dos; y el arreglo de operaciones recibido no cambió de orden ni de contenido
-  · **Verifica:** `packages/radar-core/src/estadistica/montecarlo.test.ts` › «C9 · misma semilla, mismo resultado»
+*Bloque `prueba` y pre-registro* (con `SUPABASE_URL = "https://ejemplo.invalid"`, `SUPABASE_SECRET_KEY =
+"clave-de-prueba-123"`, `results/` con los bloques requisito y una combinación viva, salvo que el criterio diga otra cosa)
+- **C18** · Dado un entorno sin `SUPABASE_URL` ni `SUPABASE_SECRET_KEY` · Cuando corre `correr --bloque prueba` ·
+  Entonces termina con código distinto de 0, el mensaje nombra las dos variables, `fetch` no se llama, la simulación no se
+  llama y no hay carpeta `prueba-*`
+  · **Verifica:** `packages/backtest/src/matriz/oos.test.ts` › «C18 · sin variables de la base no corre»
+- **C19** · Dado `fetch` que responde al GET del vigente `[{ id, canonical_hash: <hash de los archivos>, firmado_en:
+  "2026-11-27T00:00:00Z", oos_corrido: true }]` · Cuando corre `correr --bloque prueba` · Entonces termina con código
+  distinto de 0, el mensaje contiene `oos_corrido`, no hay `PATCH`, la simulación no se llama y no hay carpeta `prueba-*`
+  (RF-10 «Listo cuando», RN-25)
+  · **Verifica:** `packages/backtest/src/matriz/oos.test.ts` › «C19 · se niega a correr dos veces»
+- **C20** · Dado `fetch` que responde al GET (a) `[]`, (b) una fila con `firmado_en: null` y `oos_corrido: false`, (c) una
+  fila firmada con `oos_corrido: false` y otro `canonical_hash` · Cuando corre `correr --bloque prueba` · Entonces las tres
+  terminan con código distinto de 0 sin `PATCH` ni simulación; el mensaje de (a) contiene «pre-registro vigente», el de (b)
+  «sin firmar» y el de (c) trae los dos hashes (el de los archivos y el de la fila) (RN-25, Spec §5.8)
+  · **Verifica:** `packages/backtest/src/matriz/oos.test.ts` › «C20 · sin vigente, sin firma o con otro hash no corre»
+- **C21** · Dado `fetch` que responde al GET una fila firmada, con el hash de los archivos y `oos_corrido: false`, y al
+  `PATCH` la fila con `oos_corrido: true` · Cuando corre `correr --bloque prueba` · Entonces `fetch` recibe primero un GET a
+  `https://ejemplo.invalid/rest/v1/preregistros` con `vigente=eq.true` y después un solo `PATCH` a
+  `https://ejemplo.invalid/rest/v1/preregistros` con `id=eq.<id>` y `oos_corrido=eq.false`, cabecera
+  `Prefer: return=representation`, cuerpo JSON exactamente `{"oos_corrido":true}`, y `apikey` y `Authorization: Bearer`
+  con la clave; el `PATCH` ocurre antes de la primera llamada a la simulación; termina con código 0 y deja la carpeta
+  `prueba-*` de la combinación viva; y si el `PATCH` responde `[]` (otra corrida lo marcó antes), termina con código
+  distinto de 0, el mensaje contiene `oos_corrido` y la simulación no se llama
+  · **Verifica:** `packages/backtest/src/matriz/oos.test.ts` › «C21 · marca oos_corrido antes de simular»
+- **C22** · Dado `fetch` que responde al GET con estado 500 y cuerpo `{"message":"detalle interno"}` · Cuando corre
+  `correr --bloque prueba` · Entonces termina con código distinto de 0, el mensaje contiene «500», ni el mensaje ni la
+  salida contienen `clave-de-prueba-123` ni `detalle interno`, y no hay `PATCH` ni simulación
+  · **Verifica:** `packages/backtest/src/matriz/oos.test.ts` › «C22 · error de la base sin secretos ni cuerpo»
 
-*Hoja congelada (RF-08 «Listo cuando»)*
-- **C10** · Dado `packages/radar-core/fixtures/estadistica/hoja.json` con ≥ 60 operaciones inventadas, salidas en ≥ 3
-  años UTC distintos, al menos una con `resultado_usd` 0, ganadoras y perdedoras, y saltadas con ≥ 1 `riesgo_fuera_de_rango`,
-  ≥ 1 `margen` y ≥ 1 de otro motivo · Cuando `hoja.test.ts` llama `calcularMetricas` con sus opciones · Entonces
-  `esperado` trae todas las claves que devuelve `calcularMetricas` (incluidas `mc_dd_p95`, `mc_pf_p5` y cada año de
-  `retorno_por_anio`) y cada una difiere ≤ 1e-9 del valor calculado (`null` solo igual a `null`); y el test falla si la
-  hoja no cumple las condiciones del Dado
-  · **Verifica:** `packages/radar-core/src/estadistica/hoja.test.ts` › «C10 · valores contra la hoja congelada»
-- **C11** · Dado el repo con `hoja.json` · Cuando se corre `node scripts/producto/referencia-estadistica.mjs --verificar`
-  y `grep -nE "radar-core/src|from ['\"](npm|jsr):" scripts/producto/referencia-estadistica.mjs` · Entonces el primero
-  sale con código 0 (la hoja del repo es la que produce el generador) y el grep no imprime nada (código 1): el generador
-  no importa `radar-core` ni dependencias (S10)
-  · **Verifica:** los dos comandos (no son vitest: miden la independencia de la referencia)
+*Tiempo y CLI*
+- **C23** · Dado velas sintéticas generadas con semilla fija para los 5 activos de `base` (diario: cada día de lunes a
+  viernes del 2004-01-01 al 2018-12-31; 4h: 6 velas por esos mismos días; `btcusdt` del 2016-01-01 al 2021-12-31),
+  instrumentos completos, eventos inventados y las estrategias, el motor y las métricas reales de `radar-core` (sin
+  inyectar) · Cuando corre `correr --bloque base` · Entonces termina con código 0 en menos de 120 s y deja 30 carpetas en
+  `results/` (aproximación en el gate de RF-10 «< 10 minutos»; la medición real es el log de la corrida de RF-18, S14)
+  · **Verifica:** `packages/backtest/src/matriz/rendimiento.test.ts` › «C23 · bloque base del tamaño real en < 120 s»
+- **C24** · Dada la CLI de `packages/backtest` · Cuando se busca la orden · Entonces `correr` está registrada y llama la
+  función de `src/matriz/correr.ts`
+  · **Verifica:** `grep -n "correr" packages/backtest/src/cli.ts` devuelve al menos una línea que registra la orden y otra
+  que importa desde `./matriz/correr` (registrar una orden no tiene comportamiento propio aparte de C1–C22)
 
-*Paridad Node–Deno (RF-08 «Listo cuando», RNF-02)*
-- **C12** · Dado `packages/radar-core/fixtures/estadistica/paridad.json` · Cuando Vitest (Node) calcula con la hoja
-  `mc_dd_p95`, `mc_pf_p5` y los 5 primeros valores de `crearAzar(20261113)` · Entonces los siete valores son iguales
-  (`===`) a los de `paridad.json`
-  · **Verifica:** `packages/radar-core/src/estadistica/montecarlo.test.ts` › «C12 · paridad en Node»
-- **C13** · Dado el mismo `paridad.json` y `hoja.json` · Cuando se corre `pnpm exec deno run scripts/producto/montecarlo-paridad.ts`
-  (sin permisos: el script solo importa `packages/radar-core/src/mod.ts` y los dos JSON, y calcula los mismos siete
-  valores de C12) · Entonces imprime `paridad montecarlo: OK` y sale con código 0, lo que exige que los siete valores sean
-  iguales (`===`) a los de `paridad.json` (S11)
-  · **Verifica:** el comando (no es vitest: corre en Deno)
+*Funciones compartidas con el informe (RF-13)*
+- **C25** · Dado `results/` con `no_vistos-e1-dax-1d-be_1r` (operaciones con `salida` 2010-03-01 y 2012-05-01, una saltada
+  `margen`) y `no_vistos-e1-usdjpy-1d-be_1r` (operaciones con `salida` 2011-01-01 y 2012-05-01, sin saltadas), y un
+  `calcularMetricas` espía · Cuando se llama `agrupar(["no_vistos-e1-usdjpy-1d-be_1r", "no_vistos-e1-dax-1d-be_1r"],
+  <carpeta results>)` · Entonces `calcularMetricas` recibe las 4 operaciones ordenadas por `salida` ascendente y, a igual
+  `salida`, primero la de la corrida que va antes en la lista (usdjpy antes que dax el 2012-05-01), 1 saltada y las
+  opciones `capital_inicial` = `params.capital.base_usd`, `semilla` = `params.estadistica.semilla`, `remuestreos` =
+  `params.estadistica.remuestreos`, y `agrupar` devuelve lo que devuelve `calcularMetricas`; y Dado la carpeta de C7 de E1,
+  Cuando se llama `pfPorCombinacion(<carpeta de veto-e1-agrupado-agrupado-sin>)`, Entonces devuelve un objeto con una clave
+  `<activo>-<timeframe>` por combinación presente en su `operaciones.json` (`spx-1d` → 1,2 …) y `null` donde
+  `calcularMetricas` da `profit_factor` `null`; las tres (`agrupar`, `pfPorCombinacion`, `vetoElegido`) se exportan desde
+  `src/matriz/elecciones.ts`
+  · **Verifica:** `packages/backtest/src/matriz/elecciones.test.ts` › «C25 · agrupar y PF por combinación exportados»
 
-*Pureza (RT-01, RNF-02)*
-- **C14** · Dado el código construido · Cuando se corre `grep -rnE --include=*.ts --exclude=*.test.ts --exclude-dir=.fabrica "Date\.now|Math\.random|new Date\(\)|process\.env|from ['\"](node|npm|jsr):" packages/radar-core/src/estadistica`
-  y luego `pnpm deno:check` · Entonces el grep no imprime ninguna línea (código 1) y `pnpm deno:check` sale con código 0
-  · **Verifica:** los dos comandos (miden importaciones y el chequeo de Deno sobre `src/mod.ts`; el grep abarca solo
-  `packages/radar-core/src/estadistica` y excluye los informes de la tarea por FA-137)
+*Entrada de una corrida*
+- **C26** · Dado `xauusd` con `session_close_utc` {invierno `22:00`, verano `21:00`} y `xauusd_1d.csv` con velas de
+  `ts_utc` `2024-01-14T22:00:00Z` y `2024-07-14T21:00:00Z`, `xauusd_4h.csv` con las 6 velas de `2024-01-14T22:00:00Z` a
+  `2024-01-15T18:00:00Z`, y `btcusdt` (`session_close_utc: null`) con una vela 1d de `ts_utc` `2024-01-15T00:00:00Z` ·
+  Cuando se leen las velas de la corrida · Entonces las velas 1d de `xauusd` tienen `tiempoCierreUtc` `2024-01-15T22:00:00Z`
+  y `2024-07-15T21:00:00Z` (primer cierre de sesión posterior a `ts_utc`, con el horario de `src/velas/horario.ts` de
+  RF-04) y `cierreDiario` `true`; la de `btcusdt` `2024-01-16T00:00:00Z` (`ts_utc` + 24 h); las 4h tienen `tiempoCierreUtc`
+  = `ts_utc` + 4 h y solo la de `2024-01-15T18:00:00Z` tiene `cierreDiario` `true` (su cierre es el de la vela diaria);
+  `open`, `high`, `low` y `close` son los números del CSV
+  · **Verifica:** `packages/backtest/src/matriz/entrada.test.ts` › «C26 · velas del CSV al tipo Vela con su cierre»
+- **C27** · Dado `params.portafolio.clusters.risk_on` = `[spx, ndx, btcusdt]`, `params.portafolio.anti_usd_largos` =
+  `[eurusd, xauusd, spx, ndx, btcusdt]` y los instrumentos de prueba · Cuando se arma el `Instrumento` de RF-05 de cada
+  activo · Entonces `spx` tiene `clusters` {largo: [`risk_on`, `anti_usd`], corto: [`risk_on`]} y `usd` {largo `contra`,
+  corto `favor`}; `btcusdt` {largo: [`risk_on`, `anti_usd`], corto: []} (no permite corto); `xauusd` {largo: [`anti_usd`],
+  corto: []} y `usd` {`contra`, `favor`}; `usdjpy` {largo: [], corto: []} y `usd` {`null`, `null`} (S16); y `clase`,
+  `permiteCorto`, `valorPorPaso`, `costo` {valor, unidad}, `tasaLargo`, `tasaCorto`, `margenPct` y `stopTopePct` son los del
+  yaml, sin cambio (RF-05 S9 y S11)
+  · **Verifica:** `packages/backtest/src/matriz/entrada.test.ts` › «C27 · instrumento desde los yaml»
+- **C28** · Dado `xauusd` con velas 1d y 4h sintéticas y `params.stop.atr_periodo` 14 · Cuando se arma la entrada de una
+  corrida `1d` y de una `4h` · Entonces en `1d` la simulación recibe `ema50` = EMA de 50 y `atr14` = ATR de 14 de RF-01
+  sobre las velas 1d, y la estrategia no recibe `velasDiarias`; en `4h` la estrategia recibe `velasDiarias` = las velas 1d
+  de C26, y la simulación recibe `ema50` y `atr14` diarios alineados a cada vela 4h con `alinearDiario` de RF-09 (`NaN`
+  antes de la primera vela diaria cerrada) (RN-11, RF-06 P7)
+  · **Verifica:** `packages/backtest/src/matriz/entrada.test.ts` › «C28 · series diarias para el motor y la estrategia»
+- **C29** · Dado `events/fomc.csv` con `2024-03-20`, `events/cpi.csv` con `2024-04-10` y `events/nfp.csv` con `2024-04-05`
+  (y `params.veto_macro.eventos` = `[fomc, cpi, nfp]`) · Cuando se arma la entrada de una corrida con `veto_macro: true` y
+  de otra con `false` · Entonces la simulación recibe `eventosMacro` con las 3 fechas como `{ fechaUtc, evento }` en orden
+  de fecha, y `vetoMacro` `true` en la primera y `false` en la segunda; y Dado `events/cpi.csv` solo con el encabezado
+  `date_utc,event,source_url`, Cuando corre `correr --bloque base`, Entonces termina con código distinto de 0, el mensaje
+  contiene `cpi.csv` y la simulación no se llama (sin fechas, el veto no se puede probar: RF-04, RN-13)
+  · **Verifica:** `packages/backtest/src/matriz/entrada.test.ts` › «C29 · eventos macro para el veto»
+- **C30** · Dado una operación simulada de E1 en `spx` `1d` con señal larga en la vela del 2010-03-01 (índice 1.500 de las
+  velas, `nivel` 1.105, `stop` 1.090, `objetivo` 1.135), llenada al open 1.107 el 2010-03-02, salida por objetivo el
+  2010-03-09, `pasos` 2, `riesgo_usd` 50, `costos_usd` 5, `financiacion_usd` 2,5, `resultado_usd` 92,5 y capital antes de
+  la operación 5.000 · Cuando se escribe su fila de `trades.csv` · Entonces `activo` `spx`, `timeframe` `1d`, `side` =
+  `direccion` de la señal, `signal_ts` = `tiempoCierreUtc` de la vela de señal, `entry_level` 1105, `stop_level` 1090,
+  `tp_level` 1135, `fill_price` 1107, `gap_fill` `true` (llenado ≠ `nivel`), `exit_reason` `tp`, `days_held` = (salida −
+  llenado) en días de 86.400 s, `steps` 2, `risk_pct` 1 (50 ÷ 5.000 × 100), `cost_spread_r` 0.1 (5 ÷ 50), `cost_funding_r`
+  0.05, `r_net` 1.85 (92,5 ÷ 50) y `r_gross` 2 (`r_net` + `cost_spread_r` + `cost_funding_r`); `ema20`, `ema50`, `ema200`,
+  `rsi14` y `atr14` = valor de esas series de RF-01 en el índice de la señal; `tramo_len`, `tramo_high` y `tramo_low` vacíos
+  si la señal no los trae (S17); números con `String(n)` y `null` como celda vacía
+  · **Verifica:** `packages/backtest/src/matriz/salida.test.ts` › «C30 · columnas de una operación en trades.csv»
+- **C31** · Dado un `params.yaml` de prueba con `periodos.diseno` `["2006-01-01", "2017-12-31"]`, `periodos.diseno_btc`
+  `["2018-01-01", "2020-12-31"]` y `periodos.prueba` `["2019-01-01", "2026-11-01"]` · Cuando se piden los planes `base` y
+  `prueba` (E1 viva en `spx-1d` y `btcusdt-1d`) · Entonces `base` usa `2006-01-01` / `2017-12-31` y, en `btcusdt`,
+  `2018-01-01` / `2020-12-31`; `prueba-e1-spx-1d-…` usa `2019-01-01` / `2026-11-01` y `prueba-e1-btcusdt-1d-…`
+  `2021-01-01` / `2026-11-01` (el día siguiente al fin de su diseño, porque cae después del inicio de `periodos.prueba`;
+  S5): ninguna fecha está escrita en el código
+  · **Verifica:** `packages/backtest/src/matriz/plan.test.ts` › «C31 · períodos leídos de params.yaml»
 
 ## 6. Riesgos y supuestos
-- **Riesgo de datos:** ninguno. RF-08 no escribe en Supabase ni en n8n: código puro y fixtures en el repo.
-- **Riesgo de seguridad:** ninguno propio (sin red, sin secretos, sin `process.env`: C14).
-- **Nivel esperado:** **bajo** en este bloque por sí solo (`src/estadistica/**` y `scripts/producto/**` no están en el
-  contrato alto ni en `riesgo.reglas_proyecto`). Subiría a medio si las líneas de código superan
-  `frenos.limite_lineas_riesgo` (400; las de los `*.test.ts` no cuentan; las de `hoja.json` y `paridad.json` sí podrían) y
-  a alto si el constructor tocara `package.json` o `packages/backtest/config/**` (prohibido en §3). La tanda completa
-  queda **alta** por otros bloques (`package.json`, `packages/backtest/config/**`, `supabase/migrations/**`, `.github/**`).
-- **Comandos de C11, C13 y C14:** no se pudieron correr al escribir la spec (`packages/radar-core/` no existe: lo crea
-  RF-01 en el bloque 1). C13 depende de que `pnpm exec deno` exista tras RF-01 (su S2); si el runner no trae el binario,
-  C13 queda NO VERIFICABLE y va a los pendientes del PR, sin rebajarlo a aviso. El `--exclude-dir` de C14 va porque la
-  carpeta del grep aún no existe y el validador de ceguera (FA-137) la trata como búsqueda sobre todo el repo.
-- **Supuestos** (todos van a los pendientes del PR, según la Respuesta «Si algo de la Spec no alcanza…»):
-  - S1 · La Spec pide semilla fija `20261113` pero no nombra el generador. Se usa mulberry32 (aritmética entera de 32 bits,
-    igual en Node y Deno): `a = semilla >>> 0`; cada valor: `a = (a + 0x6D2B79F5) >>> 0; t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296`. Ver P1.
-  - S2 · Percentil = interpolación lineal de hoja de cálculo (PERCENTIL.INC): ordenar ascendente x[0..m−1],
-    h = (m − 1) × p, x[⌊h⌋] + (h − ⌊h⌋) × (x[⌊h⌋+1] − x[⌊h⌋]). La Spec no fija el método; este es el de la «hoja de cálculo»
-    que nombra RF-08.
-  - S3 · Las operaciones llegan ordenadas por salida (el motor recorre el calendario, RF-05) y se procesan en ese orden.
-    Ganadora = `resultado_usd` > 0; perdedora = < 0; 0 no es ninguna. `profit_factor` = Σ ganadoras ÷ |Σ perdedoras| en
-    USD; `retorno_neto_pct` = Σ `resultado_usd` ÷ capital inicial × 100; `acierto_pct` = ganadoras ÷ operaciones × 100;
-    `ratio_promedio` = promedio USD de ganadoras ÷ |promedio USD de perdedoras|; `expectativa_r` = promedio de `r_neto`;
-    `mayor_ganadora_pct` = mayor `resultado_usd` ÷ Σ `resultado_usd` × 100. Lo que RN-27 dice «en R» va en R; lo demás en
-    USD de la cuenta. Ver P2.
-  - S4 · `t_stat` = `expectativa_r` ÷ (desvío muestral de `r_neto` (n − 1) ÷ √n). Conservador: da un t menor que con el
-    desvío poblacional, así que no facilita pasar t ≥ 2 (RN-28). La Spec dice «desvío» sin decir cuál. Ver P3.
-  - S5 · `drawdown_max_pct` = máximo de (pico − capital) ÷ pico × 100 sobre el capital cerrado tras cada operación, desde el
-    capital inicial (el mismo capital cerrado que usa la escalera de RF-05, su S7), como magnitud positiva (convención de
-    la spec de RF-11). Retorno de un año = Σ `resultado_usd` de las salidas de ese año UTC ÷ capital cerrado al inicio de
-    ese año × 100; solo años con al menos una salida; la clave es el año como texto de 4 cifras (como en la spec de RF-12
-    C8); `peor_anio_pct` = el menor, con signo.
-  - S6 · `racha_perdedora` = mayor número de perdedoras seguidas en el orden de salida; una operación con resultado 0 la corta.
-  - S7 · `costo_promedio_r_spread` = promedio de `costos_usd` ÷ `riesgo_usd`; `costo_promedio_r_financiacion` = promedio de
-    `financiacion_usd` ÷ `riesgo_usd`; `costo_promedio_r` (columna de §6.2) = su suma (RN-27: «costo promedio por operación
-    en R (spread, financiación)»). `dias_promedio` = promedio de (salida − llenado) en días de 86.400 s (con decimales en
-    4h). `saltadas_por_tamano` = saltadas con motivo `riesgo_fuera_de_rango` o `margen` (RN-03; motivos de RF-05 C12 y C13).
-  - S8 · Una cifra sin definición matemática vale `null` (sin operaciones; PF y ratio sin perdedoras o sin ganadoras;
-    t-stat con n < 2 o desvío 0; mayor ganadora con neto ≤ 0; un remuestreo de bootstrap sin perdedoras cuenta como +∞
-    en el orden y, si el P5 toca un +∞, `mc_pf_p5` = `null`). `null` y no `Infinity` porque `metrics.json` (RF-10) es
-    JSON. Conservador: un `null` nunca cumple un mínimo de RN-28 (lo aplica RF-11). Ver P4.
-  - S9 · Monte Carlo DD P95: `remuestreos` permutaciones de `resultado_usd` con Fisher–Yates (para i de n−1 a 1:
-    j = ⌊azar() × (i + 1)⌋, intercambiar i y j), cada una sobre una copia que parte del orden recibido y con un único
-    generador `crearAzar(semilla)` para todas; DD de cada permutación con la regla de S5; `mc_dd_p95` = percentil 0,95 (S2).
-    PF P5: `remuestreos` muestras de n con reemplazo (índice = ⌊azar() × n⌋), con otro generador `crearAzar(semilla)`
-    propio; PF de cada muestra con S3; `mc_pf_p5` = percentil 0,05. Así cada cifra se reproduce sola.
-  - S10 · No hay programa de hoja de cálculo en la nube de la fábrica: la «hoja de cálculo congelada en fixtures» es
-    `hoja.json`, producida por un generador escrito aparte de `radar-core` que usa solo las fórmulas de hoja de cálculo
-    (PROMEDIO, DESVEST.M, RAIZ, PERCENTIL.INC, SUMA) y las reglas S1–S9; las operaciones son inventadas, con semilla fija
-    del propio generador. Mismo patrón que RF-01 (`scripts/producto/referencia-indicadores.mjs`). Ver P5.
-  - S11 · La paridad se prueba contra un archivo congelado: Node (Vitest, C12) y Deno (C13) comparan con `===` los mismos
-    valores de `paridad.json`; si los dos calzan, Node y Deno dan lo mismo. `paridad.json` se escribe una vez con la salida
-    de `radar-core` en Node; su exactitud la cubre C10 contra la hoja independiente.
+- **Riesgo de datos (irreversible):** `correr --bloque prueba` escribe `preregistros.oos_corrido = true` en la base con la
+  clave de servicio. Solo lo corre `backtest-corrida.yml` (RF-18) en el environment `dev` contra `iapro-dev`; los tests
+  simulan `fetch` y nunca tocan una base (RT-08). Una vez marcado, el fuera de muestra no se repite (RN-25): si la
+  simulación falla después de la marca, el fuera de muestra queda gastado (S13, P1). Ningún otro bloque escribe en la base
+  ni en n8n; `results/` está fuera de git.
+- **Riesgo de seguridad:** `SUPABASE_SECRET_KEY` solo se lee del entorno dentro de `oos.ts` y nunca se imprime (C22);
+  ninguna URL ni ref de proyecto fijos en el código (skill `plataforma-datos`).
+- **Riesgo de que la corrida automática no llegue a la Puerta 1:** con lo que dejan las specs hermanas, `base` falla en la
+  validación previa (C13, C29) hasta que se completen los `null` de `instruments.yaml` (`valor_por_paso` y `margen_pct` en
+  los 9 activos, `xauusd.tasa_corto`: RF-02 C8 (j) y su P1), existan velas 4h de `spx` y `ndx` (RF-04 P3) y los
+  `events/*.csv` tengan fechas (RF-04 S4 y P2); y `robustez` falla hasta que `params.yaml` traiga `robustez.variantes`
+  (P2). Es la salida conservadora (no inventa ninguna regla ni valor), pero va a los pendientes del PR para que Sergio lo
+  complete antes de mergear.
+- **Riesgo de coordinación (tanda):** RF-13, RF-16 e INT-1 citan por número C2, C3, C5, C7, C10, C15, C16 y S3, S4, S8,
+  S10, S12 de esta spec: esos números no cambian. `operaciones.json` es un archivo más en la carpeta de la corrida: `subir`
+  (RF-12) solo exige los suyos y no lo sube; `trades.csv` mantiene solo las columnas §7.5 que copia RF-14.
+- **Nivel esperado:** **bajo** por el script (`packages/backtest/src/**` no está en la tabla de alto ni en
+  `riesgo.reglas_proyecto`); el revisor-riesgo puede subirlo a **medio** por la escritura irreversible de `oos_corrido`
+  (skill `plataforma-datos` §Qué mira). La tanda completa queda **alta** por otros bloques (`packages/backtest/config/**`,
+  `supabase/migrations/**`, `pnpm-lock.yaml`, `.github/**`). Lo subiría en esta RF tocar `packages/backtest/config/**`
+  (lo excluye §3 NO).
+- **S1** · Los 5 activos del diseño son los de §6.2 con `no_visto = false`: `spx`, `ndx`, `xauusd`, `eurusd`, `btcusdt`
+  (RN-26 «5 activos»; RF-02 C8 (a)); `eurusd` entra aunque `activo_v1 = false` (D-02 solo afecta al vivo). Fuente: RN-24,
+  RN-26, Spec §6.2.
+- **S2** · Configuración de `base`: gestión `sin_be` y veto macro activo; RN-13 enuncia el veto como regla que «se quita»
+  si empeora el PF, y RN-09 no da una variante por defecto (la sin gestión es la que no agrega nada). Las reglas de fin de
+  semana (RN-12) rigen siempre. Ver P3.
+- **S3** · «Agrupado» (RN-26 en `gestion`, RN-09 «agregado in-sample por estrategia») = las operaciones de las 10
+  combinaciones de la estrategia (5 activos × 2 timeframes), cada una simulada por separado, juntas en una sola lista de
+  métricas con el orden de `agrupar` (C25); `activo_id` y `timeframe` = `agrupado` en `metrics.json` (INT-1 lo envía como
+  `null` a la base). Así se mantienen las 12 y 6 corridas de RN-26. Ver P7.
+- **S4** · «La mejor» variante (RN-09) = mayor `profit_factor` neto agregado, la misma métrica que RN-13 usa para el veto;
+  empate → la primera de `params.gestion.variantes` (la menos intervenida). El veto se quita solo si el PF sin veto es
+  estrictamente mayor. Ver P3.
+- **S5** · BTC: el diseño es 2017–2021 (RN-24), así que su prueba empieza el día siguiente al fin de su diseño (con el
+  `params.yaml` de RF-02, el 2022-01-01) para no repetir velas del diseño (§5.8 «Fuera de muestra no ciego»); en general,
+  inicio de la prueba = el mayor entre el inicio de `periodos.prueba` y el día siguiente al fin del diseño del activo. Ver P4.
+- **S6** · `run_id` = `codigo` de `backtests` (Spec §6.2 y ruta `/backtest/corridas/[codigo]` de §3.2), con la forma de C2;
+  en `robustez` el sufijo es `r1`…`r6`, y después de `gestion` el sufijo es la variante elegida.
+- **S7** · `sesgo`: D-01 ✅ da las fórmulas de `usd_bias`, `rates_bias`, `risk_bias`, pero la Spec no dice cómo filtran una
+  señal (qué sesgo exige cada activo y dirección). Inventarlo sería una regla de trading nueva; no correrlo equivale a no
+  adoptar el filtro («queda solo si mejora PF sin subir DD», RN-26), que no cambia ninguna regla. Ver P8.
+- **S8** · Estrategia viva tras el diseño = la corrida agrupada de su configuración elegida (variante + veto) sale
+  `aprobada` con la clasificación de RF-11 (fila con `periodo` `veto`, juzgada con `diseno.*`) **y** tiene al menos
+  `diseno.activos_pf_1_min` activos del diseño con alguna combinación de PF ≥ `decision.activo_pf_min` en esa corrida (RN-28
+  «todos deben cumplirse»; RF-11 deja ese criterio fuera; es la misma regla que RF-13 S4); combinación viva = estrategia
+  viva × activo × timeframe con PF ≥ `decision.activo_pf_min` en esa corrida (RN-30, aplicado antes para no gastar el
+  fuera de muestra en lo que no se operaría). Ver P7.
+- **S9** · Las 6 variantes de robustez («±20 %», RN-26 y RN-28) las declara el pre-registro en
+  `params.robustez.variantes` como 6 pares `{ ruta, valor }` dentro de ±20 % del valor base; la Spec no dice qué
+  parámetros se mueven y elegirlos en el código sería ajustar después de ver (RN-31). Ver P2.
+- **S10** · Tras la robustez, una combinación sigue viva si sus 6 corridas salen `aprobada` con `periodo` `robustez`; la
+  estrategia sigue viva si tiene al menos una combinación viva y sus no vistos (4 activos, en los timeframes de sus
+  combinaciones vivas, todo el histórico) salen `aprobada` con `periodo` `no_visto` sobre las operaciones juntas de
+  `agrupar` («PF agrupado», RN-28). `portafolio` y `prueba` usan esas vivas. Ver P7.
+- **S11** · La imagen de la curva es `equity.svg` (RF-10 permite PNG o SVG; el SVG se escribe como texto, sin
+  dependencias). `trades.csv` usa las columnas de §7.5 precedidas de `activo,timeframe` (necesarias en las corridas
+  agrupadas). `equity.csv` = capital tras cada operación cerrada. Fuente: Spec §3.3 RF-10, §7.5.
+- **S12** · `params_hash` = `canonicalHash` del objeto de `params.yaml` (RF-02), el mismo en todas las corridas de una
+  versión de parámetros («`params_hash` vigente», §3.2); lo que cambia entre corridas va en `variante`, `variante_gestion`
+  y `veto_macro`. Ver P9.
+- **S13** · Orden de `prueba`: variables → GET del vigente y sus comprobaciones → validación previa y vivas → si hay vivas,
+  `PATCH` atómico (`oos_corrido=eq.false`) → simulación. Marcar antes de simular es lo conservador para un fuera de
+  muestra ciego (nadie ve un resultado parcial y vuelve a correr). Ver P1.
+- **S14** · La nube de la fábrica no tiene datos reales (RT-12): el «< 10 minutos» de la matriz completa se mide en el log
+  de la primera corrida de `backtest-corrida.yml` (RF-18) y va a los pendientes del PR; C23 es la aproximación que el gate
+  puede correr.
+- **S15** · `operaciones.json` guarda las operaciones y saltadas del motor con los campos en USD que `calcularMetricas`
+  necesita (RF-08 S3: PF en USD) y que las columnas de §7.5 no traen; así `agrupar` y `pfPorCombinacion` recalculan sin
+  volver a simular y sin agregar columnas a `trades.csv`. Fuente: Spec §7.5; `01-spec-RF-08.md` S3 y S7.
+- **S16** · Dirección USD y clústeres por activo salen de `params.portafolio`: largo de un activo de `anti_usd_largos` =
+  `contra` y su corto = `favor`; el resto `null` (no cuenta en el riesgo neto USD); `risk_on` en largo y corto, `anti_usd`
+  solo en largo; corto vacío si el activo no permite corto. Es lo que fijan RF-05 S9 y S11 para los 5 del diseño; para
+  los no vistos (`usdjpy`, `dax`, `ethusdt`, `xagusd`) RN-04 no dice nada. Ver P11.
+- **S17** · Las columnas `tramo_len`, `tramo_high` y `tramo_low` (§7.5) quedan vacías: la `Senal` de RF-09 no trae el tramo
+  y recalcularlo en la matriz sería una segunda copia de la regla de E1. `gap_fill` = el precio de llenado es distinto de
+  `nivel`. `risk_pct` = `riesgo_usd` ÷ capital cerrado antes del llenado × 100. Ver P10.
+- **S18** · Hora de cierre de una vela: 1d = primer cierre de sesión posterior a `ts_utc` según `src/velas/horario.ts`
+  (RF-04, mismo horario con que se armó la vela), o `ts_utc` + 24 h si `session_close_utc` es `null`; 4h = `ts_utc` + 4 h;
+  `cierreDiario` de una 4h = su cierre coincide con el de una vela 1d del mismo activo. Fuente: RN-19, `01-spec-RF-04.md`
+  §3 y S1, `01-spec-RF-05.md` §3 (`Vela`).
+- **S19** · `ema50` y `atr14` del motor son series diarias (RN-11 «al cierre diario»; RF-06 S3 y P7), con 50 velas (RN-11
+  lo nombra con su número) y `stop.atr_periodo`; en 4h se alinean con `alinearDiario`. Fuente: Spec §5.1 RN-09, RN-11.
+- **S20** · Un archivo de eventos sin filas con una corrida de veto activo hace fallar la validación: un veto sin fechas
+  daría el mismo resultado con y sin veto y RN-13 elegiría mal. Fuente: RN-13; `01-spec-RF-04.md` S4 y P2. Ver P12.
 
 ## 7. Preguntas abiertas
-Todas con supuesto y sin bloquear (Respuesta del issue: «toma el supuesto más conservador… y déjalo en los pendientes
+Todas con supuesto y sin bloquear (issue #7 §Respuestas: «toma el supuesto más conservador… y déjalo en los pendientes
 del PR»). Son para Sergio en la lista de pendientes del PR.
-- P1 · ¿Algún generador de azar en particular para el Monte Carlo, o vale mulberry32 con la semilla 20261113? ·
-  **Bloquea:** no (S1) · **Se resuelve con:** Spec §3.3 RF-08 · RNF-02
-- P2 · El profit factor, el ratio ganancia/pérdida y la mayor ganadora, ¿se miden en USD de la cuenta (con la escalera,
-  las operaciones pesan distinto) o en R? · **Bloquea:** no (S3) · **Se resuelve con:** Spec §5.4 RN-27 · §5.5 RN-28
-- P3 · El «desvío» del t-stat, ¿muestral (n − 1) o poblacional? · **Bloquea:** no (S4) · **Se resuelve con:** Spec §3.3
-  RF-08 · §5.5 RN-28
-- P4 (para RF-11) · Una cifra sin definición (`null`: PF sin perdedoras, mayor ganadora con neto ≤ 0), ¿cuenta como
-  criterio no cumplido? · **Bloquea:** no (S8) · **Se resuelve con:** Spec §5.5 RN-28 · spec de RF-11
-- P5 · ¿La «hoja de cálculo congelada» puede ser un JSON producido por un generador independiente, o Sergio quiere además
-  un archivo de hoja de cálculo para abrirlo? · **Bloquea:** no (S10) · **Se resuelve con:** Spec §3.3 RF-08
+- P1 · Si la corrida `prueba` falla después de marcar `oos_corrido` (p. ej. se cae el runner), ¿el fuera de muestra queda
+  gastado o se permite repetirla? · **Bloquea:** no (S13) · **Se resuelve con:** Spec §5.3 RN-25 y §6.2 `preregistros`
+- P2 · ¿Qué 6 parámetros (y con qué valores) son las «6 variantes ±20 %» de robustez de cada estrategia? Sin ellos en
+  `params.yaml` antes del merge, `robustez` no corre · **Bloquea:** no (S9) · **Se resuelve con:** Spec §5.4 RN-26, §5.5
+  RN-28 y RN-31; `prereg.md` «Variantes permitidas» (RN-25)
+- P3 · ¿Con qué gestión y con o sin veto corre `base`, y qué métrica define «la mejor» variante de RN-09? · **Bloquea:**
+  no (S2, S4) · **Se resuelve con:** Spec §5.1 RN-09 y RN-13, §5.4 RN-26
+- P4 · El fuera de muestra de BTC, ¿empieza en 2019 (RN-24 literal, se solapa con su diseño 2017–2021) o en 2022? ·
+  **Bloquea:** no (S5) · **Se resuelve con:** Spec §5.3 RN-24
+- P5 · `base` necesita velas 4h de `^GSPC` y `^NDX`, que Yahoo no trae (RF-04 P3), y valores que `instruments.yaml` deja
+  en `null`: ¿de dónde salen antes del merge? · **Bloquea:** no (C13 falla y avisa) · **Se resuelve con:** Spec §7.1,
+  §5.4 RN-26, §15 D-02 y D-03; spec de RF-02 P1
+- P6 · ¿La corrida base con 3.000 USD de RN-01 es un bloque más (RF-18 fija 30 filas en `base`) o queda para después? ·
+  **Bloquea:** no (fuera de RF-10) · **Se resuelve con:** Spec §5.1 RN-01, §3.3 RF-18
+- P7 (para RF-11, RF-12 e INT-1) · Las corridas agrupadas (`gestion`, `veto`, `portafolio`) no calzan con
+  `backtests.timeframe {1d, 4h}` ni con un `activo_id` de `activos` (Spec §6.2), y «combinación viva» y «estrategia viva»
+  no están definidas en la Spec · **Bloquea:** no (S3, S8, S10) · **Se resuelve con:** Spec §6.2, §5.4 RN-26, §5.5 RN-28
+- P8 · ¿Cómo filtra el sesgo macro una señal (qué valor de `usd_bias`, `rates_bias`, `risk_bias` exige cada activo y
+  dirección)? Mientras, `sesgo` no corre y el filtro no se adopta · **Bloquea:** no (S7) · **Se resuelve con:** Spec §5.4
+  RN-26, §15 D-01, §5.7 RN-42
+- P9 · `params_hash` de una corrida, ¿es el hash de `params.yaml` (uno por versión) o el de los parámetros efectivos de esa
+  corrida (distinto en cada variante de robustez)? · **Bloquea:** no (S12) · **Se resuelve con:** Spec §5.4 RN-26, §6.2
+- P10 (para RF-09 y RF-14) · Las columnas `tramo_len`, `tramo_high` y `tramo_low` de §7.5 no las trae la señal de RF-09:
+  ¿quedan vacías (S17) o E1 debe devolver su tramo en la señal? · **Bloquea:** no (S17) · **Se resuelve con:** Spec §7.5,
+  §5.2 RN-20; `01-spec-RF-09.md` §3
+- P11 · Para los no vistos, ¿qué clúster y qué dirección USD tienen USD/JPY, DAX, ETH y plata en el portafolio (RN-04 solo
+  nombra los 5 del diseño)? Esta spec no les pone ninguno (S16) · **Bloquea:** no (los no vistos corren de a un activo) ·
+  **Se resuelve con:** Spec §5.1 RN-04; `01-spec-RF-05.md` P4 y P7
+- P12 · Con `events/*.csv` solo con encabezado (RF-04 S4), `base`, `gestion` y `veto` no corren (S20): ¿Sergio los carga
+  antes del merge o se acepta correr sin veto? · **Bloquea:** no · **Se resuelve con:** Spec §7.1 (respaldo a mano), RN-13;
+  `01-spec-RF-04.md` P2
 
 ## 8. Fuera de la Spec
-- Nada del issue queda fuera: el issue pide RF-08 tal como está en la Spec §3.3. `retorno_por_anio`,
-  `costo_promedio_r_spread` y `costo_promedio_r_financiacion` no son columnas de §6.2 pero sí métricas de RN-27; van en el
-  objeto de métricas (y en `metrics jsonb`, RF-12). El generador de azar (S1) y el método de percentil (S2) no están en la
-  Spec y se fijan solo para que el resultado sea reproducible (RNF-02); no son reglas de trading nuevas.
+- Nada del issue queda fuera: el issue pide RF-10 tal como está en la Spec §3.3. El formato de `run_id` (S6), el orden de
+  desempate de la variante (S4), el orden de `agrupar` (C25), `operaciones.json` (S15) y el archivo `summary.csv` (Spec
+  §2.5 y §3.2, sin RF que lo nombre; lo escribe la matriz porque es la que llena `results/`) se fijan para que la salida
+  sea determinista y recalculable; no son reglas de trading nuevas.
 
 ---
 
-<!-- 01-spec-RF-09.md -->
-# Spec · tarea 7 · RF-09 · Estrategias E1, E2 y E3 (bloque 4 de la tanda)
+<!-- 01-spec-RF-11.md -->
+# Spec · tarea 7 · RF-11 · Clasificación de una corrida en TypeScript y en SQL
 
 Estado: LISTA
 
-- **Interfaz:** IF-01 (núcleo `radar-core`) · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 · **Tanda:** con llave `radar-tanda1-20261125`, bloque 4 (estrategias y estadística) junto con RF-08
+- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 5 «matriz de corridas y clasificación», junto con RF-10)
 
 ## 1. Objetivo
-`radar-core` gana las tres estrategias de la Spec: E1, E2 y E3. Son funciones puras que reciben velas cerradas y
-devuelven señales (dirección, nivel de entrada, stop, objetivo), con los parámetros de `params.yaml` y nunca por activo.
-Son las reglas que el backtest prueba y que después el radar va a operar sin cambios (Spec §1.5 reglas 2 y 3): la señal
-la decide este código determinista. Las comprueban casos construidos con resultado conocido.
+Cada corrida del backtest queda con `clasificacion` (`aprobada` / `descartada`) y un `motivo` que nombra cada criterio
+de `criteria.yaml` que no cumplió, con su valor y su umbral. La misma regla existe dos veces y da lo mismo: en
+`radar-core` (`clasificarBacktest()`, la usa la CLI) y en Postgres (`clasificar_backtest()`, trigger al insertar en
+`backtests`, con los criterios versionados en `criterios`). Es para Sergio (la consola IF-01 muestra el semáforo y los
+motivos) y para el workflow de la corrida: la base decide, no la pantalla (Spec §1.5 regla 10).
 
 ## 2. Contexto (fuentes)
-- Spec §3.3 **RF-09**: requisito y «Listo cuando» (los casos construidos de RF-05 de cada estrategia; E2 sin ninguna
-  lectura de volumen, comprobado con grep; E3 sin salida EMA50) · Spec §3.4 bloque 4.
-- Spec §5.2 **RN-20** (E1), **RN-21** (E2), **RN-22** (E3), **RN-23** (lo que ninguna estrategia hace).
-- Spec §5.1 **RN-06** (entrada: buy-stop o sell-stop en el máximo o mínimo del tramo ± 0,1 ATR) · **RN-07** (stop
-  inicial: el más amplio entre el tramo y 1,5 × ATR(14); tope de 2,5 % del precio en índices y oro y de 1,2 % en
-  EUR/USD, y si lo supera no se opera) · **RN-08** (objetivo 2R; en E3, la media de Bollinger con ≥ 1,0R) · **RN-11**
-  (salida contra la EMA50 en E1 y E2, no en E3) · **RN-18** (indicadores con semilla Pine, los de RF-01).
-- Spec §5.8 «Mirar el futuro»: la señal sale de la vela cerrada, el timeframe superior va desplazado una vela y hay un
-  test de propiedad · Spec §10 **RNF-02** (determinismo) · Spec §11 **RT-01** (`radar-core` sin `node:*`, `npm:*` ni
-  `jsr:*`, con imports relativos `.ts` y `deno check` sobre `src/mod.ts`) · Spec §2.3 **DE-02** y **DE-12** (TypeScript;
-  tests con fixtures y sin red) · ADR-002.
-- Respuestas del issue: «Motor (RF-05, RF-09)»: casos construidos con resultado conocido, escritos a mano en el fixture,
-  sin que nadie revise gráficos. Y la última: «Si algo de la Spec no alcanza para decidir, toma el supuesto más
-  conservador (el que no cambia ninguna regla de trading) y déjalo en los pendientes del PR». De ahí salen S1 a S13.
-- En esta tanda con llave la fuente del requisito es la Spec. El plan `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md`,
-  fila RF-09, no agrega criterios propios y dice que, si algo choca, manda la Spec.
-- Specs hermanas de #7 que dejan trabajo a RF-09 o fijan formas que RF-09 usa:
-  - `01-spec-RF-05.md` §3 NO: las reglas de la señal de E1, E2 y E3, el tope de stop RN-07 y la comprobación de que las
-    velas de cada caso disparan su señal. Su S1 deja a RF-09 completar velas previas de calentamiento sin cambiar el
-    resultado esperado. Su §3 SÍ define en `motor/tipos.ts` la `Vela` (`tiempoCierreUtc`, `open`, `high`, `low`,
-    `close`, `cierreDiario`), la señal «con la forma de RF-09» y un `Instrumento` del motor (`clase`, `costo`, tasas…)
-    sin tope de stop. Sus casos los corren C29 y C30 de `motor/casos.test.ts`.
-  - `01-spec-RF-06.md` §3 NO: el objetivo de E3 en la media de Bollinger y la salida de E3 por 15 velas. Su
-    `gestionarPosicion(e)` recibe `variante`, `estrategia`, `direccion`, `entrada`, `stopInicial`, `objetivo`, `velas`
-    (`{ ts, open, high, low, close }`), `ema50`, `atr14`, `swapAcumuladoPrecio` y `costoIdaVueltaPrecio` (su §3 SÍ), y
-    pide a RF-09 `alinearDiario` para la EMA50 diaria en 4h.
-  - `01-spec-RF-02.md` §3 NO: el uso de los yaml por las estrategias, y deja a RF-09 las claves `e2.ema_extension`,
-    `e3.ema` y `e3.rsi_periodo`. Su C5 fija las claves `e1.*`, `e2.*`, `e3.*`, `entrada.offset_atr`, `stop.*` y
-    `objetivo.*` de `params.yaml`; su C8 (e), `stop_tope_pct` por activo; su C9, un comentario `RN-xx` en cada línea con
-    número; su C11, el hash de `prereg.md` igual al de los archivos.
-  - `01-spec-RF-01.md` §3 NO: el máximo y el mínimo de N velas y el rango de la vela. Su `mod.ts` y
-    `fixtures/indicadores/spx.json` (300 velas) los usa C16 y C19.
-- Código medido (FA-48): `packages/` no existe en la rama (Glob `packages/**/*.ts` vacío, 27-nov-2026). `radar-core` lo
-  crean RF-01 y RF-02 (bloque 1), y `motor/` con `fixtures/casos/` lo crea RF-05 (bloque 3). Nada de RF-09 está hecho.
-- Mapa: RF-09, RN-20, RN-21 y RN-22 sin ⚠. Hueco que el mapa no marca: RN-21 y RN-22 nombran períodos (EMA20 de E2,
-  EMA50, EMA200 y RSI 14 de E3) que el C5 de RF-02 no pone en `params.yaml` (ver S11 y P6).
+- Spec §3.3 RF-11 (requisito y «Listo cuando»: TS y SQL dan lo mismo sobre 30 filas de prueba, pgTAP + Vitest; el criterio que no se cumple aparece en `motivo` con su valor y su umbral).
+- Spec §5.5 RN-28 (criterios in-sample), RN-29 (fuera de muestra), RN-30 (solo `aprobada`/`descartada`; «No existe observación»), RN-31 (robustez) · §5.4 RN-26 (bloques y periodos de la matriz), RN-27 (métricas por corrida).
+- Spec §6 (convenciones) · §6.2 filas `criterios` («`clasificar_backtest()` usa el vigente al insertar y guarda `criterios_version` en la fila») y `backtests` (columnas, `UNIQUE (estrategia_id, activo_id, timeframe, periodo, variante, params_hash)`, «trigger `clasificar_backtest()` al insertar») · §6.1 (RLS, `es_lector()`).
+- Spec §10 RNF-01 (un solo código para backtest y radar), RNF-02 (determinismo), RNF-03 (idempotencia), RNF-04 (RLS) · §11 RT-01 (radar-core sin `node:*`, `npm:*`, `jsr:*`), RT-08 (tests sin base remota).
+- Spec §3.4 (bloque 5) y §16.4 (tanda) · plan de la llave `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` fila RF-11 (solo índice: «si algo choca, manda la Spec»).
+- Issue #7 §Respuestas, última línea: «Si algo de la Spec no alcanza para decidir, toma el supuesto más conservador (el que no cambia ninguna regla de trading) y déjalo en los pendientes del PR». Por eso los huecos de §7 no bloquean: llevan su supuesto en §6.
+- Specs hermanas de esta tanda (las `01-spec-<RF>.md` de la tarea 7):
+  - RF-02: su C7 fija las claves y valores de `criteria.yaml`; su §3 NO deja aquí «la tabla `criterios` y `clasificar_backtest()` (→ RF-11)»; su `0003_preregistros.sql` crea `preregistros` (C18), a la que apunta `backtests.preregistro_id`.
+  - RF-12: su §3 NO deja aquí `criterios`, la función y el trigger y el cálculo de `clasificacion`, `motivo` y `criterios_version`; su C13 y C14 fijan el esquema final de `backtests` (con `activo_id`, `timeframe`, `variante`, `preregistro_id`, `clasificacion`, `motivo` y `criterios_version` que admiten `null`, y `params_hash` con check de 64 hex) y su S6 dice que, si RF-11 ya creó la tabla, `0005` solo la completa. Esta spec crea `backtests` con ese mismo esquema (C12) para que el pgTAP de los dos bloques mida lo mismo.
+  - RF-10: su §3 NO deja aquí la clasificación y su S8–S10 llaman `clasificarBacktest()` con las secciones `diseno`, `robustez` y `no_vistos` (también sobre corridas agrupadas). Escribe `agrupado` en `metrics.json`; INT-1 (§3 SÍ y S3) lo envía como `null`.
+  - RF-13 (formato del motivo, `String(n)`), RF-16 C7 (usa el fixture de 30 filas) y RF-18 S4 y C5 (`corrida firmar` carga la fila `criterios` versión 1 desde `criteria.yaml`).
+- ADR-001 (la migración llega a `iapro-dev` solo por GitHub Actions) · ADR-002 (backtest en TypeScript).
+- Skills `plataforma-datos` (RLS, `search_path = ''`, pgTAP, mocks, `supabase/migrations/**` alto), `stack-app` (radar-core sin dependencias, Vitest co-ubicado, `pnpm deno:check`), `reglas-proyecto` (la base decide).
+- Mapa: RF-11, RN-28 y RN-29 sin ⚠.
+- Nota de lectura: el comentario de `supabase/migrations/0002_backtest.sql:4-5` deja `criterios` y `backtests` para el bloque 6 (RF-12); el «Listo cuando» de RF-11 exige el trigger al insertar en `backtests` probado con pgTAP, así que ambas tablas entran aquí (bloque 5). 0002 no se edita (ya aplicada en `dev`).
 
 ## 3. Alcance
 **SÍ**
-- Tipos de `src/estrategias/tipos.ts`:
-  - `Vela` y `Senal` se importan de `../motor/tipos.ts` (RF-05 los define, la señal con esta forma). `estrategias/tipos.ts`
-    no declara otro tipo con esos nombres ni con el nombre `Instrumento`, para que `mod.ts` no exporte dos tipos iguales.
-  - `Senal = { estrategia: 'E1' | 'E2' | 'E3', indice, tiempoCierreUtc, direccion: 'largo' | 'corto', nivel, stop,
-    objetivo, salidaEma50: boolean, salidaMaxVelas: number | null }`, con `indice` y `tiempoCierreUtc` de la vela de
-    señal. Si a la `Senal` de RF-05 le falta un campo de esta lista, se agrega en `motor/tipos.ts` sin cambiar los que ya
-    tiene (S13).
-  - `InstrumentoEstrategia = { id: string, stopTopePct: number | null }` (de `stop_tope_pct` de `instruments.yaml`).
-  - `Timeframe = '1d' | '4h'` y las series de entrada de cada `reglasEk`.
-- Por estrategia, dos funciones puras:
-  - `reglasEk(velas, series, params, instrumento[, timeframe])` aplica las reglas sobre series de indicadores ya
-    calculadas.
-  - `ek(velas, params, instrumento, timeframe[, velasDiarias])` calcula esas series con los indicadores de RF-01 y los
-    períodos de `params`, y llama a `reglasEk`.
-  - Las dos devuelven `Senal[]` en orden de vela y no modifican la entrada.
-- **E1 (RN-20)**:
-  - Tendencia en la vela de señal: cierre > EMA50 > EMA200 en largo, o cierre < EMA50 < EMA200 en corto.
-  - Tramo: racha de 1 a `e1.tramo_max_velas` velas consecutivas que termina en la vela de señal. En largo cada vela
-    tiene mínimo ≤ EMA20 y cierre ≥ EMA50; en corto, máximo ≥ EMA20 y cierre ≤ EMA50.
-  - RSI(14) de la vela de señal dentro de `e1.rsi_largo` o `e1.rsi_corto`.
-  - |cierre − EMA20| ≤ `e1.extension_atr` × ATR.
-  - Entrada: máximo del tramo + `entrada.offset_atr` × ATR (en corto, mínimo del tramo − offset).
-  - Stop: el más amplio entre el extremo opuesto del tramo y el nivel ∓ `stop.atr_mult` × ATR.
-- **E2 (RN-21)**:
-  - Tendencia: cierre > EMA200 (`e2.ema_tendencia`) en largo, o < en corto.
-  - Ruptura: cierre > máximo de los `high` de las N velas anteriores (en corto, cierre < mínimo de los `low`), con
-    N = `e2.ruptura_velas.1d` o `.4h` según el timeframe.
-  - Expansión: rango (máximo − mínimo) ≥ `e2.expansion_atr` × ATR.
-  - |cierre − EMA20| ≤ `e2.extension_atr` × ATR.
-  - En 4h, la vela de señal cierra entre las horas de `e2.sesion_4h_utc`; `btcusdt` no lleva este filtro.
-  - Entrada: máximo de la vela de señal + offset (en corto, mínimo − offset).
-  - Stop: el más amplio entre el nivel roto y el nivel ∓ 1,5 ATR.
-  - Ninguna lectura de volumen.
-- **E3 (RN-22)**:
-  - Vela de extremo j: RSI < `e3.rsi_sobreventa` y cierre < banda inferior de Bollinger (`e3.bollinger`); en corto, RSI
-    > `e3.rsi_sobrecompra` y cierre > banda superior.
-  - Vela de confirmación i = j + 1: su cierre queda dentro de la banda (inferior ≤ cierre ≤ superior). La señal sale en
-    i.
-  - Sin tendencia en i: |EMA50 − EMA200| < `e3.sin_tendencia_atr` × ATR diario, y |EMA50 − EMA50 de hace
-    `e3.pendiente_ema50_velas` velas| < `e3.pendiente_ema50_atr` × ATR diario.
-  - Entrada: máximo de las velas j e i + offset (en corto, mínimo − offset).
-  - Stop: mínimo de j − 1,5 ATR (en corto, máximo de j + 1,5 ATR).
-  - Objetivo: la media de Bollinger en i, solo si |objetivo − nivel| ≥ `objetivo.e3_min_r` × R; si no, no hay señal.
-- Comunes a las tres:
-  - R = |nivel − stop|. En E1 y E2, objetivo = nivel ± `objetivo.r` × R (RN-08).
-  - Tope de RN-07: si |nivel − stop| ÷ nivel × 100 > `instrumento.stopTopePct`, no hay señal. Con `null`, no hay tope.
-  - Sin señal mientras una serie que la regla usa no tiene valor (calentamiento: `NaN`).
-  - `salidaEma50` es `true` en E1 y E2 y `false` en E3 (RN-11). `salidaMaxVelas` vale `e3.salida_velas` en E3 y `null`
-    en E1 y E2 (RN-22).
-- Funciones de apoyo en `src/estrategias/comun.ts`:
-  - máximo y mínimo de las N velas anteriores.
-  - `alinearDiario(tiemposCierre, velasDiarias, serie)`: a cada vela 4h le da el valor de la última vela diaria con
-    cierre ≤ el cierre de la vela 4h, o `NaN` si no hay ninguna (S7).
-- `params.yaml`: tres claves nuevas, con su cita en un comentario en la misma línea, que RN-21 y RN-22 nombran y RF-02
-  no puso: `e2.ema_extension: 20`, `e3.ema: [50, 200]` y `e3.rsi_periodo: 14`. Después, `canonical_hash:` de
-  `prereg.md` se regenera con `pnpm backtest prereg --solo-archivo` (S11).
-- En los fixtures de RF-05 (`fixtures/casos/e1.json`, `e2.json`, `e3.json`) se pueden agregar velas de calentamiento
-  anteriores, `timeframe`, `velasDiarias` y `stopTopePct`. Al anteponer k velas, `senal.indice` y todo índice de vela del
-  caso suben en k; fechas, `direccion`, `nivel`, `stop`, `objetivo` y el resultado esperado (llenado, salida,
-  `exit_reason`, `r_neto` o `saltada` con su motivo) no cambian. Si un caso no se puede alcanzar así, se reemplaza por
-  otro del mismo tipo, con su resultado escrito a mano.
-- Exportar desde `src/mod.ts`: `e1`, `e2`, `e3`, sus `reglasEk`, `alinearDiario`, `InstrumentoEstrategia` y los tipos de
-  series.
+- `clasificarBacktest(fila, criterios, contexto)` en `packages/radar-core/src/clasificacion/`: función pura y determinista que devuelve `{ clasificacion, motivo }` con las reglas de C1–C9; exportada desde `src/mod.ts`; sin imports `node:*`/`npm:*`/`jsr:*`.
+- Formato único del motivo, igual en TS y en SQL: `<ruta del criterio>: valor <v>, umbral <op> <u>` (ruta = la clave de `criteria.yaml`; `<v>` y `<u>` = número en su forma decimal más corta, o `null`; `<op>` ∈ `>=`, `<=`, `>`, `<`); `motivo` vacío ⇔ `aprobada`; orden fijo de los motivos (C3).
+- Fixture compartido de exactamente 30 filas en `packages/radar-core/fixtures/clasificacion/filas.json`, con los criterios (= `criteria.yaml` completo) y el resultado esperado de cada fila escrito a mano; cada fila trae además su identidad válida para el esquema final (C10); lo usan el Vitest de radar-core, el pgTAP y RF-16.
+- Migración `0004_backtests.sql`: tabla `criterios` y tabla `backtests` con el esquema completo de C12 (el mismo que mide RF-12 C13 y C14, con la unicidad `nulls not distinct`), RLS de solo lectura, un solo `criterios` vigente, y la función de trigger `clasificar_backtest()` (`before insert` en `backtests`) que fija `clasificacion`, `motivo` y `criterios_version` con la misma regla; sin criterios vigentes, el insert falla.
+- pgTAP `0004_backtests.test.sql` que inserta las 30 filas del fixture y compara `clasificacion` y `motivo` con lo esperado.
+- Un test en `packages/backtest` que ata las tres copias: los criterios del fixture son iguales a `config/criteria.yaml` y el pgTAP trae cada `codigo` y cada motivo esperado del fixture.
 
 **NO**
-- Ejecutar la salida por tiempo de 15 velas de E3 dentro de la simulación. RF-09 la declara en `salidaMaxVelas`; la
-  ejecuta `simular.ts` (→ #7 RF-05 · Spec §3.3 RF-05; está en su §3 SÍ: «En E3 (`salidaMaxVelas` = 15), 15 velas sin
-  objetivo → cierre de la vela 15 (RN-22)»).
-- Ejecutar la salida contra la EMA50, el BE y el trailing (→ #7 RF-06 · Spec §3.3 RF-06). RF-09 solo marca
-  `salidaEma50`.
-- Llenado de la orden, vencimiento a la vela siguiente, costos, tamaño, escalera y límites de portafolio y de clúster
-  (→ #7 RF-05 · Spec §3.3). Veto macro y viernes sin entradas (→ #7 RF-07 · Spec §3.3).
-- Cambiar los campos que RF-05 ya puso en `Vela`, `Senal` o en su `Instrumento` de `motor/tipos.ts`, o cualquier otro
-  archivo de `motor/` (→ #7 RF-05 · Spec §3.3).
-- Indicadores `sma`, `ema`, `rma`, `rsi`, `atr` y `bollinger`: se importan de RF-01 y no se reescriben (→ #7 RF-01 ·
-  Spec §3.3).
-- Leer `params.yaml` o `instruments.yaml` desde `radar-core` (RT-01). La lectura la hace `packages/backtest/src/config.ts`
-  (→ #7 RF-02); armar las corridas por activo, timeframe y bloque, y pasar `stop_tope_pct` a `InstrumentoEstrategia`, es
-  de la matriz (→ #7 RF-10 · Spec §3.3).
-- Estadística y métricas (→ #7 RF-08, mismo bloque 4 · Spec §3.3).
-- Cambiar en `params.yaml` cualquier valor que ya exista, o tocar `criteria.yaml`, `instruments.yaml` o el texto de
-  `prereg.md` fuera de la línea `canonical_hash:`.
-- Parámetros distintos por activo, volumen en cualquier estrategia, filtro de sesión en 1d, sesgo macro (RN-42, bloque
-  `sesgo`) y reglas Fase 3 del guardián (RN-33).
-- `pine/**`: el Pine solo se escribe para la estrategia que apruebe (Spec §5.2).
-- Dependencias nuevas, `Date.now()`, azar, `process.env` o red en `src/estrategias/`. Tampoco se tocan los tests de
-  bloques anteriores.
+- La decisión por combinación y por estrategia (agrupar los 5 activos, «activos con PF ≥ 1,0: ≥ 3 de 5», desplome de una variante de robustez RN-31, Puerta 1), la tabla `combinaciones` y `decidir_combinacion()` (→ RF-16 de esta tanda #7 · Spec §3.3 RF-16, §5.5 RN-30): aquí se clasifica cada fila con sus propias métricas.
+- Escribir filas en `backtests` desde la CLI, el upsert por la unicidad, el bucket de Storage, `csv_url`/`curva_url` y las filas de catálogo de `estrategias` y `activos` en una migración (→ RF-12 de esta tanda #7 · Spec §3.3 RF-12): aquí solo existen las tablas y el trigger.
+- Cargar la fila de `criterios` desde `criteria.yaml` en `iapro-dev` (→ RF-18 de esta tanda #7, orden `corrida firmar` · Spec §3.3 RF-18, §6.2 `criterios`).
+- Traducir `agrupado` de `metrics.json` a `null` al subir (→ INT-1 de esta tanda #7 · Spec §6.2 `backtests`).
+- Calcular las métricas de una corrida (→ RF-08 de esta tanda #7 · Spec §3.3 RF-08) o correr la matriz y llamar a `clasificarBacktest()` desde `pnpm backtest correr` (→ RF-10 de esta tanda #7, mismo bloque 5 · Spec §3.3 RF-10).
+- Mostrar la clasificación en IF-01 (→ RF-15 de esta tanda #7 · Spec §3.3 RF-15) o guardar la evaluación de los criterios que sí se cumplen (pregunta P1 de RF-15).
+- Criterios para el periodo `guardian` (Fase 3, RN-33; la Tanda 1 no lo corre: C9).
+- Cambiar `criteria.yaml`, `params.yaml`, `instruments.yaml` o `prereg.md` (pre-registro de RF-02), editar `0002_backtest.sql` o `0003_preregistros.sql`, tocar `supabase/seed.sql`, `package.json` raíz o `.github/`.
+- Una categoría intermedia («observación») o un puntaje: solo `aprobada` / `descartada` (RN-28, RN-30).
+- Reclasificar al actualizar una fila (Spec §6.2: «al insertar»).
+- Dependencias nuevas.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `packages/radar-core/src/estrategias/tipos.ts` | crear | `InstrumentoEstrategia`, `Timeframe`, series de entrada por estrategia; reexporta `Vela` y `Senal` de `motor/tipos.ts` |
-| `packages/radar-core/src/estrategias/comun.ts` | crear | máximo y mínimo de N velas previas, objetivo en R, tope RN-07, `alinearDiario` |
-| `packages/radar-core/src/estrategias/comun.test.ts` | crear | C15 (parte de `alinearDiario`) |
-| `packages/radar-core/src/estrategias/e1.ts` | crear | `reglasE1`, `e1` (RN-20) |
-| `packages/radar-core/src/estrategias/e1.test.ts` | crear | C1–C5, C16 (E1) |
-| `packages/radar-core/src/estrategias/e2.ts` | crear | `reglasE2`, `e2` (RN-21) |
-| `packages/radar-core/src/estrategias/e2.test.ts` | crear | C6–C10, C16 (E2) |
-| `packages/radar-core/src/estrategias/e3.ts` | crear | `reglasE3`, `e3` (RN-22) |
-| `packages/radar-core/src/estrategias/e3.test.ts` | crear | C11–C15, C16 (E3) |
-| `packages/radar-core/src/estrategias/casos.test.ts` | crear | C18, C19 |
-| `packages/radar-core/src/motor/tipos.ts` | modificar | solo si a `Senal` de RF-05 le falta un campo de §3 (S13); sin cambiar los existentes |
-| `packages/radar-core/src/mod.ts` | modificar | exportar estrategias y tipos (el archivo lo crea RF-01) |
-| `packages/radar-core/fixtures/casos/e1.json` | modificar | calentamiento y campos de C18 (el archivo lo crea RF-05) |
-| `packages/radar-core/fixtures/casos/e2.json` | modificar | ídem |
-| `packages/radar-core/fixtures/casos/e3.json` | modificar | ídem (con `velasDiarias` si un caso es 4h) |
-| `packages/backtest/config/params.yaml` | modificar | solo agregar `e2.ema_extension`, `e3.ema`, `e3.rsi_periodo` con su cita (S11) |
-| `packages/backtest/config/prereg.md` | modificar | solo la línea `canonical_hash:` regenerada |
-| `packages/backtest/src/estrategias.test.ts` | crear | C17 |
+| `packages/radar-core/src/clasificacion/clasificar.ts` | crear | `clasificarBacktest`, tipos `FilaClasificable`, `Criterios`, `ResultadoClasificacion` y el formato del motivo |
+| `packages/radar-core/src/clasificacion/clasificar.test.ts` | crear | C1–C10 |
+| `packages/radar-core/fixtures/clasificacion/filas.json` | crear | `criterios` (= `criteria.yaml`) y 30 filas `{ codigo, fila, esperado: { clasificacion, motivo } }` |
+| `packages/radar-core/src/mod.ts` | modificar | exportar `clasificarBacktest` y sus tipos (el archivo lo crea RF-01, bloque 1) |
+| `packages/backtest/src/clasificacion-fixture.test.ts` | crear | C11 |
+| `supabase/migrations/0004_backtests.sql` | crear | tablas `criterios` y `backtests`, RLS, unicidades, función de trigger `clasificar_backtest()` y trigger `before insert` |
+| `supabase/tests/0004_backtests.test.sql` | crear | C12–C15 |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 7`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3
-`brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
+secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Convenciones**
-- `P` = los parámetros de RF-02 C5 más las tres claves de S11. «P con X» = una copia de P con solo ese cambio, hecha
-  dentro del test.
-- Velas en formato O/H/L/C. Las velas diarias cierran a las 21:00Z de fechas consecutivas desde el 2025-01-06, salvo que
-  el criterio diga otra cosa.
-- Instrumento `spx` = `{ id: 'spx', stopTopePct: 2.5 }`.
-- Las series de indicadores se dan escritas en el test, vela por vela; un valor único significa el mismo en todas las
-  velas.
-- Tolerancia de 1e-9 en precios.
-- «Sin señal» = `[]`.
+**Del cambio** (solo lo propio de esta RF). Convenciones de todos los criterios: porcentajes como número (1 = 1 %);
+`drawdown_max_pct` y `mc_dd_p95` como magnitud positiva; `peor_anio_pct` y `retorno_neto_pct` con signo; criterios =
+objeto con todas las claves de `criteria.yaml` (RF-02 C7); las que usa la clasificación: `diseno.operaciones_min` 300,
+`diseno.profit_factor_min` 1.3, `diseno.t_stat_min` 2, `diseno.expectativa_r_min` 0.2, `diseno.expectativa_r_min_larga`
+0.35, `diseno.duracion_larga_dias` 10, `diseno.mc_dd_p95_max_pct` 25, `diseno.mc_pf_p5_min` 1.1,
+`diseno.peor_anio_min_pct` -8, `diseno.mayor_ganadora_max_pct` 25, `robustez.pf_mayor_que` 1.15,
+`robustez.dd_menor_que_pct` 20, `no_vistos.pf_min` 1.1, `prueba.operaciones_min` 50, `prueba.profit_factor_min` 1.2,
+`prueba.dd_max_pct` 18, `prueba.expectativa_r_min` 0.15, `prueba.expectativa_fraccion_diseno_min` 0.5,
+`prueba.neto_positivo` true (las demás, como `diseno.activos_pf_1_min` o `decision.*`, no se leen aquí: S1). «Fila
+diseño base» = `operaciones` 400, `profit_factor` 1.5, `t_stat` 2.5, `expectativa_r` 0.3, `dias_promedio` 6,
+`mc_dd_p95` 20, `mc_pf_p5` 1.2, `peor_anio_pct` -5, `mayor_ganadora_pct` 10, `drawdown_max_pct` 12, `retorno_neto_pct` 40.
 
-*E1 · Pullback en tendencia (RN-20, RN-06, RN-07, RN-08)*
-- **C1** · Dado:
-  - series EMA20 100, EMA50 98, EMA200 95 y ATR 1.
-  - velas 0 · 101/101,8/100,6/101,5 (RSI 62) · 1 · 101,5/101,6/99,8/100,2 (RSI 52) · 2 · 100,2/100,9/99,6/100,4 (RSI 48).
+*`clasificarBacktest()` (radar-core, Vitest)*
+- **C1** · Dado la fila diseño base con `periodo: "diseno"` · Cuando se llama `clasificarBacktest(fila, criterios, { expectativaDisenoR: null })` · Entonces devuelve `{ clasificacion: "aprobada", motivo: [] }`; y con los mismos datos y `periodo` = `gestion`, `veto`, `sesgo` y `portafolio` devuelve lo mismo (los cuatro se juzgan con los criterios `diseno.*` de RN-28: S1)
+  · **Verifica:** `packages/radar-core/src/clasificacion/clasificar.test.ts` › «C1 · diseño que cumple todo queda aprobada»
+- **C2** · Dado la fila diseño base con un solo valor cambiado, en cada caso: `operaciones` 299, `profit_factor` 1.29, `t_stat` 1.99, `expectativa_r` 0.19, `mc_dd_p95` 25.01, `mc_pf_p5` 1.09, `peor_anio_pct` -8.01, `mayor_ganadora_pct` 25.01 · Cuando se clasifica con `periodo: "diseno"` · Entonces cada caso da `descartada` con un `motivo` de un solo elemento, respectivamente: `diseno.operaciones_min: valor 299, umbral >= 300` · `diseno.profit_factor_min: valor 1.29, umbral >= 1.3` · `diseno.t_stat_min: valor 1.99, umbral >= 2` · `diseno.expectativa_r_min: valor 0.19, umbral >= 0.2` · `diseno.mc_dd_p95_max_pct: valor 25.01, umbral <= 25` · `diseno.mc_pf_p5_min: valor 1.09, umbral >= 1.1` · `diseno.peor_anio_min_pct: valor -8.01, umbral >= -8` · `diseno.mayor_ganadora_max_pct: valor 25.01, umbral <= 25`
+  · **Verifica:** `clasificar.test.ts` › «C2 · cada criterio RN-28 que falla aparece con valor y umbral»
+- **C3** · Dado la fila diseño base con los valores justo en el umbral (`operaciones` 300, `profit_factor` 1.3, `t_stat` 2, `expectativa_r` 0.2, `mc_dd_p95` 25, `mc_pf_p5` 1.1, `peor_anio_pct` -8, `mayor_ganadora_pct` 25) · Cuando se clasifica con `periodo: "diseno"` · Entonces `aprobada` con `motivo: []` (los mínimos y máximos de RN-28 incluyen el umbral); y la fila diseño base con `profit_factor` 1.1, `t_stat` 1.5 y `mayor_ganadora_pct` 30 da tres motivos en este orden: el de `diseno.profit_factor_min`, el de `diseno.t_stat_min` y el de `diseno.mayor_ganadora_max_pct`. Orden fijo de `diseno`: operaciones, profit factor, t-stat, expectativa (`expectativa_r_min` o `expectativa_r_min_larga`, solo una de las dos), MC DD P95, MC PF P5, peor año, mayor ganadora; de `robustez`: PF y luego DD; de `prueba`: el orden de C7
+  · **Verifica:** `clasificar.test.ts` › «C3 · el umbral cumple y los motivos van en orden fijo»
+- **C4** · Dado la fila diseño base con `dias_promedio` 11 y `expectativa_r` 0.3 · Cuando se clasifica con `periodo: "diseno"` · Entonces `descartada` con `motivo` `["diseno.expectativa_r_min_larga: valor 0.3, umbral >= 0.35"]`; con `dias_promedio` 10 da `aprobada`; y con `dias_promedio` `null` también se usa el umbral de 0.35 (RN-28 «≥ 0,35R si la duración media supera 10 días»; S3)
+  · **Verifica:** `clasificar.test.ts` › «C4 · duración media > 10 días exige 0,35R»
+- **C5** · Dado una fila con `periodo: "robustez"` · Cuando se clasifica con (a) `profit_factor` 1.16 y `drawdown_max_pct` 19.99, (b) `profit_factor` 1.15 y `drawdown_max_pct` 12, (c) `profit_factor` 1.5 y `drawdown_max_pct` 20 · Entonces (a) `aprobada` con `motivo: []`; (b) `descartada` con `["robustez.pf_mayor_que: valor 1.15, umbral > 1.15"]`; (c) `descartada` con `["robustez.dd_menor_que_pct: valor 20, umbral < 20"]` (RN-28 «PF > 1,15 y DD < 20 %», estrictos); las demás métricas de la fila no se juzgan
+  · **Verifica:** `clasificar.test.ts` › «C5 · robustez con PF y DD estrictos»
+- **C6** · Dado una fila con `periodo: "no_visto"` · Cuando se clasifica con `profit_factor` 1.1 y con 1.09 · Entonces 1.1 da `aprobada` con `motivo: []` y 1.09 da `descartada` con `["no_vistos.pf_min: valor 1.09, umbral >= 1.1"]`; las demás métricas no se juzgan
+  · **Verifica:** `clasificar.test.ts` › «C6 · no vistos con PF ≥ 1,1»
+- **C7** · Dado una fila con `periodo: "prueba"`, `operaciones` 60, `profit_factor` 1.3, `drawdown_max_pct` 15, `expectativa_r` 0.2, `retorno_neto_pct` 8 y `contexto.expectativaDisenoR` 0.4 · Cuando se clasifica, y luego con un solo cambio en cada caso: `operaciones` 49, `profit_factor` 1.19, `drawdown_max_pct` 18.01, `expectativa_r` 0.14, `expectativaDisenoR` 0.42, `retorno_neto_pct` 0 · Entonces la fila sin cambios da `aprobada` con `motivo: []` y cada caso da `descartada` con un solo motivo, respectivamente: `prueba.operaciones_min: valor 49, umbral >= 50` · `prueba.profit_factor_min: valor 1.19, umbral >= 1.2` · `prueba.dd_max_pct: valor 18.01, umbral <= 18` · `prueba.expectativa_r_min: valor 0.14, umbral >= 0.15` · `prueba.expectativa_fraccion_diseno_min: valor 0.2, umbral >= 0.21` · `prueba.neto_positivo: valor 0, umbral > 0` (RN-29; el umbral de la fracción es `0.5 × expectativaDisenoR`)
+  · **Verifica:** `clasificar.test.ts` › «C7 · fuera de muestra con RN-29»
+- **C8** · Dado (a) la fila diseño base con `t_stat` `null`, (b) la fila de C7 con `expectativaDisenoR` `null`, (c) la fila diseño base con criterios donde `diseno.mc_pf_p5_min` es `null` · Cuando se clasifica cada una · Entonces todas dan `descartada` con, respectivamente, `["diseno.t_stat_min: valor null, umbral >= 2"]`, `["prueba.expectativa_fraccion_diseno_min: valor 0.2, umbral >= null"]` y `["diseno.mc_pf_p5_min: valor 1.2, umbral >= null"]` (un valor o un umbral que falta no aprueba: S2)
+  · **Verifica:** `clasificar.test.ts` › «C8 · lo que falta no aprueba»
+- **C9** · Dado la fila diseño base con `periodo: "guardian"` · Cuando se clasifica · Entonces `descartada` con `motivo` `["periodo guardian: sin criterios pre-registrados"]` (Fase 3, RN-33; S5)
+  · **Verifica:** `clasificar.test.ts` › «C9 · guardian sin criterios queda descartada»
+- **C10** · Dado `packages/radar-core/fixtures/clasificacion/filas.json` · Cuando el test recorre sus filas en orden y clasifica cada una con los `criterios` del fixture y `expectativaDisenoR` = el mayor `expectativa_r` de las filas anteriores del fixture con `periodo: "diseno"` y el mismo `estrategia_id`, `activo_id`, `timeframe` y `preregistro_id` (`null` igual a `null` en los tres últimos), o `null` si no hay ninguna (la misma búsqueda que hace el trigger en C13) · Entonces hay exactamente 30 filas con `codigo` distinto y cada resultado es igual (`toEqual`) a su `esperado`; cada fila trae `estrategia_id` ∈ `E1`, `E2`, `E3`, `activo_id` ∈ los 9 ids de Spec §6.2 o `null`, `timeframe` ∈ `1d`, `4h` o `null`, `params_hash` de 64 caracteres `[0-9a-f]`, y no hay dos filas con los mismos seis valores (`estrategia_id`, `activo_id`, `timeframe`, `periodo`, `variante`, `params_hash`); y el fixture cubre, como mínimo (una fila puede cubrir más de un caso): una `aprobada` en cada familia (diseño, robustez, no visto, prueba); cada uno de los 18 criterios de C2 (8), C4 (1), C5 (2), C6 (1) y C7 (6) fallando solo; una fila con valores en el umbral; una con `dias_promedio` > 10; una con una métrica `null`; una `prueba` sin fila de diseño previa; una `prueba` con fila de diseño previa; una `guardian`; una en cada periodo `gestion`, `veto`, `sesgo` y `portafolio`; una agrupada (`activo_id` y `timeframe` `null`); y una con al menos dos motivos (el test cuenta cada caso y falla si falta uno). Ninguna fila trae más de 4 decimales ni un valor con |v| ≥ 1 000 000 (Spec §3.3 RF-11 «30 filas de prueba»; S7)
+  · **Verifica:** `clasificar.test.ts` › «C10 · las 30 filas de prueba dan lo esperado»
 
-  Cuando se llama `reglasE1(velas, series, P, spx)` · Entonces devuelve dos señales largas:
-  - `indice` 1: `nivel` 101,7, `stop` 99,8, `objetivo` 105,5.
-  - `indice` 2: `nivel` 101,7, `stop` 99,6, `objetivo` 105,9.
+*Las tres copias atadas (Vitest en `packages/backtest`)*
+- **C11** · Dado `packages/backtest/config/criteria.yaml`, el fixture de C10 y `supabase/tests/0004_backtests.test.sql` · Cuando corre el test · Entonces (a) el `criterios` del fixture es igual (`toEqual`) a `criteria.yaml` leído con el lector de RF-02 (`packages/backtest/src/config.ts`); (b) el texto del pgTAP contiene el `codigo` de cada una de las 30 filas y, literal, cada cadena de `esperado.motivo` del fixture; (c) ningún archivo de `packages/radar-core/src/clasificacion/` tiene un import de `node:`, `npm:` ni `jsr:` (RT-01)
+  · **Verifica:** `packages/backtest/src/clasificacion-fixture.test.ts` › «C11 · fixture, criteria.yaml y pgTAP dicen lo mismo» · y `pnpm deno:check` código 0
 
-  Ambas con `estrategia` `E1`, `salidaEma50` `true` y `salidaMaxVelas` `null`. La vela 2 cierra un tramo de 2 velas.
-  · **Verifica:** `packages/radar-core/src/estrategias/e1.test.ts` › «C1 · E1 largo: tramo, nivel, stop y objetivo 2R»
-- **C2** · Dado:
-  - series EMA20 100, EMA50 102, EMA200 105 y ATR 1.
-  - velas 0 · 99/99,4/98,2/98,5 (RSI 38) · 1 · 98,5/100,2/98,4/99,8 (RSI 50).
-
-  Cuando se llama `reglasE1` · Entonces devuelve una sola señal corta: `indice` 1, `nivel` 98,3, `stop` 100,2 y
-  `objetivo` 94,5.
-  · **Verifica:** `packages/radar-core/src/estrategias/e1.test.ts` › «C2 · E1 corto»
-- **C3** · Dado el caso de C1 · Cuando se cambia una sola cosa por vez · Entonces:
-  - (a) RSI de la vela 1 = 56: no hay señal en 1 y la de 2 queda igual que en C1.
-  - (b) RSI de la vela 1 = 55: la señal en 1 existe (el rango es inclusivo).
-  - (c) EMA200 = 99 en todas las velas: sin señal.
-  - (d) ATR de la vela 1 = 0,15: no hay señal en 1, porque |100,2 − 100| > 0,15.
-  - (e) EMA200 de la vela 1 = `NaN`: no hay señal en 1.
-
-  · **Verifica:** `packages/radar-core/src/estrategias/e1.test.ts` › «C3 · E1 sin señal si falla una condición»
-- **C4** · Dado las series de C1, la vela 0 de C1 y, de la 1 a la 7, siete velas iguales a 101,5/101,6/99,8/100,2 con RSI
-  50 · Cuando se llama `reglasE1` · Entonces hay señales largas en los índices 1 a 5 y ninguna en 6 ni en 7 (el tramo
-  supera `e1.tramo_max_velas` = 5).
-  · **Verifica:** `packages/radar-core/src/estrategias/e1.test.ts` › «C4 · tramo de más de 5 velas no da señal»
-- **C5** · Dado el caso de C1 · Cuando el instrumento es `{ id: 'eurusd', stopTopePct: 1.2 }` y, en otro caso,
-  `{ id: 'btcusdt', stopTopePct: null }` · Entonces:
-  - con 1,2 no hay ninguna señal: 1,9 ÷ 101,7 = 1,87 % y 2,1 ÷ 101,7 = 2,06 %, ambos sobre 1,2 %.
-  - con `null` salen las mismas dos señales de C1.
-
-  · **Verifica:** `packages/radar-core/src/estrategias/e1.test.ts` › «C5 · tope de stop RN-07»
-
-*E2 · Ruptura con expansión de rango (RN-21)*
-- **C6** · Dado P con `e2.ruptura_velas.1d` = 3, timeframe `1d`, series EMA200 90, EMA20 100 y ATR 1, y las velas:
-  0 · 99/100/98,5/99,5 · 1 · 99,5/100,5/99/100 · 2 · 100/100,8/99,5/100,2 · 3 · 100,2/102/100,1/101,5.
-
-  Cuando se llama `reglasE2(velas, series, P, spx, '1d')` · Entonces devuelve una sola señal larga: `indice` 3, `nivel`
-  102,1, `stop` 100,6 (gana 1,5 ATR sobre el nivel roto 100,8), `objetivo` 105,1, `salidaEma50` `true` y
-  `salidaMaxVelas` `null`.
-
-  Y con ATR 0,5 y EMA20 101 en la vela 3, la señal tiene `nivel` 102,05, `stop` 100,8 (gana el nivel roto) y `objetivo`
-  104,55.
-  · **Verifica:** `packages/radar-core/src/estrategias/e2.test.ts` › «C6 · E2 largo: ruptura, nivel, stop más amplio»
-- **C7** · Dado P con `e2.ruptura_velas.1d` = 3, series EMA200 110, EMA20 100 y ATR 1, y las velas:
-  0 · 101/101,5/100/100,5 · 1 · 100,5/101/99,5/100 · 2 · 100/100,5/99,2/99,8 · 3 · 99,8/99,9/98/98,5.
-
-  Cuando se llama `reglasE2` en `1d` · Entonces devuelve una sola señal corta: `indice` 3, `nivel` 97,9, `stop` 99,4 y
-  `objetivo` 94,9.
-  · **Verifica:** `packages/radar-core/src/estrategias/e2.test.ts` › «C7 · E2 corto»
-- **C8** · Dado el caso de C6 (con ATR 1) · Cuando se cambia una sola cosa de la vela 3 · Entonces no hay señal en
-  ninguno de estos casos:
-  - (a) H 101,6 y L 100,5: el rango 1,1 queda bajo 1,2 ATR.
-  - (b) EMA20 99,4: |101,5 − 99,4| = 2,1 > 2 ATR.
-  - (c) EMA200 102.
-  - (d) cierre 100,8, igual al máximo previo: la ruptura es estricta.
-
-  · **Verifica:** `packages/radar-core/src/estrategias/e2.test.ts` › «C8 · E2 sin señal si falla una condición»
-- **C9** · Dado el caso de C6 con timeframe `4h` y P con `e2.ruptura_velas` = `{ 1d: 3, 4h: 3 }` · Cuando la vela 3
-  cierra a las 23:00Z o a las 21:00Z · Entonces:
-  - a las 23:00Z con `spx`: sin señal.
-  - a las 23:00Z con `{ id: 'btcusdt', stopTopePct: null }`: la misma señal de C6.
-  - a las 21:00Z con `spx`: la misma señal de C6.
-
-  Y con P con `e2.ruptura_velas` = `{ 1d: 3, 4h: 5 }`: en `4h` no hay señal y en `1d` sí.
-  · **Verifica:** `packages/radar-core/src/estrategias/e2.test.ts` › «C9 · E2 en 4h: sesión UTC, BTC sin filtro y N de 4h»
-- **C10** · Dado el caso de C6 · Cuando se agrega a cada vela un campo `volume` con valores 0, 1e9, `NaN` y 5, o se
-  quita el campo · Entonces la salida de `reglasE2` y de `e2` es idéntica en todos los casos. Y
-  `grep -niE "volum" packages/radar-core/src/estrategias/e2.ts` no imprime nada.
-  · **Verifica:** `packages/radar-core/src/estrategias/e2.test.ts` › «C10 · E2 no lee volumen», y el grep, con salida
-  vacía
-
-*E3 · Reversión en rango (RN-22)*
-- **C11** · Dado P con `e3.pendiente_ema50_velas` = 2, timeframe `1d`, series EMA50 100, EMA200 100,3, ATR 0,5 y ATR
-  diario 0,5, y las velas:
-
-  | Vela | O/H/L/C | RSI | Bollinger inferior/media/superior |
-  |---|---|---|---|
-  | 0 | 100/100,4/99,6/100 | 50 | 98,6/100/101,4 |
-  | 1 | 100/100,1/99,4/99,5 | 42 | 98,6/100/101,4 |
-  | 2 (extremo) | 98,9/99/98,2/98,4 | 25 | 98,6/100/101,4 |
-  | 3 (confirmación) | 98,5/98,9/98,3/98,7 | 32 | 98,5/103/107,5 |
-
-  Cuando se llama `reglasE3(velas, series, P, spx)` · Entonces devuelve una sola señal larga: `indice` 3, `nivel` 99,05,
-  `stop` 97,45, `objetivo` 103, `estrategia` `E3`, `salidaEma50` `false` y `salidaMaxVelas` 15.
-  · **Verifica:** `packages/radar-core/src/estrategias/e3.test.ts` › «C11 · E3 largo: extremo, confirmación, objetivo en la media»
-- **C12** · Dado P con `e3.pendiente_ema50_velas` = 2, series EMA50 100, EMA200 99,7, ATR 0,5 y ATR diario 0,5, y las
-  velas:
-
-  | Vela | O/H/L/C | RSI | Bollinger inferior/media/superior |
-  |---|---|---|---|
-  | 0 | 100/100,4/99,6/100 | 50 | 98,6/100/101,4 |
-  | 1 | 100/100,6/99,9/100,5 | 58 | 98,6/100/101,4 |
-  | 2 | 101,1/101,8/101/101,6 | 75 | 98,6/100/101,4 |
-  | 3 | 101,5/101,7/101,1/101,3 | 68 | 92,5/97/101,5 |
-
-  Cuando se llama `reglasE3` · Entonces devuelve una sola señal corta: `indice` 3, `nivel` 100,95, `stop` 102,55 y
-  `objetivo` 97.
-  · **Verifica:** `packages/radar-core/src/estrategias/e3.test.ts` › «C12 · E3 corto»
-- **C13** · Dado el caso de C11 · Cuando se cambia una sola cosa por vez · Entonces:
-  - (a) media de Bollinger de la vela 3 = 100,6 (distancia 1,55 < 1R = 1,6): sin señal.
-  - (b) esa media = 100,7: la señal sale con `objetivo` 100,7.
-  - (c) EMA200 101 en la vela 3: sin señal.
-  - (d) EMA50 de la vela 1 = 99,7 (pendiente 0,3 ≥ 0,25): sin señal.
-  - (e) cierre de la vela 3 = 98,45, bajo la banda inferior: sin señal.
-  - (f) RSI de la vela 2 = 30: sin señal.
-  - (g) P sin cambiar (`e3.pendiente_ema50_velas` = 10): sin señal, porque la EMA50 de hace 10 velas no existe.
-
-  · **Verifica:** `packages/radar-core/src/estrategias/e3.test.ts` › «C13 · E3 sin señal si falla una condición»
-- **C14** · Dado la señal de C11 · Cuando se pasa a `gestionarPosicion` (RF-06) con:
-  - `variante` `sin_be`, `estrategia` = `senal.estrategia`, y `direccion`, `entrada` (= `nivel`), `stopInicial` (=
-    `stop`) y `objetivo` de la señal.
-  - `velas` con la forma de entrada de RF-06 (`ts`, `open`, `high`, `low`, `close`): 2025-01-10T21:00Z 99/99,3/98,9/99,2
-    y 2025-01-13T21:00Z 99,2/99,6/98,8/99.
-  - `ema50` [100, 100], `atr14` [0,5, 0,5], `swapAcumuladoPrecio` [0, 0] y `costoIdaVueltaPrecio` 0,2.
-
-  Entonces `motivo` es `abierta`, y la misma llamada con `estrategia` `E1` da `motivo` `ema50`. Además, en las salidas de
-  C1, C2, C6 y C7 todas las señales traen `salidaEma50` `true` y `salidaMaxVelas` `null` (RN-11, RN-22).
-  · **Verifica:** `packages/radar-core/src/estrategias/e3.test.ts` › «C14 · E3 sin salida EMA50»
-- **C15** · Dado velas diarias que cierran el 2025-01-14T21:00Z (ATR 5) y el 2025-01-15T21:00Z (ATR 7) · Cuando se llama
-  `alinearDiario` con los cierres 4h 2025-01-14T17:00Z, 2025-01-15T13:00Z, 2025-01-15T21:00Z y 2025-01-16T01:00Z ·
-  Entonces devuelve `[NaN, 5, 7, 7]`.
-
-  Y en el caso de C11 con timeframe `4h`, ATR del timeframe 0,5 y ATR diario 0,2 no hay señal, porque 0,3 no es < 0,2.
-  Con ATR diario 0,5 sale la señal de C11, con el mismo `stop` 97,45, calculado con el ATR del timeframe.
-  · **Verifica:** `packages/radar-core/src/estrategias/comun.test.ts` › «C15 · alinearDiario sin mirar el futuro» y
-  `e3.test.ts` › «C15 · E3 en 4h usa el ATR diario para el filtro de tendencia»
-
-*Parámetros desde `params.yaml`, nunca por activo*
-- **C16** · Dado las 300 velas de `packages/radar-core/fixtures/indicadores/spx.json` (RF-01) · Cuando se llama cada
-  `ek` con P cambiado así:
-  - `e1.ema` = [10, 30, 100], `e1.rsi_periodo` = 7 y `stop.atr_periodo` = 10.
-  - `e2.ema_tendencia` = 100 y `e2.ema_extension` = 10.
-  - `e3.ema` = [30, 100], `e3.rsi_periodo` = 7 y `e3.bollinger` = { periodo: 10, desvios: 1,5 }.
-
-  Entonces cada salida es idéntica a la de su `reglasEk` con las series calculadas directamente con las funciones de
-  RF-01 y esos períodos (en `1d`, ATR diario = ATR).
-  · **Verifica:** `e1.test.ts`, `e2.test.ts` y `e3.test.ts` de `packages/radar-core/src/estrategias/` › «C16 · ek usa los
-  períodos de params»
-- **C17** · Dado `packages/backtest/config/params.yaml` leído con `config.ts` (RF-02) · Cuando el test lee las claves
-  nuevas y llama `e1`, `e2` y `e3` sobre las velas de `fixtures/indicadores/spx.json` con `params` del yaml y con el
-  objeto P escrito a mano · Entonces:
-  - las claves valen `e2.ema_extension` 20, `e3.ema` [50, 200] y `e3.rsi_periodo` 14, y cada una de esas líneas del yaml
-    trae un comentario con `RN-21` o `RN-22`.
-  - las salidas con los dos objetos son idénticas.
-  - `pnpm backtest prereg --solo-archivo && git diff --exit-code -- packages/backtest/config/prereg.md ':(exclude).fabrica'`
-    sale con código 0: el hash de `prereg.md` es el de los archivos con las claves nuevas.
-
-  · **Verifica:** `packages/backtest/src/estrategias.test.ts` › «C17 · params.yaml alimenta las estrategias», y el
-  comando
-- **C18** · Dado cada caso de `packages/radar-core/fixtures/casos/e1.json`, `e2.json` y `e3.json` (≥ 5 por archivo, con
-  los 5 tipos de RF-05) · Cuando `casos.test.ts` llama la estrategia del archivo con P, las velas del caso, su
-  instrumento como `{ id, stopTopePct }`, su `timeframe` (por defecto `1d`) y sus `velasDiarias` si las trae · Entonces:
-  - la primera señal que devuelve tiene `indice` y `tiempoCierreUtc` de la vela de señal del caso, y `direccion`,
-    `nivel`, `stop` y `objetivo` iguales a los de `senal` del caso, con tolerancia 1e-6.
-  - el caso trae ≥ 200 velas antes de la vela de señal.
-  - los tests C29 y C30 de RF-05 (`packages/radar-core/src/motor/casos.test.ts`) siguen en verde.
-
-  · **Respuesta:** issue §Respuestas «Motor (RF-05, RF-09)»
-  · **Verifica:** `packages/radar-core/src/estrategias/casos.test.ts` › «C18 · <estrategia> reproduce los casos construidos de RF-05», y `pnpm --filter radar-core test`, con código 0
-- **C19** · Dado las velas de cada caso de C18 y las 300 de `fixtures/indicadores/spx.json` · Cuando, para cada k desde 0
-  hasta la última vela, se llama la estrategia con `velas[0..k]` · Entonces las señales con `indice` ≤ k de la serie
-  completa son idénticas a las de la serie cortada. Y reemplazar todas las velas posteriores a k por 50/50/50/50 no
-  cambia esas señales (Spec §5.8, sin mirar el futuro).
-  · **Verifica:** `packages/radar-core/src/estrategias/casos.test.ts` › «C19 · sin mirar el futuro»
-- **C20** · Dado los cinco archivos de código de §4 en `packages/radar-core/src/estrategias/` (`tipos.ts`, `comun.ts`,
-  `e1.ts`, `e2.ts` y `e3.ts`) · Cuando se corren los dos comandos siguientes, que nombran cada archivo (sin `-r`) y
-  excluyen los informes de la tarea · Entonces:
-  - `grep -nwE --exclude-dir=.fabrica "spx|ndx|xauusd|eurusd|dax|usdjpy|ethusdt|xagusd" packages/radar-core/src/estrategias/tipos.ts packages/radar-core/src/estrategias/comun.ts packages/radar-core/src/estrategias/e1.ts packages/radar-core/src/estrategias/e2.ts packages/radar-core/src/estrategias/e3.ts`
-    no imprime nada.
-  - `grep -ln --exclude-dir=.fabrica "btcusdt" packages/radar-core/src/estrategias/tipos.ts packages/radar-core/src/estrategias/comun.ts packages/radar-core/src/estrategias/e1.ts packages/radar-core/src/estrategias/e2.ts packages/radar-core/src/estrategias/e3.ts`
-    imprime solo `packages/radar-core/src/estrategias/e2.ts` (la excepción de sesión que RN-21 nombra).
-
-  · **Verifica:** los dos greps (RF-09 «nunca por activo» y RN-23). No son vitest: miden texto del código fuente.
-- **C21** · Dado los mismos cinco archivos de C20 y `packages/radar-core/src/mod.ts` · Cuando se corren los cinco
-  comandos siguientes · Entonces:
-  - `grep -nE --exclude-dir=.fabrica "from ['\"](node|npm|jsr):|Date\.now|Math\.random|new Date\(\)|process\.env" packages/radar-core/src/estrategias/tipos.ts packages/radar-core/src/estrategias/comun.ts packages/radar-core/src/estrategias/e1.ts packages/radar-core/src/estrategias/e2.ts packages/radar-core/src/estrategias/e3.ts`
-    no imprime nada.
-  - `grep -nE "(type|interface) (Vela|Senal|Instrumento)\b" packages/radar-core/src/estrategias/tipos.ts` no imprime
-    nada: esos tipos vienen de `motor/tipos.ts`.
-  - `grep -cE "e1|e2|e3|alinearDiario" packages/radar-core/src/mod.ts` da ≥ 1.
-  - `pnpm typecheck` y `pnpm deno:check` terminan con código 0: `mod.ts` no exporta dos miembros con el mismo nombre
-    (RT-01, RNF-02).
-
-  · **Verifica:** los cinco comandos. No son vitest: miden importaciones, tipos y el chequeo de Deno sobre `src/mod.ts`.
+*Tablas y trigger (pgTAP, base local: `pnpm supabase test db`)*
+- **C12** · Dado la base local con las migraciones y la semilla · Cuando corre el pgTAP · Entonces:
+  (a) existe `public.criterios` con `version` (integer, clave primaria, sin valor por defecto), `contenido` (jsonb, no nulo), `vigente` (boolean, no nulo) y `creado_en` (timestamptz, por defecto `now()`);
+  (b) existe `public.backtests` con: `id` uuid clave primaria con valor por defecto; `codigo` text no nulo y único; `estrategia_id` text no nulo con clave foránea a `estrategias(id)`; `activo_id` text con clave foránea a `activos(id)` (admite `null`); `timeframe` text con check que admite solo `1d`, `4h` o `null`; `periodo` text no nulo con check que admite solo `diseno, gestion, veto, sesgo, robustez, no_visto, prueba, portafolio, guardian`; `variante` text; `params_hash` text no nulo con check `^[0-9a-f]{64}$`; `preregistro_id` uuid con clave foránea a `preregistros(id)`; `fecha_inicio` y `fecha_fin` date; `operaciones`, `saltadas_por_tamano` y `racha_perdedora` integer; `profit_factor`, `retorno_neto_pct`, `drawdown_max_pct`, `acierto_pct`, `ratio_promedio`, `expectativa_r`, `t_stat`, `peor_anio_pct`, `mayor_ganadora_pct`, `costo_promedio_r`, `dias_promedio`, `mc_dd_p95` y `mc_pf_p5` numeric; `clasificacion` text con check que admite solo `aprobada`, `descartada` o `null`; `motivo` text[]; `criterios_version` integer con clave foránea a `criterios(version)`; `csv_url` y `curva_url` text; `metrics` jsonb; `creado_en` timestamptz con valor por defecto `now()`;
+  (c) un índice único sobre exactamente (`estrategia_id`, `activo_id`, `timeframe`, `periodo`, `variante`, `params_hash`) con `indnullsnotdistinct = true` en `pg_index`;
+  (d) RLS activa en las dos; políticas exactamente `[criterios_leer]` y `[backtests_leer]` (select para `authenticated` con `es_lector()`); `anon` sin ningún privilegio y `authenticated` solo con `select` en las dos (Spec §6.1, §6.2; es el mismo esquema que mide RF-12 C13 y C14: S8)
+  · **Verifica:** `supabase/tests/0004_backtests.test.sql` › «C12 · tablas, RLS y permisos» · y `node scripts/producto/supabase-validar.mjs` código 0 (0004 correlativa, RLS en la misma migración, sin secretos)
+- **C13** · Dado una fila de `criterios` (`version` 1, `vigente` true, `contenido` = los `criterios` del fixture), una fila de `preregistros` de prueba (`canonical_hash` = `'a'` × 64, `contenido_md` = `'prueba'`) cuyo `id` usan las filas del fixture que traen pre-registro, y las 30 filas del fixture insertadas en su orden como service role (cada una con `clasificacion` = `aprobada` y `motivo` = `{}` en el `insert`, para probar que el trigger los pisa) · Cuando se leen de vuelta · Entonces cada fila tiene `clasificacion` y `motivo` iguales a su `esperado` del fixture y `criterios_version` = 1, y ninguna de las 30 tiene `clasificacion`, `motivo` ni `criterios_version` en `null` (Spec §3.3 RF-11: «los dos (TS y SQL) dan lo mismo sobre 30 filas»; para `prueba` la función busca en `backtests` la expectativa de diseño con la regla de C10, comparando `activo_id`, `timeframe` y `preregistro_id` con `is not distinct from`)
+  · **Verifica:** `supabase/tests/0004_backtests.test.sql` › «C13 · el trigger da lo mismo que el fixture en las 30 filas»
+- **C14** · Dado `criterios` con la `version` 1 vigente · Cuando (a) se inserta otra fila de `criterios` con `vigente` true, (b) se inserta dos veces una fila de `backtests` con `estrategia_id` `E1`, `activo_id` `null`, `timeframe` `null`, `periodo` `gestion`, `variante` `be_1r` y `params_hash` = `'c'` × 64 (y otro `codigo`), (c) se quita la vigencia (`update criterios set vigente = false`) y se inserta una fila nueva en `backtests` · Entonces (a) y (b) fallan con SQLSTATE `23505` (un solo vigente; la unicidad de §6.2 trata `null` como igual), y (c) falla con SQLSTATE `P0001` sin dejar la fila (nunca una corrida sin clasificar: S4)
+  · **Verifica:** `supabase/tests/0004_backtests.test.sql` › «C14 · unicidades y sin criterios vigentes no inserta» (`throws_ok(..., '23505')`, `throws_ok(..., 'P0001')`)
+- **C15** · Dado la migración aplicada · Cuando el pgTAP consulta `pg_proc` y `pg_trigger` · Entonces existe `public.clasificar_backtest()` que devuelve `trigger`, con `proconfig` que contiene `search_path=""`; existe un trigger `before insert` `for each row` en `public.backtests` que la ejecuta; y no hay trigger de `update` en `backtests` que la ejecute (Spec §6.2: «al insertar»)
+  · **Verifica:** `supabase/tests/0004_backtests.test.sql` › «C15 · función y trigger al insertar»
 
 ## 6. Riesgos y supuestos
-- **Riesgo de datos:** ninguno. RF-09 no escribe en Supabase ni en n8n; es código puro, fixtures y un archivo de
-  configuración del repo.
-- **Riesgo de producto:** lo que se programe aquí es la señal que el radar va a operar (§1.5 reglas 2 y 3). Un supuesto
-  mal tomado entre S1 y S10 cambia las operaciones de toda la matriz. Por eso todos van a los pendientes del PR para que
-  Sergio los vea antes de mergear, porque el merge firma el pre-registro.
-- **Riesgo del pre-registro:** C17 agrega 3 claves a `params.yaml` y cambia el hash de `prereg.md`. Eso está permitido
-  porque el PR aún no se mergea y la firma es el merge (Respuesta «Pre-registro (RF-02)»). Ningún valor existente
-  cambia (§3 NO). RF-02 C9 (comentario con cita en cada línea con número) y C11 (hash igual a los archivos) siguen en
-  verde si el constructor cumple C17.
-- **Riesgo de coordinación (bloque 3 → 4):** RF-05 define `Vela`, `Senal` e `Instrumento` en `motor/tipos.ts`; esta
-  RF los reusa y usa `InstrumentoEstrategia` para no chocar en `mod.ts` (C21). Los fixtures de RF-05 cambian de índices
-  al anteponer calentamiento, no de resultado (§3 SÍ y C18).
-- **Nivel esperado: alto.**
-  - Lo sube `packages/backtest/config/**` (`riesgo.reglas_proyecto`, alto).
-  - `packages/radar-core/src/estrategias/**` sola sería **medio** (excepto tests); `motor/tipos.ts` (S13) también es
-    **medio** (`packages/radar-core/src/motor/**`).
-  - La tanda completa ya es alta por otros bloques.
-  - Si el responsable decide no tocar `params.yaml` (P6), este bloque bajaría a medio.
-- **Comandos de C10, C17, C20 y C21:** no los corrí al escribir la spec, porque `packages/` aún no existe (lo crean los
-  bloques 1 y 3). El auditor los corre sobre la rama. Los greps de C20 y C21 nombran archivo por archivo (sin `-r`) y
-  llevan `--exclude-dir=.fabrica`, para no leer los informes de la tarea (FA-137).
-- **Supuestos** (todos van a los pendientes del PR, según la Respuesta «Si algo de la Spec no alcanza…»):
-  - S1 · El «tramo» de RN-06 en E2 es la vela de ruptura, y en E3 son las velas de extremo y de confirmación. Para el
-    largo se toma el máximo de las dos, que da una entrada más alta y es la lectura pesimista. RN-21 y RN-22 no tienen
-    fila «Entrada». Ver P1.
-  - S2 · En el stop, «1,5 ATR» se mide desde el nivel de entrada y «el más amplio» es el más lejano del nivel (RN-07). En
-    E3 el stop es el que fija RN-22, sin la alternativa de 1,5 ATR desde el nivel. En E2, «bajo el nivel roto» = el
-    nivel roto mismo, sin margen extra.
-  - S3 · Todo «ATR» de las estrategias es el ATR(14) de RN-07 (`stop.atr_periodo`) en la vela de señal. En E3, el filtro
-    de tendencia usa el ATR diario (S7).
-  - S4 · El tramo de E1 es la racha máxima de velas consecutivas que cumplen la condición y termina en la vela de señal.
-    Si supera `e1.tramo_max_velas`, no hay señal. Tendencia, RSI y extensión se miden en la vela de señal. Sale una señal
-    por cada vela que cumple: la validez de la orden por una vela (RN-06) y los límites son del motor (RF-05).
-  - S5 · Bordes inclusivos: rangos de RSI de E1, extensión (≤), expansión (≥), sesión 07:00–21:00 y objetivo de E3
-    (≥ 1R). Bordes estrictos: tendencia, ruptura, RSI < 30 y > 70, «sin tendencia» (<) y el tope de RN-07 (no se opera
-    solo si lo supera).
-  - S6 · El «máximo de las últimas 20 velas» de RN-21 son los `high` de las N velas anteriores a la de señal (sin ella).
-    El «nivel roto» es ese máximo.
-  - S7 · En E3 el filtro de tendencia se mide en la vela de confirmación. En 4h, EMA50 y EMA200 son del 4h y el ATR es
-    el diario (RN-22 «ATR(14) diario»), tomado de la última vela diaria cerrada (§5.8 «timeframe superior desplazado»).
-    La pendiente usa el mismo ATR diario. El ATR del nivel y del stop es el del timeframe propio. Ver P2.
-  - S8 · El objetivo de E3 es la media de Bollinger en la vela de señal y queda fijo, coherente con RF-05 («precio fijo
-    de la señal») y RF-06 («objetivo como número fijo»). Ver P5.
-  - S9 · El tope de RN-07 se mide como |nivel − stop| ÷ nivel. Un instrumento con `stop_tope_pct` `null` (BTC y los no
-    vistos, RF-02 C8 (j)) va sin tope, porque RN-07 solo da tope a índices, oro y EUR/USD. Ver P4.
-  - S10 · Del filtro de sesión de 4h queda exento solo `btcusdt`, como dice RN-21 al pie de la letra. ETH (no visto) lo
-    lleva. Ver P3.
-  - S11 · RN-21 nombra la EMA20 de E2 y RN-22 nombra EMA50, EMA200 y RSI 14 de E3, pero el C5 de RF-02 no los pone en
-    `params.yaml`. Se agregan `e2.ema_extension: 20 # RN-21`, `e3.ema: [50, 200] # RN-22` y `e3.rsi_periodo: 14 # RN-22`.
-    No se inventa ningún valor: son los de la Spec. RF-02 §3 NO lo deja a esta RF. Ver P6.
-  - S12 · La salida de 15 velas de E3 viaja en `salidaMaxVelas`; la ejecuta `simular.ts` de RF-05 (su S13 la combina
-    con RN-10).
-  - S13 · `Senal` es una sola: la de `motor/tipos.ts` (RF-05 §3 SÍ, «la señal con la forma de RF-09»). Si al construir el
-    bloque 4 le falta un campo de la lista de §3, se agrega allí sin tocar los demás; no se crea una segunda señal en
-    `estrategias/`. Es técnico, no de producto: no va a los pendientes.
+- **Riesgo de datos (irreversible):** `0004_backtests.sql` se aplica en `iapro-dev` al llegar a `dev`, en `iapro-qa` al llegar a `qa` y en prd al llegar a `main`, solo por GitHub Actions. Crea tablas vacías y no escribe filas. Sin una fila vigente en `criterios`, todo insert en `backtests` falla (C14 c); la carga `corrida firmar` de RF-18 (S10) antes de la primera subida: si no corre, la subida de RF-12 falla en `dev` (falla segura: no deja corridas sin clasificar). Los tests de Vitest no tocan base; el pgTAP corre en la base local.
+- **Riesgo de seguridad:** RLS de solo lectura en las dos tablas; escribe solo el service role (la CLI del workflow). La función del trigger lleva `search_path = ''` y nombres calificados. Una política de escritura para `authenticated` sería bloqueante (skill `plataforma-datos`).
+- **Nivel esperado: alto.** Lo sube `supabase/migrations/0004_backtests.sql` (`riesgo.reglas_proyecto`, skill `plataforma-datos`). La tanda sale alta igual (`packages/backtest/config/**`, `package.json`, `.github/**` de otros bloques); nunca auto-merge. No hay datos previos que una columna cambiada pueda perder.
+- **Orden con RF-12:** esta spec crea `backtests` y `criterios` en el bloque 5 porque el trigger los necesita, ya con el esquema final que mide RF-12 C13 y C14; RF-12 (bloque 6) los usa y su `0005` no tiene que alterar `backtests` (su S6). Si al construir otra RF de los bloques 1–4 ya tomó el número 0004, el constructor usa el siguiente correlativo y lo anota en su informe de construcción (`supabase-validar.mjs` exige correlativos).
+- **El pgTAP corre sobre el esquema final** (después de `0005` y siguientes): por eso las filas del fixture cumplen los checks y claves foráneas de C12 (C10) y C12 no afirma nada que RF-12 C13 contradiga. Si al construir el bloque 6 una columna de RF-12 C13 cambia, el que la cambia ajusta su propia migración, nunca este pgTAP (referencia §Tanda: los tests de bloques anteriores no se tocan).
+- **S1** · Cada fila se juzga con sus propias métricas y con los criterios del grupo de su `periodo`: `diseno`, `gestion`, `veto`, `sesgo`, `portafolio` → los 8 de RN-28 medibles en una fila más la regla de duración (C2, C4); `robustez` → RN-28 robustez (C5); `no_visto` → RN-28 no vistos (C6); `prueba` → RN-29 (C7). Lo que exige mirar varias filas a la vez (agrupar 5 activos, «≥ 3 de 5 con PF ≥ 1,0», desplome RN-31, Puerta 1) es de la decisión (RF-16), y RF-10 (S8–S10) pasa al clasificador las corridas agrupadas cuando necesita el agregado · Fuente: Spec §6.2 (`clasificacion` es columna de cada fila de `backtests`), §5.4 RN-26, §5.5; issue §Respuestas (supuesto conservador); spec de RF-10 S8–S10. Ver P1.
+- **S2** · Un valor `null` (métrica o umbral) no cumple: la fila queda `descartada` y el motivo lo muestra como `null` · Fuente: issue §Respuestas («el supuesto más conservador»); RN-28 «Todos deben cumplirse»; spec de RF-08 S8 y P4.
+- **S3** · La regla de 0,35R se aplica cuando `dias_promedio` > 10 (o es `null`), sin mirar si son largos ni si el instrumento es CFD (la fila no trae ese dato); es más estricta que RN-28 para cortos y para cripto spot · Fuente: RN-28; issue §Respuestas. Ver P2.
+- **S4** · Sin `criterios` vigente el trigger rechaza el insert (`P0001`) en vez de dejar la fila sin clasificar; las columnas `clasificacion`, `motivo` y `criterios_version` admiten `null` solo porque RF-12 C14 inserta con los triggers apagados dentro de su transacción · Fuente: Spec §6.2 («usa el vigente al insertar»; `clasificacion` solo admite dos valores); spec de RF-12 C13 y C14.
+- **S5** · `guardian` (Fase 3) no tiene criterios en `criteria.yaml`: queda `descartada` con motivo fijo · Fuente: Spec §5.4 (bloque guardian «Fase 3, después del mes 4»), RN-33; RF-02 C7 (sin claves de guardián).
+- **S6** · La expectativa de diseño para RN-29 («no menor a la mitad de la del diseño») es el mayor `expectativa_r` entre las corridas `diseno` del mismo `estrategia_id`, `activo_id`, `timeframe` y `preregistro_id` (la más exigente); sin ninguna, el criterio no se cumple · Fuente: RN-29; issue §Respuestas. Ver P3.
+- **S7** · Números del motivo: TS `String(n)` y SQL `trim_scale(n)::text` dan el mismo texto para valores de ≤ 4 decimales y |v| < 1 000 000 (por eso C10 los limita); el umbral de la fracción es `0.5 × E`, exacto en binario · Fuente: Postgres 17 (`supabase/config.toml:49`, `major_version = 17`) trae `trim_scale`; la spec de RF-13 usa el mismo `String(n)`.
+- **S8** · Corrida agrupada = `activo_id` y `timeframe` `null` (bloques `gestion` «agrupado», `veto`, `portafolio`), y la unicidad de §6.2 usa `nulls not distinct` para que la idempotencia de RF-12 valga también para ellas. `variante` y `preregistro_id` también admiten `null`, como en RF-12 C13. La Spec §6.2 escribe `timeframe {1d, 4h}` sin nombrar el nulo: admitirlo es lo que acordaron RF-12 (S3) e INT-1 (S3, `agrupado` se envía como `null`) · Fuente: Spec §5.4 RN-26, §6.2, RNF-03; specs de RF-12 S3, C13 y C14 y de INT-1 S3.
+- **S9** · El pgTAP necesita la base local (`pnpm supabase start`, Docker); si la nube no la tiene, C12–C15 quedan «NO VERIFICABLE» en el gate y el auditor revisa el SQL, corre `supabase-validar.mjs` y C11 (que ata el pgTAP al fixture) · Fuente: skill `plataforma-datos` §Nunca en tests; referencia §Dónde se compila.
+- **S10** · La fila de `criterios` en `iapro-dev` (`version` 1, `contenido` = `criteria.yaml`, `vigente` true) la escribe `corrida firmar` de RF-18 antes de cualquier bloque; por eso `version` no tiene valor por defecto (C12 a) · Fuente: spec de RF-18 S4 y C5; Spec §6.2 `criterios`.
 
 ## 7. Preguntas abiertas
-Todas tienen supuesto y ninguna bloquea (Respuesta del issue: «toma el supuesto más conservador… y déjalo en los
-pendientes del PR»). Son para Sergio, en la lista de pendientes del PR.
-- P1 · ¿Dónde va la orden de entrada de E2 y E3, que no tienen fila «Entrada» en RN-21 y RN-22? Se toma: E2 en el
-  máximo o mínimo de la vela de ruptura ± 0,1 ATR; E3 en el máximo o mínimo de las velas de extremo y confirmación
-  ± 0,1 ATR · **Bloquea:** no (S1) · **Se resuelve con:** Spec §5.1 RN-06 · §5.2 RN-21, RN-22
-- P2 · En E3 en 4h, ¿«ATR(14) diario» significa el ATR de las velas diarias también para la pendiente de la EMA50, y las
-  EMA son del 4h? · **Bloquea:** no (S7) · **Se resuelve con:** Spec §5.2 RN-22 · §5.8
-- P3 · ¿ETH/USDT (no visto) también queda sin filtro de sesión en 4h, como BTC? · **Bloquea:** no (S10) · **Se resuelve
-  con:** Spec §5.2 RN-21
-- P4 · ¿BTC y los activos no vistos operan sin tope de stop, porque RN-07 solo lo da para índices, oro y EUR/USD?
-  · **Bloquea:** no (S9) · **Se resuelve con:** Spec §5.1 RN-07
-- P5 · El objetivo de E3 (media de Bollinger), ¿queda fijo al valor de la vela de señal o sigue a la media mientras la
-  posición está abierta? · **Bloquea:** no (S8) · **Se resuelve con:** Spec §5.1 RN-08 · §5.2 RN-22
-- P6 (para RF-02 e INT-1) · El C5 de RF-02 no lista la EMA20 de E2 ni la EMA50, EMA200 y RSI 14 de E3; esta spec los
-  agrega a `params.yaml` en el bloque 4 y regenera el hash (RF-02 §3 NO ya se lo deja). Si se prefiere, RF-02 los puede
-  traer desde el bloque 1 y esta RF solo los lee · **Bloquea:** no (S11) · **Se resuelve con:** Spec §5.2 RN-21, RN-22 ·
-  `01-spec-RF-02.md` C5
+- P1 · ¿La clasificación de una corrida de un solo activo usa los mínimos de RN-28 pensados para el agregado («operaciones agrupadas ≥ 300»)? Con S1 casi toda corrida de un activo en el bloque `base` saldrá `descartada` por operaciones, aunque la estrategia agrupada apruebe; la decisión que cuenta sigue siendo la de RF-16 · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-28 y §6.2 `backtests.clasificacion`
+- P2 · RN-28 pide 0,35R «si la duración media supera 10 días en CFD largos»: la fila no dice si son largos ni CFD; S3 lo aplica a todas · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-28
+- P3 · RN-29 «no menor a la mitad de la del diseño»: ¿la expectativa de qué corrida de diseño (variante base o la de gestión elegida; por activo o agrupada)? S6 toma la mayor del mismo activo y timeframe; la spec de RF-13 (S6) toma la del diseño agrupado de la estrategia para el informe · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-29, §5.4 RN-26; spec de RF-13 P3
 
 ## 8. Fuera de la Spec
-- Nada del issue queda fuera: el issue pide RF-09 tal como está en la Spec §3.3. Los huecos de detalle quedan como S1 a
-  S13 y P1 a P6, sin reglas de trading nuevas.
+- Nada: el issue pide RF-11 tal como está en la Spec §3.3; el texto exacto del motivo (`<ruta>: valor <v>, umbral <op> <u>`) y su orden los fija esta spec a partir de «con su valor y su umbral» y de las claves de `criteria.yaml`, y los huecos de interpretación van a §7 y a los pendientes del PR.

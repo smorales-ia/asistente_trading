@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T22:45:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-08 C1-C14, RF-09 C1-C21", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Candado, Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Una vuelta 2 que solo corrige tests del probador-rojo se cierra sin tocar código: el constructor midió antes de cambiar nada (FA-48) y el gate y los revisores salieron en verde a la primera.",
+      "sintoma": "La vuelta 1 del bloque 4 tuvo el gate rojo por 3 tests mal escritos (tipado del helper velas con noUncheckedIndexedAccess, un literal redondeado comparado con tolerancia 1e-9, una permutación que dejaba el primer valor en su sitio) y se omitió la revisión.",
+      "causa_raiz": "El probador-rojo escribió los tests sin correr pnpm typecheck sobre ellos y sin comprobar a mano las guardas internas del test (el primer valor de la permutación, el redondeo del literal de la spec).",
+      "solucion": "Pendientes con prefijo [probador-rojo]; el director relanzó solo la etapa 2 para esos tests y el constructor dejó el código intacto.",
+      "prevencion": "Probador-rojo: antes de entregar, correr pnpm typecheck sobre sus tests y comprobar que cada guarda interna (expect sobre los propios datos del test) pasa sola. Un número de la spec escrito con «≈» se compara con la tolerancia que su redondeo permite.",
+      "firma": "pruebas/test-mal-escrito-rompe-gate",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-08", "RF-09"],
+      "fuga": false,
+      "costo": { "vueltas_aprobador": 1 },
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/estadistica/percentil.test.ts", "linea": 9 },
+        { "ruta": "packages/radar-core/src/estadistica/metricas.test.ts", "linea": 64 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Que el probador-rojo deje en 02-pruebas.md la salida de pnpm typecheck filtrada a sus archivos con solo TS2307 (módulo inexistente) como error permitido",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
