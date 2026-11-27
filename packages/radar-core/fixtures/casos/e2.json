@@ -1,0 +1,96 @@
+{
+  "estrategia": "E2",
+  "nota": "RF-05 C29 · casos construidos a mano con resultado conocido (datos inventados). Gestión sin_be, sin serie ema50. Capital 5.000 USD, escalón 1 % = 50 USD. El cálculo de cada esperado va en «calculo».",
+  "casos": [
+    {
+      "nombre": "gap a la baja llena el corto al open y sale en el objetivo",
+      "tipo": "gap",
+      "calculo": "10.000 pasos (50 ÷ 0,005). Sell-stop 1,0900: abre 1,0880 → llena al open. Objetivo 1,0800 en H→L del 05-mar. Bruto 0,008 × 10.000 = 80; costos 2 × 0,00014 × 10.000 = 2,8 → 77,2 ÷ 50 = 1,544",
+      "instrumento": { "id": "fx-prueba", "clase": "forex", "permiteCorto": true, "valorPorPaso": 1, "costo": { "valor": 1.4, "unidad": "pips" }, "tasaLargo": 0, "tasaCorto": 0, "margenPct": 5, "clusters": { "largo": [], "corto": [] }, "usd": { "largo": null, "corto": null } },
+      "capitalInicial": 5000,
+      "velas": [
+        { "tiempoCierreUtc": "2025-03-03T22:00:00Z", "open": 1.092, "high": 1.093, "low": 1.0905, "close": 1.091, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-04T22:00:00Z", "open": 1.088, "high": 1.0895, "low": 1.086, "close": 1.087, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-05T22:00:00Z", "open": 1.087, "high": 1.088, "low": 1.079, "close": 1.08, "cierreDiario": true }
+      ],
+      "senal": { "estrategia": "E2", "indice": 0, "tiempoCierreUtc": "2025-03-03T22:00:00Z", "direccion": "corto", "nivel": 1.09, "stop": 1.095, "objetivo": 1.08, "salidaEma50": true, "salidaMaxVelas": null },
+      "esperado": { "llenado": "2025-03-04T22:00:00Z", "precioLlenado": 1.088, "salida": "2025-03-05T22:00:00Z", "precioSalida": 1.08, "exit_reason": "tp", "r_neto": 1.544 }
+    },
+    {
+      "nombre": "misma vela: el corto toca el stop en O→H antes que el objetivo en H→L",
+      "tipo": "misma_vela",
+      "calculo": "5 pasos (50 ÷ 10). Llena a 2000 en H→L del 04-mar. El 05-mar sube a 2012 (stop 2010) antes de bajar a 1978 (objetivo 1980). Bruto −10 × 5 = −50; costos 2 × 0,5 × 5 = 5 → −55 ÷ 50 = −1,1",
+      "instrumento": { "id": "oro-prueba", "clase": "oro", "permiteCorto": true, "valorPorPaso": 1, "costo": { "valor": 0.5, "unidad": "usd" }, "tasaLargo": 0, "tasaCorto": 0, "margenPct": 5, "clusters": { "largo": [], "corto": [] }, "usd": { "largo": null, "corto": null } },
+      "capitalInicial": 5000,
+      "velas": [
+        { "tiempoCierreUtc": "2025-03-03T22:00:00Z", "open": 2004, "high": 2008, "low": 2001, "close": 2003, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-04T22:00:00Z", "open": 2003, "high": 2005, "low": 1998, "close": 1999, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-05T22:00:00Z", "open": 1999, "high": 2012, "low": 1978, "close": 1985, "cierreDiario": true }
+      ],
+      "senal": { "estrategia": "E2", "indice": 0, "tiempoCierreUtc": "2025-03-03T22:00:00Z", "direccion": "corto", "nivel": 2000, "stop": 2010, "objetivo": 1980, "salidaEma50": true, "salidaMaxVelas": null },
+      "esperado": { "llenado": "2025-03-04T22:00:00Z", "precioLlenado": 2000, "salida": "2025-03-05T22:00:00Z", "precioSalida": 2010, "exit_reason": "stop", "r_neto": -1.1 }
+    },
+    {
+      "nombre": "forex largo cruza el miércoles: financiación triple",
+      "tipo": "financiacion_triple",
+      "calculo": "10.000 pasos; nocional 10.000 × 1,1 = 11.000. Llena el martes 04-mar, sale el jueves 06-mar: martes × 1 + miércoles × 3 = 4 días. Financiación 11.000 × 2,9 % ÷ 365 × 4 = 3,495890; bruto 100; costos 2,8 → 93,704110 ÷ 50 = 1,874082",
+      "instrumento": { "id": "fx-prueba", "clase": "forex", "permiteCorto": true, "valorPorPaso": 1, "costo": { "valor": 1.4, "unidad": "pips" }, "tasaLargo": 2.9, "tasaCorto": -0.9, "margenPct": 5, "clusters": { "largo": [], "corto": [] }, "usd": { "largo": null, "corto": null } },
+      "capitalInicial": 5000,
+      "velas": [
+        { "tiempoCierreUtc": "2025-03-03T22:00:00Z", "open": 1.0985, "high": 1.0995, "low": 1.0975, "close": 1.099, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-04T22:00:00Z", "open": 1.099, "high": 1.101, "low": 1.0985, "close": 1.1005, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-05T22:00:00Z", "open": 1.1005, "high": 1.104, "low": 1.099, "close": 1.103, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-06T22:00:00Z", "open": 1.103, "high": 1.111, "low": 1.102, "close": 1.11, "cierreDiario": true }
+      ],
+      "senal": { "estrategia": "E2", "indice": 0, "tiempoCierreUtc": "2025-03-03T22:00:00Z", "direccion": "largo", "nivel": 1.1, "stop": 1.095, "objetivo": 1.11, "salidaEma50": true, "salidaMaxVelas": null },
+      "esperado": { "llenado": "2025-03-04T22:00:00Z", "precioLlenado": 1.1, "salida": "2025-03-06T22:00:00Z", "precioSalida": 1.11, "exit_reason": "tp", "r_neto": 1.874082191780822 }
+    },
+    {
+      "nombre": "índice con margen sobre el 25 % del capital libre",
+      "tipo": "saltado_por_tamano",
+      "calculo": "5 pasos (50 ÷ 10), riesgo 1 %; nocional 5 × 1.000 = 5.000 con margen 30 % = 1.500 > 25 % × 5.000 = 1.250 → saltada por margen",
+      "instrumento": { "id": "idx-prueba", "clase": "indice", "permiteCorto": true, "valorPorPaso": 1, "costo": { "valor": 0.1, "unidad": "pt" }, "tasaLargo": 0, "tasaCorto": 0, "margenPct": 30, "clusters": { "largo": [], "corto": [] }, "usd": { "largo": null, "corto": null } },
+      "capitalInicial": 5000,
+      "velas": [
+        { "tiempoCierreUtc": "2025-03-04T21:00:00Z", "open": 995, "high": 1001, "low": 990, "close": 998, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-05T21:00:00Z", "open": 999, "high": 1005, "low": 995, "close": 1002, "cierreDiario": true }
+      ],
+      "senal": { "estrategia": "E2", "indice": 0, "tiempoCierreUtc": "2025-03-04T21:00:00Z", "direccion": "largo", "nivel": 1000, "stop": 990, "objetivo": 1020, "salidaEma50": true, "salidaMaxVelas": null },
+      "esperado": { "saltada": "margen" }
+    },
+    {
+      "nombre": "tocó +1R: no cierra el día 15 y cierra el día 25",
+      "tipo": "salida_por_tiempo",
+      "calculo": "10 pasos. Llena el martes 04-mar a 100; el 05-mar toca 105,5 (+1R = 105). El día 25 (sábado 29-mar) no tiene vela: sale al cierre del lunes 31-mar a 100,5. Bruto 5; costos 2 × 0,2 × 10 = 4 → 1 ÷ 50 = 0,02",
+      "instrumento": { "id": "idx-prueba", "clase": "indice", "permiteCorto": true, "valorPorPaso": 1, "costo": { "valor": 0.2, "unidad": "pt" }, "tasaLargo": 0, "tasaCorto": 0, "margenPct": 5, "clusters": { "largo": [], "corto": [] }, "usd": { "largo": null, "corto": null } },
+      "capitalInicial": 5000,
+      "velas": [
+        { "tiempoCierreUtc": "2025-03-03T21:00:00Z", "open": 99, "high": 99.6, "low": 98.6, "close": 99, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-04T21:00:00Z", "open": 99.5, "high": 101, "low": 99, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-05T21:00:00Z", "open": 100, "high": 105.5, "low": 98, "close": 101, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-06T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-07T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-10T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-11T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-12T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-13T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-14T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-17T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-18T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-19T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-20T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-21T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-24T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-25T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-26T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-27T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-28T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-03-31T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-04-01T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true },
+        { "tiempoCierreUtc": "2025-04-02T21:00:00Z", "open": 100, "high": 102, "low": 98, "close": 100.5, "cierreDiario": true }
+      ],
+      "senal": { "estrategia": "E2", "indice": 0, "tiempoCierreUtc": "2025-03-03T21:00:00Z", "direccion": "largo", "nivel": 100, "stop": 95, "objetivo": 110, "salidaEma50": true, "salidaMaxVelas": null },
+      "esperado": { "llenado": "2025-03-04T21:00:00Z", "precioLlenado": 100, "salida": "2025-03-31T21:00:00Z", "precioSalida": 100.5, "exit_reason": "t25", "r_neto": 0.02 }
+    }
+  ]
+}
