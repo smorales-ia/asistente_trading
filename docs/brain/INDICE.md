@@ -9,6 +9,8 @@ está **qué leer antes de tocar cada cosa**. Si algo choca, manda la Spec (`doc
 2. Este índice → la fila de lo que vas a tocar → sus reglas RO-xx en [reglas/](reglas/README.md).
 3. Las decisiones vigentes: [decisiones/](decisiones/README.md) (un ADR nuevo toma el número siguiente a la última
    fila de «Decisiones de este repo»; las de la fábrica son DF-nnn y viven en `.fabrica/brain/`).
+4. Al citar una fuente, da su ruta desde la raíz: la skill `<nombre>` es `.claude/skills/<nombre>/SKILL.md`; un
+   ADR, `docs/brain/decisiones/ADR-nnn-….md`.
 
 La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de incidentes y estado de tareas.
 
