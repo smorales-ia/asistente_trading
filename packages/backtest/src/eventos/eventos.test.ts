@@ -1,0 +1,193 @@
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { leerFed } from './fed.ts'
+import { actualizarEventos, paginaEnCache, validarEventos } from './eventos.ts'
+
+// RF-04 · C17 a C21.
+// Contrato de la API que fija este test (la spec no nombra las funciones):
+//   paginaEnCache({ raiz, url, fetch, sleep }): Promise<string>
+//       texto de la página; si data/raw/eventos/<último tramo de la url> ya existe lo lee de ahí sin llamar a fetch;
+//       si no, la pide una vez y la guarda con ese nombre
+//   validarEventos(evento: 'fomc' | 'cpi' | 'nfp', csv: string): void   (lanza un Error con el motivo; el año faltante va en el mensaje)
+//   actualizarEventos({ raiz, evento, fetch, sleep, ahora }): Promise<{ codigo: number; stdout: string; stderr: string }>
+//       baja las páginas (con caché), arma las filas, valida y solo entonces escribe raiz/events/<evento>.csv;
+//       si no baja o no valida, deja el archivo y valida el que hay (respaldo a mano): válido → código 0 con aviso que
+//       nombra el archivo; inválido → código ≠ 0 con mensaje que nombra el archivo y los años que faltan
+const ENCABEZADO = 'date_utc,event,source_url'
+const URL_FED = 'https://www.federalreserve.gov/monetarypolicy/'
+const URL_BLS = 'https://www.bls.gov/schedule/news_release/cpi.htm'
+const MESES = ['January', 'March', 'May', 'June', 'July', 'September', 'November', 'December']
+const NUM = ['01', '03', '05', '06', '07', '09', '11', '12']
+const ANIOS = Array.from({ length: 22 }, (_, i) => 2005 + i)
+
+/** Calendario del Fed con 8 reuniones por año (días 14-15, es decir el 15). */
+function paginaCalendario(anios: number[]): string {
+  const panel = (a: number): string =>
+    `<div class="panel panel-default"><div class="panel-heading"><h4><a id="${a}">${a} FOMC Meetings</a></h4></div>` +
+    MESES.map(
+      (m) =>
+        `<div class="row fomc-meeting"><div class="fomc-meeting__month col-xs-5 col-sm-3 col-md-2"><strong>${m}</strong></div>` +
+        `<div class="fomc-meeting__date col-xs-4 col-sm-9 col-md-10 font-weight-bold">14-15</div></div>`,
+    ).join('') +
+    `</div>`
+  return `<html><body>${anios.map(panel).join('')}</body></html>`
+}
+function paginaHistorica(a: number): string {
+  return (
+    `<html><body>` +
+    MESES.map(
+      (m) =>
+        `<div class="panel panel-default"><div class="panel-heading"><h5 class="panel-heading panel-heading--shaded">${m} 14-15 Meeting - ${a}</h5></div></div>`,
+    ).join('') +
+    `</body></html>`
+  )
+}
+/** Fetch simulado que sirve el calendario de 2021–2026 y una página histórica por año (8 reuniones cada una). */
+function fedCompleto() {
+  return vi.fn(async (url: string | URL | Request, _init?: RequestInit): Promise<Response> => {
+    const u = String(url)
+    if (u.endsWith('fomccalendars.htm')) return new Response(paginaCalendario([2021, 2022, 2023, 2024, 2025, 2026]))
+    const m = /fomchistorical(\d{4})\.htm$/.exec(u)
+    if (m) return new Response(paginaHistorica(Number(m[1])))
+    return new Response(null, { status: 404 })
+  })
+}
+const sin403 = () => vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(null, { status: 403 }))
+
+function csvFomc(anios: number[], porAnio = 8): string {
+  const filas = anios.flatMap((a) =>
+    NUM.slice(0, porAnio).map((mm) => `${a}-${mm}-15,FOMC,${URL_FED}fomccalendars.htm`),
+  )
+  return [ENCABEZADO, ...filas].join('\n') + '\n'
+}
+function csvCpi(anios: number[]): string {
+  return [ENCABEZADO, ...anios.map((a) => `${a}-06-12,CPI,${URL_BLS}`)].join('\n') + '\n'
+}
+
+function raizConRespaldo(fomc: string): string {
+  const raiz = mkdtempSync(join(tmpdir(), 'eventos-'))
+  mkdirSync(join(raiz, 'events'), { recursive: true })
+  writeFileSync(join(raiz, 'events', 'fomc.csv'), fomc)
+  return raiz
+}
+const comun = { sleep: async () => {}, ahora: () => new Date('2026-11-26T20:00:00Z') }
+const texto = (r: { stdout: string; stderr: string }): string => r.stdout + r.stderr
+
+// C21: ninguna prueba de este archivo puede salir a la red; `fetch` global lanza y debe quedar sin llamarse.
+const bomba = vi.fn(() => {
+  throw new Error('red prohibida en tests')
+})
+beforeEach(() => {
+  bomba.mockClear()
+  vi.stubGlobal('fetch', bomba)
+})
+afterEach(() => {
+  expect(bomba).not.toHaveBeenCalled()
+  vi.unstubAllGlobals()
+})
+
+describe('eventos · caché, validación y respaldo', () => {
+  it('C17 · caché de páginas', async () => {
+    const url = `${URL_FED}fomccalendars.htm`
+    const pagina = paginaCalendario([2024, 2025])
+
+    // con la página ya guardada: no se pide
+    const raizCon = mkdtempSync(join(tmpdir(), 'eventos-'))
+    mkdirSync(join(raizCon, 'data', 'raw', 'eventos'), { recursive: true })
+    writeFileSync(join(raizCon, 'data', 'raw', 'eventos', 'fomccalendars.htm'), pagina)
+    const f1 = vi.fn(async (_u: string | URL | Request, _i?: RequestInit) => new Response('otra cosa'))
+    const html = await paginaEnCache({ raiz: raizCon, url, fetch: f1 as unknown as typeof fetch, sleep: comun.sleep })
+    expect(f1).not.toHaveBeenCalled()
+    expect(html).toBe(pagina)
+    expect(leerFed(html, url)).toHaveLength(16)
+
+    // con la caché vacía: se pide una vez y queda guardada
+    const raizVacia = mkdtempSync(join(tmpdir(), 'eventos-'))
+    const f2 = vi.fn(async (_u: string | URL | Request, _i?: RequestInit) => new Response(pagina))
+    const bajada = await paginaEnCache({ raiz: raizVacia, url, fetch: f2 as unknown as typeof fetch, sleep: comun.sleep })
+    expect(f2).toHaveBeenCalledTimes(1)
+    expect(bajada).toBe(pagina)
+    const dir = join(raizVacia, 'data', 'raw', 'eventos')
+    const guardadas = existsSync(dir) ? readdirSync(dir) : []
+    expect(guardadas.some((n) => n.includes('fomccalendars'))).toBe(true)
+    // una segunda lectura ya no pide
+    await paginaEnCache({ raiz: raizVacia, url, fetch: f2 as unknown as typeof fetch, sleep: comun.sleep })
+    expect(f2).toHaveBeenCalledTimes(1)
+  })
+
+  it('C18 · validación de archivos de eventos', () => {
+    // se acepta: 8 filas por año de 2005 a 2026
+    expect(() => validarEventos('fomc', csvFomc(ANIOS))).not.toThrow()
+    expect(() => validarEventos('cpi', csvCpi(ANIOS))).not.toThrow()
+
+    // faltan años o filas: el mensaje nombra el año
+    expect(() => validarEventos('fomc', csvFomc(ANIOS.filter((a) => a !== 2011)))).toThrow(/2011/)
+    const sin2015 = csvFomc(ANIOS.filter((a) => a !== 2015)).split('\n').filter((l) => l !== '').slice(1)
+    const de2015 = NUM.slice(0, 7).map((mm) => `2015-${mm}-15,FOMC,${URL_FED}fomccalendars.htm`)
+    // ordenadas por fecha: el orden no puede ser la causa del rechazo
+    const cuerpo = [...sin2015, ...de2015].sort()
+    expect(() => validarEventos('fomc', [ENCABEZADO, ...cuerpo].join('\n') + '\n')).toThrow(/2015/)
+    expect(() => validarEventos('cpi', csvCpi(ANIOS.filter((a) => a !== 2019)))).toThrow(/2019/)
+
+    // forma del archivo (cada rechazo con su gemelo que sí pasa)
+    const bueno = csvFomc(ANIOS)
+    expect(() => validarEventos('fomc', bueno.replace(ENCABEZADO, 'date,event,url'))).toThrow()
+    const filas = bueno.split('\n').filter((l) => l !== '')
+    const i2015 = filas.findIndex((l) => l.startsWith('2015-03-15'))
+    const repetida = [...filas.slice(0, i2015 + 1), filas[i2015] as string, ...filas.slice(i2015 + 1)]
+    expect(() => validarEventos('fomc', repetida.join('\n') + '\n')).toThrow()
+    const desordenada = [...filas]
+    ;[desordenada[i2015], desordenada[i2015 + 1]] = [desordenada[i2015 + 1] as string, desordenada[i2015] as string]
+    expect(() => validarEventos('fomc', desordenada.join('\n') + '\n')).toThrow()
+    const ajena = filas.map((l, i) => (i === i2015 ? l.replace(URL_FED, 'https://ejemplo.invalid/') : l))
+    expect(() => validarEventos('fomc', ajena.join('\n') + '\n')).toThrow()
+    expect(() => validarEventos('fomc', filas.join('\n') + '\n')).not.toThrow()
+  })
+
+  it('C19 · escribe el archivo cuando la descarga valida', async () => {
+    const raiz = raizConRespaldo(ENCABEZADO + '\n')
+    const f = fedCompleto()
+    const r = await actualizarEventos({ raiz, evento: 'fomc', fetch: f as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(0)
+    expect(f.mock.calls.length).toBeGreaterThanOrEqual(1)
+    const lineas = readFileSync(join(raiz, 'events', 'fomc.csv'), 'utf8').split('\n').filter((l) => l !== '')
+    expect(lineas[0]).toBe(ENCABEZADO)
+    expect(lineas).toHaveLength(1 + 176)
+    const fechas = lineas.slice(1).map((l) => l.split(',')[0] as string)
+    expect(fechas).toEqual([...fechas].sort())
+    expect(new Set(fechas).size).toBe(fechas.length)
+    expect(fechas[0]).toBe('2005-01-15')
+    expect(fechas[fechas.length - 1]).toBe('2026-12-15')
+  })
+
+  it('C20 · respaldo a mano cuando la descarga falla', async () => {
+    // archivo del repo válido + 403: queda igual, código 0 y el aviso nombra fomc.csv
+    const valido = csvFomc(ANIOS)
+    const raiz = raizConRespaldo(valido)
+    const r = await actualizarEventos({ raiz, evento: 'fomc', fetch: sin403() as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(0)
+    expect(texto(r)).toContain('fomc.csv')
+    expect(readFileSync(join(raiz, 'events', 'fomc.csv'), 'utf8')).toBe(valido)
+
+    // archivo con solo el encabezado + 403: falla nombrando el archivo y los años que faltan
+    const vacio = raizConRespaldo(ENCABEZADO + '\n')
+    const r2 = await actualizarEventos({ raiz: vacio, evento: 'fomc', fetch: sin403() as unknown as typeof fetch, ...comun })
+    expect(r2.codigo).not.toBe(0)
+    expect(texto(r2)).toContain('fomc.csv')
+    expect(texto(r2)).toContain('2005')
+    expect(texto(r2)).toContain('2026')
+    expect(readFileSync(join(vacio, 'events', 'fomc.csv'), 'utf8')).toBe(ENCABEZADO + '\n')
+  })
+
+  it('C21 · sin red en los tests', async () => {
+    // el mismo escenario de C19 y C20 con el fetch inyectado: el global (que lanza) nunca se llama
+    const raiz = raizConRespaldo(ENCABEZADO + '\n')
+    const r = await actualizarEventos({ raiz, evento: 'fomc', fetch: fedCompleto() as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(0)
+    const r2 = await actualizarEventos({ raiz: raizConRespaldo(csvFomc(ANIOS)), evento: 'fomc', fetch: sin403() as unknown as typeof fetch, ...comun })
+    expect(r2.codigo).toBe(0)
+    expect(bomba).not.toHaveBeenCalled()
+  })
+})

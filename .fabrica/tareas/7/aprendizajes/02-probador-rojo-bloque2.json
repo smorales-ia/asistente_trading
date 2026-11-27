@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T19:30:00Z",
+  "paso": "pruebas",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "packages/backtest/src/prereg.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Nombres de las funciones de descargar, verificar-datos, leerCrudo, horario, alinear y eventos que los tests deben importar", "donde_busco": [".fabrica/tareas/7/01-spec.md", ".fabrica/tareas/7/01-spec-RF-03.md"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-01",
+      "tipo": "leccion",
+      "resumen": "La spec no nombra la API de 18 módulos y los fixtures no son .test.ts: el probador fijó el contrato y armó los datos en los tests",
+      "firma": "spec/api-sin-nombrar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter backtest exec vitest run src/datos src/velas src/eventos", "extracto": "Test Files 18 failed (18); Error: Cannot find module './horario.ts' imported from …/horario.test.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-02",
+      "tipo": "leccion",
+      "resumen": "Un criterio que compara contra un fixture que solo crea el constructor no se puede escribir en rojo; se usó HTML inline y un caso extra sobre el fixture",
+      "firma": "tests/fixture-del-constructor",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec.md", "extracto": "C15: el test compara contra la lista de fechas escrita a mano en el propio test (sobre fixtures .htm que crea el constructor)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
