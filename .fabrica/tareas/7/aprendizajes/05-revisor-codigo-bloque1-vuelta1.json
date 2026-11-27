@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T19:40:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-01 y RF-02", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Desvíos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "RPC de firma solo para service_role sin es_dueno(): desvío declarado y justificado por la spec.",
+      "firma": "spec/rpc-service-role-sin-es-dueno",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-02"],
+      "fuga": false,
+      "evidencia": [{ "ruta": "supabase/migrations/0003_preregistros.sql", "linea": 40 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": 0.7
+    },
+    {
+      "id": "revisor-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El comando prereg reescribe prereg.md antes de saber si la fila vigente coincide.",
+      "firma": "spec/escritura-antes-de-validar",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [{ "ruta": "packages/backtest/src/prereg.ts", "linea": 91 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": 0.6
+    }
+  ]
+}
