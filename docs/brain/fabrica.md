@@ -84,8 +84,15 @@ dos revisiones de citas…» (pendiente 5).
    «nombra la carpeta». **Salida mientras tanto:** poner el flag **antes** del patrón y de la ruta, es decir
    `grep -rn --exclude-dir=.fabrica "<patrón>" .`, y no escribir el nombre de esa carpeta en la prosa del criterio;
    `criteriosCiegos()` del hook lo confirma sin la nube (§Validar specs sin la nube). Como el hook es núcleo (manifiesto),
-   el arreglo de fondo (admitir el backtick en el lookahead) se pide en `smorales-ia/fabrica`; captura en
+   el arreglo de fondo (admitir el backtick en el lookahead) se pidió en `smorales-ia/fabrica`
+   ([issue 12](https://github.com/smorales-ia/fabrica/issues/12), 27-nov-2026); captura en
    `.fabrica/sesiones/2026-11-27-fa137-exclude-dir.json`.
+7. **El guardia bloquea a ratos con «no encuentro `factory.config.json` en refs/remotes/origin/HEAD» aunque la config
+   esté** (27-nov-2026, worktree del PC, con otras sesiones haciendo git en el mismo repo). `leerConfigRemota()` convierte
+   cualquier fallo de `git cat-file` (tope de 3 s, git ocupado, `packed-refs` en reescritura) en ese mismo mensaje y
+   descarta el stderr, así que el motivo real se pierde. **Salida mientras tanto:** repetir el mismo comando; al segundo
+   intento pasa. Pedido en `smorales-ia/fabrica` ([issue 13](https://github.com/smorales-ia/fabrica/issues/13)):
+   distinguir «la ref no trae el archivo» de «git falló o tardó», mostrar el stderr y reintentar una vez antes de bloquear.
 
 ## Validar specs y desbloquear una tanda sin la nube
 
