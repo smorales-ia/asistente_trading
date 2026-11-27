@@ -1,0 +1,54 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "cambios",
+  "tarea": 7,
+  "bloque": "2/9",
+  "vuelta": 1,
+  "sha_revisado": "4c1e698",
+  "resumen": "Sin secretos en código, tests, fixtures ni informes; sin .env* agregado; sin refs ni URLs de Supabase o n8n; ninguna escritura a la base ni al orquestador (el bloque solo escribe en packages/backtest/data/, fuera de git, y en events/*.csv). Las cinco fuentes son públicas y sin clave (FRED sin api_key, comprobado en C3). Los tests nunca salen a la red: fetch inyectado, dukascopy-node simulado con vi.mock, y en descargar.test.ts y eventos.test.ts el fetch global es una bomba que se afirma no llamada (C20, C21). El diff no toca .claude/, .github/, hooks ni *.check.mjs; radar-core intacto. Sin adjuntos en el pedido (FA-147 no aplica). Un hallazgo medio: la dependencia nueva dukascopy-node 1.51.1 trae wafMode 'auto' por defecto, que ante un desafío del WAF de Dukascopy lanza un navegador Chromium headless (playwright-core, dependencia transitiva) y deja un token en ~/.dukascopy-node/; el descargador no lo apaga. Tres bajos de endurecimiento.",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "packages/backtest/src/datos/dukascopy.ts",
+      "linea": 53,
+      "detalle": "La llamada a `getHistoricalRates` (líneas 53–63) no pasa `wafMode`. En dukascopy-node 1.51.1 el valor por defecto es `wafMode: 'auto'` (dist/esm/chunk-C4M4JTYJ.js:1744) y `wafTokenCache: true` (:1747): si Dukascopy responde con un desafío del WAF, la librería carga `playwright-core`, lanza un Chromium o Chrome del sistema en modo headless (`chromium.launch`, :15771) para conseguir un token y lo guarda en `~/.dukascopy-node/waf-token.json` (:15870), fuera de `packages/backtest/data/`. Es un comportamiento que la spec no describe (RF-03 §3 SÍ: «dukascopy-node, mes a mes con pausa»; §3 NO: «otra dependencia nueva: ni cliente HTTP…»), que ningún test puede ejercitar (la librería está simulada) y que en Actions (RF-18) correría con un navegador del runner sin que nadie lo haya decidido. No expone secretos ni toca producción, por eso es media y no alta.",
+      "sugerencia": "Pasar `wafMode: 'off'` y `wafTokenCache: false` en la llamada de dukascopy.ts:53 (la librería falla con un error claro en vez de abrir un navegador; los reintentos quedan en `retryCount`/`pauseBetweenRetriesMs` que ya se pasan). Afirmarlo en dukascopy.test.ts C4, que ya inspecciona los argumentos de cada llamada (`arg.timeframe`, `arg.instrument`): agregar `expect(arg?.wafMode).toBe('off')`. Dejar en los pendientes del PR que playwright-core llega como dependencia transitiva y que, si Sergio quisiera el modo WAF, es una decisión suya."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "pnpm-lock.yaml",
+      "linea": 837,
+      "detalle": "`dukascopy-node@1.51.1` (línea 828) arrastra `playwright-core@1.64.1` (línea 837; con `hasBin`, línea 457), una librería de automatización de navegador, a un CLI que solo necesita HTTP. Verificado: el lockfile agregado no trae `requiresBuild` ni scripts de instalación (grep vacío), las versiones van fijas con `integrity`, y `dukascopy-node` se importa solo de forma dinámica dentro del descargador (dukascopy.ts:47), así que no se carga en los tests ni en las demás órdenes. Es superficie de cadena de suministro añadida, no un hueco: queda como constancia.",
+      "sugerencia": "Ninguna acción de código (la dependencia la nombra la Spec RF-03 y se fija con versión exacta, RNF-04). Anotar en «Pendientes» del PR que playwright-core entra con dukascopy-node para que Sergio lo sepa; si algún día se cambia de librería, revisar que la nueva no arrastre un navegador."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/binance.ts",
+      "linea": 43,
+      "detalle": "`inflateRawSync(datos)` descomprime el CSV del ZIP mensual sin tope de salida. El `.CHECKSUM` (binance.ts:76–78) protege contra corrupción en tránsito, pero viene del mismo origen que el ZIP: un ZIP malicioso o dañado del lado del servidor pasa el checksum y puede expandirse a gigabytes en memoria y tumbar la corrida (Actions o PC). Riesgo bajo: no hay servidor expuesto ni datos de terceros, solo el fallo de una corrida.",
+      "sugerencia": "`inflateRawSync(datos, { maxOutputLength: 256 * 1024 * 1024 })` (o un tope acorde a un mes de klines, que son < 1 MB) y rechazar con un mensaje que nombre el ZIP si se supera. Sin cambios en C5–C7."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/manifiesto.ts",
+      "linea": 44,
+      "detalle": "`leerManifiesto` devuelve el JSON con un cast (`valor as EntradaManifiesto[]`) sin validar cada entrada. Después `leer.ts:23`, `verificar-datos.ts:20` y `descargar.ts:73` hacen `join(raiz, e.path)` y leen ese archivo. Hoy el manifiesto es local y lo escribe este mismo código, así que no hay vector; pero RF-17 y RF-18 (specs hermanas) traen el manifiesto desde el bucket `datos-mercado` de Storage, y en ese momento un `path` con `..` o absoluto haría que `leerCrudo` o `verificar-datos` leyeran fuera de `packages/backtest/` (el filtro `startsWith(carpeta)` de leer.ts:20 no lo impide: `data/raw/binance/../../..` también empieza por la carpeta). Una entrada sin `path` además rompe con TypeError en vez de un error con nombre.",
+      "sugerencia": "En `leerManifiesto`, validar cada entrada antes de devolverla: `path` string que calce con `/^data\\/raw\\/[A-Za-z0-9_\\-\\/]+\\.csv$/` (sin segmentos `..`, coincide con C9 «`path` empieza por `data/raw/`») y `sha256` de 64 hex; rechazar con «manifest.json: entrada N inválida». Deja a RF-17/RF-18 un lector ya endurecido."
+    }
+  ],
+  "verificado": [
+    "git diff 260dd2b...HEAD (cierre del bloque 1 → HEAD 4c1e698), sin .fabrica ni lockfile: grep de api_key|secret|token|bearer|password|x-api-key|webhook|AKIA|sk-|ghp_|JWT|supabase.co|refs de proyecto|SERVICE_ROLE|NEXT_PUBLIC|process.env|.env|@radix-ui|asChild|dangerouslySetInnerHTML|child_process|exec|spawn|eval sobre las líneas agregadas: solo cli.ts:42 (`env: process.env` hacia ejecutarPrereg, ya revisado en el bloque 1) y fred.test.ts (afirma la ausencia de `api_key`)",
+    "git diff --name-status: ningún .env*; ningún archivo fuera de packages/backtest/, package.json del paquete y pnpm-lock.yaml; nada en .claude/, .github/, hooks ni *.check.mjs",
+    "Líneas agregadas en .fabrica/tareas/7 en este bloque: grep de claves, JWT, PAT, Bearer, x-api-key, correos y RUT: vacío",
+    "URLs fijas en src (no test): solo endpoints públicos de Yahoo, FRED, data.binance.vision, Bitstamp, federalreserve.gov y bls.gov; ninguna lleva clave; FRED sin api_key (fred.ts:7, afirmado en C3)",
+    "Red en tests: fetch inyectado en todos los casos; vi.mock('dukascopy-node') en descargar.test.ts y dukascopy.test.ts; vi.stubGlobal('fetch', bomba) + expect(bomba).not.toHaveBeenCalled() en descargar.test.ts (C20) y en afterEach de eventos.test.ts (C21); construir.test.ts inyecta un fetch que lanza y actualizarEventos simulado",
+    "Escrituras en disco: descargar.ts y eventos.ts escriben bajo `raiz` (`data/`, `events/`); en tests `raiz` es siempre mkdtempSync; construir.test.ts copia CARPETA_CONFIG a una carpeta temporal antes de escribir instruments.yaml (no toca packages/backtest/config/**)",
+    "Rutas: carpetaSimbolo quita todo fuera de [A-Za-z0-9_-] (manifiesto.ts:21); fuente y timeframe salen del catálogo y de DESCARGADORES (descargar.ts); --desde/--hasta validados con FORMA_MES (descargar.ts:81–82); nombre de la caché de páginas sale del pathname de URLs fijas (eventos.ts:46)",
+    "Datos remotos que llegan a archivos del repo: events/*.csv se arma solo con fechas extraídas por regex, nombres de evento fijos y la URL fija de la página (eventos.ts textoEventos); validarEventos exige 3 columnas, fecha AAAA-MM-DD real, orden, sin repetidas y source_url del dominio (eventos.ts:67–86)",
+    "User-Agent (http.ts:11): cadena genérica de navegador, sin correo ni nombre (RF-04 §6 «genérico y sin datos de contacto»)",
+    "dukascopy-node 1.51.1 instalado: sin scripts de instalación propios; dependencias chalk, cli-progress, commander, dayjs, debug, fastest-validator, fs-extra, playwright-core; wafMode por defecto 'auto' (dist/esm/chunk-C4M4JTYJ.js:1744), chromium.launch (:15771), token en homedir()/.dukascopy-node/waf-token.json (:15870)",
+    "Lockfile agregado: sin requiresBuild/postinstall/preinstall; sin .npmrc ni pnpm.onlyBuiltDependencies en el repo (pnpm 9.15.9)",
+    "Fixtures: precios y fechas inventados y declarados como tales (`_leeme` y comentarios HTML); ningún dato personal ni de cliente; sin carpeta adjuntos/ ni 00-adjuntos.md en la tarea",
+    "Sin escrituras a Supabase ni n8n en el bloque; sin refs de proyecto; radar-core no se toca; packages/backtest/config/** no se toca"
+  ]
+}
