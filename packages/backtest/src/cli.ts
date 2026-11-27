@@ -1,16 +1,17 @@
 // Entrada de `pnpm backtest <orden>` (Spec §2.2 · `scripts/producto/gate-paso.mjs`). Órdenes: `prereg` (RF-02),
-// `descargar <fuente>` y `verificar-datos` (RF-03), `velas` (RF-04); las demás (correr, informe, fixtures, subir)
-// llegan con sus RF. `descargar` y `velas` salen a la red: solo en Actions o en el PC, nunca en la nube de la fábrica
+// `descargar <fuente>` y `verificar-datos` (RF-03), `velas` (RF-04), `correr --bloque <bloque>` (RF-10); las demás
+// (informe, fixtures, subir) llegan con sus RF. `descargar` y `velas` salen a la red: solo en Actions o en el PC, nunca en la nube de la fábrica
 // (DE-12, RT-12).
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { descargar, type OpcionesDescarga } from './datos/descargar.ts'
 import { verificarDatos } from './datos/verificar-datos.ts'
 import { actualizarEventos } from './eventos/eventos.ts'
+import { ejecutarCorrer } from './matriz/correr.ts'
 import { ejecutarPrereg, type Resultado } from './prereg.ts'
 import { ejecutarVelas } from './velas/construir.ts'
 
-const ORDENES = ['prereg', 'descargar', 'verificar-datos', 'velas'] as const
+const ORDENES = ['prereg', 'descargar', 'verificar-datos', 'velas', 'correr'] as const
 
 /** Carpeta del paquete backtest (donde viven `data/` y `events/`). */
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -46,6 +47,8 @@ async function ejecutar(orden: string | undefined, resto: readonly string[]): Pr
       return verificarDatos({ raiz: RAIZ })
     case 'velas':
       return ejecutarVelas({ raiz: RAIZ, actualizarEventos, fetch: globalThis.fetch, sleep: dormir, ahora: () => new Date() })
+    case 'correr':
+      return ejecutarCorrer({ argv: resto, raiz: RAIZ, env: process.env, fetch: globalThis.fetch })
     default:
       return null
   }

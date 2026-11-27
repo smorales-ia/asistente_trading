@@ -64,3 +64,13 @@ export { crearAzar } from './estadistica/azar.ts'
 export { calcularMetricas } from './estadistica/metricas.ts'
 export { percentil } from './estadistica/percentil.ts'
 export type { Metricas, OpcionesMetricas, OperacionCerrada, SaltadaCorrida } from './estadistica/tipos.ts'
+
+// Clasificación de una corrida (RF-11 · RN-28 · RN-29): la misma regla que `clasificar_backtest()` en Postgres.
+export { clasificarBacktest } from './clasificacion/clasificar.ts'
+export type {
+  Clasificacion,
+  ContextoClasificacion,
+  Criterios,
+  FilaClasificable,
+  ResultadoClasificacion,
+} from './clasificacion/clasificar.ts'
