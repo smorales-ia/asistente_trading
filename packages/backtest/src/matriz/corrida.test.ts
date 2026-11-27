@@ -90,7 +90,10 @@ describe('una corrida', () => {
     const cierres = velasRecibidas.map((v) => v.close)
     const i = res.operaciones[0]?.senal.indice as number
     expect(res.operaciones[0]?.indicadores.ema20).toBeCloseTo(ema(cierres, 20)[i] as number, 9)
-    expect(res.operaciones[0]?.indicadores.ema200).toBeCloseTo(ema(cierres, 200)[i] as number, 9)
+    // La señal del 2005-01-03 tiene ~154 velas: la EMA200 aún no existe (RN-18) y sale como null (celda vacía).
+    expect(res.operaciones[0]?.indicadores.ema200).toBeNull()
+    const j = res.operaciones[1]?.senal.indice as number
+    expect(res.operaciones[1]?.indicadores.ema200).toBeCloseTo(ema(cierres, 200)[j] as number, 9)
     expect(res.operaciones[0]?.indicadores.rsi14).toBeCloseTo(rsi(cierres, 14)[i] as number, 9)
     const a = atr(velasRecibidas.map((v) => v.high), velasRecibidas.map((v) => v.low), cierres, 14)
     expect(res.operaciones[0]?.indicadores.atr14).toBeCloseTo(a[i] as number, 9)

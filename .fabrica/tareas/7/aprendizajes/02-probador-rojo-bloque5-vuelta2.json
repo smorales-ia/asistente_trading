@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T23:25:00.000Z",
+  "paso": "pruebas-bloque5-vuelta2",
+  "vuelta": 2,
+  "lecturas": { "archivos": [{ "ruta": ".fabrica/tareas/7/06-aprobacion.json", "util": "si" }], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "probador-01",
+      "tipo": "leccion",
+      "resumen": "toBeCloseTo(NaN) falla siempre: un indicador sin calentamiento se afirma como null, no con la serie.",
+      "sintoma": "corrida.test.ts:93 comparaba ema200 de una señal con 154 velas contra la serie (NaN).",
+      "solucion": "Afirmar toBeNull() en la señal temprana y comparar con la serie en una señal tardía (índice > 200).",
+      "prevencion": "Antes de comparar con una serie de indicador, comprobar que el índice supera su período de calentamiento.",
+      "firma": "tests/aserciones-sobre-nan",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter backtest exec vitest run src/matriz/corrida.test.ts", "extracto": "Test Files 1 passed (1) · Tests 1 passed (1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

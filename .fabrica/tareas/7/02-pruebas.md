@@ -56,6 +56,12 @@ Todos los casos fallan hoy por la misma razón: el módulo que la spec crea aún
 - **RF-11 · fixture `filas.json`** (30 filas con resultado escrito a mano) y `mod.ts`: no son tests; los crea el constructor, y C10/C11 lo exigen. C10 verifica estructura, cobertura mínima (los 18 criterios fallando solos, umbral, `null`, `guardian`, agrupada, ≥ 2 motivos, `prueba` con y sin diseño previo) y que cada resultado coincida con `esperado`; el valor de `esperado` debe escribirse a mano desde la spec, no copiarse de la salida de la función.
 - **Mensaje canónico y Regla D** (skill `reglas-proyecto`): no aplican, no hay pantalla en este bloque.
 
+## Vuelta 2 (pendiente del aprobador)
+
+- C12 en `packages/backtest/src/matriz/corrida.test.ts`: la señal del 2005-01-03 no tiene EMA200 (RN-18), ahora se afirma `ema200` null y la serie se compara en la señal del 2018-12-31 (`operaciones[1]`).
+- Comando: `pnpm --filter backtest exec vitest run src/matriz/corrida.test.ts` -> 1 pasado / 0 fallidos. `pnpm typecheck`: sin errores en ese archivo.
+- Candado: sin cambios a la lista (solo se tocó `corrida.test.ts`).
+
 ## Candado
 
 Archivos de test creados (el constructor no puede editarlos):
