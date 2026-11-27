@@ -1,8 +1,0 @@
-{
-  "decision": "otra_vuelta",
-  "vuelta": 1,
-  "pendientes": [
-    "[probador-rojo] packages/backtest/src/matriz/corrida.test.ts:93 — la aserción no la puede pasar ninguna implementación: la señal del 2005-01-03 es la vela con índice 154 del archivo (empieza el 2004-06-01), la EMA200 todavía no tiene valor (NaN, RN-18) y `toBeCloseTo(NaN)` falla con cualquier valor recibido. RF-10 · C12 no pide indicadores, y C30 pide «null como celda vacía». Cambia la línea 93 por `expect(res.operaciones[0]?.indicadores.ema200).toBeNull()`. Para mantener la comprobación de la serie, agrega la misma comparación `toBeCloseTo(ema(cierres, 200)[j], 9)` sobre `res.operaciones[1]`, con `j = res.operaciones[1]?.senal.indice` (señal del 2018-12-31, índice de unas 3.800 velas). No toques el código de `corrida.ts` — verifica: `pnpm --filter backtest exec vitest run src/matriz/corrida.test.ts` en verde y gate `test` con backtest 95/95"
-  ],
-  "descartes": []
-}
