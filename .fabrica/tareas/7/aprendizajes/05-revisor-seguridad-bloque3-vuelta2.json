@@ -1,0 +1,190 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-11-27T21:20:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea · §Candado",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "seccion": "Reglas §1.5 · Arquitectura de datos · Cosas que NO debe hacer",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/01-spec.md",
+        "seccion": "RF-05, RF-06 y RF-07: §3 Alcance, §4 Archivos a tocar, §6 Riesgos y supuestos",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/03-construccion.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/04-gate.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/06-aprobacion.json",
+        "seccion": "pendientes de la vuelta 1 (revisión omitida por gate rojo)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/02-pruebas.md",
+        "seccion": "Contrato de API · Candado · Vuelta 2",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/contexto.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/bloques/2/05-rev-seguridad.json",
+        "seccion": "formato y bajas pendientes de bloques anteriores",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": "docs/brain/ambientes.md",
+        "seccion": "Mapa · Variables · Reglas",
+        "util": "si"
+      },
+      {
+        "ruta": "packages/backtest/src/eventos/eventos.ts",
+        "seccion": "Evento, EVENTOS, ENCABEZADO_EVENTOS (RF-04)",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un lector de archivos que recibe nombres desde la configuración debe acotarlos (lista cerrada o regex) antes del join, aunque hoy la configuración esté bajo candado.",
+      "sintoma": "cargar.ts:20–21 arma `join(dirEventos, `${evento}.csv`)` con nombres de `veto_macro.eventos` (params.yaml) validados solo como strings; RF-04 ya exporta la lista cerrada `EVENTOS` y el tipo `Evento` que el módulo nuevo no reutiliza.",
+      "causa_raiz": "La spec de RF-07 describe `eventos` como «lista de nombres» (p. ej. ['fomc','cpi','nfp']) sin fijar el tipo, y el constructor tipó `readonly string[]` para no depender de RF-04; el enlace con la lista cerrada que ya existía quedó fuera (FA-125).",
+      "solucion": "Hallazgo bajo: tipar `eventos` como `readonly Evento[]` (import de './eventos.ts') o rechazar con regex `^[a-z0-9_-]+$` antes del join; para un bloque posterior o INT-1, cuando RF-10 enganche opcionesVetos.",
+      "prevencion": "Cuando un módulo nuevo lee archivos por nombre, el revisor busca con grep si otro módulo del paquete ya exporta la lista cerrada de esos nombres (`export const … readonly …[]`) y pide reutilizarla: cierra la ruta y evita la copia.",
+      "firma": "secretos/ruta-desde-configuracion-sin-acotar",
+      "alcance": "plataforma:node",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [
+        "RF-07",
+        "RF-04"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "packages/backtest/src/eventos/cargar.ts",
+          "linea": 21,
+          "extracto": "const ruta = join(dirEventos, nombre)"
+        },
+        {
+          "ruta": "packages/backtest/src/eventos/cargar.ts",
+          "linea": 60,
+          "extracto": "if (!Array.isArray(lista) || lista.some((e) => typeof e !== 'string')) throw new Error('params.yaml: veto_macro.eventos debe ser una lista de nombres')"
+        },
+        {
+          "ruta": "packages/backtest/src/eventos/eventos.ts",
+          "linea": 13,
+          "extracto": "export const EVENTOS: readonly Evento[] = ['fomc', 'cpi', 'nfp']"
+        },
+        {
+          "comando": "grep -rln 'cargarEventosMacro\\|opcionesVetos' packages --include='*.ts' --include='*.mjs'",
+          "extracto": "packages/backtest/src/eventos/cargar.ts\npackages/backtest/src/eventos/cargar.test.ts"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'join(dirEventos' packages/backtest/src/eventos/cargar.ts junto con grep -n 'readonly Evento\\[\\]\\|^[a-z0-9_-]+\\$' en el mismo archivo: el primero sin el segundo es el hallazgo.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Si la revisión de la vuelta 1 se omitió por gate rojo, la vuelta 2 es la primera revisión del bloque: se mide el bloque entero contra el cierre del bloque anterior.",
+      "sintoma": "06-aprobacion.json de la vuelta 1 pedía «correr la revisión omitida»; no había 05-rev-seguridad.json previo del bloque 3 con el que acotar (a diferencia del bloque 2, donde la vuelta 2 solo remidió 4 líneas).",
+      "causa_raiz": "El flujo salta la revisión cuando el gate está rojo; el aprobador la deja como pendiente y el revisor de la vuelta siguiente hereda un bloque entero sin revisar.",
+      "solucion": "Dos diffs: `git diff --stat <cierre bloque anterior>..HEAD -- . ':(exclude).fabrica'` (alcance completo, 28 archivos) y `git diff --stat <construcción v1>..HEAD -- . ':(exclude).fabrica'` (qué cambió en la vuelta: 2 tests, 5 líneas); releer entero cada archivo del primero y repetir todos los grep sobre él.",
+      "prevencion": "En vuelta K ≥ 2, mirar primero si existe `05-rev-seguridad.json` (o el del bloque en `bloques/<k>/`) para esa vuelta anterior; si no existe, la revisión es completa y el `verificado` lo dice para que el aprobador no la tome por incremental.",
+      "firma": "metodo/primera-revision-en-vuelta-2",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/06-aprobacion.json",
+          "linea": 7,
+          "extracto": "[gate] tras los dos arreglos anteriores, repetir el gate completo y correr la revisión (revisor-seguridad y revisor-codigo, carril sin-ui), omitida en esta vuelta por el gate rojo"
+        },
+        {
+          "comando": "git diff --stat bf7f9e5..HEAD -- . ':(exclude).fabrica' | tail -1",
+          "extracto": "28 files changed, 3185 insertions(+)"
+        },
+        {
+          "comando": "git diff --stat b4da679..HEAD -- . ':(exclude).fabrica'",
+          "extracto": "packages/radar-core/src/motor/escalera.test.ts | 3 ++-\n packages/radar-core/src/motor/simular.test.ts  | 4 +++-\n 2 files changed, 5 insertions(+), 2 deletions(-)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El grep de pureza de radar-core (RT-01 · RNF-02) sobre src/motor sin tests salió vacío al primer intento: la skill stack-app y los C31/C20/C15 ya guiaron al constructor.",
+      "sintoma": "Ninguno: `Date.now`, `Math.random`, `process.env`, `new Date()` sin argumento e imports `node:`/`npm:`/`jsr:` ausentes en 11 módulos del motor; `tipos.ts:191` usa `new Date(ms)` con argumento y `Date.UTC`, que son aritmética determinista.",
+      "solucion": "Mantener el grep como comprobación fija del revisor cuando el diff toca `packages/radar-core/src/**`, con `--exclude='*.test.ts'` (los tests sí usan `new Date(ms)` y `Date.parse` para armar fechas).",
+      "prevencion": "El grep del revisor debe distinguir `new Date()` sin argumento de `new Date(ms)`: el patrón `new Date\\(\\)` (paréntesis vacíos) evita un falso positivo en la aritmética de calendario de tipos.ts.",
+      "firma": "tests/pureza-radar-core-grep",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": [
+        "RF-05",
+        "RF-06",
+        "RF-07"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "grep -rnE \"Date\\.now|Math\\.random|process\\.env|new Date\\(\\)|from ['\\\"](node:|npm:|jsr:)|require\\(|fetch\\(|import\\(\" packages/radar-core/src/motor --include='*.ts' --exclude='*.test.ts'; echo $?",
+          "extracto": "1"
+        },
+        {
+          "ruta": "packages/radar-core/src/motor/tipos.ts",
+          "linea": 191,
+          "extracto": "const fecha = new Date(ms)\n  return Math.floor(Date.UTC(fecha.getUTCFullYear(), fecha.getUTCMonth() + 1, 1) / MS_DIA)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El mismo grep con `--exclude='*.test.ts'` debe salir con código 1 en cada bloque que toque packages/radar-core/src/.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
