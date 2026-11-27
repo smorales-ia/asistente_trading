@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+import { crearEscalera } from './escalera.ts'
+
+// RF-05 · C15 a C18 (RN-02).
+// Contrato de la API que fija este test (la spec no nombra las funciones):
+//   crearEscalera(capitalInicial: number): Escalera   (objeto con estado, solo en memoria)
+//   escalera.registrarCierre({ tiempoCierreUtc, resultadoUsd, rNeto }): void   operación cerrada (capital cerrado += resultadoUsd)
+//   escalera.registrarLlenado(tiempoUtc): void                                  entrada llenada (para los topes)
+//   escalera.riesgoPct(): number   riesgo por operación vigente en % (1 = 1 %): menor entre el del escalón por drawdown y el de la racha
+//   escalera.evaluarEntrada(tiempoUtc): { permitida: true } | { permitida: false; motivo: string }
+//   escalera.capitalCerrado(): number
+// «Cerradas desde que se entró al escalón» (C16) = las que se cierran después de la que lo hizo entrar.
+// Semana = lunes a domingo UTC; día = fecha UTC; pausa de 7 días calendario desde el cierre de la 5.ª pérdida.
+const c = (tiempoCierreUtc: string, resultadoUsd: number, rNeto: number) => ({ tiempoCierreUtc, resultadoUsd, rNeto })
+const T = (fecha: string, hora = '21'): string => `${fecha}T${hora}:00:00Z`
+
+function conCapital(capital: number) {
+  const e = crearEscalera(5000)
+  e.registrarCierre(c(T('2025-03-10'), capital - 5000, -1))
+  return e
+}
+
+describe('RF-05 · escalera de riesgo', () => {
+  it('C15 · escalón por drawdown', () => {
+    const esperado: [number, number][] = [
+      [4850, 1],
+      [4800, 0.75],
+      [4750, 0.75],
+      [4650, 0.5],
+      [4550, 0.5],
+      [4500, 0],
+    ]
+    for (const [capital, riesgo] of esperado) {
+      expect(conCapital(capital).riesgoPct(), `capital ${capital}`).toBeCloseTo(riesgo, 9)
+    }
+    // DD 3 %, 4 % y 5 %: se puede entrar
+    for (const capital of [4850, 4800, 4750]) {
+      expect(conCapital(capital).evaluarEntrada(T('2025-03-12')).permitida, `capital ${capital}`).toBe(true)
+    }
+    // DD 7 % y 9 %: sin entradas el resto del mes calendario UTC, y sí desde el mes siguiente
+    for (const capital of [4650, 4550]) {
+      const e = conCapital(capital)
+      expect(e.evaluarEntrada(T('2025-03-12'))).toEqual({ permitida: false, motivo: 'escalera_sin_entradas_mes' })
+      expect(e.evaluarEntrada(T('2025-03-31'))).toEqual({ permitida: false, motivo: 'escalera_sin_entradas_mes' })
+      expect(e.evaluarEntrada(T('2025-04-01')).permitida).toBe(true)
+    }
+    // DD 10 %: revisión, toda entrada posterior queda rechazada
+    const e10 = conCapital(4500)
+    expect(e10.evaluarEntrada(T('2025-03-12'))).toEqual({ permitida: false, motivo: 'escalera_revision' })
+    expect(e10.evaluarEntrada(T('2026-01-05'))).toEqual({ permitida: false, motivo: 'escalera_revision' })
+  })
+
+  it('C16 · subir escalón con ≥ 5 cerradas', () => {
+    const e = crearEscalera(5000)
+    e.registrarCierre(c(T('2025-03-03'), -250, -1)) // 4.750: DD 5 %
+    expect(e.riesgoPct()).toBeCloseTo(0.75, 9)
+    const ganancias = [10, 10, 10, 10, 15] // termina en 4.805: DD 3,9 %
+    ganancias.slice(0, 4).forEach((g, k) => e.registrarCierre(c(T(`2025-03-0${4 + k}`), g, 0.2)))
+    expect(e.riesgoPct()).toBeCloseTo(0.75, 9) // 4 cerradas, DD 4,2 %
+    e.registrarCierre(c(T('2025-03-10'), 15, 0.3))
+    expect(e.capitalCerrado()).toBeCloseTo(4805, 6)
+    expect(e.riesgoPct()).toBeCloseTo(1, 9) // 5 cerradas y DD 3,9 %
+
+    const con4 = crearEscalera(5000)
+    con4.registrarCierre(c(T('2025-03-03'), -250, -1))
+    for (const [k, g] of [10, 10, 10, 65].entries()) con4.registrarCierre(c(T(`2025-03-0${4 + k}`), g, 0.2))
+    expect(con4.capitalCerrado()).toBeCloseTo(4845, 6) // DD 3,1 % pero solo 4 cerradas
+    expect(con4.riesgoPct()).toBeCloseTo(0.75, 9)
+  })
+
+  it('C17 · rachas de pérdidas', () => {
+    const e = crearEscalera(5000)
+    expect(e.riesgoPct()).toBeCloseTo(1, 9)
+    e.registrarCierre(c(T('2025-03-03'), -10, -0.2))
+    e.registrarCierre(c(T('2025-03-04'), -10, -0.2))
+    expect(e.riesgoPct()).toBeCloseTo(1, 9)
+    e.registrarCierre(c(T('2025-03-05'), -10, -0.2))
+    expect(e.riesgoPct()).toBeCloseTo(0.5, 9)
+    e.registrarCierre(c(T('2025-03-06'), 10, 0.2))
+    expect(e.riesgoPct()).toBeCloseTo(0.5, 9) // una ganancia no basta
+    e.registrarCierre(c(T('2025-03-07'), 10, 0.2))
+    expect(e.riesgoPct()).toBeCloseTo(1, 9) // 2 ganancias seguidas
+
+    // 5 pérdidas seguidas, la 5.ª el 2025-03-05: una semana de pausa
+    const p = crearEscalera(5000)
+    for (const f of ['2025-02-27', '2025-02-28', '2025-03-03', '2025-03-04']) p.registrarCierre(c(T(f), -10, -0.2))
+    expect(p.evaluarEntrada(T('2025-03-06')).permitida).toBe(true) // con 4 todavía se entra (con riesgo 0,5 %)
+    p.registrarCierre(c(T('2025-03-05'), -10, -0.2))
+    expect(p.evaluarEntrada(T('2025-03-06'))).toEqual({ permitida: false, motivo: 'pausa_semana' })
+    expect(p.evaluarEntrada(T('2025-03-11'))).toEqual({ permitida: false, motivo: 'pausa_semana' })
+    expect(p.evaluarEntrada(T('2025-03-13')).permitida).toBe(true)
+  })
+
+  it('C18 · semana a −3 % y topes', () => {
+    const e = crearEscalera(5000)
+    e.registrarCierre(c(T('2025-03-04'), -80, -0.5))
+    e.registrarCierre(c(T('2025-03-05'), -80, -0.5)) // −160 = −3,2 % de 5.000 en la semana
+    expect(e.evaluarEntrada(T('2025-03-06'))).toEqual({ permitida: false, motivo: 'semana_menos_3' })
+    expect(e.evaluarEntrada(T('2025-03-10')).permitida).toBe(true) // semana nueva
+    // gemelo de presencia: −100 (−2 %) en la semana no frena
+    const menos = crearEscalera(5000)
+    menos.registrarCierre(c(T('2025-03-04'), -50, -0.5))
+    menos.registrarCierre(c(T('2025-03-05'), -50, -0.5))
+    expect(menos.evaluarEntrada(T('2025-03-06')).permitida).toBe(true)
+
+    // tope diario: 2 llenados el mismo día UTC
+    const d = crearEscalera(5000)
+    d.registrarLlenado('2025-03-04T14:00:00Z')
+    expect(d.evaluarEntrada(T('2025-03-04')).permitida).toBe(true)
+    d.registrarLlenado('2025-03-04T18:00:00Z')
+    expect(d.evaluarEntrada(T('2025-03-04'))).toEqual({ permitida: false, motivo: 'tope_diario' })
+    expect(d.evaluarEntrada(T('2025-03-05')).permitida).toBe(true)
+
+    // tope semanal: 4 llenados de lunes a domingo UTC
+    const s = crearEscalera(5000)
+    for (const f of ['2025-03-03', '2025-03-04', '2025-03-05']) s.registrarLlenado(T(f))
+    expect(s.evaluarEntrada(T('2025-03-07')).permitida).toBe(true)
+    s.registrarLlenado(T('2025-03-06'))
+    expect(s.evaluarEntrada(T('2025-03-07'))).toEqual({ permitida: false, motivo: 'tope_semanal' })
+    expect(s.evaluarEntrada(T('2025-03-10')).permitida).toBe(true)
+  })
+})
