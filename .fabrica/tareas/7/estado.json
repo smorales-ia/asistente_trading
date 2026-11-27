@@ -2,15 +2,15 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "bloqueada",
+  "etapa": "spec",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": {
-    "etapa": "spec",
-    "motivo": "spec: 2 rechazos seguidos de formato (FA-137) en RF-05, RF-08, RF-09, RF-15 y RF-17: el primer rechazo pidió excluir .fabrica (--exclude-dir=.fabrica) y el segundo rechaza que el criterio nombre .fabrica; RF-01, RF-02, RF-16 y RF-18 pasaron con el flag antes de la ruta. Además INT-1 quedó BLOQUEADA: alcance sin dueño (lectura de data/manifest.json en el bucket datos-mercado entre RF-17 y RF-18)",
-    "fecha": "2026-11-26T20:48:46.719Z"
+  "bloqueo": null,
+  "espera": {
+    "motivo": "relevo de sesión · desbloqueada: specs corregidas en la rama: FA-137 en RF-05, RF-08, RF-09, RF-15, RF-17 (flag --exclude-dir antes del patrón, prosa sin nombrar la carpeta) e INT-1 destrabada (RF-17 lee data/manifest.json y RF-18 crea la política select acotada al manifiesto; C27 reescrito)",
+    "desde": "2026-11-27T14:34:06.959Z",
+    "ultima": "2026-11-27T14:34:06.959Z"
   },
-  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -29,6 +29,11 @@
       "resultado": "BLOQUEADO: spec: 2 rechazos seguidos de formato (FA-137) en RF-05, RF-08, RF-09, RF-15 y RF-17: el primer rechazo pidió excluir .fabrica (--exclude-dir=.fabrica) y el segundo rechaza que el criterio nombre .fabrica; RF-01, RF-02, RF-16 y RF-18 pasaron con el flag antes de la ruta. Además INT-1 quedó BLOQUEADA: alcance sin dueño (lectura de data/manifest.json en el bucket datos-mercado entre RF-17 y RF-18)",
       "fecha": "2026-11-26T20:48:46.719Z",
       "sesion": "cse_012gisQPCzAvVkMtRpn9m8Nt"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "desbloqueada: specs corregidas en la rama: FA-137 en RF-05, RF-08, RF-09, RF-15, RF-17 (flag --exclude-dir antes del patrón, prosa sin nombrar la carpeta) e INT-1 destrabada (RF-17 lee data/manifest.json y RF-18 crea la política select acotada al manifiesto; C27 reescrito)",
+      "fecha": "2026-11-27T14:34:06.959Z"
     }
   ],
   "tanda": {
@@ -193,5 +198,16 @@
         "archivos": []
       }
     ]
-  }
+  },
+  "desbloqueos": [
+    {
+      "fecha": "2026-11-27T14:34:06.959Z",
+      "arreglo": "specs corregidas en la rama: FA-137 en RF-05, RF-08, RF-09, RF-15, RF-17 (flag --exclude-dir antes del patrón, prosa sin nombrar la carpeta) e INT-1 destrabada (RF-17 lee data/manifest.json y RF-18 crea la política select acotada al manifiesto; C27 reescrito)",
+      "bloqueo": {
+        "etapa": "spec",
+        "motivo": "spec: 2 rechazos seguidos de formato (FA-137) en RF-05, RF-08, RF-09, RF-15 y RF-17: el primer rechazo pidió excluir .fabrica (--exclude-dir=.fabrica) y el segundo rechaza que el criterio nombre .fabrica; RF-01, RF-02, RF-16 y RF-18 pasaron con el flag antes de la ruta. Además INT-1 quedó BLOQUEADA: alcance sin dueño (lectura de data/manifest.json en el bucket datos-mercado entre RF-17 y RF-18)",
+        "fecha": "2026-11-26T20:48:46.719Z"
+      }
+    }
+  ]
 }

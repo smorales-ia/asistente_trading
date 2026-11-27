@@ -2,9 +2,8 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** specs · **Etapa:** bloqueada
+- **Fase:** specs · **Etapa:** spec
 - **Bloques:** 9 · listos 0 · parciales 0 · bloqueados 0 · por hacer 9
-- **BLOQUEADA** en «spec»: spec: 2 rechazos seguidos de formato (FA-137) en RF-05, RF-08, RF-09, RF-15 y RF-17: el primer rechazo pidió excluir .fabrica (--exclude-dir=.fabrica) y el segundo rechaza que el criterio nombre .fabrica; RF-01, RF-02, RF-16 y RF-18 pasaron con el flag antes de la ruta. Además INT-1 quedó BLOQUEADA: alcance sin dueño (lectura de data/manifest.json en el bucket datos-mercado entre RF-17 y RF-18)
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
@@ -40,7 +39,7 @@
 | RF-16 | 7 | lista | — |
 | RF-17 | 7 | lista | — |
 | RF-18 | 8 | lista | — |
-| INT-1 | 9 | BLOQUEADA | alcance sin dueño — que la pantalla Datos lea `data/manifest.json` del bucket `datos-mercado` con la sesión de un `dueno` o `lector` (Spec §8.2 fila «Datos», §6.1, §3.2): lo excluyen RF-17 (§3 NO, «→ RF-18») y RF-18 (§3 SÍ «sin políticas para `authenticated` ni `anon`» y C27, que exige que ninguna política nombre `'datos-mercado'`); además RF-17 baja `manifest.json` (C10) y RF-18 sube `data/manifest.json` (C14, C15) |
+| INT-1 | 9 | lista | — |
 
 ## Preguntas para Sergio
 - **RF-01** · P1 · ¿Quién baja las 300 velas reales por activo para los fixtures de RF-01, y cuándo (una corrida a mano de Actions o el PC de Sergio)? · **Bloquea:** no · **Se resuelve con:** RT-12, DE-12 y `issue.md` §Respuestas (última línea: supuesto conservador + pendiente del PR); va a los pendientes del PR.
@@ -120,12 +119,11 @@
 - **RF-16** · P4 (para INT-1, RF-13 y RF-18) · `pnpm backtest decidir` deja `results/decision.json` con la Puerta 1 y las estrategias activas, para que RF-18 arme el issue «Puerta 1» y RF-13 cite la decisión. ¿Lo toman así? · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-13 y RF-18
 - **RF-16** · P5 (para RF-10, RF-11 y RF-12) · Las tres specs no coinciden en cómo se marca una corrida agrupada: RF-10 escribe `activo_id`/`timeframe` = `agrupado`, RF-11 dice `timeframe` no nulo y RF-12 lo admite nulo. Esta spec trata igual nulo y `agrupado` (S10) · **Bloquea:** no · **Se resuelve con:** Spec §6.2 `backtests`; las tres specs hermanas
 - **RF-17** · P1 · ¿La spec de RF-15 deja en su SÍ la base de `apps/dashboard` y la redirección a `/entrar` para todo `/backtest/**` (S1)? Si la deja fuera, es «alcance sin dueño» del bloque 7 · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-15.md` de esta tanda (Spec §3.3 RF-15) y la spec INT-1 (clase permisos).
-- **RF-17** · P2 · ¿La spec de RF-18 deja en su SÍ el bucket privado `datos-mercado` con política de lectura para `authenticated` con `es_lector()` y la subida de `manifest.json` a su raíz (S2)? Sin eso la pantalla Datos queda siempre en «Todavía no hay datos descargados.» · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-18.md` de esta tanda (Spec §3.3 RF-18, §7.1), `01-spec-RF-12.md` §3 NO línea 42 y la spec INT-1; `01-spec-RF-03.md` P1 pregunta lo mismo desde el lado de los datos.
+- **RF-17** · P2 · ¿La spec de RF-18 deja en su SÍ el bucket privado `datos-mercado` con política de lectura para `authenticated` con `es_lector()` y la subida de `data/manifest.json` (S2)? Resuelto el 27-nov-2026 al desbloquear #7: `01-spec-RF-18.md` §3 SÍ y C27 lo traen · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-18.md` de esta tanda (Spec §3.3 RF-18, §7.1), `01-spec-RF-12.md` §3 NO línea 42 y la spec INT-1; `01-spec-RF-03.md` P1 pregunta lo mismo desde el lado de los datos.
 - **RF-17** · P3 · ¿El constructor de RF-03 deja la raíz de `manifest.json` como arreglo (S3)? Si deja un objeto, el lector de esta RF lo trata como error y INT-1 debe alinearlos · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-03.md` C9 y el código de `packages/backtest/src/datos/manifiesto.ts` al construir.
 - **RF-18** · P1 · Con una corrida manual de `veto`, `robustez`, `no_vistos`, `portafolio` o `prueba`, `results/` del runner está vacío y RF-10 se niega por falta del bloque previo; ¿la corrida manual debe bajar antes los `results/` de una corrida anterior (artefacto o Storage)? Esta spec no lo hace: a mano solo sirven `base`, `gestion` y `sesgo` · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-10 y RF-18
 - **RF-18** · P2 · ¿Quién deja en git el primer `data/manifest.json` real (Spec §2.5 «en git»)? El workflow no puede empujar a `dev` (ruleset con PR obligatorio); el manifiesto queda en el bucket `datos-mercado` (Spec §7.1 «con el mismo manifiesto») · **Bloquea:** no · **Se resuelve con:** Spec §2.5, §7.1; `01-spec-RF-03.md` P1
 - **RF-18** · P3 · ¿El resumen «Puerta 1» debe decir además «pasa / no pasa»? Esta spec da la cifra de activos y el umbral, sin veredicto: confirmar la Puerta 1 es de Sergio (Spec §1.3, RF-16). Nota: `pnpm backtest decidir` imprime «Puerta 1: sí» o «Puerta 1: no» en el log (`01-spec-RF-16.md` §3 SÍ); el issue no lo repite · **Bloquea:** no · **Se resuelve con:** Spec §1.3, §3.3 RF-16 y RF-18
-- **INT-1** · BLOQUEADA: alcance sin dueño — que la pantalla Datos lea `data/manifest.json` del bucket `datos-mercado` con la sesión de un `dueno` o `lector` (Spec §8.2 fila «Datos», §6.1, §3.2): lo excluyen RF-17 (§3 NO, «→ RF-18») y RF-18 (§3 SÍ «sin políticas para `authenticated` ni `anon`» y C27, que exige que ninguna política nombre `'datos-mercado'`); además RF-17 baja `manifest.json` (C10) y RF-18 sube `data/manifest.json` (C14, C15) · **Bloquea:** sí
-- **INT-1** · P1 · ¿Se reescriben las specs de RF-18 (política `select` sobre `datos-mercado/data/manifest.json` con `es_lector()`, y su C27) y de RF-17 (ruta `data/manifest.json`) como dice «Qué destraba»? · **Bloquea:** sí · **Se resuelve con:** Spec §8.2 fila «Datos», §6.1, §7.1; `01-spec-RF-17.md` §3 NO y C10; `01-spec-RF-18.md` §3 SÍ y C27
+- **INT-1** · P1 · ¿Se reescriben las specs de RF-18 (política `select` sobre `datos-mercado/data/manifest.json` con `es_lector()`, y su C27) y de RF-17 (ruta `data/manifest.json`) como dice «Qué la destrabó»? Resuelto el 27-nov-2026 al desbloquear #7: sí, las dos quedaron reescritas · **Bloquea:** no (resuelto) · **Se resuelve con:** Spec §8.2 fila «Datos», §6.1, §7.1; `01-spec-RF-17.md` §3 NO y C10; `01-spec-RF-18.md` §3 SÍ y C27
 - **INT-1** · P2 · RF-13 exporta `evaluarEstrategia` y RF-16 decide con su propio `decidirCombinaciones`: ¿el informe y `combinaciones` deben salir de la misma evaluación? INT-1 no lo une (sería cambiar un bloque) · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-13 y RF-16, §5.5 RN-30; `01-spec-RF-13.md` P1
 - **INT-1** · P3 · ¿Quién corre `pnpm backtest fixtures` con datos reales y los commitea antes de la Tanda 2? Ninguna spec de la tanda lo pone en la corrida · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-14 y RF-18, §3.5; `01-spec-RF-14.md` P1
