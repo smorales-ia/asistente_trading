@@ -1,0 +1,11 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] packages/radar-core/src/estrategias/e1.test.ts:36, e2.test.ts:38 y e3.test.ts:40 (RF-09 · C21) — el helper `velas(ohlc: number[][])` desestructura `[open, high, low, close]` de un `number[]`; con `noUncheckedIndexedAccess` (tsconfig.base.json:12) cada campo sale `number | undefined` y el arreglo no es `readonly Vela[]` (22 TS2345, todos en esos tres tests). Tipar el parámetro como `[number, number, number, number][]` (o equivalente) sin aflojar el tipo `Vela` de la API — verifica: `pnpm typecheck` código 0 y `npx tsc --noEmit -p packages/radar-core/tsconfig.json` sin errores",
+    "[probador-rojo] packages/radar-core/src/estadistica/metricas.test.ts:64 (RF-08 · C2) — `cerca(muestral, 0.877058)` compara el valor exacto 0,8770580193070291 con el literal redondeado a tolerancia 1e-9 y falla por 1,93e-8 sin mirar el código; la spec dice «≈ 0,877058». Quitar esa línea o compararla con `< 1e-5`, como la línea 65; dejar intactas las líneas 65–67 (exacto contra `muestral` y > 0,01 del poblacional) — verifica: `pnpm exec vitest run packages/radar-core/src/estadistica/metricas.test.ts` en verde",
+    "[probador-rojo] packages/radar-core/src/estadistica/percentil.test.ts:9 (RF-08 · C7) — el desorden `valores[(i * 377) % 1000]` deja `desordenados[0] = 1`, así que la guarda `expect(desordenados[0]).not.toBe(1)` de la línea 11 falla siempre. Usar una permutación que mueva el primero, p. ej. `valores[(i * 377 + 1) % 1000]` (medido: 1.000 distintos, primero = 2) — verifica: `pnpm exec vitest run packages/radar-core/src/estadistica/percentil.test.ts` en verde",
+    "[gate] tras los tres arreglos del probador-rojo, repetir el gate completo sobre la rama y correr los revisores seguridad y código del carril sin-ui (esta vuelta se omitieron por el gate rojo) — verifica: `04-gate.json` con `ok: true` y `05-rev-seguridad.json` y `05-rev-codigo.json` presentes para el bloque 4"
+  ],
+  "descartes": []
+}

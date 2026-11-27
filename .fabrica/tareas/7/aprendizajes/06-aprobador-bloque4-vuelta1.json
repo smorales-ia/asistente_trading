@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T22:35:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-08 C1–C7, RF-09 C18, C20, C21", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Tests que creo mal, Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": "packages/radar-core/src/estadistica/metricas.test.ts", "seccion": "líneas 40–80", "util": "si" },
+      { "ruta": "packages/radar-core/src/estadistica/percentil.test.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/estrategias/e1.test.ts", "seccion": "líneas 1–60", "util": "si" },
+      { "ruta": "tsconfig.base.json", "seccion": "noUncheckedIndexedAccess", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque 4 vuelve por tres defectos de los tests de la etapa 2, no del código: un helper mal tipado que deja typecheck en rojo, un literal redondeado comparado a 1e-9 y una permutación que no cumple su propia guarda.",
+      "sintoma": "Gate rojo: typecheck con 22 TS2345 solo en e1/e2/e3.test.ts; test 119/121 con fallos en metricas.test.ts:64 (diferencia 1,93e-8 > 1e-9) y percentil.test.ts:11 (desordenados[0] = 1).",
+      "causa_raiz": "(1) `([open, high, low, close]) => …` sobre `number[][]` con noUncheckedIndexedAccess da number | undefined; Vitest no revisa tipos y el probador no corrió typecheck sobre sus tests. (2) La spec escribe «≈ 0,877058» y el test lo trató como exacto. (3) (0 · 377) mod 1000 = 0 deja el primer elemento en su lugar.",
+      "solucion": "Relanzar el probador-rojo solo para esos tres tests: tupla de 4 números en el helper, tolerancia 1e-5 (o quitar la línea) para el literal aproximado y permutación (i·377 + 1) mod 1000.",
+      "prevencion": "Probador: correr `tsc --noEmit` también sobre sus tests antes de entregar (el rojo esperado es solo TS2307); un valor que la spec da con «≈» se compara con la tolerancia de sus decimales; una guarda sobre el propio dato de prueba se mide antes de escribirla.",
+      "firma": "tests/probador-tipos-y-tolerancias-de-literales",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["RF-08", "RF-09"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/estrategias/e1.test.ts", "linea": 36 },
+        { "ruta": "packages/radar-core/src/estadistica/metricas.test.ts", "linea": 64 },
+        { "ruta": "packages/radar-core/src/estadistica/percentil.test.ts", "linea": 9 },
+        { "comando": "npx tsc --noEmit -p packages/radar-core/tsconfig.json | grep -oE '^src/[^(]+' | sort | uniq -c", "extracto": "6 src/estrategias/e1.test.ts · 6 src/estrategias/e2.test.ts · 10 src/estrategias/e3.test.ts" },
+        { "comando": "node -e 'const m=2/3/(Math.sqrt(52/15)/Math.sqrt(6));console.log(Math.abs(m-0.877058))'", "extracto": "1.9307029086590433e-8" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en la etapa 2, `tsc --noEmit` sobre el paquete y aceptar solo errores TS2307 en los archivos de test nuevos",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "En los bloques 3 y 4 de la tanda el gate rojo de la vuelta 1 vino de tests del probador; el constructor los diagnosticó con propuesta medida y el aprobador solo tuvo que confirmarlas. Sugiere que la etapa 2 corra typecheck sobre lo que escribe.",
+      "firma": "factory/probador-sin-typecheck-de-sus-tests",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [{ "ruta": ".fabrica/tareas/7/03-construccion.md", "linea": 54 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
