@@ -95,6 +95,17 @@ nada que hacer, termina diciendo «nada que hacer». Nunca subas a dev, qa ni ma
 Creadas el 26-nov-2026 por Claude desde el PC, por la API de rutinas, con la cuenta de la fábrica (la misma de
 Embudo y SASS). Sergio dio acceso a la app de Claude en GitHub a este repo.
 
+Cómo se crean y qué no se puede hacer por API (aprendido el 26 y 27-nov-2026):
+- Las crea Claude desde Claude Code en el PC con la herramienta de rutinas (`RemoteTrigger`), copiando el molde de otra
+  rutina de la misma cuenta; antes, la app de Claude en GitHub tiene que tener acceso al repo (Sergio lo da en
+  github.com → Settings → Installations → Claude). Sin ese acceso la creación falla.
+- El «Add API trigger» de una «Fábrica» lo genera Sergio en claude.ai (la URL y el token se ven una sola vez) y lo pega en
+  el environment `fabrica`; mientras esté vacío, el Reanudador toma los issues en su vuelta siguiente.
+- Una rutina **no se borra por API**: solo desde https://claude.ai/code/routines. Cambiar el horario o encenderla sí se
+  puede (acción `update`).
+- Nunca dos Reanudadores encendidos a la vez (DF-062): Sergio enciende el de la cuenta que manda y pausa el otro. La
+  etiqueta `fabrica-cuenta-pro` del repo (botón `fabrica-cuenta`, DF-092) decide a qué «Fábrica» llama el disparo.
+
 | Rutina | ID | Disparo | Ambiente |
 |---|---|---|---|
 | Fábrica · Radar | `trig_01U7a488UUWW3j2y3UGDziSp` | sin disparo por API (ver abajo) | `env_011111111111111111111117` (el ambiente por defecto de la cuenta) |

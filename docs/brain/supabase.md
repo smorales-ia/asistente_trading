@@ -40,7 +40,12 @@ Database y Migrations (lectura/escritura); vence el **1-nov-2027** (anotar su re
 4. Una migración ya aplicada en `dev` no se edita: el cambio siguiente es otra migración.
 5. **La primera migración (`0001_base.sql`) se aplica en `iapro-dev` cuando Sergio mergea el PR de la Fase 0 a `dev`**
    con los secretos del environment `dev` ya pegados. Si el environment está vacío, el job avisa y queda en verde; se
-   repite con «Re-run jobs» después de pegar los secretos.
+   repite con «Re-run jobs» después de pegar los secretos. **Hecho el 26-nov-2026:** `0001` y `0002` quedaron aplicadas
+   en `iapro-dev` (PR #1, #3 y #4 a `dev`); la promoción a `qa` (PR #5) encontró `iapro-qa` pausado y el despliegue se
+   repitió después de reanudarlo.
+6. **Los proyectos Free se pausan** cuando pasan días sin uso (le pasó a `iapro-qa` el 26-nov-2026). Se reanudan desde el
+   panel de Supabase (botón «Restore project» del proyecto) y después se repite el job con «Re-run jobs». Si un despliegue
+   a `qa` falla con un error de conexión, revisar esto primero.
 
 Pruebas locales (cuando haya Docker): `pnpm supabase start` · `pnpm supabase db reset` (migraciones + semilla) ·
 `pnpm supabase test db` (pgTAP). Nunca `db push` ni `db reset --linked` desde una sesión.
