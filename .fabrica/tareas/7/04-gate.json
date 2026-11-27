@@ -1,17 +1,17 @@
 {
   "ok": true,
-  "sha": "a3738670f2192bedee466a8d6716b067a4707fea",
+  "sha": "480a50148e08dc082189789d403923ebf57dffd2",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ok; package.json y lockfile cambiaron frente a dev y se instalaron congelados (lockfile al día)." },
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ok. package.json y pnpm-lock.yaml cambiaron frente a dev; lockfile al día, Done en 503 ms." },
     { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en packages/radar-core y packages/backtest." },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores. Aviso: ningún paquete define script lint (pnpm -r --if-present no corre nada); el paso pasa en vacío." },
-    { "nombre": "test", "ok": true, "resumen": "packages/backtest: 20/20 archivos y 58/58 tests verdes (vitest 4.1.10, 1.7 s)." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores. Aviso: pnpm -r --if-present no encontró script lint en los 2 paquetes con scope; el paso pasa en vacío." },
+    { "nombre": "test", "ok": true, "resumen": "packages/backtest: 20/20 archivos y 58/58 tests verdes. packages/radar-core: 2/2 archivos y 23/23 tests verdes." },
     { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 927 pass, 0 fail, 24 skipped." },
     { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: Check OK." },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 ERRORES. Avisos (no bloquean): .claude/agents/*.md de 61-62 líneas, máximo 60 (probador-rojo, recepcion, redactor-spec, revisor-seguridad, revisor-ui, revisor-ux)." },
-    { "nombre": "spec:check", "ok": true, "resumen": "114 archivos revisados · 0 errores · 0 avisos; spec-mapa al día (sha 7fb5f4cd8cbed0e4)." },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 ERRORES. Avisos (no bloquean): 42 líneas de aviso, entre ellos .claude/hooks/CLAUDE.md de 40 líneas (cerca del máximo) y .claude/agents/*.md de 61 líneas (máximo 60)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "114 archivos revisados · 0 errores · 0 avisos." },
     { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test portabilidad.check.mjs: 2 pass, 0 fail." },
-    { "nombre": "build", "ok": true, "resumen": "exit 0 sin salida: ningún paquete define script build (pnpm -r --if-present no corre nada); el paso pasa en vacío." }
+    { "nombre": "build", "ok": true, "resumen": "exit 0: pnpm -r --if-present no encontró script build en los 2 paquetes con scope; el paso pasa en vacío." }
   ],
-  "fecha": "2026-11-27T19:50:00Z"
+  "fecha": "2026-11-27T20:10:00Z"
 }
