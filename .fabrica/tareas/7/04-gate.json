@@ -1,17 +1,17 @@
 {
-  "ok": false,
-  "sha": "b4da6795c7db349c45951b20eb01117e39b6dc3c",
+  "ok": true,
+  "sha": "579230246668dc125cc2369fb5a1907c2173c47b",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ok (package.json y pnpm-lock.yaml cambiaron frente a origin/dev)" },
-    { "nombre": "typecheck", "ok": true, "resumen": "radar-core y backtest: tsc --noEmit sin errores" },
-    { "nombre": "lint", "ok": true, "resumen": "sin errores (solo aviso de scope; sin salida de error)" },
-    { "nombre": "test", "ok": false, "resumen": "78/87 pasan; 9 fallan. escalera.test.ts:38 (C15: capital 4850, expected true, received false). simular.test.ts: C13, C14, C23, C24, C25, C26, C27, C28; TypeError en gestion.ts:29 (lee 'direccion' de undefined)" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "951 pruebas: 927 ok, 0 fallan, 24 omitidas" },
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ok (package.json y pnpm-lock.yaml cambiaron frente a origin/dev; lockfile al día)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "radar-core y backtest: tsc --noEmit sin errores (2 de 3 proyectos del workspace)" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores; solo el aviso de alcance del paso (2 de 3 proyectos)" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core: 14 archivos, 87/87 pruebas ok; backtest: 21 archivos, 60/60 ok" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "951 pruebas: 927 ok, 0 fallan, 24 omitidas (skip declarado)" },
     { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: Check sin errores" },
-    { "nombre": "brain:check", "ok": true, "resumen": "0 errores, 42 avisos (excepcion-nucleo y tamano; no cortan)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores (ERRORES (0)); avisos de excepcion-nucleo y tamano no cortan" },
     { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 7fb5f4cd8cbed0e4); 114 archivos, 0 errores, 0 avisos" },
     { "nombre": "portabilidad:check", "ok": true, "resumen": "2 de 2 pruebas ok" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r run build sin errores; sin variables gate.entorno (no hay en factory.config.json)" }
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r --if-present run build sin errores; gate.entorno vacío en factory.config.json" }
   ],
-  "fecha": "2026-11-27T20:55:00Z"
+  "fecha": "2026-11-27T21:00:00Z"
 }
