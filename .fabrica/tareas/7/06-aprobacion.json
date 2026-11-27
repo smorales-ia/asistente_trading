@@ -1,0 +1,27 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "bloque": "2/9",
+  "pendientes": [
+    "[rev-seguridad] packages/backtest/src/datos/dukascopy.ts:53 — en la llamada a getHistoricalRates agregar `wafMode: 'off'` y `wafTokenCache: false` (dukascopy-node 1.51.1 trae `wafMode: 'auto'` y `wafTokenCache: true` por defecto, chunk-C4M4JTYJ.js:16139-16143: ante un desafío del WAF lanza un Chromium headless con playwright-core y guarda un token en ~/.dukascopy-node/, algo que RF-03 §3 no describe; con 'off' la librería falla con error y la corrida de RF-18 se detiene antes de usar datos dudosos, igual que la Spec trató a Stooq en D-11 «pide verificación de navegador» → respaldo a mano de §7.1). Agregar en 03-construccion.md «Notas para el PR» que playwright-core entra como dependencia transitiva de dukascopy-node y que activar el modo WAF sería decisión de Sergio — verifica: `grep -n \"wafMode: 'off'\" packages/backtest/src/datos/dukascopy.ts` y `grep -n \"wafTokenCache: false\" packages/backtest/src/datos/dukascopy.ts` devuelven una línea cada uno; `pnpm typecheck` limpio (el tipo es `WafMode = 'auto' | 'off'`); `pnpm --filter backtest exec vitest run src/datos` sigue verde (RF-03 · C4 incluido)"
+  ],
+  "descartes": [],
+  "deuda_baja": [
+    "rev-seguridad · packages/backtest/src/datos/manifiesto.ts:44 — validar cada entrada (path bajo data/raw/ sin `..`, sha256 de 64 hex) antes de que RF-17/RF-18 traigan el manifiesto desde Storage; conviene resolverlo en el bloque 7 u 8 (coincide con rev-codigo manifiesto.ts:44)",
+    "rev-seguridad · packages/backtest/src/datos/binance.ts:43 — tope `maxOutputLength` en inflateRawSync",
+    "rev-seguridad · pnpm-lock.yaml:837 — playwright-core transitivo: constancia en Pendientes del PR (cubierto por el pendiente de arriba)",
+    "rev-codigo · packages/backtest/src/datos/descargar.ts:153 — avisar en stdout los meses anotados vacíos en data/meses-sin-datos.json",
+    "rev-codigo · packages/backtest/src/eventos/eventos.ts:49 — no cachear páginas que no producen filas, o documentar cómo refrescar",
+    "rev-codigo · packages/backtest/src/datos/dukascopy.ts:34 — leer la versión una vez y tipar INSTRUMENTOS sin `as never`"
+  ],
+  "verificado": [
+    "04-gate.json ok: true, sha a373867 = commit de construcción; después de él solo cambiaron archivos de .fabrica/tareas/7/ (git diff --name-only a373867 HEAD)",
+    "Revisores del carril sin-ui: seguridad (cambios, 1 media + 3 bajas) y código (aprobado, 4 bajas); ninguno bloqueante, ninguna alta",
+    "Los 45 casos Cn de RF-03 y RF-04 existen con su nombre en src/datos, src/velas y src/eventos (grep de it('Cn ·')",
+    "RF-03 · C21: `pnpm backtest descargar desconocida` → «válidas: yahoo, fred, dukascopy, binance, bitstamp», salida=1",
+    "RF-03 · C22: node -e de la spec → C22=0 (dukascopy-node 1.51.1 exacta)",
+    "RF-04 · C22: cli.ts:11 importa ejecutarVelas de ./velas/construir.ts y cli.ts:47 `case 'velas':`",
+    "alcance.mjs verificar 7: CE1, CE2 y CE3 OK; criterios estándar CUMPLE",
+    "Hallazgo media de seguridad contrastado con el disco: dukascopy.ts:53-63 no pasa wafMode; node_modules/.pnpm/dukascopy-node@1.51.1/.../chunk-C4M4JTYJ.js:16139 `wafMode = \"auto\"`, :16142 `wafTokenCache = true`; index.d.ts:7670 `type WafMode = 'auto' | 'off'`"
+  ]
+}
