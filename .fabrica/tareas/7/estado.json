@@ -2,8 +2,8 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -144,6 +144,18 @@
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-11-27T20:13:50.627Z",
       "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-27T20:14:43.177Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 3/9 «motor: simulación, costos, tamaño, escalera, vetos»: empieza",
+      "fecha": "2026-11-27T20:14:43.191Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
     }
   ],
   "tanda": {
@@ -169,7 +181,7 @@
       "RF-18",
       "INT-1"
     ],
-    "bloque_actual": 2,
+    "bloque_actual": 3,
     "bloques": [
       {
         "k": 1,
@@ -223,8 +235,8 @@
           "RF-04"
         ],
         "base": true,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -292,12 +304,41 @@
           "RF-07"
         ],
         "base": true,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "packages/backtest/src/eventos/cargar.test.ts",
+          "packages/backtest/src/eventos/cargar.ts",
+          "packages/radar-core/fixtures/casos/e1.json",
+          "packages/radar-core/fixtures/casos/e2.json",
+          "packages/radar-core/fixtures/casos/e3.json",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/src/motor/casos.test.ts",
+          "packages/radar-core/src/motor/costos.test.ts",
+          "packages/radar-core/src/motor/costos.ts",
+          "packages/radar-core/src/motor/escalera.test.ts",
+          "packages/radar-core/src/motor/escalera.ts",
+          "packages/radar-core/src/motor/fills.test.ts",
+          "packages/radar-core/src/motor/fills.ts",
+          "packages/radar-core/src/motor/financiacion.test.ts",
+          "packages/radar-core/src/motor/financiacion.ts",
+          "packages/radar-core/src/motor/gestion-simular.test.ts",
+          "packages/radar-core/src/motor/gestion.test.ts",
+          "packages/radar-core/src/motor/gestion.ts",
+          "packages/radar-core/src/motor/portafolio.test.ts",
+          "packages/radar-core/src/motor/portafolio.ts",
+          "packages/radar-core/src/motor/simular.test.ts",
+          "packages/radar-core/src/motor/simular.ts",
+          "packages/radar-core/src/motor/tamano.test.ts",
+          "packages/radar-core/src/motor/tamano.ts",
+          "packages/radar-core/src/motor/tipos.ts",
+          "packages/radar-core/src/motor/vetos-simular.test.ts",
+          "packages/radar-core/src/motor/vetos.test.ts",
+          "packages/radar-core/src/motor/vetos.ts"
+        ]
       },
       {
         "k": 4,
