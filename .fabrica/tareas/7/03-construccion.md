@@ -1,7 +1,16 @@
-# Construcción · tarea 7 · bloque 2/9 (RF-03, RF-04) · vuelta 1
+# Construcción · tarea 7 · bloque 2/9 (RF-03, RF-04) · vuelta 2
 Estado: LISTA
 
-## Archivos
+## Archivos de la vuelta 2
+| Ruta | A/M/D | Qué y por qué |
+|---|---|---|
+| packages/backtest/src/datos/dukascopy.ts | M | `wafMode: 'off'` y `wafTokenCache: false` en `getHistoricalRates` (pendiente del aprobador): sin Chromium headless ni token en `~/.dukascopy-node/`; ante un desafío del WAF la librería falla con error y la corrida se detiene |
+
+Verificación de la vuelta 2: `grep -n "wafMode: 'off'"` → línea 65; `grep -n "wafTokenCache: false"` → línea 66;
+`pnpm typecheck` limpio; `pnpm --filter backtest exec vitest run src/datos src/velas src/eventos` → 18 archivos, 45 casos
+verdes (RF-03 · C4 incluido); `base-vigente.mjs revisar` → 0; `alcance.mjs verificar 7` → CE1 a CE3 OK.
+
+## Archivos (vuelta 1)
 | Ruta | A/M/D | Qué y por qué |
 |---|---|---|
 | packages/backtest/src/datos/fuentes.ts | A | catálogo de RF-03 (C1), rango por defecto (S5), contrato `Descargador` y utilidades de meses |
@@ -54,7 +63,11 @@ suite completa del paquete, 20 archivos y 58 casos. `pnpm typecheck` y `pnpm lin
 - RF-04 · C22 → `grep -n "velas" packages/backtest/src/cli.ts` → línea 11 `import { ejecutarVelas } from './velas/construir.ts'` y línea 47 `case 'velas':`
 
 ## Pendientes del aprobador (vuelta 2 o 3)
-- No aplica (vuelta 1).
+- [rev-seguridad] `dukascopy.ts:53` sin `wafMode` → agregados `wafMode: 'off'` y `wafTokenCache: false` en la llamada
+  (líneas 65 y 66, con un comentario de por qué). El tipo `WafMode = 'auto' | 'off'` de la librería los acepta sin cast.
+  No agregué la aserción `expect(arg?.wafMode).toBe('off')` que sugería el revisor: `dukascopy.test.ts` está en el
+  candado y un archivo de test nuevo saldría de la tabla §4 de la spec (CE1). Queda como sugerencia para el aprobador
+  (ver «Tests que creo mal»). La nota para el PR va en «Notas para el PR».
 
 ## Desvíos
 - **`data/meses-sin-datos.json` (estado de caché, fuera de git):** con solo el manifiesto, un mes que la fuente entrega
@@ -83,6 +96,11 @@ suite completa del paquete, 20 archivos y 58 casos. `pnpm typecheck` y `pnpm lin
 - `events/{fomc,cpi,nfp}.csv` llegan solo con el encabezado (RF-04 S4 · P2): si el scraper falla en la primera corrida,
   `velas` termina en error y RF-18 se detiene.
 - P1 a P5 de RF-04 y P1, P2 de RF-03 siguen para Sergio (sin cambio en este bloque).
+- **`playwright-core` entra como dependencia transitiva de `dukascopy-node` 1.51.1** (una librería para manejar un
+  navegador). El descargador la deja apagada (`wafMode: 'off'`, `wafTokenCache: false`): si Dukascopy pide
+  verificación, la descarga falla con error en vez de abrir un navegador. Activar ese modo WAF sería decisión de Sergio.
 
 ## Tests que creo mal (no los toqué: decide el aprobador)
-- Ninguno.
+- `datos/dukascopy.test.ts` › «C4 · …» no está mal, pero no fija `wafMode`: propongo que el probador agregue
+  `expect(arg?.wafMode).toBe('off')` y `expect(arg?.wafTokenCache).toBe(false)` en la revisión de argumentos que ya
+  hace, para que un cambio futuro no vuelva a encender el navegador sin que falle un test.

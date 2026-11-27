@@ -60,6 +60,10 @@ export const descargarDukascopy: Descargador = async (entrada, meses, _hasta, ct
       retryCount: 3,
       pauseBetweenRetriesMs: PAUSA_DUKASCOPY_MS,
       failAfterRetryCount: true,
+      // Sin navegador headless ni token guardado en ~/.dukascopy-node/: ante un desafío del WAF la librería falla
+      // con error y la corrida se detiene (como Stooq en D-11). Activar el modo WAF es decisión de Sergio.
+      wafMode: 'off',
+      wafTokenCache: false,
     })) as FilaDukascopy[]
     const velas: Vela[] = filas
       .filter((f) => f.timestamp >= desde && f.timestamp < hasta)
