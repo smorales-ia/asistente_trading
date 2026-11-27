@@ -1,23 +1,22 @@
-BLOQUEADO: alcance sin dueño — que la pantalla Datos lea `data/manifest.json` del bucket `datos-mercado` con la sesión de un `dueno` o `lector` (Spec §8.2 fila «Datos», §6.1, §3.2): lo excluyen RF-17 (§3 NO, «→ RF-18») y RF-18 (§3 SÍ «sin políticas para `authenticated` ni `anon`» y C27, que exige que ninguna política nombre `'datos-mercado'`); además RF-17 baja `manifest.json` (C10) y RF-18 sube `data/manifest.json` (C14, C15)
-
 # Spec · tarea 7 · INT-1 · Integración de la Tanda 1 (backtest y consola IF-01)
 
-Estado: BLOQUEADO — ver la primera línea. Lo que sigue es el borrador completo, listo para cuando se corrijan las specs
-de RF-17 y RF-18 (sección «Qué destraba»). El auditor no lo juzga mientras siga la línea BLOQUEADO.
+Estado: LISTA
 
 - **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 9 «integración»)
 
-## Qué destraba (para el director; no es decisión de producto)
+## Qué la destrabó (27-nov-2026, al desbloquear #7; no fue decisión de producto)
+Esta spec estuvo bloqueada por alcance sin dueño: que la pantalla Datos lea `data/manifest.json` del bucket `datos-mercado`
+con la sesión de un `dueno` o `lector` lo excluían RF-17 (§3 NO, «→ RF-18») y RF-18 (§3 SÍ «sin políticas para
+`authenticated` ni `anon`» y su C27), y además RF-17 bajaba `manifest.json` mientras RF-18 subía `data/manifest.json`.
 La Spec ya decide: la pantalla Datos muestra el manifiesto «subido a Storage» (§8.2) y `authenticated` lee si es `dueno` o
-`lector` (§6.1). Las dos specs hermanas lo dejan sin construir y se contradicen en la ruta. INT-1 no lo puede arreglar sin
-tocar los tests de los bloques 7 y 8 (referencia §Tanda: los tests de bloques anteriores no se tocan), y una política
-nueva haría fallar RF-18 C27. Se destraba en la fase specs, reescribiendo dos specs hermanas:
+`lector` (§6.1). INT-1 no lo podía arreglar sin tocar los tests de los bloques 7 y 8 (referencia §Tanda: los tests de
+bloques anteriores no se tocan). Se destrabó en la fase specs, reescribiendo dos specs hermanas:
 1. `01-spec-RF-18.md`: la migración del bucket `datos-mercado` agrega **una** política `select` en `storage.objects` para
    `authenticated`, con `bucket_id = 'datos-mercado'`, `name = 'data/manifest.json'` y `es_lector()` (como `backtests` en
    RF-12 C15). Sin políticas de escritura. C27 cambia así: como `dueno`, la cuenta del objeto `data/manifest.json` da 1.
    Un objeto `data/raw/x.csv` da 0, y `anon` da 0.
 2. `01-spec-RF-17.md`: `RUTA_MANIFIESTO = 'data/manifest.json'`, y C10 y C11 bajan ese objeto.
-Con eso se borra la primera línea y esta spec queda `Estado: LISTA` sin más cambios (C12 y C5 (c) ya lo suponen).
+Con eso esta spec quedó `Estado: LISTA` sin más cambios (C12 y C5 (c) ya lo suponían).
 
 ## 1. Objetivo
 Probar juntas las piezas que los bloques 1 a 8 construyeron por separado y agregar solo lo mínimo para que calcen. En la
@@ -41,7 +40,7 @@ para la corrida automática de Actions, que escribe en `iapro-dev`.
 - Choques de contrato medidos entre specs hermanas (FA-48; las specs se leyeron, el código no existe aún):
   - curva: RF-10 C15 deja en `results/<run_id>/` exactamente `trades.csv`, `equity.csv`, `metrics.json`, `params_hash.txt` y `equity.svg`, pero RF-12 C2 (c) exige `curva.png` o `curva.svg`. Así, `subir` rechazaría toda corrida real de la matriz;
   - corrida agrupada: RF-10 S3 escribe `activo_id` y `timeframe` = `agrupado` en `metrics.json`, pero RF-12 C13 pone clave foránea a `activos` y un check `1d`/`4h`/`null`, y RF-12 S3, RF-11 S8 y RF-16 S10 usan `null`. Así, el upsert de `gestion`, `veto` y `portafolio` fallaría;
-  - manifiesto: la ruta y la política de la línea BLOQUEADO.
+  - manifiesto: la ruta y la política, corregidas en RF-17 y RF-18 el 27-nov-2026 (§Qué la destrabó).
 - Premisa medida: `apps/`, `packages/` y `.github/workflows/backtest-corrida.yml` no existen en la rama; `supabase/tests/` trae `0001_base.test.sql` y `0002_backtest.test.sql`. Ninguna spec crea `apps/dashboard/app/backtest/layout.tsx` (Grep `backtest/layout` en las specs: sin resultados).
 - Skills `spec-factory` §Tanda (cuatro clases), `stack-app` (§Pantalla y servidor, §Tests), `plataforma-datos` (RLS, RPC, pgTAP en base local, mocks), `reglas-proyecto` (cero lógica de negocio en la UI, mensaje canónico).
 - Mapa: RF-01…RF-18 sin ⚠. Sin adjuntos.
@@ -56,7 +55,7 @@ para la corrida automática de Actions, que escribe en `iapro-dev`.
 
 **NO**
 - Rehacer un bloque o cambiar un criterio de otra spec; tocar los tests de los bloques 1 a 8.
-- La política de lectura del bucket `datos-mercado` y la ruta del manifiesto en RF-17 (línea BLOQUEADO: van en las specs de RF-18 y RF-17).
+- La política de lectura del bucket `datos-mercado` y la ruta del manifiesto en RF-17 (ya van en las specs de RF-18 y RF-17, §Qué la destrabó).
 - Cualquier migración nueva: INT-1 no cambia el esquema.
 - Escrituras desde `apps/dashboard` (Spec §3.2 «Solo lectura»), cerrar sesión, una página `/` o un menú de IF-02.
 - `.github/workflows/backtest-corrida.yml`: está bajo candado y la llave no lo abre (`01-spec-RF-18.md` §3 NO y S1). Va como pendiente del PR.
@@ -107,9 +106,9 @@ dentro del layout con `renderToStaticMarkup(await Layout({ children: await Page(
   - (c) como `lector`, el objeto `datos-mercado/data/manifest.json` cuenta 1 y un objeto `datos-mercado/data/raw/x.csv` cuenta 0;
   - (d) como `lector` y como `dueno`, fallan con `42501`: `select public.decidir_combinacion('E1','spx','1d','activa','x')`, `select public.firmar_preregistro(<id>, 'x', 'prereg-2026-11-27')` y un `insert` en `backtests`.
 
-  Une RF-02 C18 y C20, RF-11, RF-12 C13 y C15, RF-16 C14, C15 y C19, y RF-18 C27 corregido (línea BLOQUEADO). Spec §6.1: los dos roles leen y ninguno escribe · **Integración:** permisos
+  Une RF-02 C18 y C20, RF-11, RF-12 C13 y C15, RF-16 C14, C15 y C19, y RF-18 C27 corregido (§Qué la destrabó). Spec §6.1: los dos roles leen y ninguno escribe · **Integración:** permisos
   · **Verifica:** `supabase/tests/integracion_backtest.test.sql` › «C5 · dueno y lector leen; sin fila, anon y escrituras rechazadas» (`pnpm supabase test db`, base local)
-- **C6** · Dado el código de IF-01 · Cuando se revisa · Entonces los dos `grep` salen sin salida (código 1). Primero, `grep -rnE --exclude='*.test.*' "\.(rpc|insert|update|upsert|delete|upload|remove)\(|es_dueno|['\"]dueno['\"]" apps/dashboard/app apps/dashboard/components apps/dashboard/lib`: ninguna escritura y ninguna rama por rol, porque los dos roles ven lo mismo y RLS decide. Segundo, `grep -rnE --exclude='*.test.*' "\"use client\"|'use client'" apps/dashboard/app/backtest/layout.tsx apps/dashboard/components/backtest/navegacion-backtest.tsx`. Además, pintadas dentro del layout con datos de ejemplo, Combinaciones, Pre-registro y Datos no traen ningún `<button`, y Corridas trae solo el «Filtrar» de RF-15 C26. Spec §3.2 «Solo lectura» · **Integración:** permisos
+- **C6** · Dado el código de IF-01 · Cuando se revisa · Entonces los dos `grep` salen sin salida (código 1). Primero, `grep -rnE --exclude-dir=.fabrica --exclude='*.test.*' "\.(rpc|insert|update|upsert|delete|upload|remove)\(|es_dueno|['\"]dueno['\"]" apps/dashboard/app apps/dashboard/components apps/dashboard/lib`: ninguna escritura y ninguna rama por rol, porque los dos roles ven lo mismo y RLS decide. Segundo, `grep -rnE --exclude-dir=.fabrica --exclude='*.test.*' "\"use client\"|'use client'" apps/dashboard/app/backtest/layout.tsx apps/dashboard/components/backtest/navegacion-backtest.tsx`. Además, pintadas dentro del layout con datos de ejemplo, Combinaciones, Pre-registro y Datos no traen ningún `<button`, y Corridas trae solo el «Filtrar» de RF-15 C26. Spec §3.2 «Solo lectura» · **Integración:** permisos
   · **Verifica:** los dos `grep` citados · y `integracion.test.tsx` › «C6 · la consola entera es de solo lectura»
 
 *Estados*
@@ -146,7 +145,7 @@ dentro del layout con `renderToStaticMarkup(await Layout({ children: await Page(
   · **Verifica:** `packages/backtest/src/integracion.test.ts` › «C10 · decisión y resumen Puerta 1 dicen lo mismo»
 - **C11** · Dado la CLI de `packages/backtest` · Cuando se llama su despachador con `["orden-inexistente"]` · Entonces sale con código 1 y su error nombra cada una de las órdenes que invoca la corrida de RF-18 (S5 y C10): `prereg`, `descargar`, `verificar-datos`, `velas`, `correr`, `subir`, `informe`, `decidir`, y además `corrida`. Una a una, ninguna de esas órdenes sale con el error de orden desconocida. Une RF-18 C10 con las órdenes de RF-02, RF-03, RF-04, RF-10, RF-12, RF-13 y RF-16 · **Integración:** documentos
   · **Verifica:** `packages/backtest/src/integracion.test.ts` › «C11 · la CLI conoce todas las órdenes de la corrida»
-- **C12** · Dado el lector de RF-17 y la orden de datos de RF-18 · Cuando se buscan las rutas del manifiesto · Entonces `grep -c "data/manifest.json" apps/dashboard/lib/backtest/manifiesto.ts` da ≥ 1 y `grep -c "data/manifest.json" packages/backtest/src/corrida/datos-mercado.ts` da ≥ 1. Además, `cargarManifiesto` con un doble anota exactamente `storage.from('datos-mercado')` y `download('data/manifest.json')`. Une RF-17 C10 corregido con RF-18 C14 y C15 (línea BLOQUEADO) · **Integración:** documentos
+- **C12** · Dado el lector de RF-17 y la orden de datos de RF-18 · Cuando se buscan las rutas del manifiesto · Entonces `grep -c "data/manifest.json" apps/dashboard/lib/backtest/manifiesto.ts` da ≥ 1 y `grep -c "data/manifest.json" packages/backtest/src/corrida/datos-mercado.ts` da ≥ 1. Además, `cargarManifiesto` con un doble anota exactamente `storage.from('datos-mercado')` y `download('data/manifest.json')`. Une RF-17 C10 corregido con RF-18 C14 y C15 (§Qué la destrabó) · **Integración:** documentos
   · **Verifica:** los dos `grep` citados · y `apps/dashboard/lib/backtest/integracion-datos.test.ts` › «C12 · la pantalla Datos baja el manifiesto que sube la corrida»
 - **C13** · Dado un manifiesto de 2 entradas inventadas escrito por el escritor de RF-03 (`packages/backtest/src/datos/manifiesto.ts`, C9) en una carpeta temporal · Cuando su texto se entrega como `Blob` a `cargarManifiesto` (RF-17) y se pinta `DatosVista` con el resultado · Entonces el resultado es `{ estado: 'ok' }` con las 2 entradas en el orden del archivo, y la tabla trae 2 filas con sus `path` y `sha256`. Une RF-03 C9 con RF-17 C10 y C13 (`01-spec-RF-17.md` P3) · **Integración:** documentos
   · **Verifica:** `apps/dashboard/lib/backtest/integracion-datos.test.ts` › «C13 · el manifiesto de RF-03 se lee en la pantalla Datos»
@@ -156,18 +155,18 @@ prueban RF-15 C4, C10, RF-16 C23 y RF-17 C8, C14.
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos (irreversible):** INT-1 no agrega migraciones. El cambio de `subir.ts` decide qué se escribe en `backtests` de `iapro-dev`, y en su Storage, cuando corra `backtest-corrida.yml` tras el merge. Si se equivoca, las filas agrupadas quedan mal y las ve el radar a través de `decidir` (RF-16). C8 lo prueba con `fetch` simulado. El pgTAP corre solo en la base local, dentro de una transacción con `rollback`. Ningún test toca `iapro-dev`, `iapro-qa`, prd ni n8n.
-- **Riesgo de seguridad:** el layout exige sesión antes de leer (C4); ninguna pantalla escribe (C6); dueno y lector leen y ninguno ejecuta las RPC (C5). La lectura del manifiesto queda limitada a `data/manifest.json` y nunca a los datos crudos (C5 (c); depende del arreglo de la línea BLOQUEADO).
+- **Riesgo de seguridad:** el layout exige sesión antes de leer (C4); ninguna pantalla escribe (C6); dueno y lector leen y ninguno ejecuta las RPC (C5). La lectura del manifiesto queda limitada a `data/manifest.json` y nunca a los datos crudos (C5 (c); RF-18 C27 corregido, §Qué la destrabó).
 - **Nivel esperado:** bajo para los archivos de INT-1 (componente, layout, `lib` pura, tests y `supabase/tests/`). Lo subiría a medio un Route Handler nuevo o más de `frenos.limite_lineas_riesgo` líneas de código. La tanda entera es **alta** (llave, `packages/backtest/config/**`, `supabase/migrations/**`, `package.json`, `pnpm-lock.yaml`): nunca auto-merge.
 - **S1** · La sesión se exige en `app/backtest/layout.tsx` y no en cada página. Así se cubren las tres páginas que no la exigen (RF-16 y RF-17) sin tocar sus archivos ni sus tests. RLS sigue como segunda capa · Fuente: Spec §3.2 (ruta base), RF-15 «sin sesión redirige a `/entrar`»; `01-spec-RF-17.md` S1 y P1; skill `stack-app` §Pantalla y servidor.
 - **S2** · `subir` acepta `equity.svg` porque RF-10 C15 fija los nombres de los archivos con «exactamente», y aceptar un nombre más no rompe RF-12 C2 ni C8 · Fuente: `01-spec-RF-10.md` C15 y S11; `01-spec-RF-12.md` C2, S7 y P3.
 - **S3** · `agrupado` se envía como `null`: es lo que fijan el esquema (RF-12 C13 y C14, `nulls not distinct`) y quienes lo leen (RF-11 S8, RF-15 R3, RF-16 S10) · Fuente: `01-spec-RF-10.md` S3 y P7; `01-spec-RF-12.md` S3.
 - **S4** · Los rótulos del menú son los nombres de pantalla de Spec §3.2 («Corridas», «Estrategias y combinaciones», «Pre-registro», «Datos»). El `aria-label` «Consola de Backtest» sale del nombre de IF-01 (§3.2) · Fuente: Spec §3.2, §8.1.
 - **S5** · El pgTAP (C5, C7) necesita la base local con Docker. Si la nube no la tiene, el gate lo marca «NO VERIFICABLE» y el auditor revisa el SQL · Fuente: skill `plataforma-datos`; referencia §Dónde se compila.
-- **S6** · C5 (c) y C12 suponen el arreglo de la línea BLOQUEADO en las specs de RF-18 y RF-17 · Fuente: Spec §8.2, §6.1.
+- **S6** · C5 (c) y C12 suponen las specs de RF-18 y RF-17 ya corregidas (§Qué la destrabó) · Fuente: Spec §8.2, §6.1.
 - **Lo que solo se mide en vivo:** la corrida automática en `iapro-dev` y la consola desplegada en Vercel con una sesión real (S11 de RF-15). Lo prueba la primera corrida tras el merge y va a los pendientes del PR.
 
 ## 7. Preguntas abiertas
-- P1 · ¿Se reescriben las specs de RF-18 (política `select` sobre `datos-mercado/data/manifest.json` con `es_lector()`, y su C27) y de RF-17 (ruta `data/manifest.json`) como dice «Qué destraba»? · **Bloquea:** sí · **Se resuelve con:** Spec §8.2 fila «Datos», §6.1, §7.1; `01-spec-RF-17.md` §3 NO y C10; `01-spec-RF-18.md` §3 SÍ y C27
+- P1 · ¿Se reescriben las specs de RF-18 (política `select` sobre `datos-mercado/data/manifest.json` con `es_lector()`, y su C27) y de RF-17 (ruta `data/manifest.json`) como dice «Qué la destrabó»? Resuelto el 27-nov-2026 al desbloquear #7: sí, las dos quedaron reescritas · **Bloquea:** no (resuelto) · **Se resuelve con:** Spec §8.2 fila «Datos», §6.1, §7.1; `01-spec-RF-17.md` §3 NO y C10; `01-spec-RF-18.md` §3 SÍ y C27
 - P2 · RF-13 exporta `evaluarEstrategia` y RF-16 decide con su propio `decidirCombinaciones`: ¿el informe y `combinaciones` deben salir de la misma evaluación? INT-1 no lo une (sería cambiar un bloque) · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-13 y RF-16, §5.5 RN-30; `01-spec-RF-13.md` P1
 - P3 · ¿Quién corre `pnpm backtest fixtures` con datos reales y los commitea antes de la Tanda 2? Ninguna spec de la tanda lo pone en la corrida · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-14 y RF-18, §3.5; `01-spec-RF-14.md` P1
 

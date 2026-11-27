@@ -239,11 +239,11 @@ fechas y capital inventados; tolerancia 1e-6 en toda cifra.
   la función espía nunca recibió una vela con `ts` mayor que el de la vela que se está decidiendo (supuesto S1)
   · **Verifica:** `packages/radar-core/src/motor/casos.test.ts` › «C27 · sin mirar el futuro»
 - **C28** · Dado el motor construido · Cuando, desde la raíz del repo, se corre
-  `grep -rnE "Date\.now|Math\.random|new Date\(\)|process\.env|from ['\"](node|npm|jsr):" packages/radar-core/src/motor --include=*.ts --exclude=*.test.ts --exclude-dir=.fabrica`
+  `grep -rnE --include=*.ts --exclude=*.test.ts --exclude-dir=.fabrica "Date\.now|Math\.random|new Date\(\)|process\.env|from ['\"](node|npm|jsr):" packages/radar-core/src/motor`
   y luego `pnpm deno:check` · Entonces el grep no imprime ninguna línea y `pnpm deno:check` termina con código 0 (RT-01,
   RNF-02)
   · **Verifica:** los dos comandos (no son vitest: miden importaciones y el chequeo de Deno sobre `src/mod.ts`); el grep
-  se limita a `packages/radar-core/src/motor` y excluye `.fabrica` con `--exclude-dir=.fabrica`
+  se limita a `packages/radar-core/src/motor` y excluye los informes de la tarea (FA-137)
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** ninguno. RF-05 no escribe en Supabase ni en n8n; es código puro y fixtures en el repo.

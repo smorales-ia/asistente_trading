@@ -176,10 +176,10 @@ Convenciones: cifras inventadas; tolerancia absoluta 1e-9 en toda cifra (RF-08);
   · **Verifica:** el comando (no es vitest: corre en Deno)
 
 *Pureza (RT-01, RNF-02)*
-- **C14** · Dado el código construido · Cuando se corre `grep -rnE "Date\.now|Math\.random|new Date\(\)|process\.env|from ['\"](node|npm|jsr):" packages/radar-core/src/estadistica --include=*.ts --exclude=*.test.ts --exclude-dir=.fabrica`
+- **C14** · Dado el código construido · Cuando se corre `grep -rnE --include=*.ts --exclude=*.test.ts --exclude-dir=.fabrica "Date\.now|Math\.random|new Date\(\)|process\.env|from ['\"](node|npm|jsr):" packages/radar-core/src/estadistica`
   y luego `pnpm deno:check` · Entonces el grep no imprime ninguna línea (código 1) y `pnpm deno:check` sale con código 0
   · **Verifica:** los dos comandos (miden importaciones y el chequeo de Deno sobre `src/mod.ts`; el grep abarca solo
-  `packages/radar-core/src/estadistica` y excluye `.fabrica` por FA-137)
+  `packages/radar-core/src/estadistica` y excluye los informes de la tarea por FA-137)
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** ninguno. RF-08 no escribe en Supabase ni en n8n: código puro y fixtures en el repo.

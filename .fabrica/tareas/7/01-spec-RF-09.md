@@ -328,16 +328,16 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
   · **Verifica:** `packages/radar-core/src/estrategias/casos.test.ts` › «C19 · sin mirar el futuro»
 - **C20** · Dado los cinco archivos de código de §4 en `packages/radar-core/src/estrategias/` (`tipos.ts`, `comun.ts`,
   `e1.ts`, `e2.ts` y `e3.ts`) · Cuando se corren los dos comandos siguientes, que nombran cada archivo (sin `-r`) y
-  excluyen `.fabrica` · Entonces:
-  - `grep -nwE "spx|ndx|xauusd|eurusd|dax|usdjpy|ethusdt|xagusd" packages/radar-core/src/estrategias/tipos.ts packages/radar-core/src/estrategias/comun.ts packages/radar-core/src/estrategias/e1.ts packages/radar-core/src/estrategias/e2.ts packages/radar-core/src/estrategias/e3.ts --exclude-dir=.fabrica`
+  excluyen los informes de la tarea · Entonces:
+  - `grep -nwE --exclude-dir=.fabrica "spx|ndx|xauusd|eurusd|dax|usdjpy|ethusdt|xagusd" packages/radar-core/src/estrategias/tipos.ts packages/radar-core/src/estrategias/comun.ts packages/radar-core/src/estrategias/e1.ts packages/radar-core/src/estrategias/e2.ts packages/radar-core/src/estrategias/e3.ts`
     no imprime nada.
-  - `grep -ln "btcusdt" packages/radar-core/src/estrategias/tipos.ts packages/radar-core/src/estrategias/comun.ts packages/radar-core/src/estrategias/e1.ts packages/radar-core/src/estrategias/e2.ts packages/radar-core/src/estrategias/e3.ts --exclude-dir=.fabrica`
+  - `grep -ln --exclude-dir=.fabrica "btcusdt" packages/radar-core/src/estrategias/tipos.ts packages/radar-core/src/estrategias/comun.ts packages/radar-core/src/estrategias/e1.ts packages/radar-core/src/estrategias/e2.ts packages/radar-core/src/estrategias/e3.ts`
     imprime solo `packages/radar-core/src/estrategias/e2.ts` (la excepción de sesión que RN-21 nombra).
 
   · **Verifica:** los dos greps (RF-09 «nunca por activo» y RN-23). No son vitest: miden texto del código fuente.
 - **C21** · Dado los mismos cinco archivos de C20 y `packages/radar-core/src/mod.ts` · Cuando se corren los tres comandos
   siguientes · Entonces:
-  - `grep -nE "from ['\"](node|npm|jsr):|Date\.now|Math\.random|new Date\(\)|process\.env" packages/radar-core/src/estrategias/tipos.ts packages/radar-core/src/estrategias/comun.ts packages/radar-core/src/estrategias/e1.ts packages/radar-core/src/estrategias/e2.ts packages/radar-core/src/estrategias/e3.ts --exclude-dir=.fabrica`
+  - `grep -nE --exclude-dir=.fabrica "from ['\"](node|npm|jsr):|Date\.now|Math\.random|new Date\(\)|process\.env" packages/radar-core/src/estrategias/tipos.ts packages/radar-core/src/estrategias/comun.ts packages/radar-core/src/estrategias/e1.ts packages/radar-core/src/estrategias/e2.ts packages/radar-core/src/estrategias/e3.ts`
     no imprime nada.
   - `grep -cE "e1|e2|e3|alinearDiario" packages/radar-core/src/mod.ts` da ≥ 1.
   - `pnpm deno:check` termina con código 0 (RT-01, RNF-02).

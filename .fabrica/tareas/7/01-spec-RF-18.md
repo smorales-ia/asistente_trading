@@ -34,7 +34,7 @@ escrito como archivo listo para copiar a `.github/workflows/`, que la fábrica n
 - `corrida manual --bloque <bloque>`: exige pre-registro firmado; datos; ese bloque; `subir` de cada corrida de `results/`. Sin informe, sin decisión, sin issue.
 - Paso de datos: si el bucket `datos-mercado` tiene `data/manifest.json`, baja el manifiesto y cada archivo que lista y corre `verificar-datos`; si no, corre `descargar` de las 5 fuentes, `verificar-datos` y sube los archivos y el manifiesto al bucket. En los dos casos, después `velas` (RF-04).
 - Resumen «Puerta 1» (texto en español, sin exclamaciones): mención a la cuenta que recibe, por estrategia E1, E2, E3 cuántos activos tienen al menos una combinación `activa` «de 5», el umbral de `criteria.yaml` (`decision.puerta1_activos_min`), la tabla de combinaciones con decisión y motivo, el enlace a la corrida de Actions y los nombres de los `informe-*.md` del artefacto. Solo cifras y decisiones (RF-13: sin recomendaciones de operar).
-- Migración del bucket privado `datos-mercado` (sin políticas para `authenticated` ni `anon`: solo el service role) con su pgTAP.
+- Migración del bucket privado `datos-mercado` con **una** política `select` en `storage.objects` para `authenticated`, acotada a `bucket_id = 'datos-mercado'`, `name = 'data/manifest.json'` y `es_lector()` (el patrón de `backtests` en RF-12 C15, para que la pantalla Datos de RF-17 lea el manifiesto; Spec §8.2, §6.1); sin políticas de escritura ni para `anon`: escribe solo el service role. Con su pgTAP.
 - Archivo del workflow `packages/backtest/ci/backtest-corrida.yml`, listo para copiar tal cual a `.github/workflows/backtest-corrida.yml`, y un test que lo valida y que exige que la copia, si existe, sea idéntica.
 - Errores de toda la orden sin el valor de `SUPABASE_SECRET_KEY` ni el cuerpo de una respuesta de la base o de Storage.
 
@@ -65,7 +65,7 @@ escrito como archivo listo para copiar a `.github/workflows/`, que la fábrica n
 | `packages/backtest/src/corrida/workflow.test.ts` | crear | C22–C26 (lee `../../ci/backtest-corrida.yml`) |
 | `packages/backtest/ci/backtest-corrida.yml` | crear | el workflow, para copiar a `.github/workflows/` |
 | `packages/backtest/src/cli.ts` | modificar | enrutar `corrida` (el archivo lo crea RF-02) |
-| `supabase/migrations/0007_datos_mercado.sql` | crear | bucket privado `datos-mercado` (número: S6) |
+| `supabase/migrations/0007_datos_mercado.sql` | crear | bucket privado `datos-mercado` y su política de lectura de `data/manifest.json` (número: S6) |
 | `supabase/tests/0007_datos_mercado.test.sql` | crear | C27 |
 
 ## 5. Criterios de aceptación
@@ -148,8 +148,8 @@ responde 200 a todo GET de esquema, al GET del pre-registro vigente
   · **Verifica:** `workflow.test.ts` › «C26 · la copia en .github es idéntica»
 
 *Bucket `datos-mercado` (pgTAP, base local)*
-- **C27** · Dado la base local con las migraciones · Cuando corre el pgTAP · Entonces `storage.buckets` tiene la fila `id = 'datos-mercado'` con `public = false`; con un objeto insertado en `storage.objects` (`bucket_id = 'datos-mercado'`, `name = 'data/manifest.json'`), como `authenticated` con el `sub` de un usuario con fila en `usuarios` (rol `dueno`) `select count(*) from storage.objects where bucket_id = 'datos-mercado'` da 0 y como `anon` da 0; y `pg_policies` de `storage.objects` no tiene ninguna política cuya expresión nombre `'datos-mercado'`
-  · **Verifica:** `supabase/tests/0007_datos_mercado.test.sql` › «C27 · bucket privado solo para el service role» (`pnpm supabase test db`) · y `grep -c "on conflict (id) do nothing" supabase/migrations/0007_datos_mercado.sql` ≥ 1 · y `node scripts/producto/supabase-validar.mjs` código 0
+- **C27** · Dado la base local con las migraciones · Cuando corre el pgTAP · Entonces `storage.buckets` tiene la fila `id = 'datos-mercado'` con `public = false`; con dos objetos insertados en `storage.objects` (`bucket_id = 'datos-mercado'`, uno con `name = 'data/manifest.json'` y otro con `name = 'data/raw/x.csv'`), como `authenticated` con el `sub` de un usuario con fila en `usuarios` (rol `dueno`) `select count(*) from storage.objects where bucket_id = 'datos-mercado' and name = 'data/manifest.json'` da 1 y la misma cuenta con `name = 'data/raw/x.csv'` da 0; como `authenticated` con el `sub` de un usuario sin fila en `usuarios` la cuenta del manifiesto da 0 y como `anon` da 0; y `pg_policies` de `storage.objects` tiene exactamente una política cuya expresión nombra `'datos-mercado'`, con `cmd = 'SELECT'`, y ninguna de `INSERT`, `UPDATE` ni `DELETE` que la nombre (Spec §6.1, §8.2; RF-17 C10)
+  · **Verifica:** `supabase/tests/0007_datos_mercado.test.sql` › «C27 · bucket privado: solo el manifiesto se lee con sesión de lector» (`pnpm supabase test db`) · y `grep -c "on conflict (id) do nothing" supabase/migrations/0007_datos_mercado.sql` ≥ 1 · y `node scripts/producto/supabase-validar.mjs` código 0
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos (irreversible):** la firma del pre-registro es irreversible por diseño (`01-spec-RF-02.md` C20) y la hace esta orden en la primera corrida tras el merge; el bloque `prueba` corre una sola vez (RN-25). Escribe en `iapro-dev` (`preregistros` por RPC, `criterios`, y lo que escriben `subir` y `decidir`), en Storage (`datos-mercado`) y en GitHub (un tag `prereg-AAAA-MM-DD` y el issue «Puerta 1»). Solo con los secretos del environment, nunca desde un test (todo es doble). Con `ambiente = prd` escribiría en producción, que hoy no existe: sin secretos, la orden sale en 1 sin escribir (C1); además el environment `produccion` solo admite la rama `main` (§12.2). No escribe en el orquestador (n8n no participa, Spec §9).
