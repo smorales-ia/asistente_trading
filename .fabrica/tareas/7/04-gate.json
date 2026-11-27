@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "sha": "036ad8069f836dba4492ea102e4793d90b708c8a",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (package.json cambió vs dev)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "radar-core y backtest: tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores (los paquetes no emiten avisos)" },
+    { "nombre": "test", "ok": false, "resumen": "radar-core 131/131; backtest 94/95 (1 falla). packages/backtest/src/matriz/corrida.test.ts:93 · C12 · AssertionError: expected null to be close to NaN (indicadores.ema200 de la operación)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "927 pass, 0 fail (951 tests; 24 omitidas por motivo documentado)" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 42 avisos (tamaño de agentes, enlaces de excepcion-nucleo de la llave de tanda)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 7fb5f4cd8cbed0e4); 116 archivos, 0 errores, 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "2/2 pruebas pasan (RT-13)" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r run build: 2 de 3 proyectos, sin errores" }
+  ],
+  "fecha": "2026-11-27T23:21:00Z"
+}
