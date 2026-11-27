@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-11-27T22:25:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-46, FA-138)", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-135, FA-141", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "typecheck de radar-core en rojo: 22 errores TS2345 en tests de estrategias (open/high/low/close como number | undefined)",
+      "sintoma": "pnpm run typecheck sale con código 2; tsc reporta que las velas de prueba no son asignables a readonly Vela[].",
+      "causa_raiz": "Las velas construidas en los tests de src/estrategias/e1.test.ts y e3.test.ts tienen open/high/low/close tipados como number | undefined; Vela exige number. Pendiente de revisar por el constructor del bloque 4.",
+      "firma": "tests/typecheck-vela",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "packages/radar-core/src/estrategias/e1.test.ts",
+          "linea": 51,
+          "comando": "pnpm run typecheck",
+          "extracto": "packages/radar-core typecheck: src/estrategias/e1.test.ts(51,24): error TS2345: Argument of type '{ tiempoCierreUtc: string; open: number | undefined; high: number | undefined; low: number | undefined; close: number | undefined; cierreDiario: boolean; }[]' is not assignable to parameter of type 'readonly Vela[]'."
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm run typecheck debe salir con código 0",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-gate-02",
+      "tipo": "error_gate",
+      "resumen": "test en rojo: 2 de 121 pruebas de radar-core fallan (C2 t-stat y C7 PERCENTIL.INC)",
+      "sintoma": "pnpm run test sale con código 1: Test Files 2 failed | 22 passed; Tests 2 failed | 119 passed.",
+      "causa_raiz": "C7: la precondición del test (los valores desordenados no pueden empezar en 1) falla, así que el arreglo de prueba no es el esperado. C2: el t-stat del test no coincide con el cálculo; no se investigó la causa. El probador no edita el código.",
+      "firma": "tests/estadistica-cifras",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "packages/radar-core/src/estadistica/metricas.test.ts",
+          "linea": 64,
+          "comando": "pnpm run test",
+          "extracto": "FAIL src/estadistica/metricas.test.ts > RF-08 · métricas por corrida > C2 · t-stat con desvío muestral (expect(Math.abs((calc as number) - esperado)).toBeLessThanOrEqual(1e-9))"
+        },
+        {
+          "ruta": "packages/radar-core/src/estadistica/percentil.test.ts",
+          "linea": 11,
+          "comando": "pnpm run test",
+          "extracto": "FAIL src/estadistica/percentil.test.ts > RF-08 · percentil > C7 · PERCENTIL.INC · AssertionError: expected 1 not to be 1 // Object.is equality"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm run test debe salir con código 0 en radar-core",
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}

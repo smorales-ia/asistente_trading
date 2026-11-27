@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "sha": "0c9bfbdfaee4182bf31bfb8586c64e4b2656280f",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día, sin cambios; manifiesto cambió frente a origin/dev (package.json +1, pnpm-lock.yaml) y se verificó" },
+    { "nombre": "typecheck", "ok": false, "resumen": "22 errores TS en radar-core; primero src/estrategias/e1.test.ts(51,24) TS2345: objetos con open/high/low/close number|undefined no asignables a readonly Vela[]" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores (gate-paso: pnpm -r --if-present run lint, 2 de 3 proyectos)" },
+    { "nombre": "test", "ok": false, "resumen": "119/121 pasan (24 archivos, 2 fallan) en radar-core; FAIL src/estadistica/metricas.test.ts:64 (C2 t-stat con desvío muestral); FAIL src/estadistica/percentil.test.ts:11 (C7 PERCENTIL.INC)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "951 pruebas: 927 pass, 0 fail, 24 skipped" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: Check OK" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); solo avisos de tamaño y excepciones de núcleo (llave de tanda)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 7fb5f4cd8cbed0e4); 116 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test: 2 de 2 pasan" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r --if-present run build (gate-paso), 2 de 3 proyectos: exit 0" }
+  ],
+  "fecha": "2026-11-27T22:25:00Z"
+}
