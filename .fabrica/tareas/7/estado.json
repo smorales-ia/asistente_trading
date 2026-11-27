@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · desbloqueada: specs corregidas en la rama: FA-137 en RF-05, RF-08, RF-09, RF-15, RF-17 (flag --exclude-dir antes del patrón, prosa sin nombrar la carpeta) e INT-1 destrabada (RF-17 lee data/manifest.json y RF-18 crea la política select acotada al manifiesto; C27 reescrito)",
-    "desde": "2026-11-27T14:34:06.959Z",
-    "ultima": "2026-11-27T14:34:06.959Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -34,6 +30,12 @@
       "etapa": "spec",
       "resultado": "desbloqueada: specs corregidas en la rama: FA-137 en RF-05, RF-08, RF-09, RF-15, RF-17 (flag --exclude-dir antes del patrón, prosa sin nombrar la carpeta) e INT-1 destrabada (RF-17 lee data/manifest.json y RF-18 crea la política select acotada al manifiesto; C27 reescrito)",
       "fecha": "2026-11-27T14:34:06.959Z"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "reanudada",
+      "fecha": "2026-11-27T14:53:13.640Z",
+      "sesion": "cse_019NUukARZiVUJQb6Yja3hWy"
     }
   ],
   "tanda": {
