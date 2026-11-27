@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 5/9 «matriz de corridas y clasificación»
+- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 5/9 «matriz de corridas y clasificación»
 - **Bloques:** 9 · listos 4 · parciales 0 · bloqueados 0 · por hacer 5
 
 ## Bloques
@@ -12,7 +12,7 @@
 | 2 | datos: descargas, velas alineadas, eventos macro, manifiesto | RF-03, RF-04 | sí | cerrada | listo | 2 | — |
 | 3 | motor: simulación, costos, tamaño, escalera, vetos | RF-05, RF-06, RF-07 | sí | cerrada | listo | 2 | — |
 | 4 | estrategias E1, E2, E3 y estadística | RF-08, RF-09 | no | cerrada | listo | 2 | — |
-| 5 | matriz de corridas y clasificación | RF-10, RF-11 | no | gate | — | 2 | — |
+| 5 | matriz de corridas y clasificación | RF-10, RF-11 | no | revision | — | 2 | — |
 | 6 | Supabase: esquema, Storage, subida, informe, fixtures | RF-12, RF-13, RF-14 | no | spec | — | 0 | — |
 | 7 | IF-01: corridas, detalle, combinaciones, pre-registro, datos | RF-15, RF-16, RF-17 | no | spec | — | 0 | — |
 | 8 | corrida en GitHub Actions | RF-18 | no | spec | — | 0 | — |
