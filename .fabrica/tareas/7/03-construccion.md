@@ -1,5 +1,28 @@
-# Construcción · tarea 7 · bloque 5/9 (RF-10 matriz de corridas · RF-11 clasificación) · vuelta 1
+# Construcción · tarea 7 · bloque 5/9 (RF-10 matriz de corridas · RF-11 clasificación) · vuelta 2
 Estado: LISTA
+
+## Vuelta 2
+### Archivos
+| Ruta | A/M/D | Qué y por qué |
+|---|---|---|
+| (ninguno de código) | — | El único pendiente era del probador-rojo y ya lo atendió él en `packages/backtest/src/matriz/corrida.test.ts` (commit a0369be). El aprobador pidió expresamente no tocar `corrida.ts`. Esta vuelta solo verifica. |
+| `.fabrica/tareas/7/03-construccion.md` | M | este informe |
+
+### Pendientes del aprobador (06-aprobacion.json, vuelta 1)
+- `[probador-rojo] corrida.test.ts:93` → **atendido por el probador-rojo**: la línea 93 ahora afirma `operaciones[0].indicadores.ema200` `toBeNull()` y la comparación con `ema(cierres, 200)[j]` se hace sobre `operaciones[1]` (señal del 2018-12-31). No cambié `corrida.ts`. Lo medí en este turno:
+  - `pnpm --filter backtest exec vitest run src/matriz/corrida.test.ts` → 1 archivo, 1 test, 1 pasado.
+  - `pnpm --filter backtest exec vitest run` → 31 archivos, **95/95**.
+  - `pnpm --filter radar-core exec vitest run` → 25 archivos, **131/131**.
+  - `pnpm typecheck` → código 0 (radar-core y backtest).
+  - `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/7/01-spec.md` → código 0 («SIN PLANTILLAS»).
+- RF-10 · C12 → `matriz/corrida.test.ts`: ahora verde. Los demás Cn, igual que en la vuelta 1 (abajo).
+
+### Desvíos y tests que creo mal (vuelta 2)
+- Ninguno nuevo. Los desvíos de la vuelta 1 siguen igual.
+
+---
+
+# Vuelta 1 (historia)
 
 ## Archivos
 | Ruta | A/M/D | Qué y por qué |
