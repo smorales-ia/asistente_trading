@@ -18,3 +18,16 @@ proyecto de origen (su `factory.config.json`, sus ADR y sus reglas RO).
 **Solución aplicada:** `scripts/producto/test-hooks.mjs` deja fuera esas pruebas con su motivo; los ADR y las RO que la
 fábrica cita se heredan como resumen (`docs/brain/decisiones/`, `docs/brain/reglas/fabrica.md`).
 **Prevención futura:** pedir a la fábrica que viaje con sus ADR y sus RO de alcance factory (`docs/brain/fabrica.md`).
+
+### 2026-11-26 — Supabase CLI 3: el despliegue de dev pide `--remote` y `--yes`
+**Contexto:** primer despliegue de `supabase-deploy.yml` al entrar el PR #1 a `dev` (Fase 0); sesión local
+(captura `.fabrica/sesiones/2026-11-26-supabase-cli3-remote.json`).
+**Inconveniente:** el job `desplegar` falló dos veces: primero intentó conectarse a la base local en vez de
+`iapro-dev`; después pidió confirmación y terminó en 1 sin aplicar nada, porque en CI no hay terminal.
+**Causa raíz:** la CLI 3.0 cambió dos cosas: `db push` apunta a la base local por defecto y todo cambio en un proyecto
+remoto pide confirmación.
+**Solución aplicada:** `db push --include-all --remote --yes` y `functions deploy --yes`
+(`.github/workflows/supabase-deploy.yml:104` y `:115`, PR #3 y #4); el dato quedó en `docs/brain/supabase.md:39`.
+**Prevención futura:** la CLI sigue fijada (3.2.0); al subirla de versión mayor, leer sus notas de cambio. Las dos
+lecciones son de la plataforma Supabase: van a la fábrica por el buzón (firmas `supabase/cli3-db-push-remote` y
+`supabase/cli3-yes-en-ci`).
