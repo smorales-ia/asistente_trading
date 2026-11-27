@@ -87,3 +87,9 @@ por un typo ni por un mock mal armado.
 - `packages/radar-core/src/motor/vetos.test.ts`
 - `packages/radar-core/src/motor/vetos-simular.test.ts`
 - `packages/backtest/src/eventos/cargar.test.ts`
+
+## Vuelta 2 · correcciones de tests (pendientes del aprobador)
+- `simular.test.ts`: `beforeEach(() => { espia.mockClear() })` con llaves (el espía devuelto se tomaba como limpieza).
+- `escalera.test.ts`: `conCapital` cierra el viernes 2025-03-07 (semana anterior a la entrada del 12-mar, mismo mes); aserciones intactas.
+- Comando: `pnpm exec vitest run packages/radar-core/src/motor/simular.test.ts packages/radar-core/src/motor/escalera.test.ts` → 2 archivos, 12 pasados, 0 fallidos. `pnpm typecheck`: sin errores en esos archivos.
+- Candado: los mismos dos archivos.

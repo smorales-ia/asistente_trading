@@ -14,7 +14,9 @@ vi.mock('./gestion.ts', async (importOriginal) => {
   return { ...real, gestionarPosicion: vi.fn(real.gestionarPosicion) }
 })
 const espia = vi.mocked(gestionarPosicion)
-beforeEach(() => espia.mockClear())
+beforeEach(() => {
+  espia.mockClear()
+})
 
 const vela = (fecha: string, o: number, h: number, l: number, c: number, hora = '21'): Vela => ({
   tiempoCierreUtc: `${fecha}T${hora}:00:00Z`,

@@ -16,7 +16,8 @@ const T = (fecha: string, hora = '21'): string => `${fecha}T${hora}:00:00Z`
 
 function conCapital(capital: number) {
   const e = crearEscalera(5000)
-  e.registrarCierre(c(T('2025-03-10'), capital - 5000, -1))
+  // viernes de la semana anterior a la entrada evaluada (miércoles 12-mar), mismo mes
+  e.registrarCierre(c(T('2025-03-07'), capital - 5000, -1))
   return e
 }
 
