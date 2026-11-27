@@ -100,6 +100,14 @@ Embudo y SASS). Sergio dio acceso a la app de Claude en GitHub a este repo.
 | Fábrica · Radar | `trig_01U7a488UUWW3j2y3UGDziSp` | sin disparo por API (ver abajo) | `env_011111111111111111111117` (el ambiente por defecto de la cuenta) |
 | Reanudador · Radar | `trig_01HHP3sDyqaA1eFpU6hfJoKz` | `52 * * * *` UTC; **en pausa** hasta que la fábrica llegue a `main` | el mismo |
 
+**Cuenta gemela (DF-062).** El 27-nov-2026 Claude replicó las dos rutinas, con el mismo texto, modelo y sin conectores,
+en la otra cuenta de Sergio (la misma donde viven las gemelas de Embudo), con su ambiente por defecto:
+
+| Rutina (gemela) | ID | Disparo | Ambiente |
+|---|---|---|---|
+| Fábrica · Radar | `trig_01B3SZiSqxt5PJVYYfeagufU` | sin disparo por API (se agrega con «Add API trigger» y va al environment `fabrica` como `FABRICA_FIRE_URL_PRO` y `FABRICA_FIRE_TOKEN_PRO`, o sin sufijo, según qué cuenta mande) | `env_01EAN97CmryoDi47qx6tzQjH` (el ambiente por defecto de esa cuenta) |
+| Reanudador · Radar | `trig_019sEKcjep6CSopu3NBNtSvi` | `52 * * * *` UTC; **en pausa** (nunca dos Reanudadores encendidos: Sergio enciende solo el de la cuenta que manda) | el mismo |
+
 **Desvíos frente a lo de arriba (decididos el 26-nov-2026 para pedirle menos a Sergio):**
 - **Sin ambiente `radar` ni `DOPPLER_TOKEN`.** La Tanda 1 no necesita secretos en la nube: trabaja con fixtures y
   las corridas reales van en GitHub Actions con los secretos de los environments. Sin el token, `doppler-env.mjs`
