@@ -2,15 +2,13 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** specs · **Etapa:** pruebas
+- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 1/9 «cimientos: monorepo, radar-core, indicadores, config»
 - **Bloques:** 9 · listos 0 · parciales 0 · bloqueados 0 · por hacer 9
-- **Detenida:** terminó la fase «solo specs». La construcción empieza cuando Sergio responde las preguntas de abajo.
-- **Cómo responder:** edita el texto del issue y agrega al final una sección `## Respuestas` con una línea por pregunta («RF-53 · P2: solo horas»; la factory no lee comentarios); después quita la etiqueta «revision-sergio» de este PR. Cada respuesta manda sobre lo que la spec suponía: la factory rehace todas las specs con ellas antes de construir.
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
-| 1 | cimientos: monorepo, radar-core, indicadores, config | RF-01, RF-02 | sí | spec | — | 0 | — |
+| 1 | cimientos: monorepo, radar-core, indicadores, config | RF-01, RF-02 | sí | pruebas | — | 0 | — |
 | 2 | datos: descargas, velas alineadas, eventos macro, manifiesto | RF-03, RF-04 | sí | spec | — | 0 | — |
 | 3 | motor: simulación, costos, tamaño, escalera, vetos | RF-05, RF-06, RF-07 | sí | spec | — | 0 | — |
 | 4 | estrategias E1, E2, E3 y estadística | RF-08, RF-09 | no | spec | — | 0 | — |

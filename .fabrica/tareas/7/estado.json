@@ -42,10 +42,22 @@
       "resultado": "ok",
       "fecha": "2026-11-27T15:24:41.807Z",
       "sesion": "cse_019NUukARZiVUJQb6Yja3hWy"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (9 bloques)",
+      "fecha": "2026-11-27T15:24:57.394Z",
+      "sesion": "cse_019NUukARZiVUJQb6Yja3hWy"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/9 «cimientos: monorepo, radar-core, indicadores, config»: empieza",
+      "fecha": "2026-11-27T15:24:57.395Z",
+      "sesion": "cse_019NUukARZiVUJQb6Yja3hWy"
     }
   ],
   "tanda": {
-    "fase": "specs",
+    "fase": "construccion",
     "rfs": [
       "RF-01",
       "RF-02",
@@ -77,12 +89,41 @@
           "RF-02"
         ],
         "base": true,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "package.json",
+          "packages/backtest/config/criteria.yaml",
+          "packages/backtest/config/instruments.yaml",
+          "packages/backtest/config/params.yaml",
+          "packages/backtest/config/prereg.md",
+          "packages/backtest/package.json",
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/config.test.ts",
+          "packages/backtest/src/config.ts",
+          "packages/backtest/src/prereg.test.ts",
+          "packages/backtest/src/prereg.ts",
+          "packages/backtest/tsconfig.json",
+          "packages/radar-core/fixtures/indicadores/btcusd.json",
+          "packages/radar-core/fixtures/indicadores/eurusd.json",
+          "packages/radar-core/fixtures/indicadores/ndx.json",
+          "packages/radar-core/fixtures/indicadores/spx.json",
+          "packages/radar-core/fixtures/indicadores/xauusd.json",
+          "packages/radar-core/package.json",
+          "packages/radar-core/src/hash/canonical.test.ts",
+          "packages/radar-core/src/hash/canonical.ts",
+          "packages/radar-core/src/indicadores/indicadores.test.ts",
+          "packages/radar-core/src/indicadores/indicadores.ts",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/tsconfig.json",
+          "pnpm-lock.yaml",
+          "scripts/producto/referencia-indicadores.mjs",
+          "supabase/migrations/0003_preregistros.sql",
+          "supabase/tests/0003_preregistros.test.sql"
+        ]
       },
       {
         "k": 2,
