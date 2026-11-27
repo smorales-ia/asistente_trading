@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T19:30:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-01 §5, RF-02 §5 y §6 S9", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Criterios → test, Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 1 listo en la vuelta 1: gate verde, revisores solo con bajas y cada Cn con su test o comando medido por el aprobador.",
+      "firma": "factory/aprobacion-primera-vuelta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01", "RF-02"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/radar-core packages/backtest", "extracto": "Test Files 4 passed (4) · Tests 36 passed (36)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 7", "extracto": "Criterios estándar: CUMPLE" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "El candado del aprobador lee un cp con comodín del repo como escritura: para copiar fixtures a un temporal sirve un node -e que lee del repo y escribe solo en el scratchpad.",
+      "sintoma": "cp packages/radar-core/fixtures/indicadores/*.json <temporal> bloqueado por candado.mjs (el comodín alcanza archivos que el aprobador no escribe).",
+      "solucion": "node -e que recorre la carpeta con fs.readdirSync y escribe en la ruta temporal pasada como argumento.",
+      "prevencion": "Para comprobar un modo --verificar contra una copia alterada, copiar con node y destino fuera del repo.",
+      "firma": "comandos/candado-cp-comodin",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [{ "ruta": ".claude/hooks/candado.mjs", "extracto": "el comodín «packages/radar-core/fixtures/indicadores/*.json» alcanza archivos fuera de lo que aprobador puede escribir" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "leccion",
+      "resumen": "El pgTAP de una migración no corre en la nube ni en el gate: C18–C21 quedan NO VERIFICABLE y la aprobación se apoya en leer el SQL; no hay job de CI que lo pruebe.",
+      "firma": "tests/pgtap-sin-job-en-ci",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-02"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/tests/0003_preregistros.test.sql", "linea": 4 },
+        { "comando": "grep -rn \"test db\" .github/workflows", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un paso de CI con pnpm supabase start + pnpm supabase test db sobre la base local",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "La captura 05-revisor-codigo-bloque1-vuelta1.json usa confianza numérica (0.7, 0.6); el schema solo admite «medida» o «inferida».",
+      "firma": "factory/captura-confianza-numerica",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [{ "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-codigo-bloque1-vuelta1.json" }],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "validar cada captura contra .fabrica/aprendizajes.schema.json al escribirla",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

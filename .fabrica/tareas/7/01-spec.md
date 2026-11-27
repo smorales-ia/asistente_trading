@@ -1,394 +1,514 @@
-# Spec · bloque 1/9 · cimientos: monorepo, radar-core, indicadores, config (tarea 7)
+# Spec · bloque 2/9 · datos: descargas, velas alineadas, eventos macro, manifiesto (tarea 7)
 
 Estado: LISTA
 <!-- La compone scripts/fabrica/estado.mjs al empezar el bloque con las specs de la fase specs; no se edita a mano.
-     Con varias RF, los criterios se citan con su RF: «RF-01 · C1». -->
+     Con varias RF, los criterios se citan con su RF: «RF-03 · C1». -->
 
-- **Bloque:** 1/9 · **RF:** RF-01, RF-02 · **Base:** sí
+- **Bloque:** 2/9 · **RF:** RF-03, RF-04 · **Base:** sí
 
 ---
 
-<!-- 01-spec-RF-01.md -->
-# Spec · tarea 7 · RF-01 · Indicadores con semilla Pine (bloque 1 · cimientos)
+<!-- 01-spec-RF-03.md -->
+# Spec · tarea 7 · RF-03 · Descarga reproducible (`pnpm backtest descargar <fuente>`)
 
 Estado: LISTA
 
-- **Interfaz:** IF-01 (núcleo `radar-core`) · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 · **Tanda:** con llave `radar-tanda1-20261125`, bloque 1
+- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 2 «datos», junto con RF-04)
 
 ## 1. Objetivo
-Nace el paquete `packages/radar-core` con sus seis indicadores (`sma`, `ema`, `rma`, `rsi`, `atr`, `bollinger`) como
-funciones puras sobre arreglos, con la misma semilla que usa Pine v6. Los usan el backtest (RF-05 a RF-11) y, en la
-Tanda 2, el radar: es la base de «lo que se opera es lo que se probó» (Spec §1.5 regla 2).
+El CLI del backtest gana dos órdenes: `pnpm backtest descargar <fuente>`, que baja las velas y series de las cinco fuentes
+gratuitas mes por mes a `packages/backtest/data/raw/` en CSV canónico, sin volver a bajar lo que ya está, y deja cada
+archivo con su sha256 en `data/manifest.json`; y `pnpm backtest verificar-datos`, que falla si un archivo ya no calza con
+el manifiesto. Además deja el lector de esos archivos que usa RF-04. Sirve a la corrida en Actions (RF-18) y al PC: es la
+base de la reproducibilidad del backtest (RNF-08).
 
 ## 2. Contexto (fuentes)
-- Spec §3.3 RF-01 (requisito y «Listo cuando») · RN-18 (Spec §5.1: EMA con α = 2/(n+1) sembrada con la SMA de las primeras
-  n velas; RSI y ATR con RMA de Wilder α = 1/n sembrada con SMA; `tr[0] = high − low`; Bollinger con desviación
-  poblacional; tolerancia relativa 1e-6). Sin ⚠ en el mapa para RF-01 ni RN-18.
-- Spec §5.2 RN-20, RN-21, RN-22: largos de los parámetros base (EMA 20/50/200, RSI 14, ATR 14, Bollinger 20/2), que
-  fijan qué series lleva el fixture.
-- Spec §2.5 (estructura: `packages/radar-core/src/mod.ts`, `src/**/*.test.ts`, `fixtures/`) · §3.4 bloque 1 · Spec §1
-  (los 5 activos: S&P 500, Nasdaq 100, oro, EUR/USD, BTC).
-- RT-01 (`radar-core` no importa `node:*`, `npm:*` ni `jsr:*`; imports relativos con extensión `.ts`; el CI corre
-  `deno check packages/radar-core/src/mod.ts`) · RNF-02 (determinismo, sin `Date.now()`) · RT-12 y DE-12 (la nube no
-  baja datos de mercado; tests sin red, fixtures congelados de 300 velas).
-- ADR-002 (TypeScript, una sola implementación, `radar-core` sin dependencias, fixtures verificados a mano).
-- `issue.md` §Respuestas «Indicadores (RF-01)»: referencia independiente con las fórmulas del manual de Pine v6; la
-  comparación con TradingView real es de RF-30 (Tanda 2); no hace falta ningún export de TradingView. Y la última
-  respuesta: si la Spec no alcanza, el supuesto más conservador, anotado en los pendientes del PR.
-- Plan de la llave `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` (fila RF-01: «contra una referencia independiente»; norma = la Spec).
-- Spec hermana del mismo bloque: RF-02 (`canonicalHash`, también modifica `packages/radar-core/{package.json,tsconfig.json,src/mod.ts}`;
-  su S8 dice que si RF-01 ya los creó, los modifica sin rehacerlos). Ninguna otra spec deja algo a RF-01 (Grep `→ #7` en
-  las specs de la tanda: solo RF-09 cita «→ #7 RF-01» para importar estos indicadores, que están en el SÍ).
-- Código medido (FA-48): no existen `packages/` ni `apps/` (Glob vacío); `pnpm-workspace.yaml` ya declara `packages/*` y
-  `apps/*`; `tsconfig.base.json` ya trae `allowImportingTsExtensions`, `noEmit`, `lib: ["ES2022"]` y `resolveJsonModule`;
-  la raíz fija `typescript` 5.7.3 y `vitest` 4.1.10; `scripts/producto/gate-paso.mjs:42-45` corre
-  `deno check packages/radar-core/src/mod.ts` apenas ese archivo exista, y `.github/workflows/gate.yml:122-130` solo
-  prepara Node y pnpm (no instala Deno).
+- Spec §3.3 RF-03 (requisito y «Listo cuando») · §3.4 (bloque 2) · §2.5 (árbol de `packages/backtest`: `data/` fuera de git, `data/manifest.json` en git).
+- Spec §7.1 (por fuente: endpoint, forma, límites conocidos; Dukascopy por meses con pausa de 2–3 s; Binance con `.CHECKSUM` y timestamps en microsegundos desde 2025-01; Bitstamp paginado; FRED sin clave, con redirecciones y días sin dato vacíos; «los tests nunca usan la red»: respuestas grabadas en `packages/backtest/src/datos/__fixtures__/`).
+- Spec §7.5 (CSV canónico: UTF-8, coma, punto decimal, ISO-8601 UTC; columnas `ts_utc, open, high, low, close, volume`): forma de los archivos guardados (S8).
+- Spec §15 D-01 ✅ (FRED `DTWEXBGS`, `DGS10`) y D-11 ✅ (Yahoo para `^GSPC`, `^NDX`, `^GDAXI`; plata desde Dukascopy; Stooq no se usa en automático).
+- Spec §5 RN-24 (períodos: diseño desde 2005-01-01, prueba hasta 2026-11-01, no vistos con «todo el histórico disponible»): fija el rango por defecto (S5).
+- Spec §2.3 DE-12 y §11 RT-12 (la nube de la fábrica no sale a Yahoo, FRED, Dukascopy ni Binance; tests con fixtures) · §10 RNF-04 (dependencias fijadas en `pnpm-lock.yaml`), RNF-07 (UTC) y RNF-08 (manifiesto con sha256).
+- `issue.md` §Respuestas «Fuentes de datos (RF-03, D-01, D-11)» y «Si algo de la Spec no alcanza… el supuesto más conservador» (S1–S9).
+- ADR-002 (backtest en TypeScript; `packages/backtest` es un CLI Node) · skill `stack-app` §Paquetes y §Base (dependencia nueva con versión exacta, solo si la Spec la nombra: RF-03 nombra `dukascopy-node`).
+- Specs hermanas de esta tanda que dependen de esta: `01-spec-RF-04.md` §3 NO («el formato de `data/raw/` → RF-03») y S8 («lee lo que deja RF-03 a través de su manifiesto y sus lectores»); `01-spec-RF-17.md` S3 (raíz del manifiesto = arreglo con las 7 claves); `01-spec-INT-1.md` C11 (la CLI conoce `descargar` y `verificar-datos`) y C13 (el escritor del manifiesto de `manifiesto.ts`); `01-spec-RF-18.md` §3 SÍ (el paso de datos invoca `descargar` y `verificar-datos`).
+- Premisa medida (FA-48): `packages/` no existe en la rama (Glob `packages/**` vacío); `scripts/producto/gate-paso.mjs:36-40` manda `pnpm backtest <orden>` a `pnpm --filter backtest run cli -- <orden>`; `.gitignore:16-17` ignora `packages/backtest/data/*` salvo `data/manifest.json`. Nada de RF-03 está hecho.
+- Mapa: RF-03 sin ⚠. No hay adjuntos.
 
 ## 3. Alcance
 **SÍ**
-- Paquete `packages/radar-core` (nombre de paquete `radar-core`) con `package.json` sin `dependencies`, `tsconfig.json`
-  que extiende `../../tsconfig.base.json` y scripts `typecheck` y `test`, para que los pasos del gate lo recorran.
-- `src/mod.ts` como punto de entrada que reexporta los seis indicadores.
-- `sma(valores, n)`, `ema(valores, n)`, `rma(valores, n)`, `rsi(cierres, n)`, `atr(altos, bajos, cierres, n)` y
-  `bollinger(cierres, n, mult)` → `{ media, superior, inferior }`: reciben `readonly number[]`, devuelven arreglos del
-  mismo largo, `NaN` en las posiciones sin valor (antes de la semilla) y no modifican la entrada.
-- Semilla Pine según RN-18: primer valor de `sma`, `ema`, `rma`, `bollinger` y `atr` en el índice `n − 1`; de `rsi`, en
-  el índice `n` (la primera diferencia existe desde el índice 1).
-- Fixtures de referencia en `packages/radar-core/fixtures/indicadores/`, uno por cada uno de los 5 activos de la Tanda 1,
-  con 300 velas y los valores esperados de `sma20`, `ema20`, `ema50`, `ema200`, `rma14`, `rsi14`, `atr14` y `bb20_2`.
-- Generador de esos valores esperados, independiente de `packages/radar-core/src/` (fórmulas del manual de Pine v6
-  escritas aparte, con la semilla de RN-18), con un modo `--verificar` que comprueba que los fixtures de una carpeta son
-  los que él produce.
-- Test que compara cada indicador con su fixture (tolerancia relativa 1e-6 desde el primer valor no nulo) y test de
-  que la variante «pandas» (semilla = primer valor) **no** pasa contra el mismo fixture.
-- `deno` como dependencia de desarrollo de la raíz, con versión exacta, para que `pnpm deno:check` corra de verdad en el
-  gate (S2).
+- Catálogo fijo de lo que se baja, por fuente: Yahoo `^GSPC`, `^NDX`, `^GDAXI` diario; FRED `DTWEXBGS`, `DGS10`; Dukascopy XAUUSD, EURUSD, USDJPY, XAGUSD, DAX en 1h; Binance BTCUSDT y ETHUSDT en 4h y 1d; Bitstamp BTCUSD 4h (paso 14400) de 2011 a 2017.
+- Un descargador por fuente con el endpoint de Spec §7.1 (Yahoo gráfico v8, FRED `fredgraph.csv`, `dukascopy-node`, ZIP mensual de Binance verificado contra su `.CHECKSUM`, Bitstamp `ohlc` paginado).
+- Caché por mes: un archivo por fuente + símbolo + timeframe + mes bajo `packages/backtest/data/raw/`; correr dos veces no vuelve a pedir a la red lo que ya está en disco y en el manifiesto.
+- Forma de cada archivo guardado: CSV canónico (S8). Velas (Yahoo, Dukascopy, Binance, Bitstamp) con encabezado `ts_utc,open,high,low,close,volume`; FRED con `date_utc,value`; filas en orden ascendente y sin repetidos. Una vela de Yahoo con algún precio `null` no se guarda.
+- Lector `leerCrudo` de esos archivos por fuente + símbolo + timeframe, a través del manifiesto, para RF-04.
+- Reintentos con espera creciente ante error de red, 429 o 5xx; sin reintento ante otro 4xx.
+- Pausa de 2–3 s entre dos meses seguidos de Dukascopy.
+- `packages/backtest/data/manifest.json`: arreglo JSON con una entrada por archivo: `path`, `source_url`, `downloaded_at_utc`, `rows`, `first_ts`, `last_ts`, `sha256`.
+- Timestamps de Binance en milisegundos o en microsegundos (desde 2025-01) leídos como el mismo instante.
+- `pnpm backtest verificar-datos`: recalcula el sha256 de cada archivo del manifiesto y falla si alguno no calza o falta.
+- Las órdenes `descargar` y `verificar-datos` en el CLI del paquete; una fuente desconocida falla sin tocar la red.
+- La dependencia `dukascopy-node` con versión exacta en `packages/backtest/package.json` y en `pnpm-lock.yaml`.
+- Tests co-ubicados que nunca usan la red: respuestas grabadas en `src/datos/__fixtures__/`, `fetch` inyectado y `dukascopy-node` simulado con `vi.mock`.
 
 **NO**
-- `canonicalHash()`, `packages/backtest/**`, `config/*.yaml`, `prereg.md` y el script `backtest prereg` (RF-02, bloque 1
-  de esta misma tanda #7 · Spec §3.3 RF-02).
-- La comparación con velas exportadas de TradingView: la Spec la pasa a RF-30 (Tanda 2, sin issue aún · Spec §3.3 RF-01
-  y §4.3); ningún archivo `pine/**`.
-- La serie completa de indicadores por activo y timeframe y su espejo CSV/JSON (RF-14 de esta tanda #7 · Spec §3.3,
-  bloque 6; su spec lo tiene en el SÍ y no toca `fixtures/indicadores/`).
-- Descargar velas reales desde la nube (RT-12): ni Yahoo, ni Dukascopy, ni Binance, ni Bitstamp, ni FRED. Los
-  fixtures llevan velas sintéticas marcadas como tales (S1).
-- Otros indicadores (máximo o mínimo de N velas, rango) o lecturas de volumen: entran con las estrategias (RF-09 de esta
-  tanda #7 · Spec §3.3).
-- Tocar `scripts/producto/gate-paso.mjs`, `.github/**`, `factory.config.json` o cualquier archivo de la fábrica: si
-  `deno check` no corre, no se rebaja el paso a «aviso» (queda como pendiente, §6).
-- Dependencias de runtime en `radar-core`, configuración de Vitest propia (`vitest.config.*`) o carpetas `tests/`.
+- Correr una descarga real desde la nube de la fábrica (RT-12, DE-12): ni el constructor, ni el probador, ni el auditor ejecutan `pnpm backtest descargar <fuente válida>`.
+- Commitear un `data/manifest.json` o archivos de `data/raw/` con datos inventados: el primer manifiesto real lo deja la primera descarga en Actions o en el PC (S6).
+- Construir velas 4h/diarias alineadas a `session_close_utc` ni bajar los eventos macro del Fed y del BLS (`events/*.csv`, `data/raw/eventos/`): es RF-04, bloque 2 de esta misma tanda (→ #7 RF-04 · Spec §3.3; su §3 SÍ lo trae).
+- Subir o bajar datos del bucket `datos-mercado/` de Storage y el workflow que descarga en Actions (→ #7 RF-18 · Spec §3.3, §7.1; su §3 SÍ trae el paso de datos).
+- La pantalla «Datos» que muestra el manifiesto (→ #7 RF-17 · Spec §3.2; su §3 SÍ trae `cargarManifiesto`).
+- Respaldos manuales de §7.1 (Stooq, export manual de Dukascopy, Yahoo como último recurso diario, REST `/api/v3/klines` de Binance): Stooq no se usa en automático (D-11) y el resto no lo pide RF-03.
+- Empalmar Bitstamp con Binance o rellenar los días vacíos de FRED: RF-03 guarda lo que la fuente entrega.
+- Tocar `packages/backtest/config/**` (pre-registro, riesgo alto) o `packages/radar-core/**`: el catálogo de descarga vive en `src/datos/`.
+- Otra dependencia nueva: ni lector de ZIP, ni cliente HTTP, ni librería de reintentos, ni de CSV (`node:zlib`, `node:crypto` y `fetch` de Node 22 alcanzan).
+- Crear el paquete `packages/backtest` (su `package.json`, `tsconfig`, configuración de Vitest y el CLI base): lo crea RF-02 en el bloque 1 de esta tanda (→ #7 RF-02 · Spec §3.3, §3.4; su §4 crea `packages/backtest/package.json` y `src/cli.ts`); aquí solo se agregan órdenes y una dependencia (S1).
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `packages/radar-core/package.json` | crear | paquete `radar-core`, `private`, `type: module`, scripts `typecheck` (`tsc --noEmit -p .`) y `test` (`vitest run`); sin `dependencies` |
-| `packages/radar-core/tsconfig.json` | crear | `extends: ../../tsconfig.base.json`, `include` de `src` (y los JSON de `fixtures` que importan los tests) |
-| `packages/radar-core/src/mod.ts` | crear | reexporta `sma`, `ema`, `rma`, `rsi`, `atr`, `bollinger` con imports relativos `.ts` |
-| `packages/radar-core/src/indicadores/indicadores.ts` | crear | los seis indicadores (RN-18) |
-| `packages/radar-core/src/indicadores/indicadores.test.ts` | crear | tests de C1..C8 |
-| `packages/radar-core/fixtures/indicadores/spx.json` | crear | 300 velas sintéticas a escala del S&P 500 + valores esperados |
-| `packages/radar-core/fixtures/indicadores/ndx.json` | crear | ídem, escala del Nasdaq 100 |
-| `packages/radar-core/fixtures/indicadores/xauusd.json` | crear | ídem, escala del oro |
-| `packages/radar-core/fixtures/indicadores/eurusd.json` | crear | ídem, escala del EUR/USD |
-| `packages/radar-core/fixtures/indicadores/btcusd.json` | crear | ídem, escala del BTC |
-| `scripts/producto/referencia-indicadores.mjs` | crear | generador independiente de los fixtures (Node, sin dependencias, semilla fija); `--verificar [--dir <carpeta>]` |
-| `package.json` | modificar | `devDependencies.deno` con versión exacta (S2); nada más |
-| `pnpm-lock.yaml` | modificar | importador `packages/radar-core` y la entrada de `deno` (`pnpm install --lockfile-only`) |
+| `packages/backtest/src/datos/fuentes.ts` | crear | catálogo por fuente: símbolos, timeframe y rango por defecto |
+| `packages/backtest/src/datos/fuentes.test.ts` | crear | C1 |
+| `packages/backtest/src/datos/http.ts` | crear | `fetch` inyectable con reintentos y espera creciente (`sleep` inyectable); exporta `MAX_INTENTOS` |
+| `packages/backtest/src/datos/http.test.ts` | crear | C10, C11, C12 |
+| `packages/backtest/src/datos/manifiesto.ts` | crear | `leerManifiesto`, `escribirManifiesto` (raíz arreglo, orden por `path`) y sha256 de un archivo |
+| `packages/backtest/src/datos/manifiesto.test.ts` | crear | C9 |
+| `packages/backtest/src/datos/csv.ts` | crear | escribir y leer el CSV canónico de velas y de series (S8) |
+| `packages/backtest/src/datos/leer.ts` | crear | `leerCrudo(raiz, { fuente, simbolo, timeframe })` para RF-04 |
+| `packages/backtest/src/datos/leer.test.ts` | crear | C24 |
+| `packages/backtest/src/datos/yahoo.ts` | crear | descargador Yahoo (gráfico v8) |
+| `packages/backtest/src/datos/yahoo.test.ts` | crear | C2 |
+| `packages/backtest/src/datos/fred.ts` | crear | descargador FRED (`fredgraph.csv`) |
+| `packages/backtest/src/datos/fred.test.ts` | crear | C3 |
+| `packages/backtest/src/datos/dukascopy.ts` | crear | descargador Dukascopy vía `dukascopy-node`, mes a mes con pausa |
+| `packages/backtest/src/datos/dukascopy.test.ts` | crear | C4 |
+| `packages/backtest/src/datos/binance.ts` | crear | ZIP mensual + `.CHECKSUM`; lectura del ZIP con `node:zlib`; ms y µs |
+| `packages/backtest/src/datos/binance.test.ts` | crear | C5, C6, C7 |
+| `packages/backtest/src/datos/bitstamp.ts` | crear | descargador Bitstamp `ohlc` paginado |
+| `packages/backtest/src/datos/bitstamp.test.ts` | crear | C8 |
+| `packages/backtest/src/datos/descargar.ts` | crear | orden `descargar <fuente>`: elige el descargador, caché por mes, escribe raw y manifiesto |
+| `packages/backtest/src/datos/descargar.test.ts` | crear | C13, C14, C15, C20, C23 |
+| `packages/backtest/src/datos/verificar-datos.ts` | crear | orden `verificar-datos` |
+| `packages/backtest/src/datos/verificar-datos.test.ts` | crear | C16, C17, C18, C19 |
+| `packages/backtest/src/datos/__fixtures__/yahoo-gspc-2024-01.json` | crear | respuesta v8 de prueba, valores inventados (S2) |
+| `packages/backtest/src/datos/__fixtures__/fred-dgs10.csv` | crear | `fredgraph.csv` de prueba, con un día vacío (S2) |
+| `packages/backtest/src/datos/__fixtures__/dukascopy-xauusd-h1.json` | crear | velas que devuelve el `dukascopy-node` simulado (S2) |
+| `packages/backtest/src/datos/__fixtures__/binance-btcusdt-4h-2024-01.csv` | crear | CSV del que el test arma el ZIP y su `.CHECKSUM` (S2) |
+| `packages/backtest/src/datos/__fixtures__/bitstamp-btcusd-ohlc.json` | crear | páginas `ohlc` de prueba (S2) |
+| `packages/backtest/src/cli.ts` | modificar | enrutar `descargar` y `verificar-datos` (el archivo lo crea RF-02, S1) |
+| `packages/backtest/package.json` | modificar | `dukascopy-node` en `dependencies` con versión exacta |
+| `pnpm-lock.yaml` | modificar | lo que agrega `pnpm install` por `dukascopy-node` |
 
-Formato de cada fixture (lo usan C6 a C8): `{ "activo", "origen": "sintetica", "generador":
-"scripts/producto/referencia-indicadores.mjs", "semilla", "velas": [{ "t", "open", "high", "low", "close" }] ×300,
-"esperado": { "sma20", "ema20", "ema50", "ema200", "rma14", "rsi14", "atr14", "bb20_2": { "media", "superior", "inferior" } } }`;
-`t` en ISO 8601 UTC; cada serie esperada tiene 300 posiciones con `null` donde el indicador aún no tiene valor; `sma20`,
-`ema*`, `rma14`, `rsi14` y `bb20_2` se calculan sobre los cierres.
-
-## 5. Criterios de aceptación
-**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 7`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto ·
-CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas de producción).
-
-**Del cambio.** Serie de mano para C1 a C4 (valores calculados a mano en esta spec y recalculados al redactarla,
-referencia independiente del código): cierres `[10, 11, 13, 12, 15, 14]`; altos `[11, 12, 14, 13.5, 16, 15.5]`; bajos
-`[9, 10, 11, 11.5, 12.5, 13]`. «≈» y «coincide» = diferencia relativa `|calculado − esperado| / |esperado|` ≤ 1e-6 (si
-`esperado` es 0, `|calculado|` ≤ 1e-12).
-
-- **C1** · Dado los cierres de la serie de mano · Cuando se llama `sma(cierres, 3)` y `ema(cierres, 3)` · Entonces
-  `sma` devuelve `[NaN, NaN, 34/3, 12, 40/3, 41/3]` y `ema` devuelve `[NaN, NaN, 34/3, 35/3, 40/3, 41/3]` (≈ 11,333333 ·
-  11,666667 · 13,333333 · 13,666667): la EMA parte de la SMA de las 3 primeras, no del primer cierre (con semilla en el
-  primer cierre el índice 2 daría 11,75)
-  · **Verifica:** `packages/radar-core/src/indicadores/indicadores.test.ts` › «C1 · sma y ema con semilla SMA (serie de mano)»
-- **C2** · Dado los cierres de la serie de mano · Cuando se llama `rma(cierres, 3)` y `rsi(cierres, 3)` · Entonces `rma`
-  devuelve `[NaN, NaN, 34/3, 104/9, 343/27, 1064/81]` (≈ 11,333333 · 11,555556 · 12,703704 · 13,135802) y `rsi`
-  devuelve `[NaN, NaN, NaN, 75, 1500/17, 3000/43]` (≈ 88,235294 · 69,767442)
-  · **Verifica:** `packages/radar-core/src/indicadores/indicadores.test.ts` › «C2 · rma de Wilder y rsi (serie de mano)»
-- **C3** · Dado altos, bajos y cierres de la serie de mano · Cuando se llama `atr(altos, bajos, cierres, 3)` ·
-  Entonces devuelve `[NaN, NaN, 7/3, 20/9, 76/27, 439/162]` (≈ 2,333333 · 2,222222 · 2,814815 · 2,709877): el rango
-  verdadero del índice 0 es `high − low` = 2 y el del índice 4 es 4 (usa el cierre anterior, 12), no `high − low` = 3,5
-  · **Verifica:** `packages/radar-core/src/indicadores/indicadores.test.ts` › «C3 · atr con tr[0] = high − low y cierre anterior (serie de mano)»
-- **C4** · Dado los cierres de la serie de mano · Cuando se llama `bollinger(cierres, 3, 2)` · Entonces `media` en los
-  índices 2 y 3 vale `34/3` y `12`, `superior` ≈ `13,827772` y `13,632993`, e `inferior` ≈ `8,838895` y `10,367007`
-  (desviación poblacional; con la muestral, `superior[2]` daría 14,388384), y los índices 0 y 1 de las tres series son `NaN`
-  · **Verifica:** `packages/radar-core/src/indicadores/indicadores.test.ts` › «C4 · bollinger con desviación poblacional (serie de mano)»
-- **C5** · Dado un arreglo de 300 cierres congelado con `Object.freeze` (y altos y bajos congelados para `atr`) · Cuando
-  se llama cada uno de los seis indicadores con largo 14 · Entonces ninguno lanza error, cada serie devuelta tiene largo
-  300 y los arreglos de entrada siguen iguales elemento por elemento
-  · **Verifica:** `packages/radar-core/src/indicadores/indicadores.test.ts` › «C5 · funciones puras: no mutan la entrada y conservan el largo»
-- **C6** · Dado cada uno de los 5 fixtures de `packages/radar-core/fixtures/indicadores/` · Cuando el test calcula con
-  `radar-core` las 8 series de `esperado` sobre sus 300 velas · Entonces cada posición no nula de `esperado` coincide
-  con la calculada y cada posición nula corresponde a un `NaN` calculado
-  · **Verifica:** `packages/radar-core/src/indicadores/indicadores.test.ts` › «C6 · <activo> coincide con la referencia Pine v6» (un caso por activo)
-- **C7** · Dado cada fixture · Cuando el test calcula `ema` de largo 20 y `rsi` de largo 14 con la variante «pandas»
-  (escrita dentro del test: EMA sembrada con el primer cierre; RSI con RMA sembrada con la primera diferencia) ·
-  Entonces al menos una posición no nula de `esperado.ema20` y al menos una de `esperado.rsi14` no coinciden con la
-  variante «pandas», o sea, esa variante no pasa la comparación de C6
-  · **Verifica:** `packages/radar-core/src/indicadores/indicadores.test.ts` › «C7 · la semilla pandas no pasa contra <activo>»
-- **C8** · Dado cada fixture · Cuando el test lo lee · Entonces trae `origen` igual a `"sintetica"`, exactamente 300
-  velas, en cada vela `high ≥ max(open, close)` y `low ≤ min(open, close)`, al menos una vela con `open` distinto del
-  `close` anterior (un gap, que ejercita el rango verdadero de C3), y las 8 series de `esperado` con 300 posiciones
-  · **Verifica:** `packages/radar-core/src/indicadores/indicadores.test.ts` › «C8 · forma del fixture <activo>»
-- **C9** · Dado los 5 fixtures del repo · Cuando se corre `node scripts/producto/referencia-indicadores.mjs --verificar`
-  · Entonces sale con código 0 (regenerar con la semilla guardada da los mismos archivos byte a byte); y con una copia de
-  la carpeta en un temporal donde se cambió un número de `esperado`, `node scripts/producto/referencia-indicadores.mjs
-  --verificar --dir <temporal>` sale con código 1 y nombra el archivo alterado
-  · **Verifica:** los dos comandos (no es un test de Vitest porque el generador vive fuera de `radar-core`)
-- **C10** · Dado el generador · Cuando se busca qué importa · Entonces no toma nada de `packages/radar-core` (la
-  referencia es independiente del código que prueba):
-  `grep -nE "^\s*(import|export).*from|require\(" scripts/producto/referencia-indicadores.mjs | grep -E "radar-core|indicadores"`
-  no devuelve nada
-  · **Verifica:** ese comando, salida vacía
-- **C11** · Dado `packages/radar-core/src` · Cuando se buscan imports prohibidos y no determinismo · Entonces
-  `grep -rnE --include=*.ts --exclude-dir=.fabrica "from ['\"](node:|npm:|jsr:)|Date\.now|Math\.random" packages/radar-core/src`
-  no devuelve nada y
-  `grep -rnE --include=*.ts --exclude-dir=.fabrica "^import .* from ['\"][^.]" packages/radar-core/src | grep -v '\.test\.ts:'`
-  no devuelve nada (fuera de los tests solo hay imports relativos) (RT-01 · RNF-02)
-  · **Verifica:** esos dos comandos, salida vacía
-- **C12** · Dado `packages/radar-core/package.json` · Cuando se lee · Entonces no tiene `dependencies` (o está vacío) y,
-  si trae `devDependencies`, son solo `typescript` 5.7.3 y `vitest` 4.1.10, las mismas versiones exactas de la raíz
-  · **Verifica:** `node -e "const p=require('./packages/radar-core/package.json');const d=Object.keys(p.dependencies||{});const v=Object.keys(p.devDependencies||{}).filter(k=>!['typescript','vitest'].includes(k));process.exit(d.length||v.length?1:0)"` sale con código 0
-- **C13** · Dado el repo con `pnpm install --frozen-lockfile` hecho · Cuando se corre `pnpm deno:check` · Entonces
-  imprime `gate-paso deno:check: deno check packages/radar-core/src/mod.ts`, no imprime `AVISO` y sale con código 0
-  · **Verifica:** el comando y su salida (RT-01)
-- **C14** · Dado el mismo repo · Cuando se corren `pnpm typecheck` y `pnpm test` · Entonces ambos salen con código 0 y
-  su salida nombra `packages/radar-core` (ya no el aviso «aún no hay paquetes en packages/* ni apps/*»), y `pnpm test`
-  informa los casos C1 a C8 en verde
-  · **Verifica:** los dos comandos y su salida
-
-## 6. Riesgos y supuestos
-- **Riesgo de datos:** ninguno. No hay escrituras a Supabase (ni `iapro-dev`, ni `iapro-qa`, ni prd) ni a n8n; no se
-  baja nada de la red en los tests (DE-12).
-- **Riesgo de seguridad:** bajo. Una dependencia nueva (`deno`, binario) en la raíz: versión exacta y lockfile.
-- **Nivel esperado: alto**, por `package.json` y `pnpm-lock.yaml` (contrato de riesgo de `referencia.md`); además la
-  tanda entera es alta por la llave. `packages/radar-core/src/indicadores/**` sola sería bajo (no está en
-  `riesgo.reglas_proyecto`); lo subiría a medio tocar `src/motor/**` o `src/estrategias/**`, que esta RF no toca.
-- **S1 · Velas sintéticas en vez de reales.** La Spec pide «300 velas reales por activo», pero la nube no puede bajarlas
-  (RT-12, DE-12) y el issue manda tomar el supuesto más conservador y anotarlo en los pendientes del PR (`issue.md`
-  §Respuestas, última línea). Supuesto: velas sintéticas deterministas a la escala de cada activo, con `"origen":
-  "sintetica"` en el fixture (C8). No cambia ninguna regla de trading: la semilla y las fórmulas se prueban igual, y la
-  serie de mano de C1 a C4 es la referencia calculada fuera del código. **Pendiente del PR para Sergio:** reemplazar las
-  velas por 300 reales por activo bajadas en Actions o en el PC (el mismo generador recalcula `esperado`), lo que deja el
-  «Listo cuando» de RF-01 completo.
-- **S2 · Deno en el gate.** RT-01 exige `deno check` y `gate-paso.mjs` lo corre apenas exista `src/mod.ts`, pero
-  `gate.yml` no instala Deno y es del núcleo de la fábrica (no se toca). Supuesto: el paquete npm `deno` como
-  `devDependency` exacta de la raíz deja el binario en `node_modules/.bin`, que `pnpm run` pone en el PATH (fuente:
-  skill `stack-app` §Base, «Deno para `deno check`»). Si la instalación no deja el binario en el runner, C13 queda en
-  rojo y el bloque lo informa como pendiente; no se rebaja el paso a aviso.
-- **S3 · Largos del fixture.** Salen de los parámetros base de RN-20 a RN-22 (Spec §5.2); `params.yaml` llega con RF-02
-  en el mismo bloque y no cambia estas pruebas.
-- **S4 · `NaN` como «sin valor».** Equivale al `na` de Pine; en JSON se escribe `null`. Decisión técnica, no de producto.
-- **S5 · Semilla de la EMA.** El ejemplo «en Pine» que el manual publica junto a `ta.ema` puede sembrar con el primer
-  valor; RN-18 fija la semilla SMA y el «Listo cuando» de RF-01 exige que la semilla «pandas» no pase. Manda la Spec
-  (RN-18): el generador siembra la EMA con la SMA de las primeras n velas. La comparación con TradingView real (RF-30)
-  confirmará el valor en la Tanda 2.
-- Los comandos de C9 a C14 no los corrí: esta etapa no tiene terminal y los archivos aún no existen. El auditor los
-  corre tal cual. Los valores de C1 a C4 sí los recalculé a mano al redactar.
-
-## 7. Preguntas abiertas
-- P1 · ¿Quién baja las 300 velas reales por activo para los fixtures de RF-01, y cuándo (una corrida a mano de
-  Actions o el PC de Sergio)? · **Bloquea:** no · **Se resuelve con:** RT-12, DE-12 y `issue.md` §Respuestas (última
-  línea: supuesto conservador + pendiente del PR); va a los pendientes del PR.
-- P2 · Con `rma(d) = 0` (14 velas seguidas solo al alza) la fórmula del manual de Pine v6 divide por cero; la Spec no
-  fija el valor. · **Bloquea:** no · **Se resuelve con:** el manual de Pine v6 (`ta.rsi`); el generador evita esas
-  ventanas en las velas sintéticas y esta RF no tiene criterio para ese caso.
-
-## 8. Fuera de la Spec
-- Nada: el issue pide RF-01 tal como la Spec §3.3 la escribe.
-
----
-
-<!-- 01-spec-RF-02.md -->
-# Spec · tarea 7 · RF-02 · Configuración congelada, `canonicalHash()` y pre-registro
-
-Estado: LISTA
-
-- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 1 «cimientos», junto con RF-01)
-
-## 1. Objetivo
-Dejar congelados los parámetros, criterios e instrumentos del backtest (`packages/backtest/config/`) y el documento
-`prereg.md`, con un hash canónico (`canonicalHash()` en `radar-core`) que cambia si cambia cualquier valor; el comando
-`pnpm backtest prereg` que escribe ese hash y registra la fila en `preregistros`; y la RPC `firmar_preregistro()` que
-acepta una sola firma. Es para Sergio (su merge del PR de la Tanda 1 es la firma) y para el workflow de la corrida
-(RF-18), que firma antes de cualquier bloque: así el fuera de muestra no se puede diseñar mirando el resultado (RN-25).
-
-## 2. Contexto (fuentes)
-- Spec §3.3 RF-02 (requisito y «Listo cuando») · §3.1 (b) y (e) · §3.5 · §5.3 RN-24, RN-25 · §5.8 «Fuera de muestra no ciego».
-- Spec §6 (convenciones) · §6.2 filas `activos` («espejo de `instruments.yaml`»: `fuente_datos`, `permite_corto`, `cluster`, `session_close_utc`, `tasa_fuente`…) y `preregistros` · §6.4 `firmar_preregistro(id)` · §10 RNF-02 (determinismo), RNF-03 (idempotencia), RNF-04 (RLS).
-- Contenido de los yaml, cada valor con su cita: Spec §5.1 RN-01…RN-17 y RN-19 · §5.2 RN-20, RN-21, RN-22 · §5.5 RN-28…RN-31 · §7.1 (fuente, símbolo y timeframe de cada activo) · §3.3 RF-03 (catálogo de fuentes), RF-04 (cierre de XAUUSD), RF-08 (semilla y remuestreos), RF-09 («nunca por activo») · §15 D-02 (lo que vale mientras) y D-03 (el backtest usa la vela cash) · §1.4 (expectativa a 6 meses) · §11 RT-11 (cripto nunca en CFD).
-- Spec §11 RT-01 (radar-core sin `node:*`, `npm:*` ni `jsr:*`), RT-08 y RT-12 (sin red ni base remota en tests) · §2.5 (estructura del repo) · §16.4 (tanda).
-- Issue #7 §Respuestas «Pre-registro (RF-02)»: la firma es el merge a `dev` y la hace `backtest-corrida.yml` antes de cualquier bloque; «Fuentes de datos (RF-03…)»: Yahoo para índices diarios, Dukascopy para oro, forex, plata y DAX 1h, Binance y Bitstamp para cripto; y «si algo de la Spec no alcanza, el supuesto más conservador… en los pendientes del PR».
-- ADR-001 (ambientes; la migración llega a `iapro-dev` solo por GitHub Actions) · ADR-002 (backtest en TypeScript).
-- Skills `plataforma-datos` (RLS, RPC `security definer` con `search_path = ''`, pgTAP, mocks), `stack-app` (paquetes, Vitest co-ubicado, dependencias exactas), `reglas-proyecto` (`packages/backtest/config/**` es pre-registro).
-- Mapa: RF-02 sin ⚠. Matiz de la Spec (no es ⚠): §6.4 da la firma `firmar_preregistro(id)` y RF-02 dice que se llama «con `firmado_por` = quien mergeó»; esta spec fija la firma técnica en C19 (S3).
-- Specs hermanas leídas (fase specs, misma tanda): lo que dejan a RF-02 con «→ RF-02» y está en el SÍ de abajo:
-  `01-spec-RF-03.md` §3 NO (paquete `backtest`, `package.json`, `tsconfig`, CLI base) · `01-spec-RF-04.md` §3 NO y S3 (`instruments.yaml` con `session_close_utc` y la fuente de datos, y su lector) · `01-spec-RF-05.md` §3 NO, S9 y P7 (lectura de los yaml y `canonicalHash`; representar los clústeres de RN-04 por dirección) · `01-spec-RF-06.md` §3 NO (declarar la variante de gestión en `params.yaml`) · `01-spec-RF-07.md` §3 NO y P5 (`clase` por activo en `instruments.yaml`) · `01-spec-RF-08.md` §3 NO (semilla y remuestreos en `params.yaml`) · `01-spec-RF-09.md` §3 NO (lector `config.ts`) · `01-spec-RF-18.md` §3 NO (hash y fila de `preregistros`). Y lo que leen de aquí sin cambiarlo: `01-spec-RF-12.md` C5 (sincroniza `activos` desde `instruments.yaml` y `cluster` desde `params.yaml` `portafolio.clusters.<nombre>`), `01-spec-RF-11.md`, `RF-13`, `RF-16` (claves de `criteria.yaml`), `RF-17` (hash de `prereg.md`).
-- Código medido (FA-48): `packages/` no existe en la rama (Glob vacío); `supabase/migrations/` tiene `0001_base.sql` y `0002_backtest.sql` (con `activos.cluster text`, línea 30); `supabase/seed.sql:12-21` fija `permite_corto` de los 9 activos; `scripts/producto/gate-paso.mjs:36-40` corre `pnpm --filter backtest run cli -- <orden>`; la raíz ya tiene `typescript` 5.7.3 y `vitest` 4.1.10. Nada de RF-02 está hecho.
-- Nota de lectura: el comentario de `supabase/migrations/0002_backtest.sql:4-5` dice que `preregistros` llega con el bloque 6 (RF-12); la Spec pone la tabla y la RPC en el «Listo cuando» de RF-02, así que entran aquí. 0002 no se edita (ya aplicada en `dev`).
-
-## 3. Alcance
-**SÍ**
-- `canonicalHash(valor)` en `packages/radar-core`: JSON canónico (claves ordenadas en todos los niveles, sin espacios) y sha256 en hexadecimal; no cambia con el orden de claves y cambia si cambia cualquier valor; sin dependencias ni imports `node:*`/`npm:*`/`jsr:*`.
-- `packages/backtest/config/params.yaml`, `criteria.yaml` e `instruments.yaml` con los valores que fija la Spec (C5, C7 y C8), cada valor numérico con su cita en un comentario; lo que la Spec no da va en `null` con `# pendiente` y se lista en `prereg.md`.
-- En `instruments.yaml`, por activo, además de lo de §6.2: `clase` (lo pide RF-07) y `fuente_datos` con los mismos nombres de fuente, símbolo y timeframe del catálogo de RF-03 (lo pide RF-04).
-- En `params.yaml`, los clústeres de RN-04 por dirección: `portafolio.clusters.risk_on` (ambas direcciones; es lo que sincroniza RF-12 C5) y `portafolio.anti_usd_largos` (solo largos), para que RF-05 arme el clúster del instrumento.
-- `packages/backtest/config/prereg.md` con reglas, variantes permitidas, criterios, expectativa a 6 meses, pendientes y una línea `canonical_hash:`.
-- El hash del pre-registro = `canonicalHash` de los tres yaml (como objetos) y del texto de `prereg.md` sin su línea `canonical_hash:`; el hash escrito en `prereg.md` coincide con el de los archivos del repo.
-- El lector `packages/backtest/src/config.ts` (lo usan RF-04, RF-05, RF-09, RF-10, RF-11, RF-12, RF-13 y RF-16).
-- `pnpm backtest prereg`: calcula el hash, lo escribe en `prereg.md` y registra la fila en `preregistros` (solo con las variables de entorno del workflow); `--solo-archivo` escribe solo el archivo. Idempotente: con la misma fila vigente no escribe nada; con una vigente distinta falla.
-- Migración `0003_preregistros.sql`: tabla `preregistros` (§6.2) con RLS, un solo `vigente`, y la RPC `firmar_preregistro()` que firma una vez y rechaza la segunda; con su pgTAP.
-- Los paquetes mínimos para que lo anterior compile y se pruebe: `packages/radar-core` (si RF-01 no lo creó ya en este bloque) y `packages/backtest` (nombre `backtest`, script `cli`, que es lo que llama `scripts/producto/gate-paso.mjs`).
-
-**NO**
-- Llamar `firmar_preregistro()` desde el workflow, crear el tag `prereg-AAAA-MM-DD` y que ningún bloque corra sin pre-registro firmado (→ RF-18 de esta tanda #7 · Spec §3.3 RF-18): aquí solo existen la RPC y el comando que deja la fila.
-- `--bloque prueba` que se niega con `oos_corrido = true` y quien pone `oos_corrido` (→ RF-10 de esta tanda #7 · Spec §3.3 RF-10, §6.2).
-- La pantalla Pre-registro de IF-01 (→ RF-17 de esta tanda #7 · Spec §3.3 RF-17).
-- La tabla `criterios` y `clasificar_backtest()` (→ RF-11 de esta tanda #7 · Spec §3.3 RF-11), `backtests` (→ RF-12 · §3.3), `combinaciones` y `decidir_combinacion()` (→ RF-16 · §3.3); sincronizar `activos` y `estrategias` desde los yaml (→ RF-12 de esta tanda #7, `pnpm backtest subir` · Spec §6.2).
-- Las claves `e2.ema_extension`, `e3.ema` y `e3.rsi_periodo` de `params.yaml` (→ RF-09 de esta tanda #7 · Spec §5.2 RN-21, RN-22; están en su §3 SÍ y regenera el hash).
-- `params_hash` de cada corrida y el uso de los yaml por el motor, los vetos o las estrategias (→ RF-05, RF-07, RF-09, RF-10 de esta tanda #7 · Spec §3.3).
-- El catálogo de descarga `packages/backtest/src/datos/fuentes.ts` (→ RF-03 de esta tanda #7 · Spec §3.3 RF-03): `fuente_datos` lo copia, no lo reemplaza.
-- Indicadores y fixtures de velas (→ RF-01, mismo bloque 1 · Spec §3.3 RF-01).
-- Inventar un valor de trading que la Spec no da (costos, tasas, pasos, márgenes, horarios de los activos no vistos, el tramo de drawdown 8–10 %, las 6 variantes de robustez): va en `null` + pendiente (Respuestas del issue). Tampoco «redondear» ni tomar otro punto que el valor alto de RN-15.
-- Una versión nueva del pre-registro después de firmado (la Spec no define el flujo), un trigger que impida `UPDATE` del service role sobre una fila firmada, o editar `0002_backtest.sql`.
-- Cambiar `package.json` raíz, `scripts/producto/gate-paso.mjs`, `supabase/seed.sql`, `.gitignore` o cualquier archivo de `.github/`.
-- Dependencias nuevas fuera de `yaml` (§4); `@supabase/supabase-js` no entra: la escritura va por `fetch` a la API REST.
-- Correr `pnpm backtest prereg` sin `--solo-archivo` desde la nube de la fábrica o desde un test (RT-08).
-
-## 4. Archivos a tocar
-| Ruta | Acción | Qué |
-|---|---|---|
-| `packages/radar-core/package.json` | crear (modificar si RF-01 ya lo creó en el bloque) | `"name": "radar-core"`, `"type": "module"`, exporta `./src/mod.ts`, sin `dependencies`; scripts `test` (`vitest run`) y `typecheck` (`tsc --noEmit -p .`); devDependencies `vitest` 4.1.10 y `typescript` 5.7.3 (ya en la raíz) |
-| `packages/radar-core/tsconfig.json` | crear (modificar si RF-01 ya lo creó) | `extends: ../../tsconfig.base.json`, `include: ["src"]` |
-| `packages/radar-core/src/mod.ts` | crear (modificar si RF-01 ya lo creó) | exporta `canonicalHash` |
-| `packages/radar-core/src/hash/canonical.ts` | crear | `canonicalHash` |
-| `packages/radar-core/src/hash/canonical.test.ts` | crear | C1–C3 |
-| `packages/backtest/package.json` | crear | `"name": "backtest"`, `"type": "module"`, script `cli` que corre `src/cli.ts` con Node 22, `test`, `typecheck`; dependencia `yaml` exacta `2.8.1` (si el registro no la tiene: la 2.x más alta publicada, exacta, anotada en 03) y `radar-core` `workspace:*`; devDependencies `vitest` 4.1.10, `typescript` 5.7.3 y `@types/node` solo si `typecheck` lo exige (versión exacta, anotada en 03) |
-| `packages/backtest/tsconfig.json` | crear | `extends: ../../tsconfig.base.json`, `include: ["src"]` |
-| `packages/backtest/src/cli.ts` | crear | entrada de `pnpm backtest <orden>`; hoy solo la orden `prereg` |
-| `packages/backtest/src/config.ts` | crear | lee y parsea los tres yaml y `prereg.md` de una carpeta (por defecto `config/` del paquete) |
-| `packages/backtest/src/config.test.ts` | crear | C5–C10 |
-| `packages/backtest/src/prereg.ts` | crear | hash del pre-registro, escritura de la línea `canonical_hash:`, registro de la fila por `fetch` |
-| `packages/backtest/src/prereg.test.ts` | crear | C11–C17 |
-| `packages/backtest/config/params.yaml` | crear | C5, C6, C9 |
-| `packages/backtest/config/criteria.yaml` | crear | C7, C9 |
-| `packages/backtest/config/instruments.yaml` | crear | C8, C9 |
-| `packages/backtest/config/prereg.md` | crear | C9, C10, C11 |
-| `supabase/migrations/0003_preregistros.sql` | crear | tabla `preregistros`, RLS, índice de un solo vigente, `firmar_preregistro()` |
-| `supabase/tests/0003_preregistros.test.sql` | crear | C18–C21 |
-| `pnpm-lock.yaml` | modificar | entradas de los dos paquetes y de `yaml` (`pnpm install --lockfile-only`) |
+Los demás fixtures que un test necesite (otro mes, otro símbolo) se arman dentro del propio test a partir de estos cinco;
+un archivo nuevo en `__fixtures__/` fuera de esta tabla es un archivo fuera de alcance (CE1).
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 7`; no se repiten abajo):
 CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
 secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Del cambio** (solo lo propio de esta RF):
-
-*`canonicalHash` (radar-core)*
-- **C1** · Dado `a = { b: 1, a: { d: 2, c: [3, 4] } }` y `b = { a: { c: [3, 4], d: 2 }, b: 1 }` · Cuando se llama `await canonicalHash(a)` y `await canonicalHash(b)` · Entonces los dos resultados son el mismo texto de 64 caracteres `[0-9a-f]`
-  · **Verifica:** `packages/radar-core/src/hash/canonical.test.ts` › «C1 · no cambia con el orden de claves»
-- **C2** · Dado `base = { n: 2, s: "x", t: true, z: null, l: [1, 2], o: { k: 1 } }` · Cuando se calcula el hash de `base` y de cada copia con un solo cambio (`n: 2.0001`, `s: "y"`, `t: false`, `z: 0`, `l: [2, 1]`, `o: { k: 2 }`, y una clave nueva `w: 1`) · Entonces los 8 hashes son distintos entre sí
-  · **Verifica:** `packages/radar-core/src/hash/canonical.test.ts` › «C2 · cambia si cambia cualquier valor»
-- **C3** · Dado `{ b: 1, a: [2, 1] }` · Cuando se llama `await canonicalHash(...)` · Entonces devuelve el sha256 en hexadecimal minúsculo del texto UTF-8 exacto `{"a":[2,1],"b":1}` (el probador fija el literal calculándolo fuera de radar-core, p. ej. `printf '%s' '{"a":[2,1],"b":1}' | sha256sum`)
-  · **Verifica:** `packages/radar-core/src/hash/canonical.test.ts` › «C3 · vector conocido de JSON canónico»
-- **C4** · Dado la carpeta `packages/radar-core/src` · Cuando se busca en sus `*.ts` un import de `node:`, `npm:` o `jsr:` y se corre el chequeo de Deno · Entonces la búsqueda no devuelve nada, `packages/radar-core/package.json` no tiene `dependencies` y Deno sale con código 0 (RT-01)
-  · **Verifica:** `grep -rnE --include='*.ts' --exclude-dir=.fabrica "from ['\"](node|npm|jsr):|import\(['\"](node|npm|jsr):" packages/radar-core/src` sin salida (código 1) · `grep -c '"dependencies"' packages/radar-core/package.json` da `0` · `pnpm deno:check` código 0
-
-*Contenido de la configuración (cada valor con su cita; porcentajes como número, 1 = 1 %)*
-- **C5** · Dado `packages/backtest/config/params.yaml` · Cuando se parsea con `yaml` · Entonces trae exactamente estos valores en estas rutas:
-  `capital.base_usd` 5000 y `capital.minimo_usd` 3000 (RN-01) · `riesgo.por_operacion_pct` 1 (RN-02) · `riesgo.escalera` = lista de 5 tramos en este orden: {`dd_desde_pct` 0, `dd_hasta_pct` 4, `riesgo_pct` 1}, {4, 6, 0.75}, {6, 8, 0.5, `sin_entradas_resto_mes` true}, {8, 10, `riesgo_pct` null}, {`dd_desde_pct` 10, `riesgo_pct` 0, `revision` true, sin clave `dd_hasta_pct`} · `riesgo.subir_escalon_operaciones_min` 5 · `riesgo.racha.perdidas_reduccion` 3, `riesgo.racha.riesgo_reducido_pct` 0.5, `riesgo.racha.ganancias_para_volver` 2, `riesgo.racha.perdidas_pausa` 5, `riesgo.racha.pausa_dias` 7 · `topes.entradas_por_dia` 2, `topes.entradas_por_semana` 4 y `topes.semana_perdida_max_pct` -3 (todo RN-02) · `riesgo.rango_ejecutable_pct` [0.7, 1.1] y `riesgo.margen_max_capital_libre_pct` 25 (RN-03) · `portafolio.max_posiciones` 3, `portafolio.max_por_cluster` 1, `portafolio.riesgo_abierto_max_pct` 3, `portafolio.riesgo_neto_usd_max_pct` 2, `portafolio.margen_usado_max_pct` 30, `portafolio.nocional_max_x` 3, `portafolio.clusters.risk_on` [spx, ndx, btcusdt] y `portafolio.anti_usd_largos` [eurusd, xauusd, spx, ndx, btcusdt] (RN-04) · `entrada.offset_atr` 0.1 (RN-06) · `stop.atr_periodo` 14 y `stop.atr_mult` 1.5 (RN-07) · `objetivo.r` 2 y `objetivo.e3_min_r` 1 (RN-08) · `gestion.variantes` [sin_be, be_1r, be_1_5r, trailing_2atr_tras_1r] (RN-09) · `salidas.dia_sin_1r` 15 y `salidas.dia_max` 25 (RN-10) · `fin_de_semana.riesgo_max_pct` 2 (RN-12) · `veto_macro.horas_previas` 24, `veto_macro.eventos` [fomc, cpi, nfp] y `veto_macro.variantes` [true, false] (RN-13) · `e1.ema` [20, 50, 200], `e1.rsi_periodo` 14, `e1.rsi_largo` [40, 55], `e1.rsi_corto` [45, 60], `e1.tramo_max_velas` 5, `e1.extension_atr` 1 (RN-20) · `e2.ema_tendencia` 200, `e2.ruptura_velas.1d` 20, `e2.ruptura_velas.4h` 120, `e2.expansion_atr` 1.2, `e2.extension_atr` 2, `e2.sesion_4h_utc` ["07:00", "21:00"] (RN-21) · `e3.bollinger.periodo` 20, `e3.bollinger.desvios` 2, `e3.rsi_sobreventa` 30, `e3.rsi_sobrecompra` 70, `e3.sin_tendencia_atr` 1.0, `e3.pendiente_ema50_velas` 10, `e3.pendiente_ema50_atr` 0.5, `e3.salida_velas` 15 (RN-22) · `periodos.diseno` ["2005-01-01", "2018-12-31"], `periodos.diseno_btc` ["2017-01-01", "2021-12-31"], `periodos.prueba` ["2019-01-01", "2026-11-01"] (RN-24, como texto) · `estadistica.semilla` 20261113 y `estadistica.remuestreos` 1000 (RF-08)
-  · **Verifica:** `packages/backtest/src/config.test.ts` › «C5 · params.yaml trae los valores de la Spec»
-- **C6** · Dado `params.yaml` parseado · Cuando se recorren todas sus claves en todos los niveles · Entonces ninguna clave es un id de activo (`spx`, `ndx`, `xauusd`, `eurusd`, `btcusdt`, `dax`, `usdjpy`, `ethusdt`, `xagusd`) (RF-09: parámetros nunca por activo; los ids sí pueden aparecer como valores, p. ej. en `portafolio.clusters.risk_on` y `portafolio.anti_usd_largos`)
-  · **Verifica:** `packages/backtest/src/config.test.ts` › «C6 · params.yaml sin parámetros por activo»
-- **C7** · Dado `packages/backtest/config/criteria.yaml` · Cuando se parsea · Entonces trae:
-  `diseno.operaciones_min` 300, `diseno.activos_pf_1_min` 3, `diseno.profit_factor_min` 1.3, `diseno.t_stat_min` 2, `diseno.expectativa_r_min` 0.2, `diseno.expectativa_r_min_larga` 0.35, `diseno.duracion_larga_dias` 10, `diseno.mc_dd_p95_max_pct` 25, `diseno.mc_pf_p5_min` 1.1, `diseno.peor_anio_min_pct` -8, `diseno.mayor_ganadora_max_pct` 25 (RN-28) · `robustez.variantes` 6, `robustez.pf_mayor_que` 1.15, `robustez.dd_menor_que_pct` 20 (RN-28), `robustez.pf_desplome` 1.0 (RN-31) · `no_vistos.pf_min` 1.1 (RN-28) · `prueba.operaciones_min` 50, `prueba.profit_factor_min` 1.2, `prueba.dd_max_pct` 18, `prueba.expectativa_r_min` 0.15, `prueba.expectativa_fraccion_diseno_min` 0.5, `prueba.neto_positivo` true (RN-29) · `decision.activo_pf_min` 1.0, `decision.puerta1_activos_min` 3, `decision.estados` [activa, descartada] (RN-30) · `timeframe.principal` "1d", `timeframe.score_4h_factor_min` 1.5, `timeframe.pf_min` 1.3, `timeframe.mc_dd_p95_max_pct` 25, `timeframe.ventanas_dia_max` 2 (RN-05)
-  · **Verifica:** `packages/backtest/src/config.test.ts` › «C7 · criteria.yaml trae los umbrales de RN-05 y RN-28 a RN-31»
-- **C8** · Dado `packages/backtest/config/instruments.yaml` · Cuando se parsea · Entonces:
-  (a) `activos` tiene exactamente las 9 claves `spx, ndx, xauusd, eurusd, btcusdt, dax, usdjpy, ethusdt, xagusd` (§6.2) y `no_visto` es `true` solo en `dax, usdjpy, ethusdt, xagusd` (RN-24);
-  (b) `permite_corto` es `true` en `spx, ndx, xauusd, eurusd, dax, usdjpy, xagusd` y `false` en `btcusdt, ethusdt` (RN-14; los no vistos, igual que `supabase/seed.sql:18-21`, S10);
-  (c) `costo_por_operacion` = `spx` {valor: 1, unidad: pt}, `ndx` {valor: 3, unidad: pt}, `xauusd` {valor: 0.5, unidad: usd}, `eurusd` {valor: 1.4, unidad: pips}, `btcusdt` {valor: 0.15, unidad: pct} (RN-15, valor alto; BTC = 0,1 % + 0,05 %);
-  (d) `tasa_largo` / `tasa_corto` = `spx` y `ndx` 6.39 / -1.39, `xauusd` 6 / null, `eurusd` 2.9 / -0.9, `btcusdt` 0 / 0 (RN-16);
-  (e) `stop_tope_pct` = 2.5 en `spx, ndx, xauusd` y 1.2 en `eurusd` (RN-07);
-  (f) `paso` y `paso_unidad` = `spx` y `ndx` 0.01 «USD/pt», `xauusd` 0.1 «oz», `eurusd` 0.01 «lote» (RN-03 y D-02 mientras), y `eurusd.activo_v1` es `false` (D-02);
-  (g) `session_close_utc` = {invierno: "22:00", verano: "21:00"} en `xauusd, eurusd, usdjpy, xagusd` (RN-19: 17:00 NY de OANDA; RF-04) y {invierno: "21:00", verano: "20:00"} en `spx, ndx` (D-03: el backtest usa la vela cash de 16:00 NY);
-  (h) `clase` = `indice` en `spx, ndx, dax`, `oro` en `xauusd`, `plata` en `xagusd`, `forex` en `eurusd, usdjpy` y `cripto` en `btcusdt, ethusdt` (§6.2 y §7.1 nombran los activos; RN-12 «índices y oro»; RT-11);
-  (i) `fuente_datos` es una lista de `{fuente, simbolo, timeframe}` con los nombres del catálogo de RF-03: `spx` [{yahoo, "^GSPC", 1d}], `ndx` [{yahoo, "^NDX", 1d}], `dax` [{yahoo, "^GDAXI", 1d}, {dukascopy, DAX, 1h}], `xauusd` [{dukascopy, XAUUSD, 1h}], `eurusd` [{dukascopy, EURUSD, 1h}], `usdjpy` [{dukascopy, USDJPY, 1h}], `xagusd` [{dukascopy, XAGUSD, 1h}], `btcusdt` [{binance, BTCUSDT, 4h}, {binance, BTCUSDT, 1d}, {bitstamp, BTCUSD, 4h}], `ethusdt` [{binance, ETHUSDT, 4h}, {binance, ETHUSDT, 1d}] (Spec §7.1, RF-03; issue #7 §Respuestas «Fuentes de datos»);
-  (j) son `null` en los 9 activos `valor_por_paso`, `minimo_nocional`, `margen_pct`, `tasa_revisada_el` y `tasa_fuente` (RN-17); en `dax, usdjpy, ethusdt, xagusd` además `costo_por_operacion`, `tasa_largo`, `tasa_corto`, `paso` y `stop_tope_pct`; en `btcusdt` además `paso` y `stop_tope_pct`; y `session_close_utc` es `null` en `dax, btcusdt, ethusdt` (la Spec no los da)
-  · **Verifica:** `packages/backtest/src/config.test.ts` › «C8 · instruments.yaml trae los valores de la Spec y null donde no los da»
-- **C9** · Dado los tres yaml · Cuando el test los lee línea a línea y parseados · Entonces (a) cada línea que tiene al menos un número como valor (escalar, lista o mapa en línea) lleva en la misma línea un comentario con `RN-`, `RF-` o `D-` seguido de dos dígitos; (b) cada línea con un valor `null` lleva `# pendiente`; (c) la ruta con puntos de cada hoja `null`, con el nombre del archivo sin extensión como prefijo y el índice para las listas (p. ej. `instruments.activos.dax.tasa_largo`, `params.riesgo.escalera.3.riesgo_pct`), aparece en la sección `## Pendientes` de `prereg.md`
-  · **Verifica:** `packages/backtest/src/config.test.ts` › «C9 · cada valor con su cita y cada null en Pendientes»
-- **C10** · Dado `packages/backtest/config/prereg.md` · Cuando se lee · Entonces tiene los encabezados `## Reglas`, `## Variantes permitidas`, `## Criterios`, `## Expectativa a 6 meses` y `## Pendientes` (RN-25); la sección de expectativa contiene «−8 % a +5 %» y «30–60 operaciones» (§1.4); `## Pendientes` nombra además, por su ruta, los valores que son supuesto y no `null`: `instruments.activos.usdjpy.permite_corto`, `instruments.activos.xagusd.permite_corto`, `instruments.activos.ethusdt.permite_corto` y `params.gestion.variantes` (S5, S10); y hay exactamente una línea que calza con `^canonical_hash: [0-9a-f]{64}$`
-  · **Verifica:** `packages/backtest/src/config.test.ts` › «C10 · prereg.md con sus secciones, sus pendientes y una sola línea de hash»
-
-*Hash del pre-registro y comando `pnpm backtest prereg`*
-- **C11** · Dado la carpeta `packages/backtest/config/` del repo · Cuando se calcula el hash del pre-registro (`canonicalHash` de `{ params, criteria, instruments, prereg }`, con los yaml como objetos y `prereg` = texto de `prereg.md` sin su línea `canonical_hash:`) · Entonces es igual al valor de la línea `canonical_hash:` de `prereg.md`; y `pnpm backtest prereg --solo-archivo` en el repo imprime ese hash, sale con código 0 y deja `prereg.md` sin cambios
-  · **Verifica:** `packages/backtest/src/prereg.test.ts` › «C11 · el hash escrito coincide con los archivos» · y `pnpm backtest prereg --solo-archivo && git diff --exit-code -- packages/backtest/config/prereg.md ':(exclude).fabrica'` código 0
-- **C12** · Dado una copia de `config/` en una carpeta temporal · Cuando (1) se cambia un valor de `params.yaml` (`riesgo.por_operacion_pct: 1` → `0.9`), (2) se reordenan dos claves hermanas de `criteria.yaml` sin cambiar valores, (3) se cambia una palabra de `prereg.md` fuera de la línea del hash, (4) se cambia solo la línea `canonical_hash:` · Entonces el hash cambia en (1) y (3) y no cambia en (2) ni (4); y tras (1), correr la orden `prereg` con `--solo-archivo` sobre la copia reescribe solo esa línea con el hash nuevo (el resto del archivo queda igual byte a byte)
-  · **Verifica:** `packages/backtest/src/prereg.test.ts` › «C12 · el hash sigue a los valores y no al orden»
-- **C13** · Dado un entorno sin `SUPABASE_URL` ni `SUPABASE_SECRET_KEY` · Cuando se ejecuta la orden `prereg` sin `--solo-archivo` (con `fetch` simulado) · Entonces sale con código 1, el error nombra las variables que faltan por su nombre, `fetch` no se llama y `prereg.md` no cambia
-  · **Verifica:** `packages/backtest/src/prereg.test.ts` › «C13 · sin variables de la base no escribe nada»
-- **C14** · Dado `SUPABASE_URL = "https://ejemplo.invalid"`, `SUPABASE_SECRET_KEY = "clave-de-prueba-123"` y `fetch` simulado que responde `[]` a la consulta del vigente · Cuando se ejecuta la orden `prereg` · Entonces `fetch` recibe primero un GET a `https://ejemplo.invalid/rest/v1/preregistros` filtrando `vigente=eq.true` y después un solo POST a `https://ejemplo.invalid/rest/v1/preregistros` cuyo cuerpo JSON trae `canonical_hash` (= el de C11), `contenido_md` (= texto completo de `prereg.md`) y `vigente: true`, sin `firmado_en`, `firmado_por`, `tag_git` ni `oos_corrido`; ambas llamadas con la cabecera `apikey` y `Authorization: Bearer` con la clave; sale con código 0
-  · **Verifica:** `packages/backtest/src/prereg.test.ts` › «C14 · registra la fila vigente en preregistros»
-- **C15** · Dado el `fetch` simulado de C14 que responde al GET una fila vigente con el mismo `canonical_hash` · Cuando se ejecuta la orden `prereg` · Entonces no hay POST y sale con código 0 (RNF-03: correr dos veces no duplica)
-  · **Verifica:** `packages/backtest/src/prereg.test.ts` › «C15 · misma fila vigente: no escribe»
-- **C16** · Dado el `fetch` simulado de C14 que responde al GET una fila vigente con otro `canonical_hash` (fila de fixture, firmada o no) · Cuando se ejecuta la orden `prereg` · Entonces no hay POST, sale con código 1 y el error trae los dos hashes (el de los archivos y el de la fila) (RF-02: «un test falla si los yaml difieren de la fila `preregistros` vigente»)
-  · **Verifica:** `packages/backtest/src/prereg.test.ts` › «C16 · los yaml difieren de la fila vigente»
-- **C17** · Dado el `fetch` simulado de C14 que responde al GET con estado 500 y cuerpo `{"message":"detalle interno"}` · Cuando se ejecuta la orden `prereg` · Entonces sale con código 1, el error contiene «500» y ni el error ni la salida contienen `clave-de-prueba-123` ni `detalle interno`
-  · **Verifica:** `packages/backtest/src/prereg.test.ts` › «C17 · error de la base sin secretos ni cuerpo»
-
-*Tabla `preregistros` y `firmar_preregistro()` (pgTAP, base local)*
-- **C18** · Dado la base local con las migraciones · Cuando corre el pgTAP · Entonces existe `public.preregistros` con las columnas `id` (uuid, por defecto aleatorio), `canonical_hash` (no nulo, solo `^[0-9a-f]{64}$`), `tag_git`, `contenido_md` (no nulo), `firmado_en` (timestamptz), `firmado_por`, `oos_corrido` (boolean, por defecto `false`), `vigente` (boolean) y `creado_en` (timestamptz, por defecto `now()`); RLS activa; políticas exactamente `[preregistros_leer]` (select para `authenticated` con `es_lector()`); `anon` sin `select` y `authenticated` sin `insert`, `update` ni `delete`
-  · **Verifica:** `supabase/tests/0003_preregistros.test.sql` › «C18 · tabla, RLS y permisos» (`pnpm supabase test db`)
-- **C19** · Dado una fila de `preregistros` sin firmar · Cuando el service role llama `firmar_preregistro(id, 'usuario-de-prueba', 'prereg-2026-11-27')` · Entonces la fila queda con `firmado_en` no nulo, `firmado_por = 'usuario-de-prueba'` y `tag_git = 'prereg-2026-11-27'`; la función es `security definer` con `search_path` vacío (`proconfig` contiene `search_path=""`)
-  · **Verifica:** `supabase/tests/0003_preregistros.test.sql` › «C19 · firma una vez»
-- **C20** · Dado la fila de C19 ya firmada · Cuando se llama otra vez `firmar_preregistro` con esa id, o con una id que no existe · Entonces ambas llamadas fallan con SQLSTATE `P0001` y la fila firmada conserva su `firmado_en` y `firmado_por` originales; y una llamada como `authenticated` o `anon` falla con `42501`
-  · **Verifica:** `supabase/tests/0003_preregistros.test.sql` › «C20 · rechaza la segunda firma» (`throws_ok(..., 'P0001')`, `throws_ok(..., '42501')`)
-- **C21** · Dado una fila con `vigente = true` · Cuando se inserta otra fila con `vigente = true` · Entonces falla con SQLSTATE `23505` (Spec §6.2: un solo vigente) y `select count(*) from preregistros where vigente` sigue en 1
-  · **Verifica:** `supabase/tests/0003_preregistros.test.sql` › «C21 · un solo vigente» · y `node scripts/producto/supabase-validar.mjs` código 0 (numeración 0003 correlativa, RLS en la misma migración, sin secretos)
+**Del cambio** (solo lo propio de RF-03). En todos, la carpeta del paquete es una carpeta temporal del test, el reloj
+(`ahora`) y la espera (`sleep`) son inyectados y `fetch` es un doble del test. Se corren con
+`pnpm --filter backtest exec vitest run src/datos`; el nombre de cada caso empieza con su número.
+- **C1** · Dado el catálogo exportado por `fuentes.ts` · Cuando el test lo lee · Entonces trae exactamente estas fuentes y entradas: `yahoo` → `^GSPC`, `^NDX`, `^GDAXI` en `1d`; `fred` → `DTWEXBGS`, `DGS10` en `1d`; `dukascopy` → `XAUUSD`, `EURUSD`, `USDJPY`, `XAGUSD`, `DAX` en `1h`; `binance` → `BTCUSDT` y `ETHUSDT`, cada uno en `4h` y en `1d`, desde `2017-08`; `bitstamp` → `BTCUSD` en `4h` desde `2011-01` hasta `2017-12`; y ninguna fuente llamada `stooq`
+  · **Verifica:** `packages/backtest/src/datos/fuentes.test.ts` › «C1 · catálogo de RF-03»
+- **C2** · Dado `yahoo-gspc-2024-01.json`, respuesta del gráfico v8 de `^GSPC` para enero de 2024 con 22 velas, una de ellas con `close: null` · Cuando se descarga `yahoo` `^GSPC` del mes `2024-01` · Entonces `fetch` se llama una vez con una URL que empieza por `https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?` y contiene `interval=1d`, `period1=1704067200` y `period2=1706745600`; queda un archivo en `data/raw/yahoo/` cuyo nombre o carpeta contiene `2024-01`, con 21 filas de datos (la del `null` no está), y su entrada del manifiesto tiene `rows` = 21
+  · **Verifica:** `packages/backtest/src/datos/yahoo.test.ts` › «C2 · Yahoo un mes con el endpoint v8»
+- **C3** · Dado `fred-dgs10.csv` (serie `DGS10` con un día sin dato) · Cuando se descarga `fred` `DGS10` · Entonces `fetch` se llama con una URL que empieza por `https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10`, sin parámetro `api_key`, y sin la opción `redirect: 'manual'` ni `redirect: 'error'`; quedan archivos en `data/raw/fred/` con sus entradas en el manifiesto; y el día sin dato está en su archivo como una fila con `value` vacío
+  · **Verifica:** `packages/backtest/src/datos/fred.test.ts` › «C3 · FRED sin clave y siguiendo redirecciones»
+- **C4** · Dado `dukascopy-node` simulado con `vi.mock` que devuelve las velas de `dukascopy-xauusd-h1.json` · Cuando se descarga `dukascopy` `XAUUSD` de `2024-01` a `2024-02` · Entonces la función de la librería se llama dos veces (una por mes) con timeframe `h1` y con el primer y último instante de cada mes; entre la primera y la segunda llamada `sleep` se llama con un valor entre 2000 y 3000 ms (ambos incluidos); quedan dos archivos en `data/raw/dukascopy/` con `2024-01` y `2024-02` en su ruta
+  · **Verifica:** `packages/backtest/src/datos/dukascopy.test.ts` › «C4 · Dukascopy mes a mes con pausa de 2–3 s»
+- **C5** · Dado un ZIP de `BTCUSDT` `4h` de `2024-01` con 186 filas (armado en el test desde `binance-btcusdt-4h-2024-01.csv`) y un `.CHECKSUM` cuyo sha256 calza · Cuando se descarga ese mes · Entonces `fetch` pide `https://data.binance.vision/data/spot/monthly/klines/BTCUSDT/4h/BTCUSDT-4h-2024-01.zip` y la misma URL terminada en `.zip.CHECKSUM`; queda un archivo en `data/raw/binance/` con su entrada en el manifiesto, `rows` = 186 y `source_url` = la URL del `.zip`
+  · **Verifica:** `packages/backtest/src/datos/binance.test.ts` › «C5 · Binance ZIP mensual con CHECKSUM que calza»
+- **C6** · Dado un ZIP de `ETHUSDT` `1d` de `2024-01` y un `.CHECKSUM` con otro sha256 · Cuando se descarga ese mes · Entonces la descarga se rechaza con un error cuyo mensaje contiene `ETHUSDT-1d-2024-01.zip`, no queda ningún archivo de ese mes en `data/raw/` y el manifiesto no tiene entrada para él
+  · **Verifica:** `packages/backtest/src/datos/binance.test.ts` › «C6 · CHECKSUM que no calza no guarda nada»
+- **C7** · Dado un ZIP de `BTCUSDT` `1d` de `2025-01` cuyos `open_time` vienen en microsegundos (primera fila `1735689600000000`) · Cuando se descarga ese mes · Entonces la primera fila de datos del archivo guardado empieza por `2025-01-01T00:00:00Z,` y la entrada del manifiesto tiene `Date.parse(first_ts) === 1735689600000`, igual que si el mismo instante viniera en milisegundos (`1735689600000`)
+  · **Verifica:** `packages/backtest/src/datos/binance.test.ts` › «C7 · microsegundos desde 2025-01»
+- **C8** · Dado dos páginas de `bitstamp-btcusd-ohlc.json` (la primera con 1000 velas y la segunda con 200, sin solaparse) · Cuando se descarga `bitstamp` `BTCUSD` de un mes que las cubre · Entonces hay dos llamadas a `fetch` a una ruta `/api/v2/ohlc/btcusd/` con `step=14400` y `limit=1000`; el `start` de la segunda es mayor que el timestamp de la última vela de la primera; y la suma de `rows` de lo guardado es 1200
+  · **Verifica:** `packages/backtest/src/datos/bitstamp.test.ts` › «C8 · Bitstamp paginado»
+- **C9** · Dado una descarga terminada con `ahora` = `2026-11-26T20:00:00Z` · Cuando se lee `data/manifest.json` con `JSON.parse` · Entonces la raíz es un arreglo; cada entrada tiene exactamente las claves `path`, `source_url`, `downloaded_at_utc`, `rows`, `first_ts`, `last_ts`, `sha256`; `rows` es un número; `path` empieza por `data/raw/`; `sha256` son 64 caracteres hexadecimales en minúscula iguales al sha256 de los bytes del archivo en disco; `downloaded_at_utc` es `2026-11-26T20:00:00Z` (o el mismo instante con milisegundos); y las entradas van ordenadas por `path`
+  · **Verifica:** `packages/backtest/src/datos/manifiesto.test.ts` › «C9 · forma del manifiesto»
+- **C10** · Dado un `fetch` que responde 503, luego 503 y luego 200 · Cuando se pide una URL con el cliente de `http.ts` · Entonces `fetch` se llama 3 veces, `sleep` se llama 2 veces con esperas w1 < w2, y se devuelve la respuesta 200
+  · **Verifica:** `packages/backtest/src/datos/http.test.ts` › «C10 · reintento con espera creciente»
+- **C11** · Dado un `fetch` que siempre responde 503 · Cuando se pide una URL · Entonces `fetch` se llama exactamente `MAX_INTENTOS` veces (constante exportada por `http.ts`, ≥ 2) y la promesa se rechaza con un error que contiene `503`
+  · **Verifica:** `packages/backtest/src/datos/http.test.ts` › «C11 · se rinde tras MAX_INTENTOS»
+- **C12** · Dado un `fetch` que responde 404 · Cuando se pide una URL · Entonces `fetch` se llama 1 vez, `sleep` no se llama y la promesa se rechaza
+  · **Verifica:** `packages/backtest/src/datos/http.test.ts` › «C12 · un 4xx no se reintenta»
+- **C13** · Dado una primera descarga completa (para cada una de las 5 fuentes, con sus respuestas de prueba) de un rango de 2 meses · Cuando se corre la misma descarga por segunda vez · Entonces la segunda corrida no llama a `fetch` ni a `dukascopy-node`, y `data/manifest.json` queda byte a byte igual al de la primera
+  · **Verifica:** `packages/backtest/src/datos/descargar.test.ts` › «C13 · correr dos veces no vuelve a bajar»
+- **C14** · Dado un rango de 3 meses de `yahoo` `^NDX` cuyo tercer mes responde siempre 503 · Cuando se corre `descargar` · Entonces la orden termina en error (promesa rechazada o código de salida distinto de 0), los dos primeros meses quedan en `data/raw/` y en el manifiesto, y el tercero no aparece en ninguno de los dos
+  · **Verifica:** `packages/backtest/src/datos/descargar.test.ts` › «C14 · un mes que falla no borra lo ya bajado»
+- **C15** · Dado la fuente `desconocida` · Cuando se llama a `descargar('desconocida', …)` · Entonces se rechaza con un mensaje que nombra `yahoo`, `fred`, `dukascopy`, `binance` y `bitstamp`, sin llamar a `fetch` ni escribir en `data/`
+  · **Verifica:** `packages/backtest/src/datos/descargar.test.ts` › «C15 · fuente desconocida»
+- **C16** · Dado un `data/manifest.json` con 3 entradas cuyos archivos están en disco sin cambios · Cuando se corre `verificar-datos` · Entonces termina sin error (código 0)
+  · **Verifica:** `packages/backtest/src/datos/verificar-datos.test.ts` › «C16 · todo calza»
+- **C17** · Dado el mismo estado de C16 con un byte cambiado en uno de los 3 archivos · Cuando se corre `verificar-datos` · Entonces termina en error (código distinto de 0) y el mensaje contiene el `path` de ese archivo
+  · **Verifica:** `packages/backtest/src/datos/verificar-datos.test.ts` › «C17 · sha256 que no calza hace fallar»
+- **C18** · Dado el mismo estado de C16 con uno de los 3 archivos borrado · Cuando se corre `verificar-datos` · Entonces termina en error y el mensaje contiene el `path` del archivo que falta
+  · **Verifica:** `packages/backtest/src/datos/verificar-datos.test.ts` › «C18 · archivo que falta hace fallar»
+- **C19** · Dado una carpeta sin `data/manifest.json` · Cuando se corre `verificar-datos` · Entonces termina en error y el mensaje contiene `manifest.json`
+  · **Verifica:** `packages/backtest/src/datos/verificar-datos.test.ts` › «C19 · sin manifiesto no hay verificación»
+- **C20** · Dado `globalThis.fetch` reemplazado (`vi.stubGlobal`) por una función que lanza «red prohibida en tests» y `dukascopy-node` simulado con `vi.mock` · Cuando se corre `descargar` para cada una de las 5 fuentes con el `fetch` inyectado que sirve solo los archivos de `src/datos/__fixtures__/` · Entonces las 5 descargas terminan sin error y la función que lanza nunca se llamó
+  · **Verifica:** `packages/backtest/src/datos/descargar.test.ts` › «C20 · los tests no usan la red»
+- **C21** · Dado el paquete instalado (`test -d node_modules || pnpm install --frozen-lockfile`) · Cuando se corre `pnpm backtest descargar desconocida` · Entonces termina con código distinto de 0 y la salida nombra `yahoo`, `fred`, `dukascopy`, `binance` y `bitstamp` (no sale a la red: falla antes de elegir descargador)
+  · **Verifica:** el comando, en su llamada, seguido de `echo $?` (no se corrió al escribir esta spec: el paquete aún no existe). Por qué no Vitest: prueba el enrutado real del CLI (`scripts/producto/gate-paso.mjs` → `pnpm --filter backtest run cli`). Nunca se corre con una fuente válida (RT-12).
+- **C22** · Dado `packages/backtest/package.json` · Cuando se corre `node -e "const p=require('./packages/backtest/package.json');const d={...p.dependencies,...p.devDependencies};const ok=/^\d+\.\d+\.\d+$/.test(d['dukascopy-node']||'')&&!Object.keys(d).some(n=>/zip|retry|axios|got|node-fetch|undici|csv/i.test(n));process.exit(ok?0:1)"` desde la raíz · Entonces sale con código 0 (`dukascopy-node` con versión exacta, sin `^` ni `~`, y ninguna librería de ZIP, HTTP, reintentos o CSV)
+  · **Verifica:** el comando (no se corrió al escribir esta spec: el archivo lo crea RF-02 en el bloque 1).
+- **C23** · Dado la primera descarga de C13 (5 fuentes, 2 meses) · Cuando se lee cada archivo bajo `data/raw/` · Entonces todos terminan en `.csv` (ningún `.zip` ni `.json`); la primera línea es exactamente `ts_utc,open,high,low,close,volume` en los de `yahoo`, `dukascopy`, `binance` y `bitstamp`, y `date_utc,value` en los de `fred`; cada `ts_utc` calza con `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$` y cada `date_utc` con `^\d{4}-\d{2}-\d{2}$`; las filas van en orden ascendente sin valores repetidos en la primera columna; y los números usan punto decimal (ninguna celda numérica contiene `,` ni `;`)
+  · **Verifica:** `packages/backtest/src/datos/descargar.test.ts` › «C23 · formato canónico de data/raw»
+- **C24** · Dado un manifiesto con dos meses de `binance` `BTCUSDT` `4h` (`2024-01` con 3 velas y `2024-02` con 2) y un mes de `yahoo` `^GSPC`, con sus archivos en disco · Cuando se llama `leerCrudo(raiz, { fuente: 'binance', simbolo: 'BTCUSDT', timeframe: '4h' })` · Entonces devuelve 5 objetos `{ ts_utc, open, high, low, close, volume }` en orden ascendente de `ts_utc` (primero los de enero), con `open`, `high`, `low`, `close` y `volume` de tipo `number` iguales a los del archivo, y ninguno de `^GSPC`; y con `{ fuente: 'binance', simbolo: 'ETHUSDT', timeframe: '4h' }` (sin entradas) se rechaza con un mensaje que contiene `binance` y `ETHUSDT`
+  · **Verifica:** `packages/backtest/src/datos/leer.test.ts` › «C24 · lector de data/raw para RF-04»
 
 ## 6. Riesgos y supuestos
-- **Riesgo de datos (irreversible):** la migración `0003` se aplica en `iapro-dev` al llegar a `dev`, en `iapro-qa` al llegar a `qa` y en prd al llegar a `main`, solo por GitHub Actions (`supabase-deploy.yml`). La fila de `preregistros` la escribe `pnpm backtest prereg` solo cuando la corre el workflow con los secretos del environment (RF-18); los tests simulan `fetch` y nunca tocan una base. La firma es irreversible por diseño (C20): **lo que quede `null` + pendiente o como supuesto en los yaml al momento del merge queda firmado así**, y la Spec no define cómo hacer una versión nueva del pre-registro después de firmado (P1). Ninguna escritura al orquestador (n8n no existe en la Tanda 1).
-- **Riesgo de seguridad:** `SUPABASE_SECRET_KEY` solo se lee del entorno dentro de `prereg.ts` y nunca se imprime (C17); ninguna URL ni ref de proyecto fijos en el código (skill `plataforma-datos`).
-- **Riesgo de coordinación (tanda):** varias specs hermanas leen formatos que fija esta: RF-12 C5 sincroniza `cluster` desde `portafolio.clusters.<nombre>` (por eso `anti_usd_largos` va en otra clave, S11); RF-04 lee `session_close_utc` y `fuente_datos`; RF-07 lee `clase`; RF-09 agrega tres claves a `params.yaml` en el bloque 4 y regenera el hash. Un cambio de nombre aquí rompe sus criterios.
-- **Nivel esperado: alto.** Lo suben `packages/backtest/config/**` (pre-registro, `riesgo.reglas_proyecto`, Spec §16.1), `supabase/migrations/**` (`riesgo.reglas_proyecto`) y `pnpm-lock.yaml` (contrato de riesgo). Nunca auto-merge: el merge de Sergio es la firma (Respuestas del issue).
-- **S1** · Los valores que la Spec no da quedan en `null` con `# pendiente` y en `prereg.md §Pendientes`, para que Sergio los vea antes de mergear · Fuente: issue #7 §Respuestas («el supuesto más conservador… en los pendientes del PR») y `supabase/seed.sql:2-4` (inventarlos sería decidir producto, Spec §16.6).
-- **S2** · Gestión y veto macro se pre-registran como **variantes permitidas** (`gestion.variantes`, `veto_macro.variantes`), no como valor elegido; la elección queda en `combinaciones.variante_gestion` y `combinaciones.veto_macro` · Fuente: RN-09 («se elige… y queda fija»), RN-13, RN-25 («variantes permitidas»), Spec §6.2 `combinaciones`.
-- **S3** · La firma técnica es `firmar_preregistro(p_id uuid, p_firmado_por text, p_tag_git text)`: §6.4 nombra solo `id`, pero RF-02 exige guardar `firmado_por` y RF-17 muestra el tag; solo la ejecuta el `service_role` (la llama el workflow, no una persona con sesión) · Fuente: Spec §3.3 RF-02 y RF-17, §6.4.
-- **S4** · El hash del pre-registro incluye el texto de `prereg.md` (sin su línea de hash) además de los yaml, porque RN-25 congela también «reglas exactas… expectativa» de `prereg.md` · Fuente: RN-25; Spec §3.3 RF-02.
-- **S5** · `gestion.variantes` usa el nombre de RN-09 `trailing_2atr_tras_1r`; RF-06 lo abrevia `trailing_2atr` (la spec hermana RF-06 usa también el de RN-09) · Fuente: Spec §5.1 RN-09 (regla normativa) frente a §3.3 RF-06 (P2).
-- **S6** · Tramos de la escalera de RN-02 tal como la Spec los da; el tramo 8–10 % queda con `riesgo_pct: null` + pendiente (RF-05 S8 lo trata como 6–8 % en el motor) y el último tramo (≥ 10 %) no lleva `dd_hasta_pct` · Fuente: Spec §5.1 RN-02 (P3).
-- **S7** · `pnpm backtest <orden>` llega a `pnpm --filter backtest run cli -- <orden>` · Fuente: `scripts/producto/gate-paso.mjs:36-40` (por eso el paquete se llama `backtest` y su script `cli`).
-- **S8** · RF-01 (mismo bloque) también crea `packages/radar-core/{package.json,tsconfig.json,src/mod.ts}`; si ya existen al construir RF-02, se modifican sin rehacerlos · Fuente: recepción §Bloques (bloque 1 = RF-01 y RF-02); `01-spec-RF-01.md` §4.
-- **S9** · El pgTAP necesita la base local (`pnpm supabase start`, Docker); si la nube no la tiene, C18–C21 quedan «NO VERIFICABLE» en el gate y el auditor revisa el SQL y corre `supabase-validar.mjs` · Fuente: skill `plataforma-datos` §Nunca en tests; referencia §Dónde se compila.
-- **S10** · `permite_corto` de los no vistos: `dax` `true` (índice, RN-14), `usdjpy` y `xagusd` `true` (CFD de OANDA como EUR/USD y oro) y `ethusdt` `false` (spot, como BTC; RT-11), los cuatro iguales a `supabase/seed.sql:18-21`; los tres que la RN no nombra van además en `## Pendientes` · Fuente: RN-14, RT-11, `supabase/seed.sql` (P4).
-- **S11** · Clústeres de RN-04: `risk_on` = {spx, ndx, btcusdt} en ambas direcciones; `anti_usd` = los largos de {eurusd, xauusd, spx, ndx, btcusdt}; los cortos de EUR/USD y oro no están en ningún clúster. `anti_usd` va en `portafolio.anti_usd_largos` y no en `portafolio.clusters` porque RF-12 C5 pone `activos.cluster` (una sola columna, §6.2) desde `portafolio.clusters.<nombre>` y spx, ndx y btcusdt quedarían en dos · Fuente: Spec §5.1 RN-04, §6.2 `activos.cluster`; `01-spec-RF-05.md` S9 y P7; `01-spec-RF-12.md` C5.
-- **S12** · `clase` y `fuente_datos` en `instruments.yaml`: la Spec pone `fuente_datos` en `activos` («espejo de `instruments.yaml`», §6.2) y RF-04 S3 la espera; `clase` la pide RF-07 (§3 NO y P5) y sale de los nombres de los activos (§6.2, §7.1). Los nombres de fuente y símbolo son los del catálogo de RF-03 C1 para que calcen · Fuente: Spec §6.2, §7.1, §3.3 RF-03; `01-spec-RF-03.md` C1; `01-spec-RF-04.md` S3; `01-spec-RF-07.md` P5.
+- **Riesgo · nivel esperado: alto.** Lo suben `packages/backtest/package.json` (`**/package.json`) y `pnpm-lock.yaml` en la tabla de `scripts/fabrica/riesgo.mjs`; el resto (`src/datos/**`) es bajo. La tanda completa ya es alta por otros bloques. No hay escrituras a la base (Supabase) ni al orquestador (n8n): nada irreversible; solo lecturas de fuentes públicas y archivos locales fuera de git (`data/` está en `.gitignore`). Seguridad: ninguna fuente pide clave (§7.1), así que no hay secretos que manejar; la dependencia nueva es cadena de suministro, se mitiga con versión exacta y lockfile (RNF-04). Lo subiría más tocar `packages/backtest/config/**` (fuera de alcance).
+- **Riesgo de datos:** Yahoo es un endpoint no oficial que puede cambiar o limitar (§7.1); los tests no lo detectan porque usan respuestas de prueba. Una descarga real desde la nube rompería RT-12: nadie de la fábrica corre `descargar` con una fuente válida.
+- **Riesgo de equivalencia:** si la forma real de una respuesta difiere del fixture escrito a mano (S2), la primera descarga en Actions falla y `verificar-datos` no llega a pasar: la corrida de RF-18 se detiene antes de usar datos dudosos (salida conservadora). Va a los pendientes del PR.
+- **S1** · El paquete `packages/backtest` (con `package.json` de nombre `backtest` y script `cli`, que es lo que llama `scripts/producto/gate-paso.mjs`) y su punto de entrada `packages/backtest/src/cli.ts` los crea RF-02 en el bloque 1 (`01-spec-RF-02.md` §4 y S7). Si al construir el archivo de entrada tiene otro nombre, el enrutado va en ese archivo y el bloque 2 lo cita en su `01-spec.md` compuesto.
+- **S2** · Las «respuestas grabadas» de §7.1 no se pueden grabar desde la nube (RT-12): se escriben a mano con la forma documentada de cada fuente y precios inventados; el ZIP de Binance se arma dentro del test a partir de un CSV del fixture. Cambiarlas por grabaciones reales queda en los pendientes del PR (issue §Respuestas, supuesto conservador).
+- **S3** · Disposición de la caché: `data/raw/<fuente>/<símbolo sin caracteres fuera de [A-Za-z0-9_-]>/<timeframe>/<AAAA-MM>.csv`, un archivo por mes (RF-03 «caché por mes en `data/raw/`»). FRED, que entrega la serie entera, se parte por mes al guardar. `data/raw/eventos/` es de RF-04 y no entra al manifiesto.
+- **S4** · `first_ts`, `last_ts` y `downloaded_at_utc` en ISO-8601 UTC (Spec §7.5 y RNF-07; en FRED, `first_ts` y `last_ts` son la primera y la última `date_utc` del archivo); `rows` = filas de datos del archivo guardado sin encabezado (en FRED cuentan también los días sin dato, que se guardan con `value` vacío; los huecos los trata quien la use).
+- **S5** · Rango por defecto de cada fuente: desde 2005-01 para Yahoo (RN-24 diseño desde 2005-01-01; DE-10), 2003-01 para Dukascopy (§7.1 «2003+», cubre «todo el histórico disponible» de los no vistos de RN-24), 2017-08 para Binance (§7.1), 2011-01 a 2017-12 para Bitstamp (RF-03) y la serie completa de FRED; hasta 2026-10, último mes completo antes del fin del período de prueba (RN-24, 2026-11-01). Así ningún mes del rango por defecto está en curso.
+- **S6** · Sin `data/manifest.json`, `verificar-datos` falla (C19) y un archivo del manifiesto que falta en disco también (C18): es el supuesto conservador (nada sin verificar pasa como verificado).
+- **S7** · `source_url` de Dukascopy: la librería no expone una URL pública; se guarda un identificador reproducible con la versión de la librería, el instrumento, el timeframe y el mes (p. ej. `dukascopy-node@<versión>?i=xauusd&tf=h1&mes=2024-01`).
+- **S8** · Cada archivo de `data/raw/` es un CSV canónico de Spec §7.5 (UTF-8, coma, punto decimal, ISO-8601 UTC), no la respuesta cruda: así el sha256 del manifiesto es de un formato que no depende de la fuente, y RF-04 lee un solo formato (`01-spec-RF-04.md` §3 NO y S8 dejan aquí el formato de `data/raw/` y el lector). `ts_utc` es el instante de apertura de la vela que da la fuente, sin redondear (RF-04 S1 marca la vela por su apertura). La integridad de la fuente se comprueba antes de convertir (`.CHECKSUM` de Binance sobre los bytes del ZIP); el ZIP no se guarda.
+- **S9** · Una vela de Yahoo con algún precio `null` (día sin cotización en la respuesta) no se guarda: no se inventan precios (issue §Respuestas, supuesto conservador). El volumen `null` se guarda como `0`.
 
 ## 7. Preguntas abiertas
-- P1 · Después de firmado el pre-registro, ¿cómo se completa un valor que quedó `null` + pendiente (p. ej. costos y tasas de DAX, USD/JPY, ETH y plata, que usa el bloque `no_vistos`)? La Spec no define una versión nueva del pre-registro; mientras, lo conservador es que Sergio los complete en el PR antes de mergear (el merge es la firma) · **Bloquea:** no · **Se resuelve con:** Spec §5.3 RN-25 y §6.2 `preregistros` (respuesta de Sergio en el issue)
-- P2 · ¿La variante de gestión es `trailing_2atr_tras_1r` (RN-09) o `trailing_2atr` (RF-06), y el trailing empieza tras 1R o desde la entrada? Esta spec usa el nombre de RN-09 (S5) · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-09 y §3.3 RF-06
-- P3 · RN-02 no dice qué riesgo aplica con drawdown entre 8 % y 10 %; queda `null` + pendiente (S6) · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-02
-- P4 · `permite_corto` de USD/JPY, plata y ETH: RN-14 solo nombra índices, oro, EUR/USD y BTC; se toma lo de `supabase/seed.sql` (S10) · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-14, §11 RT-11
-- P5 (para RF-04 e INT-1) · DAX tiene fuente Dukascopy 1h (Spec §7.1) y la Spec no da su `session_close_utc`, que queda `null`; RF-04 hace fallar la orden `velas` con un activo de fuente 1h sin cierre de sesión (`01-spec-RF-04.md` §3 SÍ), así que la corrida real se detiene en `dax` hasta que Sergio dé el horario (o se use solo `^GDAXI` diario de Yahoo) · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-19, §7.1, §15 D-03
-- P6 (para INT-1) · `fuente_datos` de `instruments.yaml` copia el catálogo de `fuentes.ts` de RF-03: ¿se prueba en INT-1 que coinciden, o RF-03 debería leerlo de `instruments.yaml`? · **Bloquea:** no · **Se resuelve con:** Spec §6.2 `activos.fuente_datos`, §3.3 RF-03; `01-spec-RF-03.md` C1
+- P1 · ¿Quién deja en git el primer `data/manifest.json` real (la corrida de Actions no commitea y deja el manifiesto en el bucket `datos-mercado`)? · **Bloquea:** no · **Se resuelve con:** Spec §2.5 «`data/manifest.json` (en git)» y §7.1 «el mismo manifiesto» en `datos-mercado/`; `01-spec-RF-18.md` P2 pregunta lo mismo y `01-spec-RF-17.md` lee el del bucket; mientras, S6.
+- P2 · ¿El rango por defecto de S5 es el que quiere Sergio para Yahoo (2005-01) y Dukascopy (2003-01)? El ejemplo de §7.1 baja Dukascopy desde 2005-01-01 y la misma fila dice «2003+» · **Bloquea:** no · **Se resuelve con:** Spec RN-24 y §7.1; queda en los pendientes del PR (issue §Respuestas, supuesto conservador).
 
 ## 8. Fuera de la Spec
-- Nada: el issue pide RF-02 tal como está en la Spec §3.3; los huecos de valores van a §7 y a los pendientes del PR. `clase` y la clave `portafolio.anti_usd_largos` no son columnas ni nombres de la Spec: son la forma de escribir en los yaml lo que RN-04, RN-12 y §6.2 ya dicen (S11, S12).
+- Nada: el issue pide RF-03 tal como está en la Spec §3.3 y §7.1, y sus Respuestas coinciden con D-01 y D-11. El
+  lector `leerCrudo` no es una funcionalidad nueva: es la cara de lectura del formato de `data/raw/` que esta RF fija y
+  que RF-04 consume (S8).
+
+---
+
+<!-- 01-spec-RF-04.md -->
+# Spec · tarea 7 · RF-04 · Construcción de velas alineadas y eventos macro
+
+Estado: LISTA
+
+- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 2 «datos», junto con RF-03)
+
+## 1. Objetivo
+La CLI del backtest gana la orden `pnpm backtest velas`: arma las velas de 4h y diarias de cada activo de
+`instruments.yaml`, cerrando a la hora de cierre de sesión del símbolo (RN-19), y deja los calendarios históricos de
+FOMC, CPI y NFP en `packages/backtest/events/`. Lo leen la matriz (RF-10) y el veto macro (RF-07): sin velas alineadas el
+backtest no opera lo mismo que el gráfico en vivo, y sin fechas de eventos el veto no se puede probar.
+
+## 2. Contexto (fuentes)
+- **RF-04** (Spec §3.3): orden, alineación a `session_close_utc` y eventos `events/{fomc,cpi,nfp}.csv` con scraper,
+  caché y archivo de respaldo a mano. «Listo cuando»: la vela diaria de XAUUSD cierra 22:00 UTC (17:00 NY) en invierno y
+  21:00 en verano según la tabla de horario; `fomc.csv` trae todas las reuniones 2005–2026 con `date_utc,event,source_url`.
+- **RN-19** (Spec §5.1): la vela diaria cierra al cierre de sesión del símbolo (17:00 NY en OANDA); `instruments.yaml`
+  guarda `session_close_utc` con horario de verano; Dukascopy se baja en 1h y se re-muestrea con ese offset; Binance 4h ya
+  coincide con TradingView; el desfase de los índices cash se calibra en demo (D-03, Spec §15).
+- **RN-13** (Spec §5.1): el veto usa las fechas históricas de `events/` (lo aplica RF-07, no esta spec).
+- Spec §7.1: fuentes por activo (Yahoo `^GSPC`, `^NDX`, `^GDAXI` diario; Dukascopy XAUUSD, EURUSD, USDJPY, XAGUSD, DAX 1h,
+  feed en UTC; Binance 4h y 1d; Fed `fomccalendars.htm` y `fomchistoricalAAAA.htm`; BLS `cpi.htm`, `empsit.htm` y archivo,
+  que «puede bloquear user-agents no navegador»; respaldo «archivo a mano en el repo»); los tests nunca usan la red
+  (respuestas en `packages/backtest/src/datos/__fixtures__/`); `data/` no va a git.
+- Spec §7.5 (CSV canónico: UTF-8, coma, punto decimal, ISO-8601 UTC) · §2.5 (`packages/backtest`: `src/**`, `config/`,
+  `events/{fomc,cpi,nfp}.csv`, `data/` fuera de git) · §5.8 «Mirar el futuro» (solo velas cerradas) · RNF-02 y RNF-08
+  (determinismo, reproducibilidad) · RNF-07 (un dato que es solo fecha no inventa hora) · DE-12 y RT-12 (la nube de la
+  fábrica no descarga).
+- Spec §15 D-03 (el backtest usa la vela cash de los índices; re-muestrear a la hora de OANDA se decide midiendo en demo)
+  y D-11 ✅ (Yahoo para los índices diarios).
+- Issue #7 §Respuestas: «índices diarios desde Yahoo (^GSPC, ^NDX, ^GDAXI)…; oro, forex, plata y DAX 1h desde Dukascopy;
+  cripto desde Binance y Bitstamp» y «si algo de la Spec no alcanza para decidir, toma el supuesto más conservador (el que
+  no cambia ninguna regla de trading) y déjalo en los pendientes del PR».
+- Specs hermanas de esta tanda: `01-spec-RF-02.md` (crea `packages/backtest/package.json` con el script `cli`,
+  `src/cli.ts` y el lector `src/config.ts`; C8 (a) las 9 claves de activo, (g) `session_close_utc` = `{invierno, verano}`
+  en texto `HH:MM` para `xauusd, eurusd, usdjpy, xagusd` (22:00/21:00) y `spx, ndx` (21:00/20:00), (h) `null` en `dax,
+  btcusdt, ethusdt`) · `01-spec-RF-03.md` (C1 catálogo de fuentes, S3 disposición `data/raw/<fuente>/<símbolo>/<tf>/<AAAA-MM>.<ext>`,
+  C9 manifiesto) · `01-spec-RF-07.md` §2 (lee `events/*.csv` con `date_utc` `AAAA-MM-DD`) · `01-spec-RF-10.md` §3 (lee
+  `data/velas/<activo>_<tf>.csv`) · `01-spec-RF-18.md` C10 y C14 (la corrida llama `velas` sin argumentos después de
+  `verificar-datos` y se corta si sale con código distinto de 0) · `01-spec-INT-1.md` C14 (une RF-02 C8 con el horario de
+  esta RF). Grep `→ #7 RF-04` en las demás specs: RF-03 §3 NO (velas y eventos), RF-07 §3 NO (bajar y validar las fechas
+  de eventos), RF-18 §3 NO (velas y eventos): los tres están en el SÍ.
+- Sin ⚠ en el mapa para RF-04, RN-13 ni RN-19. Sin RO del tema (`docs/brain/reglas/` no trae RO de backtest). Sin adjuntos.
+- Premisa medida (FA-48): `packages/` no existe en la rama (Glob `packages/**` vacío); `package.json` ya trae el script
+  `backtest`, que delega en `pnpm --filter backtest run cli -- <orden>` (`scripts/producto/gate-paso.mjs`); `.gitignore`
+  ignora `packages/backtest/data/*` (salvo `data/manifest.json`) y `packages/backtest/results/`, no `events/`. Nada de
+  RF-04 está hecho.
+
+## 3. Alcance
+**SÍ**
+- Cierre de sesión en UTC por fecha y activo: toma el valor `invierno` o `verano` de `session_close_utc` según el horario
+  de verano de Nueva York vigente esa fecha (reglas de antes y desde 2007).
+- Tabla de origen por activo, en código de `src/velas/` (no en `config/`): `spx`, `ndx` y `dax` 1d copian Yahoo `^GSPC`,
+  `^NDX`, `^GDAXI` (Respuestas, D-11); `dax` 4h y `xauusd`, `eurusd`, `usdjpy`, `xagusd` 4h y 1d se re-muestrean de
+  Dukascopy 1h; `btcusdt` y `ethusdt` 4h y 1d copian Binance; `spx` y `ndx` no tienen 4h (P3); nada sale de Bitstamp ni de
+  FRED.
+- Re-muestreo 1h → 1d: la vela de la sesión D junta las velas 1h que abren desde el cierre de la sesión anterior hasta
+  antes del cierre de D. 1h → 4h: ventanas de 4 horas que terminan en el cierre de D, en cierre − 4h, cierre − 8h…; una
+  vela 1h cae en la ventana que contiene su apertura. Apertura = open de la primera, máximo y mínimo del grupo, cierre =
+  close de la última, volumen = suma; `ts_utc` = hora de apertura de la ventana.
+- Copia sin re-muestrear de lo que ya viene en el timeframe pedido (Yahoo 1d, Binance 4h y 1d).
+- Una sesión o ventana sin ninguna vela de origen no produce vela; una vela cuya hora de cierre queda después del cierre
+  de la última vela de origen (a medio formar) no se emite.
+- Lectura de los datos de origen que deja RF-03 en `data/raw/` (disposición de RF-03 S3), del mismo bloque.
+- Salida en `packages/backtest/data/velas/<activo>_<tf>.csv` (`activo` = clave de `instruments.yaml`, `tf` = `4h` o `1d`),
+  CSV canónico con encabezado `ts_utc,open,high,low,close,volume`, ordenado por `ts_utc`, igual byte a byte en dos
+  corridas con la misma entrada.
+- Activo cuya fila de la tabla pide re-muestrear y cuyo `session_close_utc` es `null` (pendiente de RF-02 C8 h): sin las
+  velas que dependen del cierre, con un aviso que nombra el activo; la orden sigue con el resto y termina con código 0.
+- Error de configuración o de datos: `session_close_utc` ausente o mal formado (sin `invierno` o `verano`, o un valor que
+  no es `HH:MM` de 00:00 a 23:59) en un activo que lo necesita, o un activo de la tabla sin datos de origen, hace terminar
+  la orden con código distinto de 0 nombrando el activo, sin escribir ninguna vela.
+- Lectores de las páginas del Fed (calendario vigente e históricos por año, con las reuniones no programadas) y del BLS
+  (calendarios de CPI y de «Employment Situation» = NFP), que devuelven filas `date_utc,event,source_url`.
+- Caché de las páginas en `packages/backtest/data/raw/eventos/`: una página ya guardada no se vuelve a pedir.
+- Escritura de `packages/backtest/events/{fomc,cpi,nfp}.csv` solo si el resultado pasa la validación; si la descarga
+  falla o no valida, el archivo del repo queda intacto (es el respaldo a mano) y se valida él.
+- Validación de un archivo de eventos: encabezado exacto `date_utc,event,source_url`; `date_utc` con forma `AAAA-MM-DD`;
+  filas en orden ascendente y sin fechas repetidas; `event` no vacío; `source_url` del dominio de su fuente; cada año
+  2005–2026 presente y, en `fomc.csv`, con al menos 8 filas por año.
+- Los tests no salen a la red: `fetch` se inyecta y se simula.
+- La orden `velas` registrada en la CLI de `packages/backtest` (`pnpm backtest velas`, sin argumentos, como la llama
+  RF-18), que hace las dos cosas: velas y eventos.
+
+**NO**
+- La descarga de datos de mercado, el manifiesto, `verificar-datos` y el formato de `data/raw/` (→ #7 RF-03 · Spec §3.3);
+  RF-04 lee lo que RF-03 dejó y no vuelve a verificar el sha256 (lo hace `verificar-datos` antes, RF-18 C10).
+- El contenido de `packages/backtest/config/instruments.yaml` y su lector `src/config.ts` (→ #7 RF-02 · Spec §3.3):
+  RF-04 lee `session_close_utc`; no agrega ni cambia ningún valor de `config/**` (pre-registro, riesgo alto). Llenar el
+  `null` de `dax` es de RF-02 o de Sergio antes del merge (P5).
+- Aplicar el veto macro o el de fin de semana a una señal (→ #7 RF-07 · Spec §3.3, RN-12, RN-13).
+- Re-muestrear los índices a la hora de OANDA desde 1h de Dukascopy (lo decide la medición en demo de D-03, Spec §15).
+- Inventar velas 4h de `spx` o `ndx`: Yahoo solo trae diario (Spec §7.1); ver P3.
+- Re-muestrear 4h → 1d y empalmar Bitstamp (2011–2017) con Binance (2017-08+) en una sola serie de `btcusdt`: RF-04 no lo
+  pide; ver P4.
+- Series de FRED (`DTWEXBGS`, `DGS10`) y sus días vacíos: no son velas, y el bloque `sesgo` no corre (`01-spec-RF-10.md`
+  S7).
+- Escribir a mano las fechas 2005–2026 de FOMC, CPI o NFP en `events/*.csv` desde la memoria del modelo: serían datos
+  sin comprobar (ver S4 y P2).
+- Correr `pnpm backtest velas` real en la nube de la fábrica o grabar páginas reales desde ella (DE-12, RT-12).
+- Subir velas o eventos a Supabase o a Storage (→ #7 RF-18 · Spec §3.3) y agregar los eventos al manifiesto de RF-03.
+- Dependencias nuevas (parser de HTML, librería de zonas horarias): la hora de Nueva York sale de `Intl` de Node 22.
+- Tocar `radar-core` (esta orden vive en `packages/backtest`, Spec §2.5).
+
+## 4. Archivos a tocar
+| Ruta | Acción | Qué |
+|---|---|---|
+| `packages/backtest/src/velas/horario.ts` | crear | cierre de sesión UTC por fecha y activo (invierno/verano de Nueva York) |
+| `packages/backtest/src/velas/horario.test.ts` | crear | tests de C1 y C2 |
+| `packages/backtest/src/velas/alinear.ts` | crear | re-muestreo 1h → 4h/1d y copia de lo nativo |
+| `packages/backtest/src/velas/alinear.test.ts` | crear | tests de C3 a C8 |
+| `packages/backtest/src/velas/origen.ts` | crear | tabla de origen por activo (fuente, símbolo, timeframe, copia o re-muestreo) |
+| `packages/backtest/src/velas/origen.test.ts` | crear | test de C9 |
+| `packages/backtest/src/velas/construir.ts` | crear | orden `velas`: lee `instruments.yaml` y `data/raw`, escribe `data/velas/*.csv` y llama a eventos |
+| `packages/backtest/src/velas/construir.test.ts` | crear | tests de C10 a C14 |
+| `packages/backtest/src/eventos/fed.ts` | crear | lector de las páginas del Fed |
+| `packages/backtest/src/eventos/fed.test.ts` | crear | test de C15 |
+| `packages/backtest/src/eventos/bls.ts` | crear | lector de las páginas del BLS (CPI y NFP) |
+| `packages/backtest/src/eventos/bls.test.ts` | crear | test de C16 |
+| `packages/backtest/src/eventos/eventos.ts` | crear | descarga con caché, validación, respaldo y escritura de `events/*.csv` |
+| `packages/backtest/src/eventos/eventos.test.ts` | crear | tests de C17 a C21 |
+| `packages/backtest/src/datos/__fixtures__/eventos/fomccalendars.htm` | crear | página de prueba con la estructura del calendario vigente del Fed |
+| `packages/backtest/src/datos/__fixtures__/eventos/fomchistorical2008.htm` | crear | página de prueba de un año histórico con al menos una reunión no programada |
+| `packages/backtest/src/datos/__fixtures__/eventos/bls-cpi.htm` | crear | página de prueba del calendario de CPI |
+| `packages/backtest/src/datos/__fixtures__/eventos/bls-empsit.htm` | crear | página de prueba del calendario de «Employment Situation» |
+| `packages/backtest/events/fomc.csv` | crear | solo el encabezado `date_utc,event,source_url` (respaldo a mano; ver S4) |
+| `packages/backtest/events/cpi.csv` | crear | ídem |
+| `packages/backtest/events/nfp.csv` | crear | ídem |
+| `packages/backtest/src/cli.ts` | modificar | registrar la orden `velas` (el archivo lo crea RF-02 en el bloque 1) |
+
+## 5. Criterios de aceptación
+**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 7`; no se repiten abajo):
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
+secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
+
+**Del cambio** (C1 a C21 se corren con `pnpm --filter backtest exec vitest run src/velas src/eventos`; el nombre del
+caso empieza con su número; en C10 a C14 y C17 a C21 la raíz del paquete es una carpeta temporal del test):
+
+*Horario*
+- **C1** · Dado un activo con `session_close_utc` `{invierno: "22:00", verano: "21:00"}` · Cuando se pide el cierre de
+  sesión de las fechas 2024-01-15, 2024-07-15, 2024-03-08, 2024-03-11, 2024-11-01 y 2024-11-04 · Entonces devuelve, en
+  ese orden, `2024-01-15T22:00:00Z`, `2024-07-15T21:00:00Z`, `2024-03-08T22:00:00Z`, `2024-03-11T21:00:00Z`,
+  `2024-11-01T21:00:00Z` y `2024-11-04T22:00:00Z`
+  · **Verifica:** `packages/backtest/src/velas/horario.test.ts` › «C1 · invierno y verano de Nueva York desde 2007»
+- **C2** · Dado el mismo activo · Cuando se pide el cierre de 2006-03-20, 2006-04-03, 2006-10-27 y 2006-10-30 (antes de
+  2007 el verano iba del primer domingo de abril al último de octubre) · Entonces devuelve `2006-03-20T22:00:00Z`,
+  `2006-04-03T21:00:00Z`, `2006-10-27T21:00:00Z` y `2006-10-30T22:00:00Z`
+  · **Verifica:** `packages/backtest/src/velas/horario.test.ts` › «C2 · reglas de horario de verano anteriores a 2007»
+
+*Re-muestreo y copia*
+- **C3** · Dadas 25 velas 1h de XAUUSD que abren cada hora desde `2024-01-14T22:00:00Z` hasta `2024-01-15T22:00:00Z`,
+  con open de la primera 2050, close de la de `21:00Z` 2060, un high máximo de 2075 y un low mínimo de 2040 entre las
+  24 primeras, volumen 10 cada una, y la de `22:00Z` con high 2100 · Cuando se re-muestrea a 1d con cierre invierno
+  `22:00` · Entonces la vela de la sesión 2024-01-15 tiene `ts_utc` `2024-01-14T22:00:00Z`, open 2050, high 2075, low
+  2040, close 2060 y volumen 240 (la vela 1h de `22:00Z` no entra)
+  · **Verifica:** `packages/backtest/src/velas/alinear.test.ts` › «C3 · vela diaria de invierno cierra a las 22:00 UTC»
+- **C4** · Dadas 24 velas 1h de XAUUSD que abren desde `2024-07-14T21:00:00Z` hasta `2024-07-15T20:00:00Z` y una más a
+  `2024-07-15T21:00:00Z` · Cuando se re-muestrea a 1d con cierre verano `21:00` · Entonces la vela de la sesión
+  2024-07-15 tiene `ts_utc` `2024-07-14T21:00:00Z`, su close es el de la vela 1h de `20:00Z` y no incluye la de `21:00Z`
+  · **Verifica:** `packages/backtest/src/velas/alinear.test.ts` › «C4 · vela diaria de verano cierra a las 21:00 UTC»
+- **C5** · Dadas las 24 primeras velas 1h de C3 (sesión 2024-01-15) · Cuando se re-muestrea a 4h · Entonces salen 6
+  velas con `ts_utc` `2024-01-14T22:00:00Z`, `2024-01-15T02:00:00Z`, `06:00Z`, `10:00Z`, `14:00Z` y `18:00Z`, y la de
+  `18:00Z` junta exactamente las velas 1h de `18:00Z`, `19:00Z`, `20:00Z` y `21:00Z`; y con las 24 velas de C4 (verano)
+  las 6 velas 4h abren a `2024-07-14T21:00:00Z`, `2024-07-15T01:00:00Z`, `05:00Z`, `09:00Z`, `13:00Z` y `17:00Z`
+  · **Verifica:** `packages/backtest/src/velas/alinear.test.ts` › «C5 · velas 4h que terminan en el cierre de sesión»
+- **C6** · Dadas velas 1h de XAUUSD del viernes 2024-01-12 hasta su cierre (la última abre `21:00Z`), ninguna el sábado,
+  y velas desde el domingo `2024-01-14T23:00:00Z` · Cuando se re-muestrea a 1d · Entonces no hay vela para las sesiones
+  del sábado 2024-01-13 ni del domingo 2024-01-14, y las velas del domingo desde `23:00Z` quedan en la vela de la sesión
+  2024-01-15
+  · **Verifica:** `packages/backtest/src/velas/alinear.test.ts` › «C6 · fin de semana sin vela y domingo al lunes»
+- **C7** · Dadas velas 1h de XAUUSD que abren desde `2024-01-14T22:00:00Z` y la última a `2024-01-15T15:00:00Z` (cierra
+  `16:00Z`) · Cuando se re-muestrea · Entonces no se emite la vela 1d de la sesión 2024-01-15 ni la 4h de `14:00Z`, y sí
+  la 4h de `10:00Z` (cierra `14:00Z`)
+  · **Verifica:** `packages/backtest/src/velas/alinear.test.ts` › «C7 · vela a medio formar no se emite»
+- **C8** · Dadas 3 velas 1d y 3 velas 4h de BTCUSDT (Binance) y 3 velas 1d de `^GSPC` (Yahoo) · Cuando se arman las
+  velas de esos timeframes por copia · Entonces la salida tiene las mismas filas, con el mismo `ts_utc` y los mismos
+  open, high, low, close y volume que la entrada
+  · **Verifica:** `packages/backtest/src/velas/alinear.test.ts` › «C8 · Binance y Yahoo se copian sin re-muestrear»
+
+*Tabla de origen y orden `velas`*
+- **C9** · Dada la tabla exportada por `origen.ts` · Cuando el test la lee · Entonces tiene exactamente las 9 claves
+  `spx, ndx, xauusd, eurusd, btcusdt, dax, usdjpy, ethusdt, xagusd` y: `spx` 1d copia de `yahoo` `^GSPC` 1d, `ndx` 1d
+  copia de `yahoo` `^NDX` 1d, ambos sin 4h; `dax` 1d copia de `yahoo` `^GDAXI` 1d y 4h re-muestreo de `dukascopy` `DAX`
+  1h; `xauusd`, `eurusd`, `usdjpy` y `xagusd` 4h y 1d re-muestreo de `dukascopy` `XAUUSD`, `EURUSD`, `USDJPY` y `XAGUSD`
+  1h; `btcusdt` y `ethusdt` 4h y 1d copia de `binance` `BTCUSDT` y `ETHUSDT` en el mismo timeframe; y ninguna entrada
+  usa `bitstamp` ni `fred`
+  · **Verifica:** `packages/backtest/src/velas/origen.test.ts` › «C9 · de dónde sale cada vela»
+- **C10** · Dados un `instruments.yaml` de prueba con `xauusd` (`session_close_utc` `{invierno: "22:00", verano:
+  "21:00"}`) y `btcusdt` (`session_close_utc: null`), datos de origen de prueba de Dukascopy `XAUUSD` 1h y Binance
+  `BTCUSDT` 4h y 1d en `data/raw/` y el lector de eventos simulado · Cuando corre la orden `velas` · Entonces termina con
+  código 0 y quedan `data/velas/xauusd_4h.csv`, `xauusd_1d.csv`, `btcusdt_4h.csv` y `btcusdt_1d.csv`, cada uno con
+  primera línea `ts_utc,open,high,low,close,volume`, `ts_utc` ISO-8601 UTC con `Z`, punto decimal y filas en orden
+  ascendente; y una segunda corrida con la misma entrada deja los cuatro archivos con el mismo sha256
+  · **Verifica:** `packages/backtest/src/velas/construir.test.ts` › «C10 · archivos de velas canónicos y reproducibles»
+- **C11** · Dados tres `instruments.yaml` de prueba en los que `xauusd` (re-muestreo de 1h) (a) no tiene la clave
+  `session_close_utc`, (b) la tiene como `{invierno: "22:00"}` sin `verano`, (c) la tiene como `{invierno: "25:00",
+  verano: "21:00"}` · Cuando corre la orden `velas` con cada uno · Entonces en los tres casos termina con código distinto
+  de 0, el mensaje de error contiene `xauusd` y `data/velas/` queda sin archivos
+  · **Verifica:** `packages/backtest/src/velas/construir.test.ts` › «C11 · cierre de sesión ausente o mal formado hace
+  fallar la orden»
+- **C12** · Dados un `instruments.yaml` de prueba con `dax` (`session_close_utc: null`) y `xauusd` con su cierre, datos
+  de origen de prueba de Yahoo `^GDAXI` 1d, Dukascopy `DAX` 1h y Dukascopy `XAUUSD` 1h, y el lector de eventos simulado ·
+  Cuando corre la orden `velas` · Entonces termina con código 0, quedan `data/velas/dax_1d.csv` (con las mismas filas que
+  `^GDAXI` 1d), `xauusd_4h.csv` y `xauusd_1d.csv`, no existe `data/velas/dax_4h.csv`, y la salida de la orden contiene
+  `dax` y `session_close_utc`
+  · **Verifica:** `packages/backtest/src/velas/construir.test.ts` › «C12 · cierre pendiente: sin 4h de dax y la orden sigue»
+- **C13** · Dados un `instruments.yaml` de prueba con `xauusd` y `btcusdt` y datos de origen solo de `XAUUSD` (ninguno
+  de Binance) · Cuando corre la orden `velas` · Entonces termina con código distinto de 0, el mensaje de error contiene
+  `btcusdt` y `data/velas/` queda sin archivos
+  · **Verifica:** `packages/backtest/src/velas/construir.test.ts` › «C13 · activo sin datos de origen hace fallar la orden»
+- **C14** · Dado `packages/backtest/config/instruments.yaml` del repo, leído con `packages/backtest/src/config.ts` (los
+  crea RF-02 en el bloque 1) · Cuando se pide el cierre de sesión de `xauusd` para 2024-01-15 y 2024-07-15 · Entonces
+  devuelve `2024-01-15T22:00:00Z` y `2024-07-15T21:00:00Z`
+  · **Verifica:** `packages/backtest/src/velas/construir.test.ts` › «C14 · XAUUSD cierra 22:00 en invierno y 21:00 en
+  verano con la tabla de horario real»
+
+*Eventos macro*
+- **C15** · Dadas las páginas `fomccalendars.htm` y `fomchistorical2008.htm` de `src/datos/__fixtures__/eventos/` ·
+  Cuando el lector del Fed las procesa · Entonces devuelve una fila por cada reunión de la página (incluida la marcada
+  como no programada en la de 2008), con `date_utc` = último día de la reunión en forma `AAAA-MM-DD`, `event` no vacío y
+  `source_url` igual a la URL de la página leída, que empieza con `https://www.federalreserve.gov/`; el test compara
+  contra la lista de fechas escrita a mano en el propio test
+  · **Verifica:** `packages/backtest/src/eventos/fed.test.ts` › «C15 · reuniones del Fed con las no programadas»
+- **C16** · Dadas `bls-cpi.htm` y `bls-empsit.htm` · Cuando el lector del BLS las procesa · Entonces devuelve una fila
+  por publicación con `date_utc` `AAAA-MM-DD` (sin hora, RNF-07), `event` no vacío y `source_url` que empieza con
+  `https://www.bls.gov/`, igual a la lista de fechas escrita a mano en el test
+  · **Verifica:** `packages/backtest/src/eventos/bls.test.ts` › «C16 · publicaciones de CPI y NFP»
+- **C17** · Dada la página `fomccalendars.htm` ya guardada en `data/raw/eventos/` de la carpeta temporal y un `fetch`
+  simulado · Cuando se piden los eventos FOMC · Entonces el `fetch` simulado no se llama para esa página y las filas
+  salen del archivo guardado; con la caché vacía se llama una vez y la página queda guardada
+  · **Verifica:** `packages/backtest/src/eventos/eventos.test.ts` › «C17 · caché de páginas»
+- **C18** · Dados archivos de eventos de prueba · Cuando se validan · Entonces se acepta un `fomc.csv` con 8 filas por
+  año de 2005 a 2026; se rechaza, con un mensaje que nombra el año, uno al que le falta 2011, uno con 7 filas en 2015 y
+  uno de CPI sin filas en 2019; y se rechaza uno con encabezado distinto de `date_utc,event,source_url`, uno con una
+  fecha repetida, uno con filas fuera de orden y uno con una fila de `fomc.csv` cuyo `source_url` no empieza con
+  `https://www.federalreserve.gov/`
+  · **Verifica:** `packages/backtest/src/eventos/eventos.test.ts` › «C18 · validación de archivos de eventos»
+- **C19** · Dado un `fetch` simulado que entrega páginas con 8 reuniones en cada año de 2005 a 2026 · Cuando se
+  actualizan los eventos FOMC · Entonces `events/fomc.csv` de la carpeta temporal queda con encabezado
+  `date_utc,event,source_url`, 176 filas en orden ascendente y sin fechas repetidas
+  · **Verifica:** `packages/backtest/src/eventos/eventos.test.ts` › «C19 · escribe el archivo cuando la descarga valida»
+- **C20** · Dado un `events/fomc.csv` de prueba válido (2005–2026) y un `fetch` simulado que responde 403 · Cuando se
+  actualizan los eventos FOMC · Entonces el archivo queda byte a byte igual, la orden termina con código 0 y el aviso
+  nombra `fomc.csv`; con el mismo 403 y un `fomc.csv` que solo tiene el encabezado, la orden termina con código distinto
+  de 0 y el mensaje nombra `fomc.csv` y los años faltantes
+  · **Verifica:** `packages/backtest/src/eventos/eventos.test.ts` › «C20 · respaldo a mano cuando la descarga falla»
+- **C21** · Dado `globalThis.fetch` reemplazado (`vi.stubGlobal`) en `eventos.test.ts` por una función que lanza error ·
+  Cuando corren C17 a C20 · Entonces pasan igual y esa función nunca se llamó, porque solo usan el `fetch` inyectado y los
+  fixtures
+  · **Verifica:** `packages/backtest/src/eventos/eventos.test.ts` › «C21 · sin red en los tests»
+
+*CLI*
+- **C22** · Dada la CLI de `packages/backtest` · Cuando se busca la orden · Entonces `velas` está registrada y llama a la
+  función de `src/velas/construir.ts`
+  · **Verifica:** `grep -n "velas" packages/backtest/src/cli.ts` devuelve al menos una línea que registra la orden y
+  otra que importa desde `./velas/construir` (es un grep porque registrar una orden no tiene comportamiento propio que
+  probar aparte de C10; INT-1 C11 prueba el despachador con todas las órdenes).
+
+## 6. Riesgos y supuestos
+- **Riesgo de datos:** ninguna escritura a la base (Supabase) ni al orquestador (n8n). La orden escribe solo en
+  `packages/backtest/data/` (fuera de git) y en `packages/backtest/events/`. Sale a la red (Fed y BLS) solo cuando la corre
+  Actions (RF-18) o el PC; en la nube de la fábrica nadie corre `pnpm backtest velas` real (DE-12): los tests inyectan
+  `fetch`.
+- **Riesgo de seguridad:** sin secretos (las páginas son públicas). Si el cliente manda un `User-Agent`, es genérico y
+  sin datos de contacto de nadie.
+- **Riesgo de equivalencia:** las páginas de `__fixtures__/eventos/` las escribe la fábrica imitando la estructura
+  publicada, no se graban (la nube no descarga; Spec §7.1 habla de «respuestas grabadas»). Si la página real difiere, el
+  lector no saca filas en Actions; el diseño lo frena: el resultado no valida, el archivo del repo queda intacto y, como
+  en este PR trae solo encabezado, `velas` falla y la corrida automática (RF-18 C11) se detiene antes de usar un veto sin
+  fechas. Es la salida conservadora (no cambia ninguna regla de trading), pero puede impedir que la primera corrida tras
+  el merge llegue al issue «Puerta 1»: va a los pendientes del PR (P2).
+- **Riesgo de corrida:** con el `instruments.yaml` de RF-02, `dax` llega con `session_close_utc: null`; por C12 la orden
+  no se corta, pero no hay `dax_4h.csv` y el bloque `no_vistos` de DAX en 4h no tendrá velas (P5).
+- **Nivel esperado:** bajo por ruta (`packages/backtest/src/**` y `packages/backtest/events/*.csv` no están en la tabla de
+  alto de `scripts/fabrica/riesgo.mjs` ni en `riesgo.reglas_proyecto`); probablemente **medio** por tamaño (las líneas de
+  código y de las páginas de prueba `.htm` pueden pasar `frenos.limite_lineas_riesgo` = 400). La tanda completa queda
+  **alta** por otros bloques (`packages/backtest/config/**`, `package.json`, `supabase/migrations/**`, `.github/**`). Lo
+  subiría a alto en esta RF tocar `packages/backtest/config/instruments.yaml` (pre-registro), que esta spec deja en el NO.
+- **S1** · La salida marca cada vela por su hora de apertura (`ts_utc`), igual que las velas 1h de Dukascopy y las de
+  Binance que entran; fuente: RN-19 (velas que coinciden con TradingView) y §7.5 (`ts_utc`).
+- **S2** · RF-02 crea `packages/backtest/package.json` (nombre `backtest`, script `cli`) y `packages/backtest/src/cli.ts`
+  como despachador de órdenes; RF-04 solo registra `velas`. Fuente: `01-spec-RF-02.md` §4 y `scripts/producto/gate-paso.mjs`.
+- **S3** · `session_close_utc` es `{invierno: "HH:MM", verano: "HH:MM"}` o `null`, y se lee con `src/config.ts`. Fuente:
+  `01-spec-RF-02.md` C8 (g) y (h); Spec §6.2 (`session_close_utc jsonb` por temporada). INT-1 C14 prueba que calzan.
+- **S4** · El «archivo de respaldo a mano» de RF-04 y Spec §7.1 es el propio `events/<evento>.csv` del repo. Este PR lo
+  deja solo con encabezado, porque la fábrica no puede comprobar 22 años de fechas sin descargar (DE-12, RT-12) y
+  escribirlas de memoria sería un dato sin fuente. Lo llena la primera corrida de `velas` en Actions o en el PC (y se
+  commitea después), o Sergio a mano. Supuesto conservador según issue #7 §Respuestas.
+- **S5** · Una reunión de FOMC de dos días se anota con el último día (el del comunicado), una fila por reunión; las no
+  programadas también entran («todas las reuniones», RF-04). Fuente: RF-04 «Listo cuando»; la fecha exacta a usar no
+  está en la Spec (P1).
+- **S6** · La «tabla de horario» del «Listo cuando» es el par invierno/verano de `session_close_utc`, y «verano» es el
+  horario de verano de Nueva York porque el cierre es 17:00 NY (RN-19). La hora de Nueva York sale de `Intl` con la zona
+  `America/New_York` (Node 22 trae los datos de zonas): sin dependencia nueva (skill `stack-app`).
+- **S7** · `fomc.csv` completo = cada año 2005–2026 con al menos 8 filas: el Fed tiene 8 reuniones programadas por año
+  (página `fomccalendars.htm`, fuente de §7.1). Para CPI y NFP solo se exige cada año presente: el BLS puede mover o
+  suspender publicaciones, y la Spec no fija cuántas por año.
+- **S8** · La tabla de origen (C9) sale de §7.1, D-11 y las Respuestas del issue («índices diarios desde Yahoo»; «DAX 1h
+  desde Dukascopy»); por eso `dax` 1d copia Yahoo `^GDAXI` y solo su 4h se re-muestrea de Dukascopy. Vive en `src/velas/`
+  y no en `config/` porque no es un parámetro de trading (no cambia el hash del pre-registro).
+- **S9** · Un `session_close_utc: null` es un pendiente declarado (RF-02 C9: `# pendiente`), no un error: se avisa y se
+  sigue (C12). Una clave ausente o un valor mal formado sí es error (C11). Supuesto conservador: no se inventa un cierre
+  y no se detiene la corrida entera por un activo no visto.
+
+## 7. Preguntas abiertas
+- P1 · Una reunión de FOMC de dos días: ¿`date_utc` es el día del comunicado (segundo día) o el primero? Cambia desde
+  cuándo corren las «24 h previas» del veto (RN-13, RF-07). · **Bloquea:** no (se toma S5: el día del comunicado) ·
+  **Se resuelve con:** Sergio, al leer los pendientes del PR; Spec §5.1 RN-13.
+- P2 · `events/{fomc,cpi,nfp}.csv` llegan a `dev` solo con el encabezado y los lectores se probaron con páginas imitadas:
+  si el scraper falla en Actions (el BLS puede bloquear, §7.1), la corrida automática de RF-18 se detiene en `velas`.
+  ¿Sergio carga el respaldo a mano o se corre `pnpm backtest velas` en el PC y se commitean los tres archivos antes del
+  merge? · **Bloquea:** no (pendiente del PR) · **Se resuelve con:** Spec §7.1 (respaldo «archivo a mano en el repo») y
+  RF-18.
+- P3 · La matriz base pide 5 activos × 2 timeframes (RN-26), pero `^GSPC` y `^NDX` solo tienen diario (Yahoo, §7.1 y
+  D-11): ¿de dónde salen sus velas 4h? RF-04 no las inventa. · **Bloquea:** no para RF-04 (afecta a RF-10, su P5) ·
+  **Se resuelve con:** Sergio; Spec §5.4 RN-26, §7.1 y D-03.
+- P4 · El diseño de BTC empieza el 2017-01-01 (RN-24) y Binance trae desde 2017-08 (§7.1); las Respuestas dicen «cripto
+  desde Binance y Bitstamp», pero ni RF-04 ni RF-03 piden empalmar las dos series. ¿`btcusdt` usa Bitstamp BTCUSD hasta
+  julio de 2017 y Binance desde agosto? Mientras, `btcusdt` sale solo de Binance (C9). · **Bloquea:** no · **Se resuelve
+  con:** Sergio; Spec §5.3 RN-24, §7.1, §3.3 RF-03.
+- P5 · `dax` tiene `session_close_utc: null` en RF-02 (C8 h), pero D-03 dice que el DAX de Dukascopy «ya viene» a la hora
+  de OANDA (17:00 NY): ¿su cierre es `{invierno: "22:00", verano: "21:00"}`? Sin él no hay `dax_4h.csv` (C12). Se llena en
+  `instruments.yaml` antes del merge (el merge firma el pre-registro). · **Bloquea:** no · **Se resuelve con:** Sergio;
+  Spec §15 D-03, §5.1 RN-19, `01-spec-RF-02.md` C8 (h).
+
+## 8. Fuera de la Spec
+- Nada: el issue #7 solo nombra RF-04 y remite a la Spec. El empalme Bitstamp + Binance, las velas 4h de índices y el
+  cierre de `dax` quedan en el NO y en P3 a P5 porque la Spec no los fija en RF-04.
