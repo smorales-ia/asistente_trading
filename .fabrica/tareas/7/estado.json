@@ -2,8 +2,8 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -54,6 +54,12 @@
       "resultado": "bloque 1/9 «cimientos: monorepo, radar-core, indicadores, config»: empieza",
       "fecha": "2026-11-27T15:24:57.395Z",
       "sesion": "cse_019NUukARZiVUJQb6Yja3hWy"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-11-27T15:27:55.351Z",
+      "sesion": "cse_019NUukARZiVUJQb6Yja3hWy"
     }
   ],
   "tanda": {
@@ -89,9 +95,9 @@
           "RF-02"
         ],
         "base": true,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [
