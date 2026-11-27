@@ -26,13 +26,18 @@ RF-13 informa; se comprueban contra una hoja de valores congelada y dan lo mismo
 - Hermanas en esta tanda: spec de **RF-01** (crea `packages/radar-core`, `src/mod.ts`, el `tsconfig` que incluye los
   JSON de `fixtures/`, y `deno` como devDependency de la raíz, su S2) · spec de **RF-02** C5 (`params.yaml` trae
   `estadistica.semilla` 20261113 y `estadistica.remuestreos` 1000) · spec de **RF-05** (la operación del motor: R neto,
-  costos, financiación, 1R en USD; motivos de salto `riesgo_fuera_de_rango` y `margen`, sus C12 y C13).
+  costos, financiación, 1R en USD; motivos de salto `riesgo_fuera_de_rango` y `margen`, sus C12 y C13; su §2 lista los
+  campos que lee RF-08) · spec de **RF-10** (escribe en `metrics.json` las claves de §6.2 que devuelve esta RF) · spec de
+  **RF-11** (convención: `drawdown_max_pct` y `mc_dd_p95` como magnitud positiva; `peor_anio_pct` con signo) · spec de
+  **RF-12** C8 (`retorno_por_anio` con años como texto, `{ "2005": 3.1 }`).
 - Respuestas del issue: «Si algo de la Spec no alcanza para decidir, toma el supuesto más conservador (el que no cambia
   ninguna regla de trading) y déjalo en los pendientes del PR».
 - Mapa de la Spec: RF-08 y RN-27 sin ⚠. Fuente del requisito en esta tanda con llave: la Spec (el plan
   `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` dice «Norma: la Spec … si algo choca, manda la Spec»).
 - `factory.config.json` → `riesgo.reglas_proyecto`: `src/estadistica/**` no figura (sí `src/motor/**` y
   `src/estrategias/**`). Skills: `stack-app` §Paquetes y §Tests y gate; `reglas-proyecto` §Decisiones (§1.5).
+- Código actual (FA-48): `packages/` no existe en la rama; nada de RF-08 está hecho. `radar-core` y `src/mod.ts` los crea
+  RF-01 en el bloque 1.
 
 ## 3. Alcance
 **SÍ**
@@ -43,8 +48,8 @@ RF-13 informa; se comprueban contra una hoja de valores congelada y dan lo mismo
 - `crearAzar(semilla)`: generador mulberry32 (S1) que devuelve una función sin argumentos con valores en [0, 1).
 - `percentil(valores, p)`: interpolación lineal de hoja de cálculo (PERCENTIL.INC, en inglés PERCENTILE.INC; S2).
 - `calcularMetricas(operaciones, saltadas, opciones)`: un objeto con las claves de §6.2 nombradas en §2 más
-  `retorno_por_anio` (año UTC de salida → %), `costo_promedio_r_spread` y `costo_promedio_r_financiacion`, con las
-  definiciones de S3–S8. Las operaciones se procesan en el orden recibido (S3).
+  `retorno_por_anio` (año UTC de salida como texto de 4 cifras, p. ej. `"2024"` → %), `costo_promedio_r_spread` y
+  `costo_promedio_r_financiacion`, con las definiciones de S3–S8. Las operaciones se procesan en el orden recibido (S3).
 - Monte Carlo DD P95 por permutación (Fisher–Yates) y PF P5 por bootstrap con reemplazo, `remuestreos` veces cada uno,
   con la semilla recibida (S9).
 - Cifra no definida → `null` (S8).
@@ -114,8 +119,8 @@ Convenciones: cifras inventadas; tolerancia absoluta 1e-9 en toda cifra (RF-08);
   0,877058 (desvío muestral, n − 1; S4) y difiere en más de 0,01 de (2/3) ÷ (√(26/9) ÷ √6) ≈ 0,960769 (desvío poblacional)
   · **Verifica:** `packages/radar-core/src/estadistica/metricas.test.ts` › «C2 · t-stat con desvío muestral»
 - **C3** · Dado el Ejemplo A · Cuando se llama `calcularMetricas` · Entonces `drawdown_max_pct` = 150 ÷ 5.100 × 100 =
-  2,941176470…, `racha_perdedora` = 3, `retorno_por_anio` = { 2024: −1, 2025: 250 ÷ 4.950 × 100 = 5,050505050… } y
-  `peor_anio_pct` = −1 (S5, S6)
+  2,941176470…, `racha_perdedora` = 3, `retorno_por_anio` = { "2024": −1, "2025": 250 ÷ 4.950 × 100 = 5,050505050… }
+  (solo esas dos claves) y `peor_anio_pct` = −1 (S5, S6)
   · **Verifica:** `packages/radar-core/src/estadistica/metricas.test.ts` › «C3 · drawdown, racha y retorno por año»
 - **C4** · Dado el Ejemplo A y saltadas con motivos `riesgo_fuera_de_rango`, `margen` y `cluster_risk_on` · Cuando se
   llama `calcularMetricas` · Entonces `costo_promedio_r_spread` = 0,1, `costo_promedio_r_financiacion` = 0,025,
@@ -186,12 +191,13 @@ Convenciones: cifras inventadas; tolerancia absoluta 1e-9 en toda cifra (RF-08);
 - **Riesgo de seguridad:** ninguno propio (sin red, sin secretos, sin `process.env`: C14).
 - **Nivel esperado:** **bajo** en este bloque por sí solo (`src/estadistica/**` y `scripts/producto/**` no están en el
   contrato alto ni en `riesgo.reglas_proyecto`). Subiría a medio si las líneas de código superan
-  `frenos.limite_lineas_riesgo` (las de los `*.test.ts` no cuentan; las de `hoja.json` y `paridad.json` sí podrían) y a
-  alto si el constructor tocara `package.json` o `packages/backtest/config/**` (prohibido en §3). La tanda completa
+  `frenos.limite_lineas_riesgo` (400; las de los `*.test.ts` no cuentan; las de `hoja.json` y `paridad.json` sí podrían) y
+  a alto si el constructor tocara `package.json` o `packages/backtest/config/**` (prohibido en §3). La tanda completa
   queda **alta** por otros bloques (`package.json`, `packages/backtest/config/**`, `supabase/migrations/**`, `.github/**`).
 - **Comandos de C11, C13 y C14:** no se pudieron correr al escribir la spec (`packages/radar-core/` no existe: lo crea
   RF-01 en el bloque 1). C13 depende de que `pnpm exec deno` exista tras RF-01 (su S2); si el runner no trae el binario,
-  C13 queda NO VERIFICABLE y va a los pendientes del PR, sin rebajarlo a aviso.
+  C13 queda NO VERIFICABLE y va a los pendientes del PR, sin rebajarlo a aviso. El `--exclude-dir` de C14 va porque la
+  carpeta del grep aún no existe y el validador de ceguera (FA-137) la trata como búsqueda sobre todo el repo.
 - **Supuestos** (todos van a los pendientes del PR, según la Respuesta «Si algo de la Spec no alcanza…»):
   - S1 · La Spec pide semilla fija `20261113` pero no nombra el generador. Se usa mulberry32 (aritmética entera de 32 bits,
     igual en Node y Deno): `a = semilla >>> 0`; cada valor: `a = (a + 0x6D2B79F5) >>> 0; t = Math.imul(a ^ (a >>> 15), a | 1);
@@ -208,9 +214,10 @@ Convenciones: cifras inventadas; tolerancia absoluta 1e-9 en toda cifra (RF-08);
   - S4 · `t_stat` = `expectativa_r` ÷ (desvío muestral de `r_neto` (n − 1) ÷ √n). Conservador: da un t menor que con el
     desvío poblacional, así que no facilita pasar t ≥ 2 (RN-28). La Spec dice «desvío» sin decir cuál. Ver P3.
   - S5 · `drawdown_max_pct` = máximo de (pico − capital) ÷ pico × 100 sobre el capital cerrado tras cada operación, desde el
-    capital inicial (el mismo capital cerrado que usa la escalera de RF-05, su S7). Retorno de un año = Σ `resultado_usd`
-    de las salidas de ese año UTC ÷ capital cerrado al inicio de ese año × 100; solo años con al menos una salida;
-    `peor_anio_pct` = el menor.
+    capital inicial (el mismo capital cerrado que usa la escalera de RF-05, su S7), como magnitud positiva (convención de
+    la spec de RF-11). Retorno de un año = Σ `resultado_usd` de las salidas de ese año UTC ÷ capital cerrado al inicio de
+    ese año × 100; solo años con al menos una salida; la clave es el año como texto de 4 cifras (como en la spec de RF-12
+    C8); `peor_anio_pct` = el menor, con signo.
   - S6 · `racha_perdedora` = mayor número de perdedoras seguidas en el orden de salida; una operación con resultado 0 la corta.
   - S7 · `costo_promedio_r_spread` = promedio de `costos_usd` ÷ `riesgo_usd`; `costo_promedio_r_financiacion` = promedio de
     `financiacion_usd` ÷ `riesgo_usd`; `costo_promedio_r` (columna de §6.2) = su suma (RN-27: «costo promedio por operación

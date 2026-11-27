@@ -2,20 +2,21 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-11-26T23:30:00Z",
+  "fecha": "2026-11-27T15:10:00Z",
   "paso": "spec",
   "issue": 7,
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-13, §2.5, §3.3-§3.5, §5.3-§5.8, §6.2, §7.5", "util": "si" },
-      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§2.5, §3.1-§3.5, §5.3-§5.8, §6.2, §7.5", "util": "si" },
-      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "fila RF-13, después del merge", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-08.md", "seccion": "§3", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "util": "si" }
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 RF-10 a RF-18, §5.4, §5.5", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "fila RF-13", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "C7", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "seccion": "§4, C1-C18", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "seccion": "C1-C8, S1-S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "seccion": "§3, C8", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "seccion": "decision.json, P4", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "seccion": "§3, C10, C18", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "seccion": "C10, C11, P2", "util": "si" }
     ],
     "no_encontrado": [
       {
@@ -24,7 +25,7 @@
       },
       {
         "pregunta": "¿Cómo se cuenta «Activos con PF ≥ 1,0» cuando cada activo tiene dos timeframes?",
-        "donde_busco": ["Spec §5.5 RN-28", "Spec §5.5 RN-30", "spec de RF-10 C7 y S8"]
+        "donde_busco": ["Spec §5.5 RN-28", "Spec §5.5 RN-30", "spec de RF-10 C7"]
       }
     ]
   },
@@ -32,7 +33,7 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RN-28 pide «Activos con PF ≥ 1,0: ≥ 3 de 5» pero cada activo se corre en 1d y 4h; la Spec no dice si basta una combinación o si es el PF de los dos timeframes juntos. La spec de RF-13 cuenta el activo si una combinación llega a 1,0.",
+      "resumen": "RN-28 pide «Activos con PF ≥ 1,0: ≥ 3 de 5» pero cada activo se corre en 1d y 4h; la Spec no dice si basta una combinación o el PF de los dos timeframes juntos. RF-13 cuenta el activo si una combinación llega a 1,0.",
       "firma": "spec/rn28-activos-pf-por-timeframe",
       "evidencia": [
         { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 489, "extracto": "| Activos con PF ≥ 1,0 | ≥ 3 de 5 | Estrategias que viven de un solo activo |" },
@@ -49,7 +50,7 @@
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-13 muestra «la decisión» por estrategia y RF-16 la escribe por combinación con decidir_combinacion(); la Spec no dice que salgan de la misma evaluación y, en el orden de RF-18, el informe corre antes que la decisión. Riesgo de que informe y combinaciones digan cosas distintas.",
+      "resumen": "RF-13 muestra la decisión por estrategia y RF-16 la escribe por combinación; la Spec no dice que salgan de la misma evaluación y en RF-18 el informe corre antes que la decisión.",
       "firma": "spec/decision-informe-vs-combinaciones",
       "evidencia": [
         { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 275, "extracto": "no contiene recomendaciones de operar: solo cifras y la decisión" },
@@ -96,13 +97,45 @@
     },
     {
       "id": "redactor-spec-05",
-      "tipo": "dato_brain_falso",
-      "resumen": "Las specs de una tanda se reparten funciones que aún no existen (RF-13 reutiliza la agrupación y el PF por combinación de RF-10 sin nombre fijo en su spec); el redactor tiene que dejar una fila condicional en §4 y un supuesto de exportación. Convendría que la spec de un bloque nombre las funciones que exporta para bloques posteriores.",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-27 lista «retorno por año» entre las métricas por corrida, pero metrics.json de RF-10 C15 no lo trae; el informe de RF-13 no lo muestra.",
+      "firma": "spec/rn27-retorno-por-anio-sin-dueno",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 477, "extracto": "t-stat; retorno por año y peor año; mayor ganadora" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "linea": 222, "extracto": "metrics.json tiene las claves codigo, … y las de métricas de backtests (Spec §6.2: operaciones, … mc_pf_p5)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-27", "RF-10", "RF-13"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "Una spec hermana propuso que RF-13 lea results/decision.json de RF-16, pero RF-18 corre informe antes que decidir: antes de aceptar un contrato entre bloques, mirar el orden real de la secuencia.",
+      "firma": "factory/tanda-contrato-contra-orden-de-secuencia",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "linea": 366, "extracto": "deja results/decision.json … para que RF-18 arme el issue «Puerta 1» y RF-13 cite la decisión" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "linea": 107, "extracto": "[\"subir\",\"run-c\"], [\"informe\"], [\"decidir\"]" }
+      ],
+      "destino_sugerido": "bitacora",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-13", "RF-16", "RF-18"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "leccion",
+      "resumen": "Las specs de una tanda se reparten funciones que aún no existen (RF-13 reutiliza la agrupación y el PF por combinación de RF-10 sin nombre fijo); queda una fila condicional en §4 y un supuesto de exportación.",
       "firma": "factory/tanda-funciones-compartidas-sin-nombre",
       "evidencia": [
         { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "linea": 108, "extracto": "elecciones.ts | crear | variante de gestión, veto, combinaciones y estrategias vivas desde metrics.json" }
       ],
-      "destino_sugerido": "regla_factory",
+      "destino_sugerido": "ampliar_regla",
       "alcance": "factory",
       "verificable_con_codigo": false,
       "severidad": "baja",

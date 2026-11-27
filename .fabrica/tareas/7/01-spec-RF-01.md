@@ -19,16 +19,20 @@ Tanda 2, el radar: es la base de «lo que se opera es lo que se probó» (Spec �
   (los 5 activos: S&P 500, Nasdaq 100, oro, EUR/USD, BTC).
 - RT-01 (`radar-core` no importa `node:*`, `npm:*` ni `jsr:*`; imports relativos con extensión `.ts`; el CI corre
   `deno check packages/radar-core/src/mod.ts`) · RNF-02 (determinismo, sin `Date.now()`) · RT-12 y DE-12 (la nube no
-  baja datos de mercado; tests sin red).
+  baja datos de mercado; tests sin red, fixtures congelados de 300 velas).
 - ADR-002 (TypeScript, una sola implementación, `radar-core` sin dependencias, fixtures verificados a mano).
 - `issue.md` §Respuestas «Indicadores (RF-01)»: referencia independiente con las fórmulas del manual de Pine v6; la
   comparación con TradingView real es de RF-30 (Tanda 2); no hace falta ningún export de TradingView. Y la última
   respuesta: si la Spec no alcanza, el supuesto más conservador, anotado en los pendientes del PR.
-- Plan de la llave `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` (fila RF-01; norma = la Spec).
-- Código medido (FA-48): no existen `packages/` ni `apps/`; `pnpm-workspace.yaml` ya declara `packages/*` y `apps/*`;
-  `tsconfig.base.json` ya trae `allowImportingTsExtensions`, `lib: ["ES2022"]` y `resolveJsonModule`;
-  `scripts/producto/gate-paso.mjs:42-45` corre `deno check packages/radar-core/src/mod.ts` apenas ese archivo exista, y
-  `.github/workflows/gate.yml:118-130` solo prepara Node y pnpm (no instala Deno).
+- Plan de la llave `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` (fila RF-01: «contra una referencia independiente»; norma = la Spec).
+- Spec hermana del mismo bloque: RF-02 (`canonicalHash`, también modifica `packages/radar-core/{package.json,tsconfig.json,src/mod.ts}`;
+  su S8 dice que si RF-01 ya los creó, los modifica sin rehacerlos). Ninguna otra spec deja algo a RF-01 (Grep `→ #7` en
+  las specs de la tanda: solo RF-09 cita «→ #7 RF-01» para importar estos indicadores, que están en el SÍ).
+- Código medido (FA-48): no existen `packages/` ni `apps/` (Glob vacío); `pnpm-workspace.yaml` ya declara `packages/*` y
+  `apps/*`; `tsconfig.base.json` ya trae `allowImportingTsExtensions`, `noEmit`, `lib: ["ES2022"]` y `resolveJsonModule`;
+  la raíz fija `typescript` 5.7.3 y `vitest` 4.1.10; `scripts/producto/gate-paso.mjs:42-45` corre
+  `deno check packages/radar-core/src/mod.ts` apenas ese archivo exista, y `.github/workflows/gate.yml:122-130` solo
+  prepara Node y pnpm (no instala Deno).
 
 ## 3. Alcance
 **SÍ**
@@ -43,7 +47,8 @@ Tanda 2, el radar: es la base de «lo que se opera es lo que se probó» (Spec �
 - Fixtures de referencia en `packages/radar-core/fixtures/indicadores/`, uno por cada uno de los 5 activos de la Tanda 1,
   con 300 velas y los valores esperados de `sma20`, `ema20`, `ema50`, `ema200`, `rma14`, `rsi14`, `atr14` y `bb20_2`.
 - Generador de esos valores esperados, independiente de `packages/radar-core/src/` (fórmulas del manual de Pine v6
-  escritas aparte), con un modo `--verificar` que comprueba que los fixtures de una carpeta son los que él produce.
+  escritas aparte, con la semilla de RN-18), con un modo `--verificar` que comprueba que los fixtures de una carpeta son
+  los que él produce.
 - Test que compara cada indicador con su fixture (tolerancia relativa 1e-6 desde el primer valor no nulo) y test de
   que la variante «pandas» (semilla = primer valor) **no** pasa contra el mismo fixture.
 - `deno` como dependencia de desarrollo de la raíz, con versión exacta, para que `pnpm deno:check` corra de verdad en el
@@ -51,13 +56,15 @@ Tanda 2, el radar: es la base de «lo que se opera es lo que se probó» (Spec �
 
 **NO**
 - `canonicalHash()`, `packages/backtest/**`, `config/*.yaml`, `prereg.md` y el script `backtest prereg` (RF-02, bloque 1
-  de esta misma tanda · Spec §3.3).
-- La comparación con velas exportadas de TradingView: la Spec la pasa a RF-30 (Tanda 2 · Spec §3.3 RF-01 y §4.3); ningún
-  archivo `pine/**`.
-- La serie completa de indicadores por activo y timeframe y su espejo CSV/JSON (RF-14 · Spec §3.3, bloque 6).
+  de esta misma tanda #7 · Spec §3.3 RF-02).
+- La comparación con velas exportadas de TradingView: la Spec la pasa a RF-30 (Tanda 2, sin issue aún · Spec §3.3 RF-01
+  y §4.3); ningún archivo `pine/**`.
+- La serie completa de indicadores por activo y timeframe y su espejo CSV/JSON (RF-14 de esta tanda #7 · Spec §3.3,
+  bloque 6; su spec lo tiene en el SÍ y no toca `fixtures/indicadores/`).
 - Descargar velas reales desde la nube (RT-12): ni Yahoo, ni Dukascopy, ni Binance, ni Bitstamp, ni FRED. Los
   fixtures llevan velas sintéticas marcadas como tales (S1).
-- Otros indicadores (máximo o mínimo de N velas, rango) o lecturas de volumen: entran con las estrategias (RF-09).
+- Otros indicadores (máximo o mínimo de N velas, rango) o lecturas de volumen: entran con las estrategias (RF-09 de esta
+  tanda #7 · Spec §3.3).
 - Tocar `scripts/producto/gate-paso.mjs`, `.github/**`, `factory.config.json` o cualquier archivo de la fábrica: si
   `deno check` no corre, no se rebaja el paso a «aviso» (queda como pendiente, §6).
 - Dependencias de runtime en `radar-core`, configuración de Vitest propia (`vitest.config.*`) o carpetas `tests/`.
@@ -65,7 +72,7 @@ Tanda 2, el radar: es la base de «lo que se opera es lo que se probó» (Spec �
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `packages/radar-core/package.json` | crear | paquete `radar-core`, `private`, `type: module`, scripts `typecheck` (`tsc -p tsconfig.json`) y `test` (`vitest run`); sin `dependencies` |
+| `packages/radar-core/package.json` | crear | paquete `radar-core`, `private`, `type: module`, scripts `typecheck` (`tsc --noEmit -p .`) y `test` (`vitest run`); sin `dependencies` |
 | `packages/radar-core/tsconfig.json` | crear | `extends: ../../tsconfig.base.json`, `include` de `src` (y los JSON de `fixtures` que importan los tests) |
 | `packages/radar-core/src/mod.ts` | crear | reexporta `sma`, `ema`, `rma`, `rsi`, `atr`, `bollinger` con imports relativos `.ts` |
 | `packages/radar-core/src/indicadores/indicadores.ts` | crear | los seis indicadores (RN-18) |
@@ -90,9 +97,10 @@ Formato de cada fixture (lo usan C6 a C8): `{ "activo", "origen": "sintetica", "
 CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto ·
 CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas de producción).
 
-**Del cambio.** Serie de mano para C1 a C4 (valores calculados a mano en esta spec, referencia independiente del
-código): cierres `[10, 11, 13, 12, 15, 14]`; altos `[11, 12, 14, 13.5, 16, 15.5]`; bajos `[9, 10, 11, 11.5, 12.5, 13]`.
-«≈» y «coincide» = diferencia relativa `|calculado − esperado| / |esperado|` ≤ 1e-6 (si `esperado` es 0, `|calculado|` ≤ 1e-12).
+**Del cambio.** Serie de mano para C1 a C4 (valores calculados a mano en esta spec y recalculados al redactarla,
+referencia independiente del código): cierres `[10, 11, 13, 12, 15, 14]`; altos `[11, 12, 14, 13.5, 16, 15.5]`; bajos
+`[9, 10, 11, 11.5, 12.5, 13]`. «≈» y «coincide» = diferencia relativa `|calculado − esperado| / |esperado|` ≤ 1e-6 (si
+`esperado` es 0, `|calculado|` ≤ 1e-12).
 
 - **C1** · Dado los cierres de la serie de mano · Cuando se llama `sma(cierres, 3)` y `ema(cierres, 3)` · Entonces
   `sma` devuelve `[NaN, NaN, 34/3, 12, 40/3, 41/3]` y `ema` devuelve `[NaN, NaN, 34/3, 35/3, 40/3, 41/3]` (≈ 11,333333 ·
@@ -177,8 +185,12 @@ código): cierres `[10, 11, 13, 12, 15, 14]`; altos `[11, 12, 14, 13.5, 16, 15.5
 - **S3 · Largos del fixture.** Salen de los parámetros base de RN-20 a RN-22 (Spec §5.2); `params.yaml` llega con RF-02
   en el mismo bloque y no cambia estas pruebas.
 - **S4 · `NaN` como «sin valor».** Equivale al `na` de Pine; en JSON se escribe `null`. Decisión técnica, no de producto.
-- Los comandos de C10 a C14 no los corrí: esta etapa no tiene terminal y los archivos aún no existen. El auditor los
-  corre tal cual.
+- **S5 · Semilla de la EMA.** El ejemplo «en Pine» que el manual publica junto a `ta.ema` puede sembrar con el primer
+  valor; RN-18 fija la semilla SMA y el «Listo cuando» de RF-01 exige que la semilla «pandas» no pase. Manda la Spec
+  (RN-18): el generador siembra la EMA con la SMA de las primeras n velas. La comparación con TradingView real (RF-30)
+  confirmará el valor en la Tanda 2.
+- Los comandos de C9 a C14 no los corrí: esta etapa no tiene terminal y los archivos aún no existen. El auditor los
+  corre tal cual. Los valores de C1 a C4 sí los recalculé a mano al redactar.
 
 ## 7. Preguntas abiertas
 - P1 · ¿Quién baja las 300 velas reales por activo para los fixtures de RF-01, y cuándo (una corrida a mano de

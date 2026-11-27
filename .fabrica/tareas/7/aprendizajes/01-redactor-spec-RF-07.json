@@ -2,7 +2,7 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-11-26T22:00:00Z",
+  "fecha": "2026-11-27T15:10:00Z",
   "paso": "spec",
   "issue": 7,
   "lecturas": {
@@ -10,23 +10,25 @@
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
       { "ruta": ".fabrica/tareas/7/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/7/issue.md", "seccion": "Respuestas", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-07, RN-12, RN-13, §5.x, §7.x", "util": "si" },
-      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.1-§3.4 (231-297), §5 (376-555), §6.2 (571-580), §7.1-§7.5 (618-671)", "util": "si" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "C5, C8", "util": "si" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "seccion": "§3 SÍ eventos, S5, P1", "util": "si" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/tanda.md", "seccion": "Preguntas para Sergio", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-07, RN-04, RN-12, RN-13, RN-26, RN-37", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 (262-280), §3.4, §5.1 (386-399), §5.7 (524-531)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "C5, C8 (h), §3 NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "seccion": "§1, §3 SÍ eventos, §4, C15-C20", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "seccion": "§3, §4, C20-C31, §6", "util": "si" },
       { "ruta": ".fabrica/tareas/7/01-spec-RF-06.md", "seccion": "§3 NO", "util": "si" },
-      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "tabla de RF por bloque", "util": "parcial" },
-      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "seccion": "§3 SÍ y NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "seccion": "Grep eventos y veto", "util": "parcial" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿A qué hora UTC ocurre cada evento macro para medir las 24 h previas?",
-        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §5.1 RN-13", "§3.3 RF-04", "§7.1", ".fabrica/tareas/7/01-spec-RF-04.md"]
+        "pregunta": "¿Quién lee events/{fomc,cpi,nfp}.csv y pasa las fechas al motor en cada corrida?",
+        "donde_busco": [".fabrica/tareas/7/01-spec-RF-10.md", ".fabrica/tareas/7/01-spec-RF-04.md", ".fabrica/tareas/7/01-spec-INT-1.md", "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-10"]
       },
       {
-        "pregunta": "¿Qué campo dice si un activo es índice, oro, forex o cripto (y si es CFD)?",
-        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §6.2 activos", ".fabrica/tareas/7/01-spec-RF-02.md C8"]
+        "pregunta": "¿A qué hora UTC ocurre cada evento macro para medir las 24 h previas?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §5.1 RN-13", "§3.3 RF-04", ".fabrica/tareas/7/01-spec-RF-04.md"]
       }
     ]
   },
@@ -67,23 +69,6 @@
     {
       "id": "redactor-spec-03",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Ni instruments.yaml (RF-02) ni la tabla activos (§6.2) tienen la clase del activo (índice, oro, forex, cripto), que necesitan RF-07 (viernes, CFD) y RF-05 (triple viernes o miércoles); agregarla toca el pre-registro antes del merge que firma.",
-      "firma": "spec/activos-sin-clase",
-      "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 576, "extracto": "activos: id, nombre, instrumento_vivo, broker, fuente_datos, paso, ... cluster, ... (sin clase)" },
-        { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "linea": 97, "extracto": "C8: instruments.yaml sin campo de clase" }
-      ],
-      "destino_sugerido": "issue_producto",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RN-12", "RN-16", "RF-02", "RF-07"],
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "grep -n 'clase' packages/backtest/config/instruments.yaml devuelve una línea por activo antes de la corrida",
-      "severidad": "alta",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-04",
-      "tipo": "decision_de_producto_pendiente",
       "resumen": "Los eventos macro traen solo la fecha (RF-04), así que las 24 h previas de RN-13 no se pueden medir a la hora; la spec veta el día previo y el día del evento completos.",
       "firma": "spec/veto-macro-sin-hora",
       "evidencia": [
@@ -98,7 +83,7 @@
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-05",
+      "id": "redactor-spec-04",
       "tipo": "decision_de_producto_pendiente",
       "resumen": "Spec §7.5 lista 'veto' como exit_reason, pero ninguna RN define una salida por veto en v1 (la reducción 50 % de RN-12 es Fase 3).",
       "firma": "spec/exit-reason-veto-sin-regla",
@@ -114,17 +99,33 @@
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-06",
+      "id": "redactor-spec-05",
       "tipo": "leccion",
-      "resumen": "La spec de RF-06 manda a RF-07 la reducción 50 % del viernes, que la Spec pone en Fase 3 (fuera de la Tanda 1): un puntero entre specs de la misma tanda se contrasta con la Spec antes de aceptarlo en el SÍ.",
-      "firma": "spec/puntero-hermana-contra-spec",
+      "resumen": "La carga de events/*.csv al motor no estaba en el SÍ de ninguna spec: RF-04 dice que los lee la matriz (RF-10), RF-10 solo dice 'con el motor (RF-05, RF-06, RF-07)' y la primera versión de RF-07 la mandaba a RF-10. Se movió al SÍ de RF-07 (opcionesVetos) y queda P7 para que INT-1 pruebe el enganche. Un puntero '→ #B' a una spec hermana se confirma en su SÍ literal, no en una frase que lo implica.",
+      "firma": "spec/eventos-macro-sin-cargador",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/7/01-spec-RF-06.md", "linea": 79, "extracto": "Veto macro y fin de semana, incluida la reducción de 50 % del viernes (→ #7 RF-07 ...)" },
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 397, "extracto": "(Fase 3 en backtest; en v1 solo aviso)" }
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "linea": 10, "extracto": "Lo leen la matriz (RF-10) y el veto macro (RF-07)" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "linea": 67, "extracto": "con el motor (RF-05, RF-06, RF-07)" }
       ],
       "destino_sugerido": "ninguno",
       "alcance": "factory",
       "reglas_relacionadas": ["DF-063"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "Al rehacer una spec de tanda, las hermanas pueden haber cerrado preguntas suyas: RF-02 C8 (h) ya trae la clase por activo (P5 anterior de RF-07) y RF-05 C29 ya excluye los viernes de sus casos (las filas de fixtures de RF-07 sobraban). Releer las hermanas antes de copiar la spec anterior evita reservar archivos y preguntar lo ya resuelto.",
+      "firma": "spec/tanda-releer-hermanas-al-rehacer",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "linea": 113, "extracto": "(h) clase = indice en spx, ndx, dax, oro en xauusd ..." },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "linea": 290, "extracto": "ninguna vela de señal ni de llenado de un caso con clase indice u oro cae en viernes UTC" }
+      ],
+      "destino_sugerido": "ninguno",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-041", "DF-063"],
       "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"

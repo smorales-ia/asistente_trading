@@ -24,30 +24,41 @@ la decide este código determinista. Las comprueban casos construidos con result
   tests con fixtures y sin red) · ADR-002.
 - Respuestas del issue: «Motor (RF-05, RF-09)»: casos construidos con resultado conocido, escritos a mano en el fixture,
   sin que nadie revise gráficos. Y la última: «Si algo de la Spec no alcanza para decidir, toma el supuesto más
-  conservador (el que no cambia ninguna regla de trading) y déjalo en los pendientes del PR». De ahí salen S1 a S12.
+  conservador (el que no cambia ninguna regla de trading) y déjalo en los pendientes del PR». De ahí salen S1 a S13.
 - En esta tanda con llave la fuente del requisito es la Spec. El plan `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md`,
   fila RF-09, no agrega criterios propios y dice que, si algo choca, manda la Spec.
-- Specs hermanas de #7 que dejan trabajo a RF-09:
+- Specs hermanas de #7 que dejan trabajo a RF-09 o fijan formas que RF-09 usa:
   - `01-spec-RF-05.md` §3 NO: las reglas de la señal de E1, E2 y E3, el tope de stop RN-07 y la comprobación de que las
     velas de cada caso disparan su señal. Su S1 deja a RF-09 completar velas previas de calentamiento sin cambiar el
-    resultado esperado.
-  - `01-spec-RF-06.md` §3 NO: el objetivo de E3 en la media de Bollinger y la salida de E3 por 15 velas.
-  - `01-spec-RF-02.md` §3 NO: el uso de los yaml por las estrategias. Su C5 fija las claves `e1.*`, `e2.*`, `e3.*`,
-    `entrada.offset_atr`, `stop.*` y `objetivo.*` de `params.yaml`.
-  - `01-spec-RF-01.md` §3 NO: el máximo y el mínimo de N velas y el rango de la vela.
-- Código medido (FA-48): `packages/` no existe en la rama (Glob `packages/**` vacío). `radar-core` lo crean RF-01 y RF-02
-  (bloque 1), y `motor/` con `fixtures/casos/` lo crea RF-05 (bloque 3). Nada de RF-09 está hecho.
+    resultado esperado. Su §3 SÍ define en `motor/tipos.ts` la `Vela` (`tiempoCierreUtc`, `open`, `high`, `low`,
+    `close`, `cierreDiario`), la señal «con la forma de RF-09» y un `Instrumento` del motor (`clase`, `costo`, tasas…)
+    sin tope de stop. Sus casos los corren C29 y C30 de `motor/casos.test.ts`.
+  - `01-spec-RF-06.md` §3 NO: el objetivo de E3 en la media de Bollinger y la salida de E3 por 15 velas. Su
+    `gestionarPosicion(e)` recibe `variante`, `estrategia`, `direccion`, `entrada`, `stopInicial`, `objetivo`, `velas`
+    (`{ ts, open, high, low, close }`), `ema50`, `atr14`, `swapAcumuladoPrecio` y `costoIdaVueltaPrecio` (su §3 SÍ), y
+    pide a RF-09 `alinearDiario` para la EMA50 diaria en 4h.
+  - `01-spec-RF-02.md` §3 NO: el uso de los yaml por las estrategias, y deja a RF-09 las claves `e2.ema_extension`,
+    `e3.ema` y `e3.rsi_periodo`. Su C5 fija las claves `e1.*`, `e2.*`, `e3.*`, `entrada.offset_atr`, `stop.*` y
+    `objetivo.*` de `params.yaml`; su C8 (e), `stop_tope_pct` por activo; su C9, un comentario `RN-xx` en cada línea con
+    número; su C11, el hash de `prereg.md` igual al de los archivos.
+  - `01-spec-RF-01.md` §3 NO: el máximo y el mínimo de N velas y el rango de la vela. Su `mod.ts` y
+    `fixtures/indicadores/spx.json` (300 velas) los usa C16 y C19.
+- Código medido (FA-48): `packages/` no existe en la rama (Glob `packages/**/*.ts` vacío, 27-nov-2026). `radar-core` lo
+  crean RF-01 y RF-02 (bloque 1), y `motor/` con `fixtures/casos/` lo crea RF-05 (bloque 3). Nada de RF-09 está hecho.
 - Mapa: RF-09, RN-20, RN-21 y RN-22 sin ⚠. Hueco que el mapa no marca: RN-21 y RN-22 nombran períodos (EMA20 de E2,
   EMA50, EMA200 y RSI 14 de E3) que el C5 de RF-02 no pone en `params.yaml` (ver S11 y P6).
 
 ## 3. Alcance
 **SÍ**
 - Tipos de `src/estrategias/tipos.ts`:
-  - `Instrumento = { id, stopTopePct: number | null }`.
+  - `Vela` y `Senal` se importan de `../motor/tipos.ts` (RF-05 los define, la señal con esta forma). `estrategias/tipos.ts`
+    no declara otro tipo con esos nombres ni con el nombre `Instrumento`, para que `mod.ts` no exporte dos tipos iguales.
   - `Senal = { estrategia: 'E1' | 'E2' | 'E3', indice, tiempoCierreUtc, direccion: 'largo' | 'corto', nivel, stop,
     objetivo, salidaEma50: boolean, salidaMaxVelas: number | null }`, con `indice` y `tiempoCierreUtc` de la vela de
-    señal.
-  - Si `motor/tipos.ts` (RF-05) ya define la vela o la señal, se reutilizan o se extienden, sin cambiarlas.
+    señal. Si a la `Senal` de RF-05 le falta un campo de esta lista, se agrega en `motor/tipos.ts` sin cambiar los que ya
+    tiene (S13).
+  - `InstrumentoEstrategia = { id: string, stopTopePct: number | null }` (de `stop_tope_pct` de `instruments.yaml`).
+  - `Timeframe = '1d' | '4h'` y las series de entrada de cada `reglasEk`.
 - Por estrategia, dos funciones puras:
   - `reglasEk(velas, series, params, instrumento[, timeframe])` aplica las reglas sobre series de indicadores ya
     calculadas.
@@ -92,26 +103,32 @@ la decide este código determinista. Las comprueban casos construidos con result
   - máximo y mínimo de las N velas anteriores.
   - `alinearDiario(tiemposCierre, velasDiarias, serie)`: a cada vela 4h le da el valor de la última vela diaria con
     cierre ≤ el cierre de la vela 4h, o `NaN` si no hay ninguna (S7).
-- `params.yaml`: tres claves nuevas, con su cita en un comentario, que RN-21 y RN-22 nombran y RF-02 no puso:
-  `e2.ema_extension: 20`, `e3.ema: [50, 200]` y `e3.rsi_periodo: 14`. Después, `canonical_hash:` de `prereg.md` se
-  regenera con `pnpm backtest prereg --solo-archivo` (S11).
+- `params.yaml`: tres claves nuevas, con su cita en un comentario en la misma línea, que RN-21 y RN-22 nombran y RF-02
+  no puso: `e2.ema_extension: 20`, `e3.ema: [50, 200]` y `e3.rsi_periodo: 14`. Después, `canonical_hash:` de
+  `prereg.md` se regenera con `pnpm backtest prereg --solo-archivo` (S11).
 - En los fixtures de RF-05 (`fixtures/casos/e1.json`, `e2.json`, `e3.json`) se pueden agregar velas de calentamiento
-  anteriores, `timeframe`, `velasDiarias` y `stopTopePct`, sin cambiar `senal` ni el resultado esperado de ningún caso.
-  Si un caso no se puede alcanzar así, se reemplaza por otro del mismo tipo, con su resultado escrito a mano.
-- Exportar desde `src/mod.ts`: `e1`, `e2`, `e3`, sus `reglasEk`, `alinearDiario` y los tipos.
+  anteriores, `timeframe`, `velasDiarias` y `stopTopePct`. Al anteponer k velas, `senal.indice` y todo índice de vela del
+  caso suben en k; fechas, `direccion`, `nivel`, `stop`, `objetivo` y el resultado esperado (llenado, salida,
+  `exit_reason`, `r_neto` o `saltada` con su motivo) no cambian. Si un caso no se puede alcanzar así, se reemplaza por
+  otro del mismo tipo, con su resultado escrito a mano.
+- Exportar desde `src/mod.ts`: `e1`, `e2`, `e3`, sus `reglasEk`, `alinearDiario`, `InstrumentoEstrategia` y los tipos de
+  series.
 
 **NO**
 - Ejecutar la salida por tiempo de 15 velas de E3 dentro de la simulación. RF-09 la declara en `salidaMaxVelas`; la
-  ejecuta `simular.ts` (→ #7 RF-05 · Spec §3.3 RF-05; está en su §3 SÍ: «en E3, 15 velas sin objetivo → cierre
-  (RN-22)»).
+  ejecuta `simular.ts` (→ #7 RF-05 · Spec §3.3 RF-05; está en su §3 SÍ: «En E3 (`salidaMaxVelas` = 15), 15 velas sin
+  objetivo → cierre de la vela 15 (RN-22)»).
 - Ejecutar la salida contra la EMA50, el BE y el trailing (→ #7 RF-06 · Spec §3.3 RF-06). RF-09 solo marca
   `salidaEma50`.
 - Llenado de la orden, vencimiento a la vela siguiente, costos, tamaño, escalera y límites de portafolio y de clúster
   (→ #7 RF-05 · Spec §3.3). Veto macro y viernes sin entradas (→ #7 RF-07 · Spec §3.3).
+- Cambiar los campos que RF-05 ya puso en `Vela`, `Senal` o en su `Instrumento` de `motor/tipos.ts`, o cualquier otro
+  archivo de `motor/` (→ #7 RF-05 · Spec §3.3).
 - Indicadores `sma`, `ema`, `rma`, `rsi`, `atr` y `bollinger`: se importan de RF-01 y no se reescriben (→ #7 RF-01 ·
   Spec §3.3).
 - Leer `params.yaml` o `instruments.yaml` desde `radar-core` (RT-01). La lectura la hace `packages/backtest/src/config.ts`
-  (→ #7 RF-02); armar las corridas por activo, timeframe y bloque es de la matriz (→ #7 RF-10 · Spec §3.3).
+  (→ #7 RF-02); armar las corridas por activo, timeframe y bloque, y pasar `stop_tope_pct` a `InstrumentoEstrategia`, es
+  de la matriz (→ #7 RF-10 · Spec §3.3).
 - Estadística y métricas (→ #7 RF-08, mismo bloque 4 · Spec §3.3).
 - Cambiar en `params.yaml` cualquier valor que ya exista, o tocar `criteria.yaml`, `instruments.yaml` o el texto de
   `prereg.md` fuera de la línea `canonical_hash:`.
@@ -124,7 +141,7 @@ la decide este código determinista. Las comprueban casos construidos con result
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `packages/radar-core/src/estrategias/tipos.ts` | crear | `Instrumento`, `Senal`, series de entrada por estrategia, `Timeframe` |
+| `packages/radar-core/src/estrategias/tipos.ts` | crear | `InstrumentoEstrategia`, `Timeframe`, series de entrada por estrategia; reexporta `Vela` y `Senal` de `motor/tipos.ts` |
 | `packages/radar-core/src/estrategias/comun.ts` | crear | máximo y mínimo de N velas previas, objetivo en R, tope RN-07, `alinearDiario` |
 | `packages/radar-core/src/estrategias/comun.test.ts` | crear | C15 (parte de `alinearDiario`) |
 | `packages/radar-core/src/estrategias/e1.ts` | crear | `reglasE1`, `e1` (RN-20) |
@@ -134,6 +151,7 @@ la decide este código determinista. Las comprueban casos construidos con result
 | `packages/radar-core/src/estrategias/e3.ts` | crear | `reglasE3`, `e3` (RN-22) |
 | `packages/radar-core/src/estrategias/e3.test.ts` | crear | C11–C15, C16 (E3) |
 | `packages/radar-core/src/estrategias/casos.test.ts` | crear | C18, C19 |
+| `packages/radar-core/src/motor/tipos.ts` | modificar | solo si a `Senal` de RF-05 le falta un campo de §3 (S13); sin cambiar los existentes |
 | `packages/radar-core/src/mod.ts` | modificar | exportar estrategias y tipos (el archivo lo crea RF-01) |
 | `packages/radar-core/fixtures/casos/e1.json` | modificar | calentamiento y campos de C18 (el archivo lo crea RF-05) |
 | `packages/radar-core/fixtures/casos/e2.json` | modificar | ídem |
@@ -272,10 +290,11 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
 
   · **Verifica:** `packages/radar-core/src/estrategias/e3.test.ts` › «C13 · E3 sin señal si falla una condición»
 - **C14** · Dado la señal de C11 · Cuando se pasa a `gestionarPosicion` (RF-06) con:
-  - `variante` `sin_be`, `estrategia` = `senal.estrategia`, y `direccion`, `entrada`, `stopInicial` y `objetivo` de la
-    señal.
-  - dos velas diarias: 2025-01-10 99/99,3/98,9/99,2 y 2025-01-13 99,2/99,6/98,8/99.
-  - `ema50` 100, `atr14` 0,5, `swapAcumuladoPrecio` [0, 0] y `costoIdaVueltaPrecio` 0,2.
+  - `variante` `sin_be`, `estrategia` = `senal.estrategia`, y `direccion`, `entrada` (= `nivel`), `stopInicial` (=
+    `stop`) y `objetivo` de la señal.
+  - `velas` con la forma de entrada de RF-06 (`ts`, `open`, `high`, `low`, `close`): 2025-01-10T21:00Z 99/99,3/98,9/99,2
+    y 2025-01-13T21:00Z 99,2/99,6/98,8/99.
+  - `ema50` [100, 100], `atr14` [0,5, 0,5], `swapAcumuladoPrecio` [0, 0] y `costoIdaVueltaPrecio` 0,2.
 
   Entonces `motivo` es `abierta`, y la misma llamada con `estrategia` `E1` da `motivo` `ema50`. Además, en las salidas de
   C1, C2, C6 y C7 todas las señales traen `salidaEma50` `true` y `salidaMaxVelas` `null` (RN-11, RN-22).
@@ -313,11 +332,11 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
   comando
 - **C18** · Dado cada caso de `packages/radar-core/fixtures/casos/e1.json`, `e2.json` y `e3.json` (≥ 5 por archivo, con
   los 5 tipos de RF-05) · Cuando `casos.test.ts` llama la estrategia del archivo con P, las velas del caso, su
-  instrumento, su `timeframe` (por defecto `1d`) y sus `velasDiarias` si las trae · Entonces:
-  - la primera señal que devuelve tiene la fecha de la vela de señal, `direccion`, `nivel`, `stop` y `objetivo` iguales
-    a los de `senal` del caso, con tolerancia 1e-6.
+  instrumento como `{ id, stopTopePct }`, su `timeframe` (por defecto `1d`) y sus `velasDiarias` si las trae · Entonces:
+  - la primera señal que devuelve tiene `indice` y `tiempoCierreUtc` de la vela de señal del caso, y `direccion`,
+    `nivel`, `stop` y `objetivo` iguales a los de `senal` del caso, con tolerancia 1e-6.
   - el caso trae ≥ 200 velas antes de la vela de señal.
-  - los tests C26 y C27 de RF-05 (`motor/casos.test.ts`) siguen en verde.
+  - los tests C29 y C30 de RF-05 (`packages/radar-core/src/motor/casos.test.ts`) siguen en verde.
 
   · **Respuesta:** issue §Respuestas «Motor (RF-05, RF-09)»
   · **Verifica:** `packages/radar-core/src/estrategias/casos.test.ts` › «C18 · <estrategia> reproduce los casos construidos de RF-05», y `pnpm --filter radar-core test`, con código 0
@@ -335,14 +354,17 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
     imprime solo `packages/radar-core/src/estrategias/e2.ts` (la excepción de sesión que RN-21 nombra).
 
   · **Verifica:** los dos greps (RF-09 «nunca por activo» y RN-23). No son vitest: miden texto del código fuente.
-- **C21** · Dado los mismos cinco archivos de C20 y `packages/radar-core/src/mod.ts` · Cuando se corren los tres comandos
-  siguientes · Entonces:
+- **C21** · Dado los mismos cinco archivos de C20 y `packages/radar-core/src/mod.ts` · Cuando se corren los cinco
+  comandos siguientes · Entonces:
   - `grep -nE --exclude-dir=.fabrica "from ['\"](node|npm|jsr):|Date\.now|Math\.random|new Date\(\)|process\.env" packages/radar-core/src/estrategias/tipos.ts packages/radar-core/src/estrategias/comun.ts packages/radar-core/src/estrategias/e1.ts packages/radar-core/src/estrategias/e2.ts packages/radar-core/src/estrategias/e3.ts`
     no imprime nada.
+  - `grep -nE "(type|interface) (Vela|Senal|Instrumento)\b" packages/radar-core/src/estrategias/tipos.ts` no imprime
+    nada: esos tipos vienen de `motor/tipos.ts`.
   - `grep -cE "e1|e2|e3|alinearDiario" packages/radar-core/src/mod.ts` da ≥ 1.
-  - `pnpm deno:check` termina con código 0 (RT-01, RNF-02).
+  - `pnpm typecheck` y `pnpm deno:check` terminan con código 0: `mod.ts` no exporta dos miembros con el mismo nombre
+    (RT-01, RNF-02).
 
-  · **Verifica:** los tres comandos. No son vitest: miden importaciones y el chequeo de Deno sobre `src/mod.ts`.
+  · **Verifica:** los cinco comandos. No son vitest: miden importaciones, tipos y el chequeo de Deno sobre `src/mod.ts`.
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** ninguno. RF-09 no escribe en Supabase ni en n8n; es código puro, fixtures y un archivo de
@@ -352,10 +374,15 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
   Sergio los vea antes de mergear, porque el merge firma el pre-registro.
 - **Riesgo del pre-registro:** C17 agrega 3 claves a `params.yaml` y cambia el hash de `prereg.md`. Eso está permitido
   porque el PR aún no se mergea y la firma es el merge (Respuesta «Pre-registro (RF-02)»). Ningún valor existente
-  cambia (§3 NO).
+  cambia (§3 NO). RF-02 C9 (comentario con cita en cada línea con número) y C11 (hash igual a los archivos) siguen en
+  verde si el constructor cumple C17.
+- **Riesgo de coordinación (bloque 3 → 4):** RF-05 define `Vela`, `Senal` e `Instrumento` en `motor/tipos.ts`; esta
+  RF los reusa y usa `InstrumentoEstrategia` para no chocar en `mod.ts` (C21). Los fixtures de RF-05 cambian de índices
+  al anteponer calentamiento, no de resultado (§3 SÍ y C18).
 - **Nivel esperado: alto.**
   - Lo sube `packages/backtest/config/**` (`riesgo.reglas_proyecto`, alto).
-  - `packages/radar-core/src/estrategias/**` sola sería **medio** (excepto tests).
+  - `packages/radar-core/src/estrategias/**` sola sería **medio** (excepto tests); `motor/tipos.ts` (S13) también es
+    **medio** (`packages/radar-core/src/motor/**`).
   - La tanda completa ya es alta por otros bloques.
   - Si el responsable decide no tocar `params.yaml` (P6), este bloque bajaría a medio.
 - **Comandos de C10, C17, C20 y C21:** no los corrí al escribir la spec, porque `packages/` aún no existe (lo crean los
@@ -384,14 +411,17 @@ CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna
   - S8 · El objetivo de E3 es la media de Bollinger en la vela de señal y queda fijo, coherente con RF-05 («precio fijo
     de la señal») y RF-06 («objetivo como número fijo»). Ver P5.
   - S9 · El tope de RN-07 se mide como |nivel − stop| ÷ nivel. Un instrumento con `stop_tope_pct` `null` (BTC y los no
-    vistos, RF-02 C8) va sin tope, porque RN-07 solo da tope a índices, oro y EUR/USD. Ver P4.
+    vistos, RF-02 C8 (j)) va sin tope, porque RN-07 solo da tope a índices, oro y EUR/USD. Ver P4.
   - S10 · Del filtro de sesión de 4h queda exento solo `btcusdt`, como dice RN-21 al pie de la letra. ETH (no visto) lo
     lleva. Ver P3.
   - S11 · RN-21 nombra la EMA20 de E2 y RN-22 nombra EMA50, EMA200 y RSI 14 de E3, pero el C5 de RF-02 no los pone en
     `params.yaml`. Se agregan `e2.ema_extension: 20 # RN-21`, `e3.ema: [50, 200] # RN-22` y `e3.rsi_periodo: 14 # RN-22`.
-    No se inventa ningún valor: son los de la Spec. Ver P6.
+    No se inventa ningún valor: son los de la Spec. RF-02 §3 NO lo deja a esta RF. Ver P6.
   - S12 · La salida de 15 velas de E3 viaja en `salidaMaxVelas`; la ejecuta `simular.ts` de RF-05 (su S13 la combina
     con RN-10).
+  - S13 · `Senal` es una sola: la de `motor/tipos.ts` (RF-05 §3 SÍ, «la señal con la forma de RF-09»). Si al construir el
+    bloque 4 le falta un campo de la lista de §3, se agrega allí sin tocar los demás; no se crea una segunda señal en
+    `estrategias/`. Es técnico, no de producto: no va a los pendientes.
 
 ## 7. Preguntas abiertas
 Todas tienen supuesto y ninguna bloquea (Respuesta del issue: «toma el supuesto más conservador… y déjalo en los
@@ -408,9 +438,10 @@ pendientes del PR»). Son para Sergio, en la lista de pendientes del PR.
 - P5 · El objetivo de E3 (media de Bollinger), ¿queda fijo al valor de la vela de señal o sigue a la media mientras la
   posición está abierta? · **Bloquea:** no (S8) · **Se resuelve con:** Spec §5.1 RN-08 · §5.2 RN-22
 - P6 (para RF-02 e INT-1) · El C5 de RF-02 no lista la EMA20 de E2 ni la EMA50, EMA200 y RSI 14 de E3; esta spec los
-  agrega a `params.yaml` en el bloque 4 y regenera el hash. Si se prefiere, RF-02 los puede traer desde el bloque 1 y
-  esta RF solo los lee · **Bloquea:** no (S11) · **Se resuelve con:** Spec §5.2 RN-21, RN-22 · `01-spec-RF-02.md` C5
+  agrega a `params.yaml` en el bloque 4 y regenera el hash (RF-02 §3 NO ya se lo deja). Si se prefiere, RF-02 los puede
+  traer desde el bloque 1 y esta RF solo los lee · **Bloquea:** no (S11) · **Se resuelve con:** Spec §5.2 RN-21, RN-22 ·
+  `01-spec-RF-02.md` C5
 
 ## 8. Fuera de la Spec
 - Nada del issue queda fuera: el issue pide RF-09 tal como está en la Spec §3.3. Los huecos de detalle quedan como S1 a
-  S12 y P1 a P6, sin reglas de trading nuevas.
+  S13 y P1 a P6, sin reglas de trading nuevas.

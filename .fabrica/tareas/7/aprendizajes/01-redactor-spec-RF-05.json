@@ -2,26 +2,29 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-11-26T21:30:00Z",
+  "fecha": "2026-11-27T15:30:00Z",
   "paso": "spec",
   "issue": 7,
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-05, §3.x, §5.x", "util": "si" },
-      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3 (231-309), §5 (376-555), §6.2, §10, §11", "util": "si" },
-      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "util": "parcial" },
-      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
-      { "ruta": ".fabrica/plantillas/01-spec.md", "util": "si" }
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-05, RN-10, RN-15, RN-16, §5.1, §7.5", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 RF-05 (267), §5.1 (382-405), §7.5 (662-671)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-06.md", "seccion": "§2, §3 SÍ/NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-07.md", "seccion": "§2, §3, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-08.md", "seccion": "§3 SÍ, S3-S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-09.md", "seccion": "§3 SÍ/NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "C8", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos, EXCLUYE_FABRICA", "util": "si" }
     ],
     "no_encontrado": [
       {
         "pregunta": "¿Qué riesgo aplica la escalera de RN-02 con un drawdown entre 8 % y 10 %?",
-        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §5.1 RN-02", "§5.7 RN-39"]
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §5.1 RN-02"]
       },
       {
-        "pregunta": "¿Cómo se representa en activos/instruments.yaml que un largo risk-on pertenece a dos clústeres (RN-04)?",
-        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §6.2", "§5.1 RN-04"]
+        "pregunta": "¿Qué exit_reason lleva la salida de 15 velas de E3 (RN-22)?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §7.5", "§5.2 RN-22"]
       }
     ]
   },
@@ -61,15 +64,14 @@
     {
       "id": "redactor-spec-03",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RN-04: los largos risk-on están en dos clústeres y la dirección USD no está definida por activo; activos.cluster es una sola columna.",
+      "resumen": "RN-04: los largos risk-on están en dos clústeres y la dirección USD no está definida por activo; activos.cluster es una sola columna e instruments.yaml (RF-02 C8) no trae clase, clústeres ni dirección USD.",
       "firma": "spec/clusteres-y-direccion-usd",
       "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 389, "extracto": "risk_on = {S&P, Nasdaq, BTC}, anti_usd = {EUR/USD largo, oro largo, largos risk-on} … Riesgo neto en dirección USD ≤ 2 %" },
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 576, "extracto": "activos … permite_corto, cluster, session_close_utc" }
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 389, "extracto": "risk_on = {S&P, Nasdaq, BTC}, anti_usd = {EUR/USD largo, oro largo, largos risk-on} … Riesgo neto en dirección USD ≤ 2 %" }
       ],
       "destino_sugerido": "issue_producto",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RN-04", "RF-02", "RF-05"],
+      "reglas_relacionadas": ["RN-04", "RN-16", "RF-02", "RF-05"],
       "verificable_con_codigo": false,
       "severidad": "media",
       "confianza": "medida"
@@ -80,8 +82,7 @@
       "resumen": "No queda claro si RN-10 (día 15 y 25) rige también en E3, que trae su propia salida de 15 velas (RN-22).",
       "firma": "spec/salida-tiempo-e3",
       "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 395, "extracto": "RN-10 Día 15 calendario desde el llenado sin tocar +1R → cerrar al cierre; día 25 → cerrar siempre" },
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 446, "extracto": "Salida por tiempo | 15 velas sin objetivo → cerrar (sin salida por EMA50)" }
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 395, "extracto": "RN-10 Día 15 calendario desde el llenado sin tocar +1R → cerrar al cierre; día 25 → cerrar siempre" }
       ],
       "destino_sugerido": "issue_producto",
       "alcance": "proyecto",
@@ -108,29 +109,63 @@
     },
     {
       "id": "redactor-spec-06",
-      "tipo": "leccion",
-      "resumen": "En una tanda, los casos de RF-05 piden «≥ 5 por estrategia» pero las estrategias llegan en el bloque 4: la spec del motor debe recibir la señal escrita en el fixture.",
-      "firma": "spec/tanda-dependencia-entre-bloques",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §7.5 enumera exit_reason {stop,tp,be,trail,t15,t25,ema50,veto} sin valor para la salida de 15 velas de E3 (RN-22); la spec usa t15v como supuesto.",
+      "firma": "spec/exit-reason-e3-15-velas",
       "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 267, "extracto": "velas sintéticas en packages/radar-core/fixtures/casos/, ≥ 5 por estrategia" },
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 271, "extracto": "RF-09 Listo cuando: Los casos construidos de RF-05 de cada estrategia" }
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 668, "extracto": "{stop,tp,be,trail,t15,t25,ema50,veto}" }
       ],
-      "destino_sugerido": "bitacora",
-      "alcance": "factory",
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-22", "RF-05", "RF-14"],
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     },
     {
       "id": "redactor-spec-07",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-16 no nombra la plata (activo no visto) para el día triple; la spec la trata como oro (miércoles triple, más costo).",
+      "firma": "spec/financiacion-plata",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 401, "extracto": "triple el viernes en índices y el miércoles en oro y forex" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-16"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-08",
+      "tipo": "leccion",
+      "resumen": "Dos specs del mismo bloque (RF-05 y RF-06) implementaban RN-10 cada una y con motivos de salida distintos entre sí y distintos del enum de Spec §7.5; se resolvió haciendo que simular.ts delegue en gestion.ts y traduzca a §7.5.",
+      "firma": "factory/tanda-specs-mismo-bloque-solapadas",
+      "sintoma": "RF-05 decía tiempo_dia_15 y que RF-06 reutilizaba su RN-10; RF-06 implementaba RN-10 en gestion.ts con tiempo_15; §7.5 pide t15.",
+      "causa_raiz": "Las specs de un bloque se escriben por separado y ninguna regla obliga a cruzar enumeraciones de salida con la Spec.",
+      "solucion": "La spec de RF-05 fija exit_reason con los valores de §7.5 y una sola implementación de RN-10 (gestion.ts).",
+      "prevencion": "Que la skill spec-factory pida, en una tanda, comparar nombres de motivos o estados con las specs del mismo bloque y con cualquier enum de la Spec antes de fijarlos.",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 668, "extracto": "exit_reason {stop,tp,be,trail,t15,t25,ema50,veto}" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-09",
       "tipo": "leccion",
       "resumen": "El chequeo FA-137 rechaza todo «grep -r» de un criterio que no excluya .fabrica, aunque la ruta ya esté acotada a una carpeta del producto.",
       "firma": "factory/grep-criterio-excluir-fabrica",
-      "sintoma": "C28 usaba grep -rnE sobre packages/radar-core/src/motor sin --exclude-dir=.fabrica y la spec fue rechazada.",
+      "sintoma": "C28 (hoy C31) usaba grep -rnE sobre packages/radar-core/src/motor sin --exclude-dir=.fabrica y la spec fue rechazada.",
       "solucion": "Agregar --exclude-dir=.fabrica a todo grep -r de un Verifica, aunque la ruta no la incluya.",
       "prevencion": "Que la skill spec-factory diga junto a la regla de git diff: todo grep -r lleva --exclude-dir=.fabrica (o rg -g '!.fabrica').",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "extracto": "RECHAZADO: C28 grep -rnE … packages/radar-core/src/motor --include=*.ts --exclude=*.test.ts abarca .fabrica (FA-137)" }
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 191, "extracto": "function revisarRecursivo(original, raiz, cwd) { if (EXCLUYE_FABRICA.test(original)) return null" }
       ],
       "destino_sugerido": "claude_carpeta",
       "destino_ruta": ".claude/skills/spec-factory/SKILL.md",

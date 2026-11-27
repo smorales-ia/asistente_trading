@@ -2,21 +2,21 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-11-26T21:00:00Z",
+  "fecha": "2026-11-27T15:10:00Z",
   "paso": "spec",
   "issue": 7,
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, contrato de riesgo", "util": "si" },
-      { "ruta": "CLAUDE.md", "util": "si" },
-      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3 (231-309), RN-18/RN-19 (395-409), §5.2 (406-452), §2.5, §10, §11", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RN-18, RT-01, RT-12, §2.5", "util": "si" },
-      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "util": "parcial" },
-      { "ruta": "docs/brain/decisiones/ADR-002-backtest-en-typescript.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "seccion": "historial (bloqueo FA-137 y desbloqueo)", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 (256-280), §3.4 (282-297), §5.1 (382-404), §5.2 (406-452), DE-12 (167), RT-12 (853)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-01, RN-18, RT-01, RNF-02, §2.5, §5.1, §5.2", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "fila RF-01", "util": "parcial" },
       { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
-      { "ruta": ".github/workflows/gate.yml", "seccion": "instalar dependencias y pasos (110-180)", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, gate", "util": "si" },
-      { "ruta": "docs/brain/reglas/tests.md", "util": "no" }
+      { "ruta": ".github/workflows/gate.yml", "seccion": "setup-node y pnpm install (122-130)", "util": "si" },
+      { "ruta": "package.json", "util": "si" },
+      { "ruta": "tsconfig.base.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "§3, §4, S8 (archivos compartidos de radar-core)", "util": "si" }
     ],
     "no_encontrado": [
       {
@@ -49,7 +49,7 @@
       "resumen": "El gate corre deno check apenas exista radar-core/src/mod.ts, pero gate.yml no instala Deno: el primer bloque de la Tanda 1 sale rojo si nadie trae el binario.",
       "firma": "entorno/deno-en-el-gate",
       "evidencia": [
-        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 43, "extracto": "existsSync(MOD_RADAR_CORE) ? { comando: ['deno', 'check', MOD_RADAR_CORE] }" },
+        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 43, "extracto": "existsSync(join(raiz, MOD_RADAR_CORE)) ? { comando: ['deno', 'check', MOD_RADAR_CORE] }" },
         { "ruta": ".github/workflows/gate.yml", "linea": 130, "extracto": "run: pnpm install --frozen-lockfile (no hay paso setup-deno)" }
       ],
       "destino_sugerido": "dato_brain",
@@ -63,7 +63,7 @@
     {
       "id": "redactor-spec-03",
       "tipo": "decision_tomada",
-      "resumen": "Para que la referencia de indicadores sea independiente del código, la spec trae una serie de 6 velas con los valores esperados calculados a mano (fracciones exactas).",
+      "resumen": "Para que la referencia de indicadores sea independiente del código, la spec trae una serie de 6 velas con los valores esperados calculados a mano (fracciones exactas), recalculados en esta pasada sin diferencias.",
       "firma": "spec/referencia-a-mano-en-la-spec",
       "evidencia": [
         { "ruta": "docs/brain/decisiones/ADR-002-backtest-en-typescript.md", "linea": 21, "extracto": "se mitiga con fixtures verificados a mano" }
@@ -72,7 +72,7 @@
       "alcance": "proyecto",
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
     },
     {
       "id": "redactor-spec-04",
@@ -81,7 +81,7 @@
       "firma": "spec/grep-recursivo-sin-excluir-fabrica",
       "sintoma": "C11 de 01-spec-RF-01.md rechazado: «las dos búsquedas grep -rnE … packages/radar-core/src abarcan .fabrica/».",
       "causa_raiz": "El chequeo es textual: no mira si la ruta recursiva puede contener .fabrica, exige la exclusión explícita.",
-      "solucion": "Todo grep -r / rg de un criterio lleva --exclude-dir=.fabrica (grep) o -g '!.fabrica' (rg), igual que un git diff lleva ':(exclude).fabrica'.",
+      "solucion": "Todo grep -r / rg de un criterio lleva --exclude-dir=.fabrica (grep) o -g '!.fabrica' (rg), antes de la ruta, igual que un git diff lleva ':(exclude).fabrica'.",
       "prevencion": "Agregar al prompt del redactor-spec, junto a la nota del git diff, la misma regla para grep -r y rg.",
       "evidencia": [
         { "ruta": ".fabrica/tareas/7/01-spec-RF-01.md", "extracto": "C11 · grep -rnE --include=*.ts --exclude-dir=.fabrica \"from ['\\\"](node:|npm:|jsr:)|Date\\.now|Math\\.random\" packages/radar-core/src" }
@@ -94,6 +94,23 @@
       "propuesta_verificacion": "estado.mjs avanzar <id> spec acepta una spec cuyos grep -r traen --exclude-dir=.fabrica",
       "severidad": "baja",
       "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-01 manda calcular con «las fórmulas publicadas en el manual de Pine v6 (ta.ema…)», pero el ejemplo en Pine que acompaña a ta.ema en el manual podría sembrar con el primer valor, al revés de RN-18 (semilla SMA) y del test «pandas no pasa». La spec sigue RN-18 (S5); no se pudo comprobar el manual desde la nube.",
+      "firma": "spec/semilla-ema-manual-vs-rn18",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 263, "extracto": "fórmulas publicadas en el manual de referencia de Pine v6 (`ta.ema`, …); test de que `pandas`-style (semilla primer valor) **no** pasa" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 403, "extracto": "EMA α = 2/(n+1) sembrada con la SMA de las primeras n velas" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01", "RN-18", "RF-30"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En RF-30 (Tanda 2), ema20 de radar-core contra un export de TradingView en las primeras 20 velas: si el primer valor aparece en el índice 19, la semilla SMA de RN-18 queda confirmada",
+      "severidad": "baja",
+      "confianza": "inferida"
     }
   ]
 }

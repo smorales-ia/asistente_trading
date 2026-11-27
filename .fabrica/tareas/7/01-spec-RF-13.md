@@ -9,12 +9,12 @@ La CLI del backtest gana la orden `pnpm backtest informe`, que lee las corridas 
 un informe Markdown por estrategia (`results/informe-e1.md`, `-e2`, `-e3`) con las métricas agrupadas del diseño, el PF
 por combinación, la robustez, los no vistos, el portafolio, el Monte Carlo, el fuera de muestra, la tabla de criterios
 (cada uno con su valor y su umbral) y la decisión; y lo sube a Storage. Es para Sergio (lo lee en la Puerta 1, por el
-enlace del issue que abre RF-18) y para el workflow de la corrida. Solo cifras y la decisión: ninguna recomendación.
+issue que abre RF-18) y para el workflow de la corrida. Solo cifras y la decisión: ninguna recomendación.
 
 ## 2. Contexto (fuentes)
 - **Spec §3.3 RF-13** (orden, archivo `results/informe-<estrategia>.md`, «subido a Storage», contenido; «Listo cuando»:
   cita cada criterio con valor y umbral; sin recomendaciones de operar, solo cifras y la decisión) · **§3.1 (d)** y
-  **§3.5** («el informe por estrategia» pasa a la Tanda 2) · **§3.4** (bloque 6) · **§16.4** (tanda).
+  **§3.5** · **§3.4** (bloque 6) · **§16.4** (tanda).
 - **Spec §5.4 RN-26** (bloques `veto`, `robustez`, `no_vistos`, `portafolio`, `prueba`) · **RN-27** (métricas por corrida)
   · **§5.5 RN-28** (criterios in-sample, agrupando los 5 activos: tabla de 11 criterios) · **RN-29** (fuera de muestra
   agrupado por estrategia) · **RN-30** (decisión por estrategia: `activa` si aprobó diseño, robustez, no vistos y fuera de
@@ -25,24 +25,39 @@ enlace del issue que abre RF-18) y para el workflow de la corrida. Solo cifras y
 - Issue #7 §Respuestas, última línea: «Si algo de la Spec no alcanza para decidir, toma el supuesto más conservador (el que
   no cambia ninguna regla de trading) y déjalo en los pendientes del PR» (base de S1–S9 y P1–P4). ADR-002 (backtest en
   TypeScript) · ADR-001 (Storage de `iapro-dev` solo lo escribe Actions).
+- **Tanda con llave** (`referencia.md` §Tanda «Con llave»): el issue nombra como requisitos los RF de la Spec; el plan
+  `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` solo asigna RF-13 al bloque 6 (fila «RF-13 · Informe por estrategia ·
+  6 · Supabase») sin criterios propios, así que la fuente del requisito sigue siendo la Spec §3.3 RF-13.
 - **Specs hermanas leídas** (todas de esta tarea #7):
   - RF-10: `results/<run_id>/metrics.json` con las claves de su C15 (`codigo`, `estrategia_id`, `activo_id`,
     `timeframe`, `periodo`, `variante`, `variante_gestion`, `veto_macro`, `params_hash`, `fecha_inicio`, `fecha_fin` y las
     16 métricas de §6.2); `periodo` ∈ `diseno, gestion, veto, sesgo, robustez, no_visto, prueba, portafolio`; corridas
-    agrupadas con `activo_id` = `agrupado`; regla del veto elegido (su C5: se quita solo si el PF sin veto es mayor);
-    PF por combinación de la corrida elegida (su C7) y métricas de operaciones juntas (su S3, C10) en
-    `src/matriz/elecciones.ts`. Su §3 NO deja aquí «el informe (→ RF-13 · §3.3)».
+    agrupadas con `activo_id` = `agrupado`; `run_id` `veto-<e>-agrupado-agrupado-con|sin`, `robustez-<e>-<activo>-<tf>-rK`,
+    `no_vistos-<e>-<activo>-1d-<variante>`, `portafolio-<e>-agrupado-agrupado-<variante>`, `prueba-<e>-<activo>-<tf>-<variante>`
+    (sus C3, C9, C10); regla del veto elegido (su C5: se quita solo si el PF sin veto es mayor); PF por combinación de la
+    corrida elegida (su C7) y métricas de operaciones juntas (su C10) en `src/matriz/elecciones.ts`. Su §3 NO deja aquí
+    «el informe (→ RF-13 · §3.3)».
   - RF-11: `clasificarBacktest(fila, criterios, contexto)` en `radar-core` y el formato del motivo
-    `<ruta>: valor <v>, umbral <op> <u>` (números con `String(n)`, `null` literal); su §3 NO deja la decisión por estrategia
-    y «activos con PF ≥ 1,0: ≥ 3 de 5» a RF-16.
+    `<ruta>: valor <v>, umbral <op> <u>` (números con `String(n)`, `null` literal; sus C2–C8); no lee
+    `diseno.activos_pf_1_min` (su S1).
   - RF-12: bucket privado `backtests` de Storage (lo crea su migración) y el patrón de escritura por `fetch` con
-    `x-upsert: true`, sin `@supabase/supabase-js`; su §3 NO deja aquí «el informe por estrategia y su subida a Storage».
+    `x-upsert: true`, sin `@supabase/supabase-js` (su C8); su §3 NO deja aquí «el informe por estrategia y su subida a
+    Storage».
+  - RF-16: `pnpm backtest decidir` escribe `results/decision.json` (su §3 SÍ y C11) y su §3 NO deja aquí «el informe por
+    estrategia con la decisión (→ RF-13)». Su P4 propone que RF-13 cite `decision.json`; no se toma: en RF-18 C10 el
+    orden es `["informe"]` y después `["decidir"]`, así que al correr `informe` ese archivo aún no existe (S10).
+  - RF-18: invoca `["informe"]` sin argumentos tras los `subir` (su C10) y su §3 NO deja aquí «escribir el informe y
+    subirlo a Storage»; su resumen «Puerta 1» nombra `informe-e1.md` del disco (su C18).
+  - INT-1: su C11 exige que el despachador de la CLI conozca la orden `informe`; une la prueba de punta a punta (C19 de
+    esta spec).
   - RF-02: claves de `criteria.yaml` (su C7) y `src/config.ts` (lector de yaml) y `src/cli.ts`.
-  - RF-08: su §3 NO deja aquí «el informe (→ #7 RF-13)» (Grep `→ #7` en las specs de la tanda: solo esa línea nombra RF-13).
+  - RF-08: su §3 NO deja aquí «el informe (→ #7 RF-13)».
+  - Grep `→ #7` en las specs de la tanda: solo RF-08 y RF-18 nombran RF-13, y lo que dejan está en §3 SÍ.
 - Mapa: RF-13 y RN-26…RN-31 sin ⚠. Skills `stack-app` (CLI Node en `packages/backtest`, Vitest co-ubicado, sin
   dependencias nuevas), `plataforma-datos` (escritura solo con la clave de servicio en Actions; mocks; nunca qa ni prd),
   `reglas-proyecto` (§1.5 regla 3: la decisión la da código determinista).
-- Premisa medida (FA-48): `packages/` no existe en la rama (Glob `packages/**` sin resultados). Nada de RF-13 está hecho.
+- Premisa medida (FA-48, 27-nov-2026): `packages/` no existe en la rama (Glob `packages/**/*.ts` sin resultados). Nada de
+  RF-13 está hecho.
 
 ## 3. Alcance
 **SÍ**
@@ -58,7 +73,7 @@ enlace del issue que abre RF-18) y para el workflow de la corrida. Solo cifras y
 - Evaluar los criterios de `criteria.yaml` por estrategia y la decisión de RN-30 (función pura `evaluarEstrategia`,
   exportada para que RF-16 la pueda reutilizar), con el formato de valor y umbral de RF-11 y lo que falta como `null`, que
   no cumple.
-- Escribir el Markdown con las secciones de C12, determinista (sin fecha ni hora del sistema) y sin recomendaciones.
+- Escribir el Markdown con las secciones de C11 y C12, determinista (sin fecha ni hora del sistema) y sin recomendaciones.
 - Subir cada informe al bucket `backtests` en `informes/informe-<e>.md` por `fetch` con upsert e imprimir su enlace.
 - Errores sin secretos ni cuerpo del servicio; un paso que falla corta los siguientes.
 
@@ -67,12 +82,14 @@ enlace del issue que abre RF-18) y para el workflow de la corrida. Solo cifras y
   y RF-08 de esta tanda #7 · Spec §3.3 RF-10, RF-08): el informe lee y reutiliza, no recalcula una corrida.
 - Clasificar una fila de `backtests` o cambiar el formato del motivo (→ RF-11 de esta tanda #7 · Spec §3.3 RF-11).
 - Crear el bucket `backtests`, escribir filas en `backtests`, `activos` o `estrategias` (→ RF-12 de esta tanda #7 · Spec
-  §3.3 RF-12); llamar `decidir_combinacion()` o escribir `combinaciones`, y la decisión por combinación y por activo
-  (RN-30 «se opera donde PF ≥ 1,0 y el tamaño es ejecutable») (→ RF-16 de esta tanda #7 · Spec §3.3 RF-16).
+  §3.3 RF-12); llamar `decidir_combinacion()`, escribir `combinaciones` o `results/decision.json`, y la decisión por
+  combinación y por activo (RN-30 «se opera donde PF ≥ 1,0 y el tamaño es ejecutable») (→ RF-16 de esta tanda #7 · Spec
+  §3.3 RF-16). El informe tampoco lee `results/decision.json` (S10).
 - Llamar `informe` desde `backtest-corrida.yml`, abrir el issue «Puerta 1» y la Puerta 1 entre estrategias
   (`decision.puerta1_activos_min`) (→ RF-18 de esta tanda #7 · Spec §3.3 RF-18, §5.5 RN-30).
 - Mostrar el informe en IF-01 (→ RF-15 a RF-17 de esta tanda #7 · Spec §3.2: ninguna pantalla lo nombra).
 - Secciones de los bloques `base`, `gestion` y `sesgo` (RF-13 no las nombra); el bloque `guardian` (Fase 3, RN-33).
+- Métricas que `metrics.json` no trae (el «retorno por año» de RN-27 no está en RF-10 C15): el informe no las calcula.
 - Textos de opinión, consejos o pronósticos; traducir los nombres de las métricas (las filas llevan la clave de §6.2).
 - Tocar `packages/backtest/config/**`, `supabase/**`, `package.json`, `pnpm-lock.yaml` o `.github/**`; dependencias
   nuevas (`fetch`, `node:fs` y `node:path` de Node 22 alcanzan).
@@ -120,13 +137,13 @@ con `profit_factor` 1.3 y `drawdown_max_pct` 15; `agrupar` de no vistos → `pro
   llama
   · **Verifica:** `packages/backtest/src/informe/informe.test.ts` › «C2 · sin corridas no hay informe»
 - **C3** · Dado `results/` con, para E1, `veto-e1-agrupado-agrupado-con` (`veto_macro: true`, `profit_factor` 1.30) y
-  `veto-e1-agrupado-agrupado-sin` (`veto_macro: false`, `profit_factor` 1.35); para E2, `veto-e2-…-con` y `veto-e2-…-sin`
-  ambas con `profit_factor` 1.30; para E1 además una corrida de cada `periodo` `diseno` (bloque `base`), `gestion`,
-  `robustez` (2), `no_visto` (2), `portafolio` y `prueba` (2); y corridas de E3 de los mismos periodos · Cuando se llama
-  `reunirDatos` para E1 y para E2 · Entonces el diseño agrupado de E1 es `veto-e1-agrupado-agrupado-sin` y el de E2 es
-  `veto-e2-agrupado-agrupado-con` (RF-10 C5: el veto se quita solo si el PF sin veto es mayor); las secciones de E1 traen
-  exactamente sus 2 corridas `robustez`, sus 2 `no_visto`, su `portafolio` y sus 2 `prueba`, ordenadas por `codigo`; y
-  ninguna sección trae corridas `diseno`, `gestion`, `sesgo` ni de E3
+  `veto-e1-agrupado-agrupado-sin` (`veto_macro: false`, `profit_factor` 1.35); para E2, `veto-e2-agrupado-agrupado-con` y
+  `veto-e2-agrupado-agrupado-sin` ambas con `profit_factor` 1.30; para E1 además una corrida de cada `periodo` `diseno`
+  (bloque `base`), `gestion`, `robustez` (2), `no_visto` (2), `portafolio` y `prueba` (2); y corridas de E3 de los mismos
+  periodos · Cuando se llama `reunirDatos` para E1 y para E2 · Entonces el diseño agrupado de E1 es
+  `veto-e1-agrupado-agrupado-sin` y el de E2 es `veto-e2-agrupado-agrupado-con` (RF-10 C5: el veto se quita solo si el PF
+  sin veto es mayor); las secciones de E1 traen exactamente sus 2 corridas `robustez`, sus 2 `no_visto`, su `portafolio` y
+  sus 2 `prueba`, ordenadas por `codigo`; y ninguna sección trae corridas `diseno`, `gestion`, `sesgo` ni de E3
   · **Verifica:** `packages/backtest/src/informe/datos.test.ts` › «C3 · elige el diseño agrupado y separa las secciones»
 - **C4** · Dado los `results/` de C3 · Cuando se llama `reunirDatos` para E1 · Entonces `pfPorCombinacion` se llamó una vez
   con la carpeta de `veto-e1-agrupado-agrupado-sin`; `agrupar` se llamó dos veces, con los `codigo` de las 2 corridas
@@ -193,14 +210,14 @@ con `profit_factor` 1.3 y `drawdown_max_pct` 15; `agrupar` de no vistos → `pro
   · **Verifica:** `packages/backtest/src/informe/markdown.test.ts` › «C11 · secciones en orden»
 - **C12** · Dado los datos de C11 · Cuando se llama `escribirInforme` · Entonces: (a) `Diseño agrupado`, `Portafolio` y la
   fila agrupada de `No vistos` y de `Fuera de muestra` son tablas `| Métrica | Valor |` con las 16 claves de métricas de
-  RF-10 C15 en ese orden (y, si la corrida trae `retorno_por_anio`, una fila `retorno_por_anio.<año>` por año ascendente);
-  (b) `Por combinación` es `| Activo | Timeframe | PF |` con una fila por combinación ordenada por activo y timeframe;
-  (c) `Robustez` es `| Corrida | PF | DD % |` y `No vistos` y `Fuera de muestra` abren con `| Corrida | Operaciones | PF |`
-  con una fila por corrida; (d) `Monte Carlo` es `| Corrida | DD P95 % | PF P5 |` con el diseño agrupado y el portafolio;
-  (e) `Criterios` es `| Criterio | Corrida | Valor | Umbral | Cumple |` con una fila por cada fila de `evaluarEstrategia`,
-  en su orden, `Cumple` = `sí` o `no` (p. ej. `| diseno.operaciones_min | veto-e1-agrupado-agrupado-sin | 400 | >= 300 |
-  sí |`); (f) bajo `Decisión` hay exactamente una línea no vacía, `Decisión: activa` (o `Decisión: descartada`); (g) un
-  valor que falta se escribe `null`; los números con `String(n)` (RF-11 S7)
+  RF-10 C15 en ese orden (`operaciones` … `mc_pf_p5`); (b) `Por combinación` es `| Activo | Timeframe | PF |` con una fila
+  por combinación ordenada por activo y timeframe; (c) `Robustez` es `| Corrida | PF | DD % |` y `No vistos` y `Fuera de
+  muestra` abren con `| Corrida | Operaciones | PF |` con una fila por corrida; (d) `Monte Carlo` es `| Corrida | DD P95 % |
+  PF P5 |` con el diseño agrupado y el portafolio; (e) `Criterios` es `| Criterio | Corrida | Valor | Umbral | Cumple |`
+  con una fila por cada fila de `evaluarEstrategia`, en su orden, `Cumple` = `sí` o `no` (p. ej. `| diseno.operaciones_min
+  | veto-e1-agrupado-agrupado-sin | 400 | >= 300 | sí |`); (f) bajo `Decisión` hay exactamente una línea no vacía,
+  `Decisión: activa` (o `Decisión: descartada`); (g) un valor que falta se escribe `null`; los números con `String(n)`
+  (RF-11 S7)
   · **Verifica:** `packages/backtest/src/informe/markdown.test.ts` › «C12 · tablas, criterios con valor y umbral, y decisión»
 - **C13** · Dado el informe de la estrategia que aprueba y el del caso (a) de C10 (descartada) · Cuando se buscan en el
   texto, sin distinguir mayúsculas, las expresiones `recomend`, `suger`, `aconsej`, `conviene`, `deber[ií]a`, `compr[ae]`,
@@ -233,8 +250,9 @@ con `profit_factor` 1.3 y `drawdown_max_pct` 15; `agrupar` de no vistos → `pro
   · **Verifica:** `packages/backtest/src/informe/informe.test.ts` › «C17 · error de Storage sin secretos ni cuerpo»
 - **C18** · Dado la ejecución de C15 · Cuando se revisan todas las URL que recibió `fetch` y el código de la orden ·
   Entonces todas empiezan con `https://ejemplo.invalid/storage/v1/object/backtests/informes/`; y
-  `grep -nE "rest/v1|/rpc/|combinaciones" packages/backtest/src/informe/informe.ts packages/backtest/src/informe/datos.ts packages/backtest/src/informe/criterios.ts packages/backtest/src/informe/markdown.ts`
-  no devuelve nada (código 1) (el informe no escribe en la base: RF-12 y RF-16 son dueños de esas escrituras)
+  `grep -nE "rest/v1|/rpc/|combinaciones|decision\.json" packages/backtest/src/informe/informe.ts packages/backtest/src/informe/datos.ts packages/backtest/src/informe/criterios.ts packages/backtest/src/informe/markdown.ts`
+  no devuelve nada (código 1) (el informe no escribe en la base ni lee la decisión de RF-16: RF-12 y RF-16 son dueños de
+  esas escrituras)
   · **Verifica:** `packages/backtest/src/informe/informe.test.ts` › «C18 · solo Storage, nunca la base» · y el grep citado
 
 *CLI y cableado*
@@ -244,40 +262,41 @@ con `profit_factor` 1.3 y `drawdown_max_pct` 15; `agrupar` de no vistos → `pro
   · **Verifica:** `grep -n "informe" packages/backtest/src/cli.ts` devuelve una línea que registra la orden y otra que
   importa desde `./informe/informe` · `grep -n "../matriz/" packages/backtest/src/informe/informe.ts` devuelve al menos una
   línea de import (registrar y cablear no tienen comportamiento propio aparte de C1–C18; la prueba de punta a punta con
-  las funciones reales es de INT-1)
+  las funciones reales y el despachador es de INT-1, su C11)
 
 ## 6. Riesgos y supuestos
 - **Riesgo de datos:** la orden escribe en el bucket privado `backtests` de Storage (`informes/informe-e<n>.md`, con
   upsert: reemplaza la versión anterior, sin historial) solo cuando la corre `backtest-corrida.yml` con los secretos del
-  environment `dev` (RF-18); no escribe en ninguna tabla ni en n8n. Los tests simulan `fetch` y nunca tocan Storage ni una
-  base (RT-08). `results/` está fuera de git.
+  environment `dev` (RF-18); no escribe en ninguna tabla ni en n8n. Es la única escritura irreversible de esta RF (la
+  versión anterior del informe se pierde; la recupera el artefacto de 14 días de RF-18). Los tests simulan `fetch` y nunca
+  tocan Storage ni una base (RT-08). `results/` está fuera de git.
 - **Riesgo de seguridad:** `SUPABASE_SECRET_KEY` solo se lee del entorno dentro de `informe.ts` y nunca se imprime (C17);
   ninguna URL ni ref de proyecto fijos en el código: el enlace sale de `SUPABASE_URL` (skill `plataforma-datos`).
 - **Riesgo de coherencia:** la decisión del informe (por estrategia) y la que RF-16 escribe con `decidir_combinacion()`
-  (por combinación) salen de dos piezas; si RF-16 no reutiliza `evaluarEstrategia`, pueden contradecirse (P1).
+  (por combinación) salen de dos piezas; si RF-16 no reutiliza `evaluarEstrategia`, pueden contradecirse (P1; INT-1 P2).
 - **Nivel esperado:** **bajo** por el script (`packages/backtest/src/**` no está en la tabla de alto ni en
   `riesgo.reglas_proyecto`); el revisor-riesgo puede subirlo a **medio** por la escritura en Storage de `iapro-dev`. La
   tanda completa queda **alta** por otros bloques (`packages/backtest/config/**`, `supabase/migrations/**`,
-  `pnpm-lock.yaml`, `.github/**`). Lo subiría en esta RF tocar `packages/backtest/config/**` o `supabase/**` (los excluye
-  §3 NO).
+  `pnpm-lock.yaml`, `.github/**`) y por ser tanda con llave (no se baja). Lo subiría en esta RF tocar
+  `packages/backtest/config/**`, `supabase/**` o `package.json` (los excluye §3 NO).
 - **S1** · Nombre del archivo y de su objeto en Storage: `informe-e1.md` (id de la estrategia en minúsculas, como los
   `run_id` de RF-10 C2), en el bucket `backtests` de RF-12 bajo `informes/` (ningún `run_id` empieza con `informes`). La
-  Spec dice «subido a Storage» sin bucket; `backtests` es el bucket privado de los resultados del backtest · Fuente: Spec
-  §3.3 RF-13, RF-12; spec de RF-12 §3 SÍ; spec de RF-10 C2.
+  Spec dice «subido a Storage» sin bucket; `backtests` es el bucket privado de los resultados del backtest y su política de
+  lectura de RF-12 cubre el objeto · Fuente: Spec §3.3 RF-13, RF-12; spec de RF-12 §3 SÍ; spec de RF-10 C2.
 - **S2** · El informe no recalcula métricas de corridas: el veto elegido, el PF por combinación y las métricas de
   operaciones juntas salen de las funciones de RF-10 (`src/matriz/elecciones.ts`), para que el informe diga lo mismo que la
   matriz usó. Si alguna no está exportada, el constructor solo la exporta, sin cambiar su comportamiento; si vive en otro
   archivo de `src/matriz/`, la exporta allí y lo anota en su informe de construcción y en los pendientes del PR (CE1 marcará
-  la ruta: lo decide el aprobador) · Fuente: FA-125; spec de RF-10 C5, C7, C10 y S3.
+  la ruta: lo decide el aprobador) · Fuente: FA-125; spec de RF-10 C5, C7, C10.
 - **S3** · Un valor o un grupo que falta (`null`, sin corridas) no cumple, y la estrategia queda `descartada` · Fuente:
   issue §Respuestas («el supuesto más conservador»); RN-28 «Todos deben cumplirse»; spec de RF-11 S2.
 - **S4** · «Activos con PF ≥ 1,0» (RN-28) = activos del diseño con al menos una combinación (activo × timeframe) con
-  PF ≥ `decision.activo_pf_min` (1.0, el mismo umbral que RF-10 usa para las combinaciones vivas, S8 de RF-10); un PF `null`
-  no cuenta · Fuente: RN-28, RN-30; spec de RF-10 C7. Ver P2.
+  PF ≥ `decision.activo_pf_min` (1.0, el mismo umbral que RF-10 C7 usa para las combinaciones vivas); un PF `null` no
+  cuenta · Fuente: RN-28, RN-30; spec de RF-10 C7. Ver P2.
 - **S5** · Decisión por estrategia (RN-30) = `activa` si cumplen las 9 filas de diseño, al menos una combinación tiene sus
   `robustez.variantes` (6) corridas cumpliendo las 3 filas de robustez, cumple `no_vistos.pf_min` y cumplen las 6 filas de
-  fuera de muestra; si no, `descartada`. Que una combinación caiga en robustez no descarta la estrategia (RF-10 S10: sigue
-  con las demás) · Fuente: RN-30, RN-31; spec de RF-10 S10. Ver P1.
+  fuera de muestra; si no, `descartada`. Que una combinación caiga en robustez no descarta la estrategia (RF-10 S10 y C8:
+  sigue con las demás) · Fuente: RN-30, RN-31; spec de RF-10 C8 y S10. Ver P1.
 - **S6** · Fuera de muestra y no vistos se juzgan agrupados por estrategia (RN-29 «≥ 50 operaciones agrupadas por
   estrategia»; RN-28 «PF agrupado»), y la expectativa de diseño para la fracción de RN-29 es la del diseño agrupado de la
   misma estrategia · Fuente: RN-28, RN-29. Ver P3.
@@ -289,10 +308,13 @@ con `profit_factor` 1.3 y `drawdown_max_pct` 15; `agrupar` de no vistos → `pro
   inventan rótulos y el informe calza con `backtests` y con IF-01 · Fuente: Spec §6.2, RN-27.
 - **S9** · El informe no lleva fecha de generación (RNF-02: misma entrada, mismos bytes); la fecha la da el commit y el
   artefacto de la corrida (RF-18) · Fuente: Spec §10 RNF-02, §3.3 RF-18.
+- **S10** · La decisión del informe la calcula `evaluarEstrategia` y no se lee de `results/decision.json` de RF-16: en la
+  corrida automática `informe` va antes que `decidir` (Spec §3.3 RF-18 «informe (RF-13); decisión por combinación
+  (RF-16)»; spec de RF-18 C10), así que ese archivo aún no existe · Fuente: Spec §3.3 RF-18; spec de RF-16 P4.
 - Sin interfaz ni mutación desde una pantalla: no aplican la Regla D ni el mensaje canónico al usuario (los errores son de
   una CLI que se lee en el log de Actions).
 - Ningún criterio se corrió antes de escribirlo: esta sesión no tiene terminal; los greps de C14, C18 y C19 son literales
-  simples sobre archivos de §4 y los mide el probador o el auditor.
+  simples sobre archivos de §4 (no recursivos) y los mide el probador o el auditor.
 
 ## 7. Preguntas abiertas
 Todas con supuesto y sin bloquear (issue #7 §Respuestas: «toma el supuesto más conservador… y déjalo en los pendientes
@@ -312,3 +334,5 @@ del PR»). Son para Sergio en la lista de pendientes del PR.
 - Nada del issue queda fuera: el issue pide RF-13 tal como está en la Spec §3.3. El nombre del objeto en Storage (S1), el
   orden de las secciones y de las filas (C11, C12) y la línea `informe E<n>: <enlace>` (para el issue de RF-18) se fijan
   para que la salida sea determinista y verificable; no son reglas de trading nuevas.
+- El «retorno por año» de RN-27 no está en `metrics.json` (RF-10 C15) y el informe no lo muestra; si Sergio lo quiere en
+  el informe, primero tiene que escribirlo la matriz.

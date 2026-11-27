@@ -15,6 +15,8 @@ JSON; un test falla si los dos difieren.
   y timeframe, CSV en `packages/backtest/fixtures/`, espejo JSON en `packages/radar-core/fixtures/`, columnas de §7.5;
   «Listo cuando»: si CSV y JSON difieren manda el CSV y el test falla; `warmup=1` en las primeras 2.000 velas, excluidas
   de la comparación). Mapa: RF-14 sin ⚠.
+- Plan de la llave `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` §Requisitos de la tanda (fila RF-14, «Fixtures de
+  equivalencia para la Tanda 2», bloque 6) y su línea «Norma»: el texto normativo es la Spec §3.3; si algo choca, manda la Spec.
 - **Spec §7.5** (CSV canónico UTF-8, coma, punto decimal, ISO-8601 UTC; columnas de `{activo}_{tf}_indicadores.csv` y de
   `{estrategia}_{activo}_{tf}_trades.csv`, «20 operaciones»; espejo JSON en `packages/radar-core/fixtures/`).
 - **Spec §3.5** (la Tanda 2 verifica contra estos fixtures el Pine y `detectar`; `combinaciones` es «la única tabla que el
@@ -26,18 +28,29 @@ JSON; un test falla si los dos difieren.
 - **Spec §5.1 RN-18** (semilla Pine de los indicadores) · **§5.2** (Bollinger 20 / 2, RSI 14, ATR 14; EMA 20/50/200 de las
   columnas de §7.5) · **§10 RNF-01** (equivalencia sobre los 20 fixtures por estrategia) y **RNF-02** (determinismo) ·
   **§11 RT-01**, **RT-08** y **RT-12** (sin red ni base remota en tests; la nube de la fábrica no baja datos) · **DE-12**.
+- **Spec §3.3 RF-18** (secuencia de la corrida automática: firma, datos, bloques, subida, informe, decisión por
+  combinación e issue «Puerta 1»; no nombra `fixtures`).
 - Issue #7 §Respuestas, última línea: «Si algo de la Spec no alcanza para decidir, toma el supuesto más conservador (el
-  que no cambia ninguna regla de trading) y déjalo en los pendientes del PR» (base de S1–S8 y de P1–P5).
+  que no cambia ninguna regla de trading) y déjalo en los pendientes del PR» (base de S1–S8 y de P1–P4).
 - ADR-002 (backtest en TypeScript, una sola implementación en `radar-core`).
-- Specs hermanas leídas: **RF-01** (indicadores `ema`, `rsi`, `atr`, `bollinger` → `{ media, superior, inferior }` en
-  `radar-core`, `NaN` sin valor; su §3 NO deja aquí «la serie completa de indicadores por activo y timeframe y su espejo
-  CSV/JSON (RF-14)»; sus fixtures viven en `packages/radar-core/fixtures/indicadores/`), **RF-02** (paquete `backtest`,
-  `src/cli.ts`, dependencia `radar-core` `workspace:*`), **RF-04** (velas en `packages/backtest/data/velas/<activo>_<tf>.csv`
-  con encabezado `ts_utc,open,high,low,close,volume`), **RF-10** (corridas en `results/<run_id>/`; `trades.csv` con
-  `activo,timeframe,` + las columnas de §7.5; `metrics.json` con `estrategia_id`, `periodo`, `variante_gestion`,
-  `veto_macro`, `params_hash`; corridas `veto-<e>-agrupado-agrupado-<con|sin>` con la variante de gestión elegida y las 10
-  combinaciones de la estrategia; su §3 NO deja aquí los fixtures), **RF-12** (su §3 NO deja aquí los fixtures; mismo
-  patrón de `fetch` a la API REST con `SUPABASE_URL` y `SUPABASE_SECRET_KEY`). RF-16 y RF-18 aún no tienen spec.
+- Specs hermanas leídas (todas de esta tanda #7):
+  - **RF-01**: indicadores `ema`, `rsi`, `atr`, `bollinger` → `{ media, superior, inferior }` en `radar-core`, `NaN` sin
+    valor; su §3 NO deja aquí «la serie completa de indicadores por activo y timeframe y su espejo CSV/JSON (RF-14)»; sus
+    fixtures viven en `packages/radar-core/fixtures/indicadores/`.
+  - **RF-02**: paquete `backtest`, `src/cli.ts`, dependencia `radar-core` `workspace:*`, `tsconfig` con `include: ["src"]`.
+  - **RF-04**: velas en `packages/backtest/data/velas/<activo>_<tf>.csv` con encabezado `ts_utc,open,high,low,close,volume`.
+  - **RF-10**: corridas en `results/<run_id>/`; `trades.csv` con `activo,timeframe,` + las columnas de §7.5; `metrics.json`
+    con `estrategia_id`, `periodo`, `variante_gestion`, `veto_macro`, `params_hash`; corridas
+    `veto-<e>-agrupado-agrupado-<con|sin>` con la variante de gestión elegida y las 10 combinaciones de la estrategia; su S12:
+    `params_hash` es el mismo en todas las corridas de una versión de parámetros; su §3 NO deja aquí los fixtures (→ RF-14).
+  - **RF-12**: su §3 NO deja aquí los fixtures; mismo patrón de `fetch` a la API REST con `SUPABASE_URL` y `SUPABASE_SECRET_KEY`.
+  - **RF-16**: su §3 SÍ crea `combinaciones` (C14: `estrategia_id` y `activo_id` text, `params_hash`, `variante_gestion`
+    y `veto_macro` admiten nulo) y `decidir_combinacion()`, que llena `params_hash` desde la fila `prueba` de la combinación y
+    `variante_gestion` y `veto_macro` desde su `metrics` (su C17 y su S7).
+  - **RF-18**: su §3 SÍ, orden `corrida automatica`, corre en orden firma, datos, bloques, `subir`, `informe` y `decidir`, y
+    escribe `results/puerta1.md`; no trae el paso `fixtures` y ninguna línea suya lo deja a otra RF (P1).
+  - **RF-06** P6 (motivos de `exit_reason` de RF-05 frente a §7.5) e **INT-1** P3 (quién corre `fixtures` con datos reales)
+    citan esta spec; Grep `→ #7 RF-14` en las specs de la tanda: ninguna línea le deja otra cosa a RF-14.
 - Skills `stack-app` (CLI Node, Vitest co-ubicado, sin dependencias nuevas, `radar-core` sin `node:*`), `plataforma-datos`
   (mocks del cliente, nunca qa ni prd, secretos solo del entorno), `reglas-proyecto` (§1.5 reglas 2 y 3).
 - Premisa medida (FA-48): `packages/` no existe en la rama (Glob `packages/**` vacío); `.gitignore` ignora
@@ -69,21 +82,24 @@ JSON; un test falla si los dos difieren.
 
 **NO**
 - Decidir qué combinación o estrategia queda activa (RN-28 a RN-30), la tabla `combinaciones` y `decidir_combinacion()`
-  (→ RF-16 de esta tanda #7 · Spec §3.3 RF-16): aquí solo se lee `decision = activa`.
-- Correr la matriz o escribir `results/` (→ RF-10 de esta tanda #7 · Spec §3.3 RF-10); calcular indicadores con otras
-  fórmulas que las de `radar-core` o copiarlas (→ RF-01 de esta tanda #7 · Spec §3.3 RF-01).
-- Llamar `pnpm backtest fixtures` desde `backtest-corrida.yml` o commitear los fixtures desde un workflow (→ RF-18 de esta
-  tanda #7 · Spec §3.3 RF-18; ver P1).
+  (→ #7 RF-16 · Spec §3.3 RF-16; `01-spec-RF-16.md` §3 SÍ, tabla y RPC): aquí solo se lee `decision = activa`.
+- Correr la matriz o escribir `results/` (→ #7 RF-10 · Spec §3.3 RF-10); calcular indicadores con otras fórmulas que las
+  de `radar-core` o copiarlas (→ #7 RF-01 · Spec §3.3 RF-01).
+- Llamar `pnpm backtest fixtures` desde `backtest-corrida.yml` o commitear los fixtures desde un workflow: la secuencia de
+  la Spec §3.3 RF-18 no lo trae y `01-spec-RF-18.md` §3 SÍ tampoco, así que no tiene dueño en la Spec; queda en §8 «Fuera
+  de la Spec» y en P1 para Sergio.
 - Generar en este PR los fixtures reales: requieren velas reales y estrategias aprobadas, que solo existen después de la
   corrida de RF-18 en `iapro-dev` (DE-12, RT-12). Ningún archivo de datos en `packages/backtest/fixtures/` ni en
   `packages/radar-core/fixtures/{series,e1,e2,e3}/` entra en el diff.
 - Subir los fixtures a Storage (RF-12 sube solo CSV y curva de una corrida) o al bucket `datos-mercado/`.
 - La paridad con el Pine (`pnpm radar paridad`, RF-30), el simulador `scripts/tv-sim.ts` y su JSON por operación (RF-38),
   y comparar `detectar` contra los fixtures (RF-23): Tanda 2 (Spec §4.3), sin número de issue aún.
-- Validar o traducir los valores de `exit_reason`, `side` u otras columnas de las operaciones (se copian tal cual).
+- Validar o traducir los valores de `exit_reason`, `side` u otras columnas de las operaciones (se copian tal cual; la
+  diferencia de nombres de `exit_reason` es `01-spec-RF-06.md` P6).
 - Borrar fixtures que ya estén en las carpetas y no correspondan a una combinación activa.
 - Tocar `packages/radar-core/fixtures/indicadores/`, `casos/` ni `clasificacion/` (de RF-01, RF-05 y RF-11),
-  `packages/backtest/config/**` (pre-registro), `package.json`, `pnpm-lock.yaml`, `supabase/**` o `.github/**`.
+  `packages/backtest/src/__fixtures__/` (de RF-16), `packages/backtest/config/**` (pre-registro), `package.json`,
+  `pnpm-lock.yaml`, `supabase/**` o `.github/**`.
 - Dependencias nuevas (CSV y JSON se leen y escriben como texto con `node:fs`).
 
 ## 4. Archivos a tocar
@@ -216,12 +232,15 @@ llama. Salvo que el criterio diga otra cosa: `SUPABASE_URL = "https://ejemplo.in
   `packages/backtest/config/**` o `package.json` (los excluye §3 NO).
 - **S1** · «Estrategia aprobada» = estrategia con al menos una fila de `combinaciones` con `decision = activa`, y las
   combinaciones que reciben fixture son esas filas: la decisión ya la tomó RF-16 con RN-28 a RN-30 y `combinaciones` es lo
-  único que el radar consulta, así que la orden no reimplementa ningún criterio · Fuente: Spec §5.5 RN-30, §3.5, §6.2.
+  único que el radar consulta, así que la orden no reimplementa ningún criterio · Fuente: Spec §5.5 RN-30, §3.5, §6.2;
+  `01-spec-RF-16.md` §3 SÍ.
 - **S2** · Las operaciones salen de la corrida `veto` cuya configuración es la que se opera (`variante_gestion` y
   `veto_macro` de la combinación): es la única corrida de RF-10 con la configuración elegida, el período de diseño completo
   y cada combinación simulada por separado; `prueba` (2019–2026) puede no llegar a 20 operaciones por combinación y
-  `portafolio` filtra por el límite de posiciones · Fuente: spec RF-10 C3, C15 y S3; Spec §1.5 regla 2; issue §Respuestas.
-  Ver P2.
+  `portafolio` filtra por el límite de posiciones. RF-16 toma `variante_gestion` y `veto_macro` de la fila `prueba`
+  (su C17 y su S7), que corre con esa misma configuración, y el `params_hash` es el mismo en todas las corridas de una
+  versión (RF-10 S12), así que el hash de la corrida `veto` calza con el de la combinación · Fuente: spec RF-10 C3, C15,
+  S3 y S12; spec RF-16 C17 y S7; Spec §1.5 regla 2; issue §Respuestas. Ver P2.
 - **S3** · Se toman las 20 con `signal_ts` más reciente (desempate: `trade_id`), que son las que el historial del gráfico de
   TradingView alcanza para la paridad del Pine; con menos de 20 la orden falla en vez de escribir un fixture incompleto ·
   Fuente: Spec §7.5 «20 operaciones», §3.3 RF-30; issue §Respuestas. Ver P2.
@@ -234,39 +253,40 @@ llama. Salvo que el criterio diga otra cosa: `SUPABASE_URL = "https://ejemplo.in
   `fixtures/indicadores/`. Números escritos con la representación decimal más corta de JavaScript (`String(n)`, punto
   decimal), celda vacía para «sin valor» · Fuente: Spec §7.5, §16.4, spec RF-01 §4.
 - **S6** · La orden exige `params_hash`, `variante_gestion` y `veto_macro` no nulos en cada combinación activa y que el
-  `params_hash` de la corrida sea el de la combinación; si RF-16 no los llena, la orden falla nombrando la columna (C7 e) ·
-  Fuente: Spec §6.2 `combinaciones`; la firma de `decidir_combinacion()` de §6.4 no los recibe (P4).
+  `params_hash` de la corrida sea el de la combinación; si una fila llega con una de esas columnas vacía, la orden falla
+  nombrando la columna (C7 e). RF-16 las llena en `decidir_combinacion()` desde la fila `prueba` (su C17 y su S7), pero su
+  C14 las deja admitir nulo, así que el chequeo sigue siendo necesario · Fuente: Spec §6.2 `combinaciones`; spec RF-16 C14,
+  C17 y S7.
 - **S7** · Este PR no trae fixtures reales: la nube de la fábrica no tiene velas reales ni estrategias aprobadas (DE-12,
   RT-12; RF-16 decide recién en la corrida de RF-18). C12 pasa con 0 pares hasta que alguien corra la orden con datos
   reales y commitee los archivos. **Pendiente del PR para Sergio** · Fuente: Spec §3.3 RF-18, DE-12. Ver P1.
 - **S8** · `pnpm backtest fixtures` lee `combinaciones` con `SUPABASE_SECRET_KEY`, como las demás órdenes de la CLI que
-  hablan con la base (RF-10, RF-12) · Fuente: specs RF-10 y RF-12; skill `plataforma-datos` (service role solo en scripts y
-  Actions).
+  hablan con la base (RF-10, RF-12, RF-16 `decidir`) · Fuente: specs RF-10, RF-12 y RF-16; skill `plataforma-datos`
+  (service role solo en scripts y Actions).
 - Sin interfaz ni mutación desde una pantalla: no aplican la Regla D ni el mensaje canónico al usuario (los errores son de
   una CLI que se lee en el log).
-- Los greps de C2 y C13 no los corrí: esta etapa no tiene terminal y los archivos aún no existen; son literales simples y
-  los corre el probador o el auditor.
+- Los greps de C2 y C13 no los corrí: esta etapa no tiene terminal y los archivos aún no existen; son literales simples
+  sobre un archivo (sin `-r`) y los corre el probador o el auditor.
 
 ## 7. Preguntas abiertas
 Todas con supuesto y sin bloquear (issue #7 §Respuestas: «toma el supuesto más conservador… y déjalo en los pendientes
 del PR»). Van a los pendientes del PR para Sergio.
-- P1 · ¿Quién corre `pnpm backtest fixtures` con los datos reales y commitea los archivos al repo, y cuándo? RF-18 no lo
-  pone en la secuencia de la corrida automática y los fixtures deben estar en git antes de la Tanda 2 · **Bloquea:** no
-  (S7) · **Se resuelve con:** Spec §3.3 RF-18, §3.5, §16.4; spec de RF-18 o INT-1 de esta tanda
+- P1 · ¿Quién corre `pnpm backtest fixtures` con los datos reales y commitea los archivos al repo, y cuándo? La secuencia de
+  RF-18 en la Spec no lo trae, la spec de RF-18 tampoco (su orden `corrida automatica` termina en `decidir` y
+  `puerta1.md`) y INT-1 lo deja abierto (su P3); los fixtures deben estar en git antes de la Tanda 2 (Spec §3.5, §16.4) ·
+  **Bloquea:** no (S7) · **Se resuelve con:** Spec §3.3 RF-18, §3.5, §16.4; `01-spec-RF-18.md` §3 SÍ; `01-spec-INT-1.md` P3
 - P2 · ¿De qué corrida y período salen las 20 operaciones (diseño con la configuración elegida, fuera de muestra o todo el
   histórico) y cuáles 20 (las más recientes, las primeras, una muestra que cubra gap, stop y objetivo en la misma vela)? ·
   **Bloquea:** no (S2, S3) · **Se resuelve con:** Spec §3.3 RF-14, §7.5, RNF-01
 - P3 · «`warmup=1` en las primeras 2.000 velas excluidas de la comparación»: ¿la exclusión vale para el test CSV ↔ JSON de
   RF-14 o solo para la paridad con el Pine (RF-30), que es donde la historia previa difiere? · **Bloquea:** no (S4) ·
   **Se resuelve con:** Spec §3.3 RF-14 y RF-30, RN-18
-- P4 · `decidir_combinacion(estrategia, activo, timeframe, decision, motivo)` no recibe `params_hash`, `variante_gestion` ni
-  `veto_macro`, que §6.2 lista en `combinaciones` y que esta orden necesita: ¿la RPC los toma de las corridas registradas?
-  · **Bloquea:** no (S6) · **Se resuelve con:** Spec §6.2, §6.4; spec de RF-16 de esta tanda
-- P5 · «La serie completa de indicadores por activo y timeframe»: ¿de todos los activos y timeframes o solo de los de las
+- P4 · «La serie completa de indicadores por activo y timeframe»: ¿de todos los activos y timeframes o solo de los de las
   combinaciones activas? Esta spec deja solo los de las activas (lo que la Tanda 2 verifica) para no cargar el repo con
   series que nadie compara · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-14, §3.5
 
 ## 8. Fuera de la Spec
-- Nada: el issue pide RF-14 tal como está en la Spec §3.3. Los nombres de carpeta del espejo (`series/`, `<e>/`), la
-  regla de selección de las 20 operaciones y el formato de número del CSV se fijan para que la salida sea determinista
-  (S2–S5); no son reglas de trading nuevas.
+- Correr `pnpm backtest fixtures` dentro de `backtest-corrida.yml` y commitear los archivos que deja: la Spec §3.3 RF-14
+  pide la orden y RF-18 no la pone en la corrida; ninguna spec de la tanda lo toma (P1). No entra al alcance.
+- Los nombres de carpeta del espejo (`series/`, `<e>/`), la regla de selección de las 20 operaciones y el formato de
+  número del CSV se fijan para que la salida sea determinista (S2–S5); no son reglas de trading nuevas.

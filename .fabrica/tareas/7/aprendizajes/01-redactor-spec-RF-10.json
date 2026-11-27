@@ -2,7 +2,7 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-11-26T22:00:00Z",
+  "fecha": "2026-11-27T15:30:00Z",
   "paso": "spec",
   "issue": 7,
   "lecturas": {
@@ -10,20 +10,28 @@
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
       { "ruta": ".fabrica/tareas/7/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/7/issue.md", "seccion": "Respuestas", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RN-23..RN-31, §5.x, §6.2, §7.5, D-01", "util": "si" },
-      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§2.5 (191-230), §3 (231-309), §5 (376-555), §6.2 (571-581), §6.4-§7.5 (600-671), §10-§11 (819-855), §15 (1027-1049)", "util": "si" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "seccion": "P3 índices sin 4h", "util": "si" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-06.md", "util": "si" },
-      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "util": "parcial" },
-      { "ruta": "scripts/producto/gate-paso.mjs", "seccion": "36-40", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+      { "ruta": ".fabrica/tareas/7/tanda.md", "seccion": "Preguntas para Sergio", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-10, RN-24..RN-31, §5.3-§5.5", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "272 (RF-10), 453-510 (§5.3-§5.5), 662-671 (§7.5), D-01", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "C5, C7, C8", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "seccion": "§3, §4, S1-S9", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "seccion": "§3, S9, S11, P7", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-06.md", "seccion": "P7", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-07.md", "seccion": "§3", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-08.md", "seccion": "§3, S3-S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-09.md", "seccion": "§3", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "seccion": "C1-C7", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-13.md", "seccion": "§2, §3, C3, C4, C19, S2, S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-14.md", "seccion": "C5", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "seccion": "§3, C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "seccion": "§2, S2, S3", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "fila RF-10", "util": "parcial" }
     ],
     "no_encontrado": [
       { "pregunta": "¿Qué parámetros y valores son las 6 variantes ±20 % de robustez?", "donde_busco": ["Spec §5.4 RN-26", "§5.5 RN-28, RN-31", "spec RF-02 C5 y C7"] },
       { "pregunta": "¿Cómo filtra el sesgo macro una señal?", "donde_busco": ["Spec §5.4 RN-26", "§15 D-01", "§5.7 RN-42"] },
-      { "pregunta": "¿Qué es una combinación o estrategia viva?", "donde_busco": ["Spec §5.4 RN-26", "§5.5 RN-28, RN-30"] }
+      { "pregunta": "¿Qué clúster y dirección USD tienen los activos no vistos?", "donde_busco": ["Spec §5.1 RN-04", "spec RF-05 S9, S11, P7", "spec RF-02 C5"] },
+      { "pregunta": "¿De dónde salen tramo_len, tramo_high y tramo_low de §7.5?", "donde_busco": ["Spec §7.5", "spec RF-09 §3 (Senal)"] }
     ]
   },
   "items": [
@@ -49,8 +57,8 @@
       "resumen": "D-01 da las fórmulas del sesgo macro pero ninguna RN dice cómo filtra una señal por activo y dirección; la spec no corre el bloque sesgo y deja el filtro sin adoptar.",
       "firma": "spec/sesgo-filtro-sin-regla",
       "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 469, "extracto": "sesgo | usd_bias, rates_bias, risk_bias como filtro; queda solo si mejora PF sin subir DD" },
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 1035, "extracto": "D-01: usd_bias = signo(índice − EMA50) …" }
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 469, "extracto": "sesgo | con / sin × 3 = 6 | Solo si D-01 está resuelto; usd_bias, rates_bias, risk_bias como filtro" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 1035, "extracto": "D-01 ✅ … usd_bias = signo(índice − EMA50)" }
       ],
       "destino_sugerido": "issue_producto",
       "alcance": "proyecto",
@@ -62,10 +70,10 @@
     {
       "id": "redactor-spec-03",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "«Combinación viva», «estrategia viva», la métrica de «la mejor» variante (RN-09) y la configuración de base no están definidas; la spec las fija como supuestos S2–S10 sobre la clasificación de RF-11.",
+      "resumen": "«Combinación viva», «estrategia viva», la métrica de «la mejor» variante (RN-09) y la configuración de base no están definidas; la spec las fija como supuestos S2–S10, ahora con «activos con PF ≥ 1,0: ≥ 3 de 5» (RN-28) en la viva tras el diseño, igual que RF-13 S4.",
       "firma": "spec/matriz-vivas-y-elecciones",
       "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 394, "extracto": "RN-09: se elige la mejor en el agregado in-sample por estrategia" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 489, "extracto": "Activos con PF ≥ 1,0 | ≥ 3 de 5" },
         { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 472, "extracto": "prueba | 1 por combinación viva" }
       ],
       "destino_sugerido": "issue_producto",
@@ -78,7 +86,7 @@
     {
       "id": "redactor-spec-04",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RN-24 pone la prueba en 2019–2026 para todos, pero el diseño de BTC es 2017–2021: se solapan; la spec empieza la prueba de BTC en 2022.",
+      "resumen": "RN-24 pone la prueba en 2019–2026 para todos, pero el diseño de BTC es 2017–2021: se solapan; la spec empieza la prueba de BTC el día siguiente al fin de su diseño (2022-01-01).",
       "firma": "spec/btc-prueba-solapada",
       "evidencia": [
         { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 457, "extracto": "Diseño 2005-01-01 a 2018-12-31 (BTC 2017–2021) … Prueba 2019-01-01 a 2026-11-01" }
@@ -93,32 +101,47 @@
     {
       "id": "redactor-spec-05",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Las corridas agrupadas de RN-26 (gestion, veto, portafolio) no calzan con backtests.timeframe {1d, 4h} ni con un activo_id; y RN-01 pide repetir base con 3.000 USD sin RF que lo asigne.",
-      "firma": "spec/backtests-agrupado-y-capital-3000",
+      "resumen": "Las columnas de operaciones de §7.5 no traen resultado en USD (el PF de RF-08 se mide en USD) ni hay fuente para tramo_len/tramo_high/tramo_low en la señal de RF-09; la spec agrega operaciones.json por corrida y deja vacías las del tramo.",
+      "firma": "spec/trades-csv-sin-usd-ni-tramo",
       "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 579, "extracto": "backtests: timeframe {1d, 4h} … UNIQUE (estrategia_id, activo_id, timeframe, periodo, variante, params_hash)" },
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 386, "extracto": "RN-01: El backtest repite la corrida base con 3.000" }
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 666, "extracto": "trade_id, side, signal_ts, tramo_len, tramo_high, tramo_low, … r_gross, r_net, params_hash" }
       ],
       "destino_sugerido": "issue_producto",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RN-01", "RN-26", "RF-12", "RF-18"],
+      "reglas_relacionadas": ["RF-10", "RF-08", "RF-14"],
       "verificable_con_codigo": false,
       "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "redactor-spec-06",
-      "tipo": "leccion",
-      "resumen": "En una tanda, una RF que orquesta a otras (matriz) se prueba con el clasificador y la simulación inyectados y un solo test de punta a punta de tamaño real; así no depende de los umbrales de la RF hermana.",
-      "firma": "spec/orquestador-con-dependencias-inyectadas",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-04 da clústeres y dirección USD solo para los 5 activos del diseño; para USD/JPY, DAX, ETH y plata no hay regla. La spec no les pone clúster ni dirección USD.",
+      "firma": "spec/no-vistos-sin-cluster",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "extracto": "la simulación de una corrida y el clasificador de RF-11 son funciones inyectadas (salvo C12 y C23)" }
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "linea": 361, "extracto": "S11 · Dirección USD: EUR/USD largo, oro largo y largos de S&P, Nasdaq y BTC = contra" }
       ],
-      "destino_sugerido": "ninguno",
-      "alcance": "factory",
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-04", "RF-10", "RF-05"],
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "inferida"
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "leccion",
+      "resumen": "En una tanda, la spec que compone (la matriz) debe leer el §3 NO y las P de todas las hermanas buscando «→ RF-xx» y «quién pasa X»: RF-05, RF-06, RF-07, RF-08 y RF-13 le dejaban el adaptador de velas, el instrumento, las series, los eventos y funciones exportadas que la primera versión no tenía. Al rehacerla, los Cn y Sn ya citados por número por otras specs se conservan y lo nuevo va al final.",
+      "firma": "spec/tanda-compositor-lee-lo-que-le-dejan",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-06.md", "linea": 291, "extracto": "P7 (para RF-10 e INT-1) · ¿Quién calcula y pasa a la simulación las series ema50 y atr14 por activo" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-13.md", "linea": 243, "extracto": "agrupar y pfPorCombinacion funciones importadas desde ../matriz/ (las de RF-10, S2)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
     }
   ]
 }

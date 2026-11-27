@@ -2,31 +2,33 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-11-26T21:00:00Z",
+  "fecha": "2026-11-27T15:10:00Z",
   "paso": "spec",
   "issue": 7,
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Carril", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Carril, §Contrato de riesgo", "util": "si" },
       { "ruta": ".fabrica/tareas/7/00-recepcion.md", "util": "si" },
       { "ruta": ".fabrica/tareas/7/issue.md", "seccion": "Respuestas", "util": "si" },
-      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "util": "parcial" },
-      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§2.5, §3.2–§3.5, §7.1, §7.5, §10, §11, DE-12, D-01, D-11, RN-24", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-002-backtest-en-typescript.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "seccion": "§3 NO, §4, S1, S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-17.md", "seccion": "S3, P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "seccion": "§3 SÍ paso de datos, C16, P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "seccion": "C11, C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "§4 package.json y cli.ts, S7", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§2.5, §3.3 RF-03, §3.4, §7.1, §7.5, RN-24", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "fila RF-03", "util": "parcial" },
       { "ruta": "scripts/producto/gate-paso.mjs", "seccion": "paso backtest", "util": "si" },
-      { "ruta": "scripts/fabrica/alcance.mjs", "seccion": "leerTabla, CE1", "util": "si" },
       { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "package.json y lockfile", "util": "si" },
-      { "ruta": "docs/brain/rutinas-fabrica.md", "seccion": "red de la nube", "util": "si" },
       { "ruta": ".gitignore", "util": "si" }
     ],
     "no_encontrado": [
       {
         "pregunta": "¿Qué rango de fechas baja por defecto `pnpm backtest descargar <fuente>` para Yahoo y Dukascopy?",
-        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-03", "§7.1", "§5 RN-24"]
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-03", "§7.1", "§5.3 RN-24"]
       },
       {
-        "pregunta": "¿Quién commitea el primer data/manifest.json real si la corrida de Actions no commitea?",
-        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-17 y RF-18", "§7.1", ".gitignore"]
+        "pregunta": "¿En qué formato quedan los archivos de data/raw/ que lee RF-04?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-03 y RF-04", "§7.1", "§7.5"]
       }
     ]
   },
@@ -34,10 +36,10 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-03 no fija el rango de fechas por defecto de cada fuente; se tomó 2005-01 (Yahoo), 2003-01 (Dukascopy) hasta 2026-10 por RN-24 y §7.1, como supuesto conservador.",
+      "resumen": "RF-03 no fija el rango por defecto de cada fuente y §7.1 dice «2003+» para Dukascopy en la misma fila cuyo ejemplo baja desde 2005-01-01; se tomó 2005-01 (Yahoo) y 2003-01 (Dukascopy) hasta 2026-10 por RN-24, como supuesto conservador.",
       "firma": "spec/rango-descarga-por-defecto",
       "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 265, "extracto": "RF-03 Descarga reproducible: Yahoo, FRED, Dukascopy 1h, Binance, Bitstamp 2011–2017, con caché por mes" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 624, "extracto": "XAUUSD, EURUSD, USDJPY, XAGUSD, DAX 1h (2003+) | Dukascopy | npx dukascopy-node -i eurusd -from 2005-01-01 -to 2026-11-01" },
         { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 457, "extracto": "RN-24 Períodos: diseño 2005-01-01 a 2018-12-31; prueba hasta 2026-11-01; no vistos: todo el histórico disponible" }
       ],
       "destino_sugerido": "issue_producto",
@@ -49,11 +51,11 @@
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "La Spec pone data/manifest.json en git (§2.5) y la pantalla Datos lo lee (RF-17), pero ninguna RF dice quién lo commitea tras la descarga real en Actions o en el PC.",
+      "resumen": "La Spec pone data/manifest.json en git (§2.5), pero la corrida de Actions no commitea y deja el manifiesto en el bucket datos-mercado (§7.1): ninguna RF dice quién commitea el primero real.",
       "firma": "spec/manifiesto-real-sin-dueno",
       "evidencia": [
         { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 209, "extracto": "data/ (gitignored) · data/manifest.json (en git)" },
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 254, "extracto": "Datos /backtest/datos: data/manifest.json por archivo" }
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 631, "extracto": "para las corridas en Actions, en el bucket datos-mercado/ de Storage con el mismo manifiesto" }
       ],
       "destino_sugerido": "issue_producto",
       "alcance": "proyecto",
@@ -64,11 +66,25 @@
     {
       "id": "redactor-spec-03",
       "tipo": "leccion",
-      "resumen": "Las «respuestas grabadas» que §7.1 pide para los tests no se pueden grabar desde la nube (RT-12): la spec las pide escritas a mano con la forma documentada y deja la grabación real como pendiente del PR.",
+      "resumen": "Una spec hermana (RF-04) dejaba a RF-03 «el formato de data/raw/ y sus lectores», pero la primera versión de RF-03 no fijaba formato ni lector: el contrato entre bloques quedaba sin dueño. Leer las specs hermanas antes de afinar (no solo grep «→ #T»: RF-04 escribió «→ RF-03 de esta misma tanda») lo destapó.",
+      "firma": "spec/contrato-entre-bloques-de-tanda",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "linea": 67, "extracto": "La descarga de datos de mercado, el manifiesto, verificar-datos y el formato de data/raw/ (→ RF-03 de esta misma tanda" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "linea": 244, "extracto": "RF-04 lee los datos de origen que deja RF-03 en data/raw/ a través de su manifiesto y sus lectores" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Las «respuestas grabadas» que §7.1 pide para los tests no se pueden grabar desde la nube (RT-12): la spec las pide escritas a mano con la forma documentada, una por fuente y nombradas en §4, y deja la grabación real como pendiente del PR.",
       "firma": "spec/respuestas-grabadas-sin-red",
       "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 630, "extracto": "Los tests nunca usan la red: respuestas grabadas en packages/backtest/src/datos/__fixtures__/" },
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 853, "extracto": "RT-12 La nube de la fábrica no sale a Yahoo, FRED, Dukascopy ni Binance" }
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 630, "extracto": "Los tests nunca usan la red: respuestas grabadas en packages/backtest/src/datos/__fixtures__/" }
       ],
       "destino_sugerido": "dato_brain",
       "alcance": "proyecto",
@@ -77,19 +93,18 @@
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-04",
-      "tipo": "regla_contradictoria",
-      "resumen": "referencia.md §Con llave dice que un issue con «Llave de tanda» es una tanda de la propia factory con requisitos de otro documento, pero #7 trae llave y sus requisitos son RF de la Spec del producto; se siguió la Spec como fuente.",
-      "firma": "fabrica/llave-de-tanda-de-producto",
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Una fila de §4 que es una carpeta (`__fixtures__/`) no es una ruta exacta: se reemplazó por un archivo por fixture para que el carril y el CE1 salgan de rutas exactas.",
+      "firma": "spec/fila-carpeta-en-archivos-a-tocar",
       "evidencia": [
-        { "ruta": ".claude/skills/fabrica/referencia.md", "linea": 110, "extracto": "si la cabecera de <T>/issue.md trae la línea «Llave de tanda», es una tanda de la propia factory" },
-        { "ruta": ".fabrica/tareas/7/issue.md", "linea": 15, "extracto": "Requisitos: RF-01 … RF-18" }
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Una ruta exacta por fila (entre backticks): de esta tabla sale el carril de la tarea" }
       ],
-      "destino_sugerido": "ampliar_regla",
+      "destino_sugerido": "ninguno",
       "alcance": "factory",
-      "verificable_con_codigo": false,
+      "verificable_con_codigo": true,
       "severidad": "baja",
-      "confianza": "medida"
+      "confianza": "inferida"
     }
   ]
 }

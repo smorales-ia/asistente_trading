@@ -2,20 +2,21 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-11-26T22:00:00Z",
+  "fecha": "2026-11-27T15:10:00Z",
   "paso": "spec",
   "issue": 7,
   "lecturas": {
     "archivos": [
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RN-27, §5.x, RNF-02, RT-01", "util": "si" },
-      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3 (231-309), §5 (376-555), §6.2 (571-580), §10, §11", "util": "si" },
-      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-08, RN-26, RN-27, RN-28, RNF-02, RNF-08, RT-01", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 (256-280), §3.4, §3.5", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "seccion": "§2 (campos que lee RF-08)", "util": "si" },
       { "ruta": ".fabrica/tareas/7/01-spec-RF-01.md", "seccion": "§3, §4, S2 (deno)", "util": "si" },
-      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "C5 (estadistica.semilla, remuestreos)", "util": "si" },
-      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "seccion": "§3 SÍ y NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "seccion": "§5 convenciones de signo", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "seccion": "C8 (retorno_por_anio con años como texto)", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos, revisarRecursivo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, frenos.limite_lineas_riesgo", "util": "si" }
     ],
     "no_encontrado": [
       { "pregunta": "¿Qué generador de azar usa el Monte Carlo con la semilla 20261113?", "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-08", "§10 RNF-02", "§10 RNF-08"] },
@@ -46,8 +47,7 @@
       "resumen": "El t-stat dice «desvío» sin decir muestral o poblacional; con n chico cambia si pasa t ≥ 2 (RN-28). Supuesto conservador: muestral (n − 1).",
       "firma": "spec/tstat-desvio",
       "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 270, "extracto": "t-stat de la expectativa (media / (desvío / √n))" },
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 491, "extracto": "t-stat de la expectativa | ≥ 2" }
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 270, "extracto": "t-stat de la expectativa (media / (desvío / √n))" }
       ],
       "destino_sugerido": "issue_producto",
       "alcance": "proyecto",
@@ -62,8 +62,7 @@
       "resumen": "RN-27 no dice si profit factor, ratio ganancia/pérdida y mayor ganadora se miden en USD (pesos distintos por la escalera) o en R; ni qué pasa con una cifra indefinida (PF sin perdedoras, mayor ganadora con neto ≤ 0) en la clasificación.",
       "firma": "spec/metricas-usd-o-r-y-nulos",
       "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 476, "extracto": "RN-27 · Métricas por corrida: operaciones; profit factor neto; retorno neto %; … ratio ganancia/pérdida; expectativa en R" },
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 496, "extracto": "Mayor ganadora | ≤ 25 % del neto" }
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 270, "extracto": "profit factor, retorno, drawdown, acierto, ratio, expectativa en R, peor año, mayor ganadora como % del neto" }
       ],
       "solucion": "Supuestos S3 (USD salvo lo que RN-27 dice en R) y S8 (null, nunca cumple un mínimo) de la spec de RF-08.",
       "destino_sugerido": "issue_producto",
@@ -90,12 +89,13 @@
     {
       "id": "redactor-spec-05",
       "tipo": "leccion",
-      "resumen": "El validador de specs (FA-137) rechaza cualquier `grep -r` de un criterio sin `--exclude-dir=.fabrica` (o `-g '!.fabrica'`), aunque la ruta del grep ya esté acotada a una carpeta del producto. Escribir siempre la exclusión en todo grep recursivo de «Verifica».",
-      "firma": "spec/grep-recursivo-exclude-fabrica",
+      "resumen": "El validador de specs (criteriosCiegos, FA-137) trata un `grep -r` de un criterio como búsqueda sobre todo el repo cuando su carpeta aún no existe (en una tanda, la crea otro bloque) y lo rechaza; con `--exclude-dir=.fabrica` antes del patrón pasa. La prosa del criterio no debe nombrar la carpeta de tareas.",
+      "firma": "spec/grep-recursivo-carpeta-inexistente",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/7/01-spec-RF-08.md", "extracto": "C14 rechazado: «grep -rnE … packages/radar-core/src/estadistica --include=*.ts --exclude=*.test.ts» abarca .fabrica/" }
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 201, "extracto": "const rutas = args.filter((t) => existsSync(resolve(cwd, t)))" },
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 202, "extracto": "if (rutas.length > 0 && !rutas.some((t) => contieneCiego(resolve(cwd, t), raiz))) continue" }
       ],
-      "solucion": "C14 reescrito con `--exclude-dir=.fabrica` al final del grep.",
+      "solucion": "C14 con `--exclude-dir=.fabrica` antes del patrón y la razón en §6, no en el criterio.",
       "destino_sugerido": "skill",
       "alcance": "factory",
       "verificable_con_codigo": true,

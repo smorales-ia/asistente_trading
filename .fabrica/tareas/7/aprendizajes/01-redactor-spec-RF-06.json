@@ -2,26 +2,29 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-11-26T21:00:00Z",
+  "fecha": "2026-11-27T15:30:00Z",
   "paso": "spec",
   "issue": 7,
   "lecturas": {
     "archivos": [
-      { "ruta": "CLAUDE.md", "util": "si" },
       { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-05..RF-07, §5.x", "util": "si" },
-      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3 (231-309) y §5 (376-555)", "util": "si" },
-      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "tabla de RF por bloque", "util": "parcial" },
-      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-05, RF-06, RN-09..RN-11, RN-32, §7.5", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 (263-270), §5.1 (382-405), §5.6 (511-521), §7.5 (662-671)", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "líneas 12 y 24", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "seccion": "§3, §4, S5, S12, S16, C24", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-07.md", "seccion": "§3, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-09.md", "seccion": "§3 NO, C14", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "seccion": "§3", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Desde qué precio se mide el trailing de 2 ATR (cierre diario o máximo desde el llenado)?",
-        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-06", "§5.1 RN-09", "§5.6 RN-32"]
+        "pregunta": "¿Quién calcula y pasa a la simulación las series ema50 y atr14 por activo (en 4h, la EMA50 diaria)?",
+        "donde_busco": [".fabrica/tareas/7/01-spec-RF-10.md §3 SÍ", ".fabrica/tareas/7/01-spec-RF-05.md §3", ".fabrica/tareas/7/01-spec-RF-09.md §3"]
       },
       {
-        "pregunta": "¿En el timeframe 4h las reglas de gestión y salida corren en cada vela o solo al cierre diario?",
-        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §5.1 RN-10, RN-11", "§5.6 RN-32"]
+        "pregunta": "¿Desde qué precio se mide el trailing de 2 ATR (cierre diario o máximo desde el llenado)?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-06", "§5.1 RN-09", "§5.6 RN-32"]
       }
     ]
   },
@@ -29,7 +32,7 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "El nombre de la variante de trailing difiere: RF-06 dice trailing_2atr y RN-09 trailing_2atr_tras_1r; la spec usa el de RN-09.",
+      "resumen": "El nombre de la variante de trailing difiere: RF-06 dice trailing_2atr y RN-09 trailing_2atr_tras_1r; la spec usa el de RN-09, igual que RF-02 y RF-10.",
       "firma": "spec/nombre-variante-trailing",
       "evidencia": [
         { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 268, "extracto": "RF-06: {sin_be, be_1r, be_1_5r, trailing_2atr}" },
@@ -46,7 +49,7 @@
     {
       "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RN-09 no dice desde qué precio se mide el trailing de 2 ATR ni si el BE se recalcula con el swap posterior; la spec toma cierre diario y BE fijo.",
+      "resumen": "RN-09 no dice desde qué precio se mide el trailing de 2 ATR ni si el BE se recalcula con el swap posterior; la spec toma cierre diario y BE fijo (con BE fijo, un BE tocado al día siguiente pierde la financiación de ese día).",
       "firma": "spec/trailing-y-be-sin-detalle",
       "evidencia": [
         { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 394, "extracto": "RN-09: trailing_2atr_tras_1r; BE = entrada + costos ida y vuelta + swap acumulado" }
@@ -76,18 +79,34 @@
     },
     {
       "id": "redactor-spec-04",
-      "tipo": "leccion",
-      "resumen": "Un escenario de velas único que da cuatro resultados distintos (uno por variante) cumple el «Listo cuando» de RF-06 con números verificables a mano.",
-      "firma": "spec/escenario-unico-por-variante",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §7.5 fija exit_reason {stop,tp,be,trail,t15,t25,ema50,veto}, pero la spec de RF-05 usa objetivo, tiempo_dia_15 y tiempo_dia_25 y RF-14 copia el motivo tal cual al CSV; RF-06 sigue a RF-05 en esos tres y usa be, trail y ema50 de §7.5.",
+      "firma": "spec/exit-reason-vs-7-5",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/7/01-spec-RF-06.md", "extracto": "Escenario A: R brutos -1; 0,05; 0,07; 0,7 para sin_be, be_1r, be_1_5r y trailing" }
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 668, "extracto": "exit_reason {stop,tp,be,trail,t15,t25,ema50,veto}" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "linea": 216, "extracto": "motivo `tiempo_dia_15` ... `tiempo_dia_25`" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-05", "RF-06", "RF-14"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de los valores de exit_reason en packages/backtest/results/*/trades.csv tras la corrida: solo valores de §7.5",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "En un bloque de tanda con varias RF que comparten archivos (simular.ts, tipos.ts), la spec de cada RF debe leer las hermanas y alinear nombres (motivos, distancia de 1R, campo ts de la vela) y su enganche; la primera versión de RF-06 duplicaba la salida por tiempo con otros motivos y no se enganchaba en la simulación.",
+      "firma": "spec/tanda-alinear-hermanas-del-bloque",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "extracto": "S16 · RN-10 se implementa una sola vez (en simular.ts) y RF-06 la reutiliza" }
       ],
       "destino_sugerido": "ninguno",
-      "alcance": "proyecto",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "gestion.test.ts C2..C5",
-      "severidad": "baja",
-      "confianza": "inferida"
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
     }
   ]
 }
