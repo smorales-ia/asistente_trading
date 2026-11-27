@@ -2,7 +2,7 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
@@ -186,6 +186,12 @@
       "resultado": "otra_vuelta 2",
       "fecha": "2026-11-27T20:57:18.245Z",
       "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-27T20:59:21.251Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
     }
   ],
   "tanda": {
@@ -334,7 +340,7 @@
           "RF-07"
         ],
         "base": true,
-        "etapa": "construccion",
+        "etapa": "gate",
         "resultado": null,
         "vueltas": 2,
         "causa": null,
