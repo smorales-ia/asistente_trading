@@ -78,10 +78,11 @@ dos revisiones de citas…» (pendiente 5).
 
 ## Etiquetas del repo (las crea Claude con `gh label create`)
 
-`fabrica` (disparo) · `fabrica-pausa` · `revision-sergio` · `en-dev` · `riesgo:bajo` · `riesgo:medio` · `riesgo:alto` ·
+`fabrica` (disparo) · `revision-sergio` · `en-dev` · `riesgo:bajo` · `riesgo:medio` · `riesgo:alto` ·
 `origen:sentry` · `origen:bibliotecario` · `origen:pedido` · `parte-diario` · `actualizar-rama` · `conflicto-dev` ·
 `error` · `pedido` · `mejora` · `aprendizaje-a-codigo` · `decision-de-producto`. **No** se crean `fabrica-cuenta-pro` ni
-`fabrica-motor-respaldo`: son interruptores (existir = encendido).
+`fabrica-motor-respaldo` ni **`fabrica-pausa`**: son interruptores (existir = encendido). `fabrica-pausa` se creó por error el
+17-nov-2026 y tuvo la fábrica en pausa hasta que Sergio la borró el 26-nov; para pausar, se crea; para seguir, se borra.
 
 ## Lo que Sergio deja listo una vez (Fase 0)
 
