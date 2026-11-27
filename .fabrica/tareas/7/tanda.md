@@ -2,16 +2,16 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 3/9 «motor: simulación, costos, tamaño, escalera, vetos»
-- **Bloques:** 9 · listos 2 · parciales 0 · bloqueados 0 · por hacer 7
+- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 4/9 «estrategias E1, E2, E3 y estadística»
+- **Bloques:** 9 · listos 3 · parciales 0 · bloqueados 0 · por hacer 6
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
 | 1 | cimientos: monorepo, radar-core, indicadores, config | RF-01, RF-02 | sí | cerrada | listo | 1 | — |
 | 2 | datos: descargas, velas alineadas, eventos macro, manifiesto | RF-03, RF-04 | sí | cerrada | listo | 2 | — |
-| 3 | motor: simulación, costos, tamaño, escalera, vetos | RF-05, RF-06, RF-07 | sí | aprobacion | — | 2 | — |
-| 4 | estrategias E1, E2, E3 y estadística | RF-08, RF-09 | no | spec | — | 0 | — |
+| 3 | motor: simulación, costos, tamaño, escalera, vetos | RF-05, RF-06, RF-07 | sí | cerrada | listo | 2 | — |
+| 4 | estrategias E1, E2, E3 y estadística | RF-08, RF-09 | no | pruebas | — | 0 | — |
 | 5 | matriz de corridas y clasificación | RF-10, RF-11 | no | spec | — | 0 | — |
 | 6 | Supabase: esquema, Storage, subida, informe, fixtures | RF-12, RF-13, RF-14 | no | spec | — | 0 | — |
 | 7 | IF-01: corridas, detalle, combinaciones, pre-registro, datos | RF-15, RF-16, RF-17 | no | spec | — | 0 | — |

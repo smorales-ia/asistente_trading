@@ -2,8 +2,8 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -204,6 +204,18 @@
       "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
       "fecha": "2026-11-27T21:11:21.578Z",
       "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-27T21:13:12.142Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/9 «estrategias E1, E2, E3 y estadística»: empieza",
+      "fecha": "2026-11-27T21:13:12.155Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
     }
   ],
   "tanda": {
@@ -229,7 +241,7 @@
       "RF-18",
       "INT-1"
     ],
-    "bloque_actual": 3,
+    "bloque_actual": 4,
     "bloques": [
       {
         "k": 1,
@@ -352,8 +364,8 @@
           "RF-07"
         ],
         "base": true,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -396,12 +408,45 @@
           "RF-09"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "packages/backtest/config/params.yaml",
+          "packages/backtest/config/prereg.md",
+          "packages/backtest/src/estrategias.test.ts",
+          "packages/radar-core/fixtures/casos/e1.json",
+          "packages/radar-core/fixtures/casos/e2.json",
+          "packages/radar-core/fixtures/casos/e3.json",
+          "packages/radar-core/fixtures/estadistica/hoja.json",
+          "packages/radar-core/fixtures/estadistica/paridad.json",
+          "packages/radar-core/src/estadistica/azar.test.ts",
+          "packages/radar-core/src/estadistica/azar.ts",
+          "packages/radar-core/src/estadistica/hoja.test.ts",
+          "packages/radar-core/src/estadistica/metricas.test.ts",
+          "packages/radar-core/src/estadistica/metricas.ts",
+          "packages/radar-core/src/estadistica/montecarlo.test.ts",
+          "packages/radar-core/src/estadistica/montecarlo.ts",
+          "packages/radar-core/src/estadistica/percentil.test.ts",
+          "packages/radar-core/src/estadistica/percentil.ts",
+          "packages/radar-core/src/estadistica/tipos.ts",
+          "packages/radar-core/src/estrategias/casos.test.ts",
+          "packages/radar-core/src/estrategias/comun.test.ts",
+          "packages/radar-core/src/estrategias/comun.ts",
+          "packages/radar-core/src/estrategias/e1.test.ts",
+          "packages/radar-core/src/estrategias/e1.ts",
+          "packages/radar-core/src/estrategias/e2.test.ts",
+          "packages/radar-core/src/estrategias/e2.ts",
+          "packages/radar-core/src/estrategias/e3.test.ts",
+          "packages/radar-core/src/estrategias/e3.ts",
+          "packages/radar-core/src/estrategias/tipos.ts",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/src/motor/tipos.ts",
+          "scripts/producto/montecarlo-paridad.ts",
+          "scripts/producto/referencia-estadistica.mjs"
+        ]
       },
       {
         "k": 5,
