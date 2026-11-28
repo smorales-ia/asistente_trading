@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-11-27-fa137-exclude-dir",
+  "titulo": "FA-137: la ceguera no reconoce --exclude-dir=.fabrica pegado a la comilla de cierre del backtick",
+  "contexto": "Tanda 1 del Radar (issue #7, PR #9 borrador) bloqueada el 26-nov-2026 en la fase «solo specs» y desbloqueada el 27-nov-2026 desde el PC del responsable (DF-108).",
+  "agente": "sesion-local",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-11-27T15:00:00Z",
+  "paso": "cierre",
+  "pr": "https://github.com/smorales-ia/asistente_trading/pull/9",
+  "lecturas": {
+    "archivos": [
+      ".claude/hooks/ceguera.mjs",
+      "scripts/fabrica/bloqueo.mjs"
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "La regex EXCLUYE_FABRICA de ceguera.mjs no admite el backtick después de «.fabrica»: un criterio con «--exclude-dir=.fabrica» pegado a la comilla de cierre queda como «mira la carpeta», y si se aclara en la prosa, acusa que el criterio «nombra la carpeta».",
+      "sintoma": "La spec de la tanda quedó BLOQUEADA por FA-137 aunque el comando del criterio excluía .fabrica; al reescribir la prosa, el chequeo pasó a acusar «nombra la carpeta».",
+      "causa_raiz": "El lookahead final de EXCLUYE_FABRICA (/(?=['\"\\s)|;&]|$)/) no incluye el backtick, y el criterio se escribe en Markdown con el comando entre backticks.",
+      "solucion": "Poner el flag antes del patrón y de la ruta (grep -rn --exclude-dir=.fabrica \"<patrón>\" .) y no escribir .fabrica en la prosa del criterio; después, estado.mjs desbloquear 7 y commit chore(backtest): desbloquea #7.",
+      "prevencion": "Admitir el backtick en el lookahead de EXCLUYE_FABRICA (hook núcleo del manifiesto: se arregla en smorales-ia/fabrica). Mientras tanto, validar cada 01-spec con criteriosCiegos() desde el PC antes de que la lea el auditor.",
+      "firma": "factory/ceguera-exclude-dir-backtick",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "criteriosCiegos(texto) de .claude/hooks/ceguera.mjs sobre la spec de INT-1 de la Tanda 1 (lo corrió la sesión que desbloqueó #7 el 27-nov-2026; esta captura la escribe otra sesión a partir de su informe)",
+          "extracto": "El criterio con «--exclude-dir=.fabrica` » al final salía como ciego; con el flag antes del patrón y sin «.fabrica» en la prosa, la lista quedó vacía y estado.mjs desbloquear 7 siguió."
+        }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/fabrica.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos bloquea a ratos con «no encuentro factory.config.json en refs/remotes/origin/HEAD» aunque la config esté en la ref; repetir el mismo comando basta. leerConfigRemota() convierte cualquier fallo de git cat-file (timeout de 3 s, git ocupado) en ese mensaje y descarta el stderr.",
+      "sintoma": "Unas 8 veces en una hora, en un worktree del PC con otras dos sesiones haciendo git en el mismo repo, un comando cualquiera salió bloqueado con ese motivo; el mismo comando repetido pasó.",
+      "causa_raiz": "No confirmada: git cat-file tarda 0,12–0,15 s y 12 lecturas concurrentes más un fetch no lo reproducen. El hook esconde la causa: timeout 3000 ms, stderr descartado y un solo mensaje para todo fallo.",
+      "solucion": "Repetir el comando. Pedido en smorales-ia/fabrica (issue 13): distinguir ref sin archivo de fallo de git, mostrar el stderr y reintentar una vez antes de bloquear.",
+      "prevencion": "Mientras no llegue el arreglo, mandar los comandos de Bash de a uno cuando el guardia empiece a fallar y repetir el bloqueado.",
+      "firma": "factory/guardia-config-remota-intermitente",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "for i in 1 2 3 4 5 6; do time git cat-file blob refs/remotes/origin/HEAD:factory.config.json > /dev/null; done",
+          "extracto": "0.142 s · 0.148 s · 0.148 s · 0.124 s · 0.133 s · 0.141 s (sin fallos); los bloqueos del guardia ocurrieron con el mismo repo y la misma ref."
+        }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/fabrica.md",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

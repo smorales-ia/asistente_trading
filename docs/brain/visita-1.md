@@ -45,7 +45,11 @@ Claude creó las rutinas «Fábrica · Radar» y «Reanudador · Radar» por API
 Sergio dio acceso a la app de Claude en GitHub a este repo. No hacen falta el token de Doppler, el ambiente `radar`
 ni el disparo por API: ver [rutinas-fabrica](rutinas-fabrica.md) §Identificadores.
 
-### 4 · Los 3 merges (5 min)
+### 4 · Los 3 merges (5 min) · hechos el 26-nov-2026
+
+> Resultado: PR #1, #3 y #4 mergeados a `dev`, #5 a `qa` y #6 a `main`. `iapro-dev` quedó con `0001` y `0002`
+> aplicadas; `iapro-qa` estaba pausado y hubo que reanudarlo ([supabase](supabase.md) §Cómo llega una migración). Con la
+> llave en `main`, `fabrica-issues.yml` creó el issue #7 (Tanda 1). La Visita 1 quedó cerrada.
 
 1. El PR de arranque (#1, a `dev`) → botón verde «Merge pull request» cuando el gate esté en verde. Al entrar a `dev`,
    `supabase-deploy` aplica las migraciones en `iapro-dev`.
