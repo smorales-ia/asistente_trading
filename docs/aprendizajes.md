@@ -31,3 +31,21 @@ remoto pide confirmación.
 **Prevención futura:** la CLI sigue fijada (3.2.0); al subirla de versión mayor, leer sus notas de cambio. Las dos
 lecciones son de la plataforma Supabase: van a la fábrica por el buzón (firmas `supabase/cli3-db-push-remote` y
 `supabase/cli3-yes-en-ci`).
+
+### 2026-11-27 — FA-137: la ceguera no reconoce `--exclude-dir=.fabrica` pegado a la comilla de cierre del backtick
+**Contexto:** Tanda 1 del Radar (issue #7, PR #9 borrador) bloqueada el 26-nov-2026 en la fase «solo specs» y
+desbloqueada el 27-nov-2026 desde el PC del responsable (DF-108); sesión local (captura
+`.fabrica/sesiones/2026-11-27-fa137-exclude-dir.json`).
+**Inconveniente:** (1) la spec de la tanda quedó bloqueada por FA-137 aunque el comando del criterio excluía la carpeta
+de la fábrica, y al reescribir la prosa el chequeo pasó a acusar que el criterio «nombra la carpeta»; (2) el guardia de
+comandos bloqueó a ratos con «no encuentro `factory.config.json` en refs/remotes/origin/HEAD», y al repetir el mismo
+comando pasaba.
+**Causa raíz:** (1) el lookahead final de `EXCLUYE_FABRICA` en `.claude/hooks/ceguera.mjs` no admite el backtick con que
+Markdown cierra el comando; (2) no confirmada: `leerConfigRemota()` convierte cualquier fallo de `git cat-file` en ese
+mismo mensaje y descarta el stderr (las mediciones dieron 0,12–0,15 s, sin fallos).
+**Solución aplicada:** (1) el flag antes del patrón y de la ruta, sin nombrar la carpeta en la prosa, y
+`estado.mjs desbloquear 7`; (2) repetir el comando. Datos en `docs/brain/fabrica.md` §Pendientes, puntos 6 y 7.
+**Prevención futura:** los dos son hooks núcleo de la fábrica: se arreglan en `smorales-ia/fabrica` (issues 12 y 13 de
+ese repo) y van por el buzón (firmas `factory/ceguera-exclude-dir-backtick` y
+`factory/guardia-config-remota-intermitente`). Mientras tanto, validar cada `01-spec` con `criteriosCiegos()` desde el
+PC y mandar los comandos de a uno si el guardia empieza a fallar.

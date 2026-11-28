@@ -4,7 +4,8 @@
   "actualizado": "2026-11-27",
   "tareas_procesadas": [],
   "sesiones_procesadas": [
-    "2026-11-26-supabase-cli3-remote"
+    "2026-11-26-supabase-cli3-remote",
+    "2026-11-27-fa137-exclude-dir"
   ],
   "barrido": {
     "version_fabrica": "1.1.0",
@@ -468,6 +469,52 @@
           "issue": "2026-11-26-supabase-cli3-remote",
           "sesion": "2026-11-26-supabase-cli3-remote",
           "fecha": "2026-11-26",
+          "fuga": false
+        }
+      ]
+    },
+    "factory/ceguera-exclude-dir-backtick": {
+      "alcance": "factory",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "ultima_cita": "2026-11-27",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        ".claude/hooks"
+      ],
+      "enviada": "2026-11-28",
+      "destino_actual": "enviada a la fábrica (buzón FB-08) · dato en docs/brain/fabrica.md:80",
+      "ocurrencias": [
+        {
+          "issue": "2026-11-27-fa137-exclude-dir",
+          "sesion": "2026-11-27-fa137-exclude-dir",
+          "fecha": "2026-11-27",
+          "fuga": false
+        }
+      ]
+    },
+    "factory/guardia-config-remota-intermitente": {
+      "alcance": "factory",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "ultima_cita": "2026-11-27",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        ".claude/hooks"
+      ],
+      "enviada": "2026-11-28",
+      "destino_actual": "enviada a la fábrica (buzón FB-08) · dato en docs/brain/fabrica.md:90",
+      "ocurrencias": [
+        {
+          "issue": "2026-11-27-fa137-exclude-dir",
+          "sesion": "2026-11-27-fa137-exclude-dir",
+          "fecha": "2026-11-27",
           "fuga": false
         }
       ]
