@@ -1,48 +1,34 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "apps/dashboard/lib/backtest/combinaciones.ts",
       "linea": 14,
-      "detalle": "Los tipos de las filas de la base (CorridaLeida, CombinacionLeida, EstrategiaLeida, ActivoLeido) están escritos a mano. La skill plataforma-datos exige tipos TS generados desde el esquema (pnpm supabase gen types). Las mismas formas se repiten a mano en app/backtest/page.tsx (Corrida, Opcion) y en app/backtest/corridas/[codigo]/page.tsx (Fila): cada tabla tiene 2 o 3 fuentes de tipo. El desvío está declarado en 03-construccion.md, pero la regla sigue sin cumplirse.",
-      "sugerencia": "Dejar un único módulo lib/backtest/tipos.ts con las interfaces de fila que usan las tres pantallas y, cuando haya base local, reemplazarlo por lo generado. Si el responsable acepta el desvío, descartarlo con razón escrita en 06-aprobacion.json."
-    },
-    {
-      "severidad": "media",
-      "archivo": "apps/dashboard/lib/backtest/combinaciones.ts",
-      "linea": 10,
-      "detalle": "ACTIVOS_MATRIZ y TIMEFRAMES_MATRIZ fijan a mano los 5 activos y los 2 timeframes, y son otra fuente de lo que ya dicen la tabla `activos` (seed) y packages/backtest/config/instruments.yaml (FA-05, FA-55). Si cambia un id, la matriz pierde celdas en silencio. TIMEFRAMES también se declara en lib/backtest/corridas.ts.",
-      "sugerencia": "Armar las columnas con los ids que ya lee `leerCombinaciones` (datos.activos, con orden por id o por una columna de orden) y reusar TIMEFRAMES de corridas.ts en vez de repetirlo."
+      "detalle": "Los tipos de fila (CorridaLeida, CombinacionLeida, etc.) siguen escritos a mano en vez de generados con pnpm supabase gen types. El aprobador lo descartó con razón escrita (sin base local en este entorno) y queda como deuda del PR.",
+      "sugerencia": "Reemplazar las interfaces por los tipos generados cuando haya base local o en el CI."
     },
     {
       "severidad": "baja",
       "archivo": "apps/dashboard/app/backtest/combinaciones/page.tsx",
       "linea": 12,
-      "detalle": "Las páginas combinaciones, preregistro y datos no llaman a exigirSesion(); dependen del layout de INT-1. Hasta entonces un visitante sin sesión ve la página vacía en vez de ir a /entrar. RLS protege los datos, así que no hay fuga y está anotado como pendiente.",
-      "sugerencia": "Verificar en INT-1 que el layout de /backtest llama a exigirSesion(), y que el test de INT-1 cubre las tres rutas."
+      "detalle": "Las páginas combinaciones, preregistro y datos no llaman a exigirSesion(); dependen del layout de INT-1. RLS protege los datos.",
+      "sugerencia": "Verificar en INT-1 que el layout de /backtest llama a exigirSesion() y que el test lo cubre."
     },
     {
       "severidad": "baja",
       "archivo": "supabase/tests/0006_combinaciones.test.sql",
       "linea": 1,
-      "detalle": "El pgTAP de 0006 (C14-C19) no se corrió: no hay Docker ni pgTAP aquí. La RPC mezcla parámetros homónimos de columnas, `on conflict on constraint` y un orden de historial leído por ctid, que son los puntos que más fallan en la primera ejecución real.",
-      "sugerencia": "Que el CI o el auditor corra `pnpm supabase test db` antes del merge; no hay cambio de código que pedir ahora."
+      "detalle": "El pgTAP de 0006 (RF-16 C14-C19) no se corrió aquí (sin Docker).",
+      "sugerencia": "Correr pnpm supabase test db en el CI o en la auditoría antes del merge."
     },
     {
       "severidad": "baja",
       "archivo": "apps/dashboard/lib/backtest/corridas.ts",
       "linea": 1,
-      "detalle": "csvSummary no neutraliza celdas que empiezan con =, +, - o @ (inyección en planillas). Está anotado como fuera de alcance y los valores vienen de la base, así que el riesgo es bajo.",
-      "sugerencia": "Dejarlo como pendiente del PR; si se corrige, prefijar con un apóstrofo solo los textos (no los números)."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "apps/dashboard/app/backtest/page.tsx",
-      "linea": 104,
-      "detalle": "Los rótulos «Periodo» y la cabecera usan «Periodo» sin tilde de uso variable; la Spec usa «periodo» como columna. Es solo un rótulo, pero conviene que el glosario de la Spec §14 lo fije.",
-      "sugerencia": "Dejar tal cual si la Spec escribe «Periodo»; si no, alinear el rótulo con el glosario."
+      "detalle": "csvSummary no neutraliza celdas que empiezan con =, +, - o @. Anotado como fuera de alcance; los valores vienen de la base.",
+      "sugerencia": "Dejarlo como pendiente del PR."
     }
   ]
 }

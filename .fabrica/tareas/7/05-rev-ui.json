@@ -6,7 +6,7 @@
       "severidad": "baja",
       "archivo": "apps/dashboard/components/ui/button.tsx",
       "linea": 1,
-      "detalle": "Los componentes de components/ui son elementos HTML nativos con clases, no shadcn sobre @base-ui/react como fija stack-app. No hay Radix ni asChild, así que no rompe lo innegociable; la spec (S10) lo permite mientras ningún componente necesite un primitivo con comportamiento.",
+      "detalle": "Los componentes de components/ui son elementos HTML nativos con clases, no shadcn sobre @base-ui/react como fija stack-app. No hay Radix ni asChild, así que no rompe lo innegociable; la spec (S10) lo permite mientras ningún componente necesite un primitivo con comportamiento. Vuelta 2: sin cambios de pantalla (solo combinaciones.ts y dos tests); se mantiene.",
       "sugerencia": "Cuando llegue un diálogo, menú o select con comportamiento, usar @base-ui/react (render prop + nativeButton) y no reescribir a mano."
     },
     {
