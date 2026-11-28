@@ -2,8 +2,8 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -504,6 +504,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-11-28T02:46:18.437Z",
       "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-28T02:47:14.498Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 9/9 «integración»: empieza",
+      "fecha": "2026-11-28T02:47:14.512Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
     }
   ],
   "tanda": {
@@ -529,7 +541,7 @@
       "RF-18",
       "INT-1"
     ],
-    "bloque_actual": 8,
+    "bloque_actual": 9,
     "bloques": [
       {
         "k": 1,
@@ -902,8 +914,8 @@
           "RF-18"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -931,12 +943,20 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "apps/dashboard/app/backtest/integracion.test.tsx",
+          "apps/dashboard/app/backtest/layout.tsx",
+          "apps/dashboard/components/backtest/navegacion-backtest.tsx",
+          "apps/dashboard/lib/backtest/integracion-datos.test.ts",
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/integracion.test.ts",
+          "supabase/tests/integracion_backtest.test.sql"
+        ]
       }
     ]
   },

@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-28T02:50:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "C26, C27, S1", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-ui.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El bloque 8 (RF-18) cierra en la vuelta 2. El único pendiente de la vuelta 1, la constante BLOQUES duplicada en orquestar.ts, se atendió: ahora se importa de matriz/plan.ts, con la misma lista y el mismo orden. El gate está verde en ef3c0c6, que es el último commit de código. Los cuatro revisores aprobaron, solo con observaciones bajas.",
+      "sintoma": "El diff de código entre 825b3fd y HEAD cambia solo orquestar.ts (+1 −2). Entre ef3c0c6 y HEAD solo cambió .fabrica.",
+      "solucion": "Decisión listo, sin pendientes ni descartes. Quedan como deuda del PR para INT-1 o Sergio: C26 en aviso hasta que se copie el yml a .github/workflows (S1, con el OK de Sergio), el pgTAP de 0007 sin correr porque no hay daemon de docker, FUENTES duplicada en datos-mercado.ts, celda() sin neutralizar @ ni Markdown, y los secretos en el env del job durante pnpm install.",
+      "firma": "factory/bloque-listo-pendiente-unico-atendido",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-18"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 825b3fd..HEAD -- . ':(exclude).fabrica'", "extracto": "+import { BLOQUES } from '../matriz/plan.ts' · −export const BLOQUES = [...]" },
+        { "comando": "git diff --name-only ef3c0c6..HEAD", "extracto": "solo .fabrica/tareas/7/*" },
+        { "ruta": "packages/backtest/src/matriz/plan.ts", "linea": 9 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

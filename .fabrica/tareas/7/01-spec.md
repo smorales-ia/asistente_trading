@@ -1,195 +1,240 @@
-# Spec · bloque 8/9 · corrida en GitHub Actions (tarea 7)
+# Spec · bloque 9/9 · integración (tarea 7)
 
 Estado: LISTA
 <!-- La compone scripts/fabrica/estado.mjs al empezar el bloque con las specs de la fase specs; no se edita a mano.
-     Con varias RF, los criterios se citan con su RF: «RF-18 · C1». -->
+     Con varias RF, los criterios se citan con su RF: «INT-1 · C1». -->
 
-- **Bloque:** 8/9 · **RF:** RF-18 · **Base:** no
+- **Bloque:** 9/9 · **RF:** INT-1 · **Base:** no
 
 ---
 
-<!-- 01-spec-RF-18.md -->
-# Spec · tarea 7 · RF-18 · Corrida en GitHub Actions (`backtest-corrida.yml`)
+<!-- 01-spec-INT-1.md -->
+# Spec · tarea 7 · INT-1 · Integración de la Tanda 1 (backtest y consola IF-01)
 
 Estado: LISTA
 
-- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 8 «corrida en GitHub Actions»)
+- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 9 «integración»)
+
+## Qué la destrabó (27-nov-2026, al desbloquear #7; no fue decisión de producto)
+Esta spec estuvo bloqueada por alcance sin dueño: que la pantalla Datos lea `data/manifest.json` del bucket `datos-mercado`
+con la sesión de un `dueno` o `lector` lo excluían RF-17 (§3 NO, «→ RF-18») y RF-18 (§3 SÍ «sin políticas para
+`authenticated` ni `anon`» y su C27), y además RF-17 bajaba `manifest.json` mientras RF-18 subía `data/manifest.json`.
+La Spec ya decide: la pantalla Datos muestra el manifiesto «subido a Storage» (§8.2) y `authenticated` lee si es `dueno` o
+`lector` (§6.1). INT-1 no lo podía arreglar sin tocar los tests de los bloques 7 y 8 (referencia §Tanda: los tests de
+bloques anteriores no se tocan). Se destrabó en la fase specs, reescribiendo dos specs hermanas:
+1. `01-spec-RF-18.md`: la migración del bucket `datos-mercado` agrega **una** política `select` en `storage.objects` para
+   `authenticated`, con `bucket_id = 'datos-mercado'`, `name = 'data/manifest.json'` y `es_lector()` (el patrón del bucket
+   `backtests` de RF-12 C17). Sin políticas de escritura. C27 queda así: como `dueno`, la cuenta del objeto
+   `data/manifest.json` da 1; un objeto `data/raw/x.csv` da 0; un usuario sin fila y `anon` dan 0.
+2. `01-spec-RF-17.md`: `RUTA_MANIFIESTO = 'data/manifest.json'`; C10 y C19 bajan ese objeto.
+Con eso esta spec quedó `Estado: LISTA` (C5 (c) y C12 ya lo suponían).
 
 ## 1. Objetivo
-Que el backtest completo corra solo en GitHub Actions cuando el merge de la Tanda 1 entra a `dev`, sin que Sergio haga
-nada: firma el pre-registro, baja los datos, corre los 8 bloques, sube los resultados a `iapro-dev`, escribe el informe,
-aplica la decisión por combinación y abre el issue «Puerta 1» con una mención a Sergio; y que después se pueda repetir un
-bloque a mano. La lógica vive en una orden de la CLI que se puede probar (`pnpm backtest corrida`) y el workflow queda
-escrito como archivo listo para copiar a `.github/workflows/`, que la fábrica no puede escribir (§3 NO, S1).
+Probar juntas las piezas que los bloques 1 a 8 construyeron por separado y agregar solo lo mínimo para que calcen: en la
+consola IF-01, un menú entre las pantallas y la exigencia de sesión en todo `/backtest`; en la CLI, que el despachador
+conozca todas las órdenes que invoca la corrida. Después se recorre el dato principal de punta a punta: pre-registro
+firmado → corridas clasificadas → combinación decidida → resumen «Puerta 1». Es para Sergio (`dueno`) y un `lector`, que
+leen la consola, y para la corrida automática de Actions, que escribe en `iapro-dev`.
 
 ## 2. Contexto (fuentes)
-- Spec §3.3 RF-18 (requisito y «Listo cuando») · §3.2 («Solo lectura»: la firma y la decisión las escribe `backtest-corrida.yml` por RPC) · §3.3 RF-02 («ningún bloque de `backtest-corrida.yml` corre sin pre-registro firmado»; firma con `firmado_por` = quien mergeó y tag `prereg-AAAA-MM-DD` sobre el commit del merge) · RF-16 (la RPC la llama el workflow tras `prueba`) · RF-10 (bloques) · RF-12 (`subir`) · RF-13 (`informe`).
-- Spec §2.3 DE-12 (las corridas completas corren en Actions; la fábrica solo prueba con fixtures) · §2.5 (`.github/workflows/backtest-corrida.yml` es del producto; `data/manifest.json`) · §5.3 RN-25 (`prueba` una sola vez) · §5.4 RN-26 (orden y nombres de los bloques) · §5.5 RN-30 y §1.3 (Puerta 1 = una estrategia `activa` en ≥ 3 de 5 activos).
-- Spec §6.2 (`preregistros`, `criterios`, `combinaciones`) · §6.4 (`firmar_preregistro`, `decidir_combinacion`) · §7.1 (los datos descargados de las corridas en Actions viven en el bucket `datos-mercado/` con el mismo manifiesto) · §12.1 y §12.2 (environments `dev` y `produccion`; buckets `backtests`, `datos-mercado`; repo privado) · §12.4.
-- Spec §10 RNF-02, RNF-06 · §11 RT-08 (nunca prd desde tests, scripts o sesiones), RT-12 (la nube de la fábrica no descarga).
-- Issue #7 §Respuestas (issue.md:23–25, :28): «la firma es el merge de esta tanda a dev; la hace backtest-corrida.yml antes de cualquier bloque»; «Decisión por combinación (RF-16): la aplica backtest-corrida.yml con RN-28 a RN-30»; «Corrida (RF-18): sola al entrar el merge a dev (environment dev, Supabase iapro-dev), y abre el issue «Puerta 1» con mención a Sergio»; «el supuesto más conservador… en los pendientes del PR».
-- Plan de la llave `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` §Qué pasa después del merge (secuencia) y su línea «Lo que la llave no abre: las rutas de la fábrica (`rutas-fabrica`…)».
-- `.fabrica/llave.json` (`abre`: `arranque-sin-etiqueta`, `sin-pausa-specs`, `pr-listo`; no `rutas-fabrica`) · `.claude/hooks/candado.mjs:104` (`.github/**` en `FIJAS`) · `.claude/hooks/llave.mjs:50-69` (`RUTAS_ABIERTAS` no incluye `backtest-corrida.yml`) · referencia §Tanda «Con llave» (lo que la llave no abre va a «Alcance NO» con ruta y causa).
-- Convenciones del CI: `.github/README.md` («las acciones van por SHA», `ubuntu-24.04`, Node de `.nvmrc`, «datos del evento y secretos solo por `env:`», nunca `pull_request_target`; los workflows de ciertos eventos «rigen recién cuando llegan a `main`») · `.github/workflows/supabase-deploy.yml` (SHA de `checkout`, `setup-node` y `pnpm/action-setup`; dispara en `push` a `dev` con `paths: supabase/**`).
-- `docs/brain/visita-1.md:23-32` (el environment `dev` ya tiene `SUPABASE_PROJECT_REF` y `SUPABASE_SECRET_KEY`, «la que usa la corrida automática del backtest») · `docs/brain/supabase.md:59` (buckets «sin verificar en vivo») · `docs/brain/ambientes.md:26` (formato de `SUPABASE_URL`).
-- `factory.config.json` → `proyecto.mencion_github` (la cuenta de Sergio, la misma que es dueña del repo `repo.github`).
-- Specs hermanas (lo que dejan a RF-18; Grep `RF-18` en las specs de la tanda): `01-spec-RF-02.md` §3 NO (llamar `firmar_preregistro()`, crear el tag, ningún bloque sin firma); `01-spec-RF-03.md` §3 NO (bucket `datos-mercado/` y descarga en Actions) y P1 (manifiesto en git); `01-spec-RF-10.md` §3 NO (firma, tag, `datos-mercado/`, orden de los bloques); `01-spec-RF-11.md` §3 NO y P1 (quién carga la fila de `criterios`); `01-spec-RF-12.md` §3 NO (bucket `datos-mercado/`; llamar `subir` desde el workflow; elegir `dev` o `prd`); `01-spec-RF-04.md` §6 (si `velas` falla, la corrida se detiene ahí) y §3 NO línea 101 (subir velas o eventos a Storage); `01-spec-RF-13.md` §3 NO (llamar `informe` desde `backtest-corrida.yml` y abrir el issue «Puerta 1»); `01-spec-RF-14.md` §3 NO líneas 75–76 y P1 (llamar `fixtures` desde el workflow); `01-spec-RF-16.md` §3 NO y P4 (llamar `pnpm backtest decidir` tras el bloque `prueba`; deja `results/decision.json`); `01-spec-RF-17.md` §3 NO línea 33 (bucket `datos-mercado`, su política de lectura con `es_lector()` y la subida de `data/manifest.json`); `01-spec-INT-1.md` §Qué la destrabó punto 1 (la política `select` acotada al manifiesto). Todo está en §3 SÍ, salvo dos que la Spec RF-18 no pide y van a §3 NO con su causa (velas y eventos a Storage; `fixtures`).
-- Skills `plataforma-datos` (bucket en migración, RLS, pgTAP, service role solo en Actions, mocks), `stack-app` (Vitest co-ubicado, sin dependencias nuevas), `reglas-proyecto` (§1.5 regla 4: el sistema no opera).
-- Mapa: RF-18 sin ⚠. Premisa medida (FA-48, 27-nov-2026): no existe `packages/` (ningún `package.json` bajo `packages/`) ni `.github/workflows/backtest-corrida.yml`; `supabase/migrations/` solo tiene `0001_base.sql` y `0002_backtest.sql`, y ninguna crea el bucket `datos-mercado`. Nada de RF-18 está hecho.
+- Spec §3.4 fila 9 («integración», INT-1) · §3.2 (las cinco pantallas, sus rutas, ruta base `/backtest`, «Solo lectura»:
+  la firma y la decisión las escribe `backtest-corrida.yml` por RPC) · §8.2 (filas Corridas, Detalle, Estrategias y
+  combinaciones, Pre-registro, Datos) · §8.1 (Server Components, mensaje canónico, sin Radix) · §8.3 fila «Entrar».
+- Spec §3.3 RF-02, RF-03, RF-04, RF-10, RF-11, RF-12, RF-13, RF-15, RF-16, RF-17, RF-18 («Listo cuando» de cada una) ·
+  §5.5 RN-30 (Puerta 1) · §6.1 (`es_dueno()`, `es_lector()`; escribe solo el service role o una RPC) · §6.2
+  (`preregistros`, `criterios`, `backtests`, `combinaciones`) · §6.4 (`firmar_preregistro`, `decidir_combinacion`) · §7.1
+  (bucket `datos-mercado/` «con el mismo manifiesto») · §10 RNF-03, RNF-04 · §11 RT-08.
+- Issue #7 §Respuestas (issue.md:23-28): la firma es el merge y la hace `backtest-corrida.yml`; la decisión por
+  combinación la aplica el workflow y la pantalla es de solo lectura; la corrida abre el issue «Puerta 1»; «el supuesto
+  más conservador… en los pendientes del PR».
+- Lo que las specs de la tanda dejan a INT-1 (Grep `INT-1` en las specs de la tanda, 27-nov-2026), todo en §3 SÍ:
+  - `01-spec-RF-15.md` §3 NO: el menú entre las pantallas (clase «navegación») y `exigirSesion()` para las páginas de
+    RF-16 y RF-17 con `apps/dashboard/app/backtest/layout.tsx`.
+  - `01-spec-RF-16.md` §3 NO: la redirección sin sesión en `/backtest/combinaciones` y el menú; P4: que
+    `decision.json` y el resumen «Puerta 1» digan lo mismo.
+  - `01-spec-RF-17.md` §3 NO y S1: la redirección sin sesión de Pre-registro y Datos y las pruebas de navegación y
+    permisos por rol; P3: que el manifiesto de RF-03 se lea en la pantalla.
+  - `01-spec-RF-04.md` S3: «INT-1 prueba que calzan» `session_close_utc` de RF-02 y el horario de RF-04; su línea 257:
+    el despachador con todas las órdenes.
+  - `01-spec-RF-13.md` §2 y C19: la prueba de punta a punta del informe con las funciones reales y el despachador.
+  - `01-spec-RF-03.md` §2: INT-1 C11 (`descargar`, `verificar-datos`) y C13 (escritor del manifiesto).
+  - `01-spec-RF-02.md` P6: probar que `fuente_datos` de `instruments.yaml` coincide con el catálogo de RF-03.
+  - `01-spec-RF-11.md` §3 NO: traducir `agrupado` a `null` al subir. Ya lo trae `01-spec-RF-12.md` C9, y RF-12 C2 (c)
+    y C8 aceptan la curva `equity.svg` de la matriz: INT-1 no cambia `subir.ts`, lo prueba con la salida real (C8, S3).
+- Premisa medida (FA-48, 27-nov-2026): `apps/`, `packages/` y `.github/workflows/backtest-corrida.yml` no existen en la
+  rama (Glob de `{apps,packages}/**/package.json` vacío); `supabase/migrations/` trae `0001_base.sql` y `0002_backtest.sql`
+  y `supabase/tests/` sus dos pgTAP. `es_lector()` de `0001_base.sql:38-49` es verdadero para `rol in ('dueno','lector')`.
+  Ninguna spec de la tanda crea `apps/dashboard/app/backtest/layout.tsx`. Nada de INT-1 está hecho.
+- Skills `spec-factory` §Tanda (cuatro clases), `stack-app` (§Pantalla y servidor, §Tests), `plataforma-datos` (RLS,
+  RPC, pgTAP en base local, mocks), `reglas-proyecto` (cero lógica de negocio en la UI, mensaje canónico).
+- Mapa: RF-01…RF-18 sin ⚠. Sin adjuntos.
 
 ## 3. Alcance
 **SÍ**
-- Orden `pnpm backtest corrida <firmar|automatica|manual>` en la CLI de `packages/backtest`.
-- `corrida firmar`: valida entorno y `--firmado-por`; espera a que el esquema del backtest esté en la base (las migraciones del mismo merge las aplica `supabase-deploy.yml` en paralelo); si ya hay pre-registro vigente firmado, termina en 0 sin escribir nada y lo deja dicho en `GITHUB_OUTPUT` (`ya_firmado=1`); si no, corre `prereg` (RF-02), carga la fila vigente de `criterios` desde `criteria.yaml` si falta (S4), llama `firmar_preregistro()` por RPC con el tag del día y deja `ya_firmado=0` y `tag=prereg-AAAA-MM-DD` en `GITHUB_OUTPUT`.
-- `corrida automatica --mencion <cuenta>`: exige pre-registro firmado; datos; `correr --bloque` en el orden `base`, `gestion`, `veto`, `sesgo`, `robustez`, `no_vistos`, `portafolio`, `prueba`; `subir` de cada corrida de `results/`; `informe`; `decidir` (RF-16); y escribe `results/puerta1.md` con el resumen para el issue. Se corta en el primer paso que falla.
-- `corrida manual --bloque <bloque>`: exige pre-registro firmado; datos; ese bloque; `subir` de cada corrida de `results/`. Sin informe, sin decisión, sin issue.
-- Paso de datos: si el bucket `datos-mercado` tiene `data/manifest.json`, baja el manifiesto y cada archivo que lista y corre `verificar-datos`; si no, corre `descargar` de las 5 fuentes, `verificar-datos` y sube los archivos y el manifiesto al bucket. En los dos casos, después `velas` (RF-04).
-- Resumen «Puerta 1» (texto en español, sin exclamaciones): mención a la cuenta que recibe, por estrategia E1, E2, E3 cuántos activos tienen al menos una combinación `activa` «de 5», el umbral de `criteria.yaml` (`decision.puerta1_activos_min`), la tabla de combinaciones con decisión y motivo, el enlace a la corrida de Actions y los nombres de los `informe-*.md` del artefacto. Solo cifras y decisiones (RF-13: sin recomendaciones de operar).
-- Migración del bucket privado `datos-mercado` con **una** política `select` en `storage.objects` para `authenticated`, acotada a `bucket_id = 'datos-mercado'`, `name = 'data/manifest.json'` y `es_lector()` (el patrón de `backtests` en RF-12 C15, para que la pantalla Datos de RF-17 lea el manifiesto; Spec §8.2, §6.1); sin políticas de escritura ni para `anon`: escribe solo el service role. Con su pgTAP.
-- Archivo del workflow `packages/backtest/ci/backtest-corrida.yml`, listo para copiar tal cual a `.github/workflows/backtest-corrida.yml`, y un test que lo valida y que exige que la copia, si existe, sea idéntica.
-- Errores de toda la orden sin el valor de `SUPABASE_SECRET_KEY` ni el cuerpo de una respuesta de la base o de Storage.
+- Layout de `/backtest` (Server Component): llama `exigirSesion()` de RF-15 antes de pintar y pinta un menú con las cuatro
+  pantallas de nivel superior de Spec §3.2: Corridas, Estrategias y combinaciones, Pre-registro y Datos. El Detalle se abre
+  desde sus enlaces.
+- Que el error de orden desconocida de la CLI de `packages/backtest` nombre todas las órdenes (C11), si al llegar al
+  bloque 9 no lo hace.
+- Tests de integración de las cuatro clases (§5): pantallas con el cliente de Supabase simulado; la cadena de la CLI con
+  `fetch` simulado (matriz → `subir`; `decidir` → resumen «Puerta 1»; salida → `informe`; config → horario y catálogo de
+  fuentes); un pgTAP que recorre los permisos y los estados en la base local.
 
 **NO**
-- Crear o modificar `.github/workflows/backtest-corrida.yml`: está bajo el candado de todos los agentes (`.claude/hooks/candado.mjs:104`, `.github/**`) y la llave `radar-tanda1-20261125` no lo abre (no trae `rutas-fabrica` y `RUTAS_ABIERTAS` de `.claude/hooks/llave.mjs` no lo incluye). Lo copia una sesión con el OK de Sergio, en el mismo PR antes del merge (pendiente del PR, S1).
-- Tocar cualquier otro archivo de `.github/` (`supabase-deploy.yml`, `gate.yml`…) o cambiar sus disparadores.
-- Calcular la decisión de RN-28 a RN-30 por combinación y llamar `decidir_combinacion()` (→ #7 RF-16 · Spec §3.3 RF-16; `01-spec-RF-16.md` §3 SÍ, orden `pnpm backtest decidir`): aquí solo se invoca su orden en su lugar de la secuencia (S5).
-- Escribir el informe y subirlo a Storage (→ #7 RF-13 · Spec §3.3 RF-13; `01-spec-RF-13.md` §3 SÍ, orden `pnpm backtest informe`): aquí solo se invoca `informe`.
-- La lógica de cada bloque, `oos_corrido` y la negativa de `prueba` (→ #7 RF-10 · Spec §3.3 RF-10); la fila de `backtests` y Storage `backtests` (→ #7 RF-12 · Spec §3.3 RF-12); el hash y la fila de `preregistros` (→ #7 RF-02 · Spec §3.3 RF-02); descargar y verificar (→ #7 RF-03 · Spec §3.3 RF-03); velas y eventos (→ #7 RF-04 · Spec §3.3 RF-04). Se invocan, no se reescriben.
-- Subir `data/velas/` o `events/*.csv` a Storage o a Supabase: `01-spec-RF-04.md` §3 NO línea 101 lo deja a RF-18, pero la Spec RF-18 no lo pide (lo que guarda `datos-mercado/` son los datos descargados con su manifiesto, §7.1) y cada corrida rehace velas y eventos con `velas` (S13).
-- Correr `pnpm backtest fixtures` desde el workflow o commitear fixtures: `01-spec-RF-14.md` §3 NO líneas 75–76 lo deja a RF-18, pero la secuencia de la Spec RF-18 no lo nombra; la pregunta de quién lo corre ya está abierta en `01-spec-RF-14.md` P1 y `01-spec-INT-1.md` P3 (pendiente del PR, S13).
-- Las pantallas de IF-01 (→ #7 RF-15, RF-16, RF-17 · Spec §3.2; issue.md:15).
-- Commitear un `data/manifest.json` real a `dev` desde el workflow (el ruleset exige PR; ver P2) o ampliar el artefacto más allá de `results/`.
-- `jobs_runs` (RNF-06): la tabla es de la Tanda 2 (Spec §6.3) y no existe en esta tanda.
-- Cambiar `packages/backtest/config/**`, `package.json` raíz, `pnpm-lock.yaml` o `supabase/seed.sql`; dependencias nuevas (YAML con `yaml` de RF-02; red con `fetch` de Node 22).
-- Correr `pnpm backtest corrida` real desde la nube de la fábrica o desde un test (RT-08, RT-12).
+- Rehacer un bloque o cambiar un criterio de otra spec; tocar los tests de los bloques 1 a 8.
+- Cambiar `packages/backtest/src/subir.ts`: la curva `equity.svg` y `agrupado` → `null` ya están en RF-12 (C2, C8, C9).
+- La política de lectura del bucket `datos-mercado` y la ruta del manifiesto (ya van en las specs de RF-18 y RF-17,
+  §Qué la destrabó).
+- Cualquier migración nueva: INT-1 no cambia el esquema.
+- Escrituras desde `apps/dashboard` (Spec §3.2 «Solo lectura»), cerrar sesión, una página `/` o un menú de IF-02.
+- Poner `exigirSesion()` dentro de las páginas de RF-16 y RF-17 (la exige el layout, S1).
+- `.github/workflows/backtest-corrida.yml`: está bajo candado y la llave no lo abre (`01-spec-RF-18.md` §3 NO y S1). Va
+  como pendiente del PR.
+- Correr la matriz, `subir`, `decidir`, `informe` o `corrida` con variables reales desde la nube o desde un test (RT-08,
+  RT-12, DE-12).
+- Los fixtures reales de RF-01 y RF-14 y quién corre `pnpm backtest fixtures` (`01-spec-RF-14.md` P1; P3 aquí).
+- Probar que la corrida `veto` con y sin veto difiere (`01-spec-RF-07.md` P7): exige correr la matriz con velas y
+  eventos, no es unión de contratos.
+- La reducción del 50 % del viernes (RN-12, Fase 3; `01-spec-RF-07.md` §6): nadie la construye en la Tanda 1.
+- Dependencias nuevas.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `packages/backtest/src/corrida/supabase.ts` | crear | cliente mínimo por `fetch` inyectable: cabeceras, errores sin clave ni cuerpo, espera del esquema |
-| `packages/backtest/src/corrida/firmar.ts` | crear | subórden `firmar`: pre-registro, `criterios`, RPC `firmar_preregistro`, `GITHUB_OUTPUT` |
-| `packages/backtest/src/corrida/firmar.test.ts` | crear | C1–C8 |
-| `packages/backtest/src/corrida/datos-mercado.ts` | crear | bajar del bucket o descargar y subir; `verificar-datos`; `velas` |
-| `packages/backtest/src/corrida/datos-mercado.test.ts` | crear | C14–C17 |
-| `packages/backtest/src/corrida/puerta1.ts` | crear | lee `combinaciones` y escribe `results/puerta1.md` |
-| `packages/backtest/src/corrida/puerta1.test.ts` | crear | C18, C19 |
-| `packages/backtest/src/corrida/orquestar.ts` | crear | subórdenes `automatica` y `manual`: requisito de firma, secuencia, corte al primer error |
-| `packages/backtest/src/corrida/orquestar.test.ts` | crear | C9–C13, C20, C21 |
-| `packages/backtest/src/corrida/workflow.test.ts` | crear | C22–C26 (lee `../../ci/backtest-corrida.yml`) |
-| `packages/backtest/ci/backtest-corrida.yml` | crear | el workflow, para copiar a `.github/workflows/` |
-| `packages/backtest/src/cli.ts` | modificar | enrutar `corrida` (el archivo lo crea RF-02) |
-| `supabase/migrations/0007_datos_mercado.sql` | crear | bucket privado `datos-mercado` y su política de lectura de `data/manifest.json` (número: S6) |
-| `supabase/tests/0007_datos_mercado.test.sql` | crear | C27 |
+| `apps/dashboard/app/backtest/layout.tsx` | crear | `exigirSesion()` y `<NavegacionBacktest />` sobre `children` |
+| `apps/dashboard/components/backtest/navegacion-backtest.tsx` | crear | menú de la consola (sin estado ni eventos) |
+| `apps/dashboard/app/backtest/integracion.test.tsx` | crear | C1, C2, C4, C6, C9 |
+| `apps/dashboard/lib/backtest/integracion-datos.test.ts` | crear | C12, C13 |
+| `packages/backtest/src/cli.ts` | modificar | solo si hace falta para C11: el error de orden desconocida lista las órdenes |
+| `packages/backtest/src/integracion.test.ts` | crear | C8, C10, C11, C14, C15, C16 |
+| `supabase/tests/integracion_backtest.test.sql` | crear | C5, C7 |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 7`; no se repiten abajo):
 CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
 secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Del cambio.** En C1–C21: `fetch`, `sleep`, el reloj y `ejecutar(argv)` (que corre otra orden de la misma CLI y
-devuelve su código de salida) son dobles inyectados; `globalThis.fetch` está reemplazado (`vi.stubGlobal`) por una función
-que lanza «red prohibida en tests» y que nunca se llama; la raíz del paquete es una carpeta temporal con `config/` (copia
-de `packages/backtest/config/`), `data/` y `results/`; `GITHUB_OUTPUT` apunta a un archivo temporal. Salvo que el criterio
-diga otra cosa: `SUPABASE_URL = "https://ejemplo.invalid"`, `SUPABASE_SECRET_KEY = "clave-de-prueba-123"`, reloj
-`2026-11-27T03:00:00Z`, `ejecutar` devuelve 0, `corrida automatica` se llama con `--mencion usuario-de-prueba`, y el doble
-responde 200 a todo GET de esquema, al GET del pre-registro vigente
-`[{ "id": "00000000-0000-4000-8000-000000000001", "firmado_en": "2026-11-27T02:00:00Z" }]`, `[]` al GET de
-`combinaciones` y 200 al resto.
+**Del cambio.** Convenciones de los tests de `apps/dashboard`: las de `01-spec-RF-15.md` §5. Están simulados
+`@supabase/ssr`, `next/headers` y `next/navigation`: `redirect(r)` lanza `Error("NEXT_REDIRECT:" + r)`.
+`globalThis.fetch` lanza «red prohibida en tests» y las variables de entorno son las de prueba. Las páginas se pintan
+dentro del layout con `renderToStaticMarkup(await Layout({ children: await Page(props) }))`. Convenciones de los tests de
+`packages/backtest`: las de `01-spec-RF-18.md` §5: `fetch` inyectado, `globalThis.fetch` que lanza «red prohibida en
+tests», `SUPABASE_URL = "https://ejemplo.invalid"`, `SUPABASE_SECRET_KEY = "clave-de-prueba-123"` y la raíz del paquete
+es una carpeta temporal con `config/` (copia de `packages/backtest/config/`), `data/` y `results/`. Todos los datos son
+inventados. «Mensaje canónico» = «No pudimos completar la acción. Intenta nuevamente en unos segundos.»
 
-*Firma (`corrida firmar`)*
-- **C1** · Dado un entorno sin `SUPABASE_URL` ni `SUPABASE_SECRET_KEY` · Cuando se ejecuta `corrida firmar --firmado-por usuario-de-prueba` · Entonces sale con código 1, el error nombra las dos variables por su nombre y ni `fetch` ni `ejecutar` se llaman
-  · **Verifica:** `packages/backtest/src/corrida/firmar.test.ts` › «C1 · sin variables de la base no hace nada»
-- **C2** · Dado el entorno completo · Cuando se ejecuta `corrida firmar` sin `--firmado-por` y, aparte, con `--firmado-por ""` · Entonces cada caso sale con código 1 con un error que contiene «--firmado-por» y `fetch` no se llama
-  · **Verifica:** `firmar.test.ts` › «C2 · sin quién mergeó no firma»
-- **C3** · Dado el doble que responde 404 las dos primeras veces al GET `https://ejemplo.invalid/rest/v1/combinaciones?select=id&limit=1` y 200 a la tercera (y 200 a `preregistros`, `criterios` y `backtests` con el mismo `select=id&limit=1`) · Cuando se ejecuta `corrida firmar --firmado-por usuario-de-prueba` · Entonces `sleep` se llama exactamente 2 veces con 30000 y la orden sigue; y con 404 en las 20 rondas, sale con código 1, el error contiene «el esquema del backtest no está en la base», `sleep` se llamó 19 veces y no hubo ningún POST ni PATCH
-  · **Verifica:** `firmar.test.ts` › «C3 · espera el esquema que aplica supabase-deploy»
-- **C4** · Dado el GET `https://ejemplo.invalid/rest/v1/preregistros` con `vigente=eq.true` que devuelve la fila firmada por defecto · Cuando se ejecuta `corrida firmar --firmado-por usuario-de-prueba` · Entonces sale con código 0, la salida contiene «Ya hay un pre-registro firmado: la corrida automática no se repite», el archivo de `GITHUB_OUTPUT` contiene la línea `ya_firmado=1` y no contiene `tag=`, no hay ningún POST, PATCH ni llamada a `/rpc/`, y `ejecutar` no se llama (Spec RF-18: «una segunda entrada a `dev` no la repite»)
-  · **Verifica:** `firmar.test.ts` › «C4 · segunda entrada a dev no repite»
-- **C5** · Dado el GET del pre-registro vigente que devuelve `[]` la primera vez y `[{ "id": "00000000-0000-4000-8000-000000000001", "firmado_en": null }]` después, y el GET `https://ejemplo.invalid/rest/v1/criterios` con `vigente=eq.true` que devuelve `[]` · Cuando se ejecuta `corrida firmar --firmado-por usuario-de-prueba` · Entonces, en este orden: `ejecutar(["prereg"])`; un GET al pre-registro vigente; un POST a `https://ejemplo.invalid/rest/v1/criterios` con cuerpo exactamente `{ "version": 1, "contenido": <criteria.yaml parseado>, "vigente": true }`; y un POST a `https://ejemplo.invalid/rest/v1/rpc/firmar_preregistro` con cuerpo exactamente `{ "p_id": "00000000-0000-4000-8000-000000000001", "p_firmado_por": "usuario-de-prueba", "p_tag_git": "prereg-2026-11-27" }`; todas las llamadas llevan `apikey` y `Authorization: Bearer` con la clave; el archivo de `GITHUB_OUTPUT` contiene `ya_firmado=0` y `tag=prereg-2026-11-27`; sale con código 0
-  · **Verifica:** `firmar.test.ts` › «C5 · firma con quién mergeó y el tag del día»
-- **C6** · Dado el caso de C5 con el GET de `criterios` que devuelve una fila vigente cuyo `contenido` es igual a `criteria.yaml` parseado · Cuando se ejecuta la orden · Entonces no hay POST a `/rest/v1/criterios` y sí a `/rpc/firmar_preregistro`; y con un `contenido` distinto (un umbral cambiado), sale con código 1, el error contiene «criterios» y no hay POST a `/rpc/firmar_preregistro`
-  · **Verifica:** `firmar.test.ts` › «C6 · criterios vigentes iguales o distintos de criteria.yaml»
-- **C7** · Dado el caso de C5 con `ejecutar(["prereg"])` que devuelve 1 · Cuando se ejecuta la orden · Entonces sale con código 1, el error contiene «prereg» y no hay POST a `/rest/v1/criterios` ni a `/rpc/firmar_preregistro`
-  · **Verifica:** `firmar.test.ts` › «C7 · si prereg falla no firma»
-- **C8** · Dado el caso de C5 con el POST a `/rpc/firmar_preregistro` que responde 400 con cuerpo `{"message":"detalle interno"}` · Cuando se ejecuta la orden · Entonces sale con código 1, el error contiene «firmar_preregistro» y «400», ni la salida ni el error contienen `clave-de-prueba-123` ni `detalle interno`, y el archivo de `GITHUB_OUTPUT` no contiene `tag=`
-  · **Verifica:** `firmar.test.ts` › «C8 · firma rechazada sin secretos ni tag»
+*Navegación*
+- **C1** · Dado un usuario con sesión (`auth.getUser()` responde `{ id: "00000000-0000-4000-8000-0000000000aa" }`) · Cuando se pinta el layout de `/backtest` con un hijo `<p>contenido</p>` · Entonces el HTML trae un `<nav aria-label="Consola de Backtest">` con exactamente 4 enlaces, en este orden: «Corridas» `href="/backtest"`, «Estrategias y combinaciones» `href="/backtest/combinaciones"`, «Pre-registro» `href="/backtest/preregistro"` y «Datos» `href="/backtest/datos"`; después trae `<p>contenido</p>`. Une la ruta de RF-15 (Corridas, C5) con las de RF-16 C20 y RF-17 C16 · **Integración:** navegación
+  · **Verifica:** `apps/dashboard/app/backtest/integracion.test.tsx` › «C1 · menú con las cuatro pantallas de la consola»
+- **C2** · Dado la página de combinaciones (RF-16) con los «datos de ejemplo» de `01-spec-RF-16.md` §5 · Cuando se toma el `href` de la corrida `prueba-e1-spx-1d-be_1r`, se saca el segmento que sigue a `/backtest/corridas/` con `decodeURIComponent` y se pinta la página de Detalle (RF-15) con ese `codigo` en `params`, con la consulta de `backtests` que responde esa corrida · Entonces el `<h1>` del Detalle dice `prueba-e1-spx-1d-be_1r` y el HTML trae el enlace «Volver a Corridas» con `href="/backtest"`. Une RF-16 C20 con RF-15 C14 · **Integración:** navegación
+  · **Verifica:** `apps/dashboard/app/backtest/integracion.test.tsx` › «C2 · de combinaciones al detalle de una corrida»
+- **C3** · Dado el repo con dependencias (`test -d node_modules || pnpm install --frozen-lockfile`) y sin variables de Supabase · Cuando se ejecuta `pnpm --filter dashboard build` · Entonces sale con código 0 y su salida nombra las rutas `/backtest`, `/backtest/corridas/[codigo]`, `/backtest/summary.csv`, `/backtest/combinaciones`, `/backtest/preregistro`, `/backtest/datos`, `/entrar` y `/auth/confirmar`. Así, los archivos compartidos de `apps/dashboard` que crean RF-15, RF-16 y RF-17 existen una sola vez y compilan juntos con el layout · **Integración:** navegación
+  · **Verifica:** el comando citado (corre en la nube o en el CI)
 
-*Secuencias (`corrida automatica` y `corrida manual`)*
-- **C9** · Dado el GET del pre-registro vigente que devuelve, en casos separados, `[]` y `[{ "id": "00000000-0000-4000-8000-000000000001", "firmado_en": null }]` · Cuando se ejecuta `corrida automatica --mencion usuario-de-prueba` y, aparte, `corrida manual --bloque base` · Entonces los cuatro casos salen con código 1 con un error que contiene «pre-registro firmado» y `ejecutar` no se llama (Spec RF-02: «ningún bloque de `backtest-corrida.yml` corre sin pre-registro firmado»)
-  · **Verifica:** `packages/backtest/src/corrida/orquestar.test.ts` › «C9 · ningún bloque sin firma»
-- **C10** · Dado el bucket con manifiesto (doble de C14) y un `ejecutar` que, al recibir `["correr","--bloque","base"]`, crea `results/run-b/metrics.json` y `results/run-a/metrics.json`, y al recibir `["correr","--bloque","prueba"]` crea `results/run-c/metrics.json` · Cuando se ejecuta `corrida automatica --mencion usuario-de-prueba` · Entonces `ejecutar` recibe exactamente, en este orden: `["verificar-datos"]`, `["velas"]`, `["correr","--bloque","base"]`, `["correr","--bloque","gestion"]`, `["correr","--bloque","veto"]`, `["correr","--bloque","sesgo"]`, `["correr","--bloque","robustez"]`, `["correr","--bloque","no_vistos"]`, `["correr","--bloque","portafolio"]`, `["correr","--bloque","prueba"]`, `["subir","run-a"]`, `["subir","run-b"]`, `["subir","run-c"]`, `["informe"]`, `["decidir"]`; después existe `results/puerta1.md` y sale con código 0; y sin `--mencion` (o con `--mencion ""`) sale con código 1, el error contiene «--mencion» y ni `fetch` ni `ejecutar` se llaman
-  · **Verifica:** `orquestar.test.ts` › «C10 · secuencia completa de la corrida automática»
-- **C11** · Dado el caso de C10 con `ejecutar(["correr","--bloque","veto"])` que devuelve 1 · Cuando se ejecuta `corrida automatica --mencion usuario-de-prueba` · Entonces sale con código 1, el error contiene «correr --bloque veto», la última llamada a `ejecutar` es esa, no hay ninguna llamada con `subir`, `informe` ni `decidir`, y `results/puerta1.md` no existe
-  · **Verifica:** `orquestar.test.ts` › «C11 · se corta en el primer paso que falla»
-- **C12** · Dado el bucket con manifiesto y un `ejecutar` que al recibir `["correr","--bloque","gestion"]` crea `results/run-g1/metrics.json` · Cuando se ejecuta `corrida manual --bloque gestion` · Entonces `ejecutar` recibe exactamente `["verificar-datos"]`, `["velas"]`, `["correr","--bloque","gestion"]`, `["subir","run-g1"]`, sin `informe` ni `decidir`, `results/puerta1.md` no existe y sale con código 0; y con `--bloque guardian`, `--bloque todo` o sin `--bloque`, sale con código 1, el error lista los 8 bloques `base, gestion, veto, sesgo, robustez, no_vistos, portafolio, prueba`, y ni `fetch` ni `ejecutar` se llaman
-  · **Verifica:** `orquestar.test.ts` › «C12 · corrida manual de un bloque»
-- **C13** · Dado un `ejecutar` que al recibir `["correr","--bloque","base"]` crea 30 carpetas `results/<run_id>/metrics.json` con 30 `run_id` distintos · Cuando se ejecuta `corrida manual --bloque base` · Entonces hay exactamente 30 llamadas `["subir", <run_id>]`, una por carpeta, en orden alfabético, y sale con código 0 (Spec RF-18: «una corrida `base` en `dev`… deja 30 filas nuevas»; las filas en la base se miden en la primera corrida real, §6 «Lo que solo se mide en vivo»)
-  · **Verifica:** `orquestar.test.ts` › «C13 · base sube sus 30 corridas»
+*Permisos*
+- **C4** · Dado `auth.getUser()` que responde `{ data: { user: null } }` · Cuando se pinta el layout con cada una de las páginas Estrategias y combinaciones (RF-16), Pre-registro y Datos (RF-17) como hijo · Entonces cada uno de los tres casos lanza `NEXT_REDIRECT:/entrar` y `renderToStaticMarkup` no devuelve HTML (ningún dato que la página haya leído llega a la respuesta). Spec RF-15: «sin sesión redirige a `/entrar`», para la ruta base `/backtest` de §3.2. Une RF-15 C1 con las páginas de RF-16 y RF-17 (S1) · **Integración:** permisos
+  · **Verifica:** `apps/dashboard/app/backtest/integracion.test.tsx` › «C4 · sin sesión, toda la consola redirige a /entrar»
+- **C5** · Dado la base local con todas las migraciones de la tanda y, dentro de una transacción con `rollback`: una fila vigente en `criterios`, un pre-registro vigente firmado, una corrida en `backtests` de `E1`-`spx`-`1d` con `periodo` `prueba`, una fila en `combinaciones` creada con `decidir_combinacion` como `service_role`, un objeto `backtests` / `<codigo>/trades.csv`, dos objetos `datos-mercado` (`data/manifest.json` y `data/raw/x.csv`) en `storage.objects`, y tres usuarios de prueba en `auth.users` (uno con fila `usuarios.rol = 'dueno'`, uno con `'lector'` y uno sin fila) · Cuando el pgTAP consulta como cada uno (`set local role authenticated` con su `sub` en `request.jwt.claims`) y como `anon` · Entonces:
+  - (a) como `dueno` y como `lector`, `select count(*)` da 1 en `preregistros`, `criterios`, `backtests`, `combinaciones` y `combinaciones_historial`, da 1 en `storage.objects` con `bucket_id = 'backtests'`, da 1 con `bucket_id = 'datos-mercado' and name = 'data/manifest.json'` y da 0 con `name = 'data/raw/x.csv'`;
+  - (b) como el usuario sin fila, todas esas cuentas dan 0;
+  - (c) como `anon`, el `select` de `preregistros`, `criterios`, `backtests`, `combinaciones` y `combinaciones_historial` falla con `42501`, y las dos cuentas de `storage.objects` dan 0;
+  - (d) como `lector` y como `dueno`, fallan con `42501`: `select public.decidir_combinacion('E1','spx','1d','activa','x')`, `select public.firmar_preregistro(<id del pre-registro>, 'x', 'prereg-2026-11-27')` y un `insert` en `backtests`.
 
-*Datos (bucket `datos-mercado`)*
-- **C14** · Dado el GET `https://ejemplo.invalid/storage/v1/object/datos-mercado/data/manifest.json` que responde 200 con un manifiesto de 2 entradas (`path` `data/raw/yahoo/GSPC_1d_2024-01.csv` y `data/raw/fred/DGS10_2024-01.csv`) y los GET `https://ejemplo.invalid/storage/v1/object/datos-mercado/<path>` de esos dos objetos que responden 200 con bytes inventados · Cuando corre el paso de datos · Entonces escribe `data/manifest.json` y los dos archivos en la raíz del paquete con esos bytes exactos, después `ejecutar` recibe `["verificar-datos"]` y luego `["velas"]`, y no hay ninguna llamada con `descargar` ni ningún POST a `/storage/v1/`
-  · **Verifica:** `packages/backtest/src/corrida/datos-mercado.test.ts` › «C14 · baja los datos del bucket»
-- **C15** · Dado el GET del manifiesto del bucket que responde 400 con cuerpo `{"error":"not_found"}` y un `ejecutar` que, al recibir `["descargar","yahoo"]`, deja en disco un `data/manifest.json` de 2 entradas y sus archivos · Cuando corre el paso de datos · Entonces `ejecutar` recibe en este orden `["descargar","yahoo"]`, `["descargar","fred"]`, `["descargar","dukascopy"]`, `["descargar","binance"]`, `["descargar","bitstamp"]`, `["verificar-datos"]`; después hay un POST a `https://ejemplo.invalid/storage/v1/object/datos-mercado/<path>` por cada entrada y uno a `…/datos-mercado/data/manifest.json` (el último), todos con `x-upsert: true` y el contenido exacto del archivo; y al final `["velas"]`
-  · **Verifica:** `datos-mercado.test.ts` › «C15 · descarga y deja los datos en el bucket»
-- **C16** · Dado el caso de C14 con el GET del segundo archivo que responde 500 con cuerpo `{"message":"detalle interno"}` · Cuando corre el paso de datos · Entonces sale con código 1, el error contiene «500» y `data/raw/fred/DGS10_2024-01.csv`, ni la salida ni el error contienen `clave-de-prueba-123` ni `detalle interno`, y `ejecutar` no recibe `["velas"]` ni ningún `correr`
-  · **Verifica:** `datos-mercado.test.ts` › «C16 · error de Storage sin secretos ni cuerpo»
-- **C17** · Dado un manifiesto del bucket con una entrada cuyo `path` es, en casos separados, `../fuera.csv`, `data/raw/../../fuera.csv` y `/tmp/fuera.csv` · Cuando corre el paso de datos · Entonces cada caso sale con código 1 con un error que contiene ese `path`, no pide el objeto y no escribe ningún archivo fuera de `data/raw/` de la raíz del paquete
-  · **Verifica:** `datos-mercado.test.ts` › «C17 · un path del manifiesto no sale de data/raw»
+  Une RF-02 C18 y C20, RF-11 C12 (d), RF-12 C17, RF-16 C14, C15 y C19, y RF-18 C27 (§Qué la destrabó). Spec §6.1: los dos roles leen lo mismo y ninguno escribe · **Integración:** permisos
+  · **Verifica:** `supabase/tests/integracion_backtest.test.sql` › «C5 · dueno y lector leen; sin fila, anon y escrituras rechazadas» (`pnpm supabase test db`, base local)
+- **C6** · Dado el código de IF-01 · Cuando se revisa · Entonces los dos `grep` salen sin salida (código 1). Primero, `grep -rnE --exclude-dir=.fabrica --exclude='*.test.*' "\.(rpc|insert|update|upsert|delete|upload|remove)\(|es_dueno|['\"]dueno['\"]" apps/dashboard/app apps/dashboard/components apps/dashboard/lib`: ninguna escritura y ninguna rama por rol, porque los dos roles ven lo mismo y RLS decide. Segundo, `grep -nE "\"use client\"|'use client'" apps/dashboard/app/backtest/layout.tsx apps/dashboard/components/backtest/navegacion-backtest.tsx`. Además, pintadas dentro del layout con los datos de ejemplo de sus specs (RF-16 §5, RF-17 C4 y C13), Combinaciones, Pre-registro y Datos no traen ningún `<button`, y Corridas trae exactamente uno, el «Filtrar» de RF-15 C26. Spec §3.2 «Solo lectura» · **Integración:** permisos
+  · **Verifica:** los dos `grep` citados · y `apps/dashboard/app/backtest/integracion.test.tsx` › «C6 · la consola entera es de solo lectura»
 
-*Resumen «Puerta 1»*
-- **C18** · Dado el GET `https://ejemplo.invalid/rest/v1/combinaciones?select=estrategia_id,activo_id,timeframe,decision,motivo&order=estrategia_id,activo_id,timeframe` que devuelve E1 `activa` en `spx 1d`, `ndx 4h`, `ndx 1d` y `xauusd 1d`, E1 `descartada` en `eurusd 1d` (motivo «PF 0,92 < 1,0»), y E2 `descartada` en `spx 1d`; `criteria.yaml` con `decision.puerta1_activos_min: 3`; `--mencion usuario-de-prueba`; `GITHUB_SERVER_URL=https://github.example`, `GITHUB_REPOSITORY=org/repo`, `GITHUB_RUN_ID=123`; y `results/informe-e1.md` en disco · Cuando se escribe el resumen · Entonces `results/puerta1.md` contiene `@usuario-de-prueba`; los encabezados `### E1`, `### E2` y `### E3`, en ese orden; bajo E1 «Activos con al menos una combinación activa: 3 de 5», bajo E2 y E3 «Activos con al menos una combinación activa: 0 de 5»; «Umbral de la Puerta 1 (RN-30): 3 activos»; una fila por cada una de las 6 combinaciones con su estrategia, activo, timeframe, decisión y motivo; `https://github.example/org/repo/actions/runs/123`; y `informe-e1.md`; y no contiene `https://ejemplo.invalid`, `clave-de-prueba-123` ni el carácter «!», ni calza con `/\b(compra|compres|vende|vendas|opera|operes)\b/i` (sin recomendaciones de operar)
-  · **Verifica:** `packages/backtest/src/corrida/puerta1.test.ts` › «C18 · resumen por estrategia con mención»
-- **C19** · Dado el GET de `combinaciones` que responde 500 con cuerpo `{"message":"detalle interno"}` · Cuando se ejecuta `corrida automatica --mencion usuario-de-prueba` con el resto como en C10 · Entonces sale con código 1, el error contiene «combinaciones» y «500», sin `clave-de-prueba-123` ni `detalle interno`, y `results/puerta1.md` no existe
-  · **Verifica:** `puerta1.test.ts` › «C19 · sin combinaciones no hay resumen»
+*Estados*
+- **C7** · Dado la base local con todas las migraciones y una transacción con `rollback`, como `service_role` · Cuando el pgTAP hace, en orden: (1) insertar `criterios` versión 1 vigente con `contenido` = `criteria.yaml` en JSON (el mismo que usa el pgTAP de RF-11 C13); (2) insertar un pre-registro vigente sin firmar; (3) `firmar_preregistro(id, 'usuario-de-prueba', 'prereg-2026-11-27')`; (4) llamarla otra vez; (5) insertar en `backtests` tres corridas de `E1`-`spx`-`1d` (`diseno`, `robustez`, `prueba`) con ese `preregistro_id` y sin `clasificacion`; (6) poner `oos_corrido = true`; (7) `decidir_combinacion('E1','spx','1d','activa','motivo de prueba')`; (8) `decidir_combinacion('E1','spx','1d','descartada','otro motivo')` · Entonces:
+  - tras (3), la fila tiene `firmado_en` no nulo, `firmado_por = 'usuario-de-prueba'` y `tag_git = 'prereg-2026-11-27'`;
+  - (4) falla con `P0001` y `firmado_en` y `firmado_por` no cambian;
+  - tras (5), cada corrida tiene `clasificacion` en (`aprobada`, `descartada`), `motivo` no nulo y `criterios_version = 1`, puestos por el trigger;
+  - tras (7), `combinaciones` tiene 1 fila `activa` con `decidido_por = 'criterios pre-registrados'` y `backtests_ids` con los 3 `id`;
+  - tras (8), esa fila queda `descartada` con `motivo = 'otro motivo'` y `combinaciones_historial` tiene 2 filas, `activa` y luego `descartada`.
 
-*Errores y CLI*
-- **C20** · Dado, en casos separados, una respuesta 500 con cuerpo `{"message":"detalle interno"}` en cada llamada con red de la orden (GET de esquema, GET del pre-registro, GET y POST de `criterios`, RPC, GET y POST de `datos-mercado`, GET de `combinaciones`) · Cuando se ejecuta la subórden que la hace · Entonces cada caso sale con código 1 y en ninguno la salida o el error contienen `clave-de-prueba-123` ni `detalle interno`; y `grep -rnE --exclude-dir=.fabrica "console\.(log|error|warn).*SUPABASE_SECRET_KEY" packages/backtest/src/corrida` no devuelve nada (código 1) (Spec RF-18: «el log no imprime ningún secreto»)
-  · **Verifica:** `orquestar.test.ts` › «C20 · ningún error imprime la clave ni el cuerpo» · y el grep citado
-- **C21** · Dado la CLI de `packages/backtest` · Cuando se llama su despachador con `["corrida"]` y con `["corrida","otra"]` · Entonces los dos salen con código 1 y el error contiene `firmar`, `automatica` y `manual`; y con `["corrida","manual","--bloque","base"]` llega a la subórden `manual` (con los dobles de C12)
-  · **Verifica:** `orquestar.test.ts` › «C21 · la CLI enruta corrida y sus subórdenes»
+  Une RF-02 C19 y C20, RF-11 C13 y C14, y RF-16 C17 y C18. Es el recorrido del dato de su primer estado al último, con el historial como auditoría de cada decisión · **Integración:** estados
+  · **Verifica:** `supabase/tests/integracion_backtest.test.sql` › «C7 · pre-registro → corridas clasificadas → combinación decidida con historial»
+- **C8** · Dado `results/` escrito por la función de salida de RF-10 (`packages/backtest/src/matriz/salida.ts`, C15) para dos corridas inventadas, `base-e1-spx-1d-base` (`activo_id` `spx`, `timeframe` `1d`) y `gestion-e1-agrupado-agrupado-be_1r` (`activo_id` y `timeframe` `agrupado`), y el `fetch` doble con las respuestas por defecto de `01-spec-RF-12.md` §5 · Cuando se ejecuta `subir` (RF-12) con cada `run_id` · Entonces:
+  - los dos salen con código 0;
+  - cada uno hace un POST a `https://ejemplo.invalid/storage/v1/object/backtests/<run_id>/equity.svg` con `Content-Type: image/svg+xml` y otro a `…/backtests/<run_id>/trades.csv`;
+  - el cuerpo del POST a `backtests` de la corrida agrupada trae `activo_id: null`, `timeframe: null`, `codigo: "gestion-e1-agrupado-agrupado-be_1r"` y `curva_url` que termina en `/backtests/gestion-e1-agrupado-agrupado-be_1r/equity.svg`;
+  - el de la otra trae `activo_id: "spx"` y `timeframe: "1d"`.
 
-*Workflow (`packages/backtest/ci/backtest-corrida.yml`, parseado con `yaml`)*
-- **C22** · Dado el archivo · Cuando se parsea · Entonces `name` es `backtest-corrida`; `on` tiene exactamente las claves `push` y `workflow_dispatch`; `on.push.branches` es `["dev"]`; `on.workflow_dispatch.inputs.bloque` es `type: choice` con `options` exactamente `[base, gestion, veto, sesgo, robustez, no_vistos, portafolio, prueba]` y `required: true`; `on.workflow_dispatch.inputs.ambiente` es `type: choice` con `options` exactamente `[dev, prd]`; y el texto no contiene `pull_request_target`
-  · **Verifica:** `packages/backtest/src/corrida/workflow.test.ts` › «C22 · sola al entrar a dev y a mano con bloque y ambiente»
-- **C23** · Dado el archivo parseado · Cuando se leen sus jobs · Entonces hay exactamente dos: `automatica` con `if` igual a `${{ github.event_name == 'push' }}`, `environment: dev` y `permissions` exactamente `{ contents: write, issues: write }`; y `manual` con `if` igual a `${{ github.event_name == 'workflow_dispatch' }}`, `environment` igual a `${{ inputs.ambiente == 'prd' && 'produccion' || 'dev' }}` y `permissions` exactamente `{ contents: read }`; el nivel superior trae `permissions: { contents: read }` y `concurrency` `{ group: backtest-corrida, cancel-in-progress: false }`; los dos jobs con `runs-on: ubuntu-24.04` y `timeout-minutes` numérico ≤ 360, el de `automatica` ≥ 120 (S7)
-  · **Verifica:** `workflow.test.ts` › «C23 · jobs, environments y permisos»
-- **C24** · Dado el job `automatica` · Cuando se leen sus pasos · Entonces aparecen en este orden: `actions/checkout`; `pnpm/action-setup`; `actions/setup-node` con `node-version-file: .nvmrc`; un `run` con `pnpm install --frozen-lockfile`; un paso con `id: firma` cuyo `run` contiene `pnpm backtest corrida firmar --firmado-por "$FIRMADO_POR"` y cuyo `env.FIRMADO_POR` es `${{ github.actor }}`; un paso con `if` que contiene `steps.firma.outputs.ya_firmado == '0'` cuyo `run` contiene `git tag "$TAG" "$GITHUB_SHA"` y `git push origin "refs/tags/$TAG"` con `env.TAG` = `${{ steps.firma.outputs.tag }}`; un paso con el mismo `if` cuyo `run` contiene `pnpm backtest corrida automatica --mencion "$MENCION"` con `env.MENCION` = `${{ github.repository_owner }}`; un paso con el mismo `if` cuyo `run` contiene `gh issue create --title "Puerta 1" --body-file packages/backtest/results/puerta1.md` con `env.GH_TOKEN` = `${{ github.token }}`; y al final `actions/upload-artifact` con `if: always()` (o `${{ always() }}`), `with.name: results`, `with.path: packages/backtest/results/` y `with.retention-days: 14`. El job `manual` tiene los cuatro primeros pasos, un `run` con `pnpm backtest corrida manual --bloque "$BLOQUE"` y `env.BLOQUE` = `${{ inputs.bloque }}`, y el mismo `upload-artifact`
-  · **Verifica:** `workflow.test.ts` › «C24 · pasos en el orden de RF-18»
-- **C25** · Dado el archivo · Cuando se revisan secretos e interpolaciones · Entonces cada job trae en `env` `SUPABASE_URL: https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co` y `SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}`; ningún `run` contiene `${{`, `set -x`, `printenv` ni `SUPABASE_SECRET_KEY`; cada `uses` termina en `@` seguido de 40 caracteres `[0-9a-f]`; y `actions/checkout`, `actions/setup-node` y `pnpm/action-setup` usan el mismo SHA que `.github/workflows/supabase-deploy.yml`
-  · **Verifica:** `workflow.test.ts` › «C25 · secretos por env y acciones por SHA»
-- **C26** · Dado el repo · Cuando corre el test · Entonces, si existe `.github/workflows/backtest-corrida.yml`, su contenido es idéntico byte a byte a `packages/backtest/ci/backtest-corrida.yml`; si no existe, el test pasa y escribe el aviso «Falta copiar packages/backtest/ci/backtest-corrida.yml a .github/workflows/ (pendiente del PR)»
-  · **Verifica:** `workflow.test.ts` › «C26 · la copia en .github es idéntica»
+  Une RF-10 C15 con RF-12 C2 (c), C8 y C9 (S3) · **Integración:** estados
+  · **Verifica:** `packages/backtest/src/integracion.test.ts` › «C8 · subir acepta la salida real de la matriz»
+- **C9** · Dado la URL que deja `subir` para una curva de la matriz, `https://ejemplo.invalid/storage/v1/object/authenticated/backtests/gestion-e1-agrupado-agrupado-be_1r/equity.svg`, y la página de Detalle (RF-15) con esa corrida (`activo_id` y `timeframe` `null`) · Cuando se pinta · Entonces se pide `createSignedUrl("gestion-e1-agrupado-agrupado-be_1r/equity.svg", 300)`; el HTML trae el `<img>` de la curva con la URL firmada; y Activo y Timeframe muestran «—». Une C8 con RF-15 C16 y C19 · **Integración:** estados
+  · **Verifica:** `apps/dashboard/app/backtest/integracion.test.tsx` › «C9 · el detalle muestra la curva que sube subir»
+- **C14** · Dado `packages/backtest/config/instruments.yaml` real, leído con el lector de RF-02 (`packages/backtest/src/config.ts`), y su entrada `xauusd` · Cuando se pide a `packages/backtest/src/velas/horario.ts` (RF-04) el cierre de sesión UTC de `xauusd` para 2026-01-15 y para 2026-07-15 · Entonces devuelve `2026-01-15T22:00:00Z` y `2026-07-15T21:00:00Z`. Spec RF-04 «Listo cuando». Une RF-02 C8 (g) con RF-04 C1 (`01-spec-RF-04.md` S3: «INT-1 prueba que calzan») · **Integración:** estados
+  · **Verifica:** `packages/backtest/src/integracion.test.ts` › «C14 · instruments.yaml real y horario de velas calzan»
+- **C15** · Dado `packages/backtest/config/instruments.yaml` real (lector de RF-02) y el catálogo que exporta `packages/backtest/src/datos/fuentes.ts` (RF-03) · Cuando se recorre cada entrada `{fuente, simbolo, timeframe}` de `fuente_datos` de los 9 activos · Entonces cada una existe en el catálogo con la misma fuente, el mismo símbolo y el mismo timeframe, y ninguna fuente es `stooq`. Une RF-02 C8 (i) con RF-03 C1 (`01-spec-RF-02.md` P6) · **Integración:** estados
+  · **Verifica:** `packages/backtest/src/integracion.test.ts` › «C15 · fuente_datos de instruments.yaml existe en el catálogo de RF-03»
 
-*Bucket `datos-mercado` (pgTAP, base local)*
-- **C27** · Dado la base local con las migraciones · Cuando corre el pgTAP · Entonces `storage.buckets` tiene la fila `id = 'datos-mercado'` con `public = false`; con dos objetos insertados en `storage.objects` (`bucket_id = 'datos-mercado'`, uno con `name = 'data/manifest.json'` y otro con `name = 'data/raw/x.csv'`), como `authenticated` con el `sub` de un usuario con fila en `usuarios` (rol `dueno`) `select count(*) from storage.objects where bucket_id = 'datos-mercado' and name = 'data/manifest.json'` da 1 y la misma cuenta con `name = 'data/raw/x.csv'` da 0; como `authenticated` con el `sub` de un usuario sin fila en `usuarios` la cuenta del manifiesto da 0 y como `anon` da 0; y `pg_policies` de `storage.objects` tiene exactamente una política cuya expresión nombra `'datos-mercado'`, con `cmd = 'SELECT'`, y ninguna de `INSERT`, `UPDATE` ni `DELETE` que la nombre (Spec §6.1, §8.2; RF-17 C10)
-  · **Verifica:** `supabase/tests/0007_datos_mercado.test.sql` › «C27 · bucket privado: solo el manifiesto se lee con sesión de lector» (`pnpm supabase test db`) · y `grep -c "on conflict (id) do nothing" supabase/migrations/0007_datos_mercado.sql` ≥ 1 · y `node scripts/producto/supabase-validar.mjs` código 0
+*Documentos (issue «Puerta 1», informe y manifiesto)*
+- **C10** · Dado el «caso activa» de `01-spec-RF-16.md` §5 en el GET de `backtests`, el pre-registro vigente con `oos_corrido: true`, y un `fetch` doble que hace de base mínima: guarda el cuerpo de cada POST a `/rest/v1/rpc/decidir_combinacion` como fila de `combinaciones` (`estrategia` → `estrategia_id`, `activo` → `activo_id`, `timeframe`, `decision`, `motivo`) y la devuelve en el GET de `combinaciones` de RF-18 C18. Además hay `results/informe-e1.md` en disco y `GITHUB_SERVER_URL=https://github.example`, `GITHUB_REPOSITORY=org/repo` y `GITHUB_RUN_ID=123` · Cuando se ejecuta `decidir` (RF-16, `packages/backtest/src/decision/aplicar.ts`) y después el escritor del resumen «Puerta 1» (RF-18, `packages/backtest/src/corrida/puerta1.ts`) con la mención `usuario-de-prueba` · Entonces:
+  - `results/decision.json` trae `puerta1: false` y `estrategias` = `[{ "estrategia_id": "E1", "activos_activos": ["spx"] }]`;
+  - `results/puerta1.md` trae `@usuario-de-prueba`; bajo `### E1`, «Activos con al menos una combinación activa: 1 de 5», la misma cifra que el largo de `activos_activos` de E1; una fila `E1` · `spx` · `1d` · `activa` con el motivo de RF-16 C1; e `informe-e1.md`;
+  - ni `puerta1.md` ni la salida contienen `clave-de-prueba-123` ni `https://ejemplo.invalid`;
+  - no se llama ningún servicio real: el issue lo crea el workflow con `gh` (RF-18 C24), que aquí no corre.
+
+  Une RF-16 C1 y C11 con RF-18 C18 y RF-13 (nombre `informe-e<n>.md`). El correo del magic link ya lo prueba RF-15 C21 con Auth simulado, y la tanda no envía correos por n8n (Spec §9; n8n llega con la Tanda 2) · **Integración:** documentos
+  · **Verifica:** `packages/backtest/src/integracion.test.ts` › «C10 · decisión y resumen Puerta 1 dicen lo mismo»
+- **C11** · Dado la CLI de `packages/backtest`, un entorno sin `SUPABASE_URL` ni `SUPABASE_SECRET_KEY` y la raíz temporal sin `data/` ni `results/` · Cuando se llama su despachador con `["orden-inexistente"]` y, una a una, con `["prereg"]`, `["descargar"]`, `["verificar-datos"]`, `["velas"]`, `["correr"]`, `["subir"]`, `["informe"]`, `["decidir"]` y `["corrida"]` · Entonces `["orden-inexistente"]` sale con código 1 y su error contiene «orden desconocida» y cada una de esas nueve órdenes; y en ninguna de las otras nueve llamadas la salida o el error contienen «orden desconocida» (cada una responde con su propia validación, sin red: `globalThis.fetch` nunca se llama). Une RF-18 C10 y S5 con las órdenes de RF-02, RF-03, RF-04, RF-10, RF-12, RF-13, RF-16 y RF-18 C21 · **Integración:** documentos
+  · **Verifica:** `packages/backtest/src/integracion.test.ts` › «C11 · la CLI conoce todas las órdenes de la corrida»
+- **C12** · Dado el lector de RF-17 y el paso de datos de RF-18 · Cuando se buscan las rutas del manifiesto · Entonces `grep -c "data/manifest.json" apps/dashboard/lib/backtest/manifiesto.ts` da ≥ 1 y `grep -c "data/manifest.json" packages/backtest/src/corrida/datos-mercado.ts` da ≥ 1; y `cargarManifiesto` con un doble anota exactamente `storage.from('datos-mercado')` y `download('data/manifest.json')`, el mismo objeto al que RF-18 C15 sube el manifiesto (`…/storage/v1/object/datos-mercado/data/manifest.json`). Une RF-17 C10 con RF-18 C14 y C15 (§Qué la destrabó) · **Integración:** documentos
+  · **Verifica:** los dos `grep` citados · y `apps/dashboard/lib/backtest/integracion-datos.test.ts` › «C12 · la pantalla Datos baja el manifiesto que sube la corrida»
+- **C13** · Dado un manifiesto de 2 entradas inventadas escrito con `escribirManifiesto` de RF-03 (`packages/backtest/src/datos/manifiesto.ts`, C9) en una carpeta temporal · Cuando su texto se entrega como `Blob` a `cargarManifiesto` (RF-17) y se pinta `DatosVista` con el resultado · Entonces el resultado es `{ estado: 'ok' }` con las 2 entradas en el orden del archivo, y la tabla trae 2 filas con sus `path` y `sha256`. Une RF-03 C9 con RF-17 C10 y C13 (`01-spec-RF-17.md` P3) · **Integración:** documentos
+  · **Verifica:** `apps/dashboard/lib/backtest/integracion-datos.test.ts` › «C13 · el manifiesto de RF-03 se lee en la pantalla Datos»
+- **C16** · Dado `results/` escrito por la función de salida de RF-10 (`packages/backtest/src/matriz/salida.ts`) con una corrida `diseno` inventada de cada estrategia (`base-e1-spx-1d-base`, `base-e2-spx-1d-base`, `base-e3-spx-1d-base`) · Cuando se llama el despachador de la CLI con `["informe","--solo-archivo"]`, sin dobles de `agrupar` ni de `pfPorCombinacion` · Entonces sale con código 0, existen `results/informe-e1.md`, `results/informe-e2.md` y `results/informe-e3.md`, cada uno no vacío, y `globalThis.fetch` no se llamó. Une RF-10 C15 con RF-13 C14 y C19 (`01-spec-RF-13.md`: «la prueba de punta a punta con las funciones reales y el despachador es de INT-1») · **Integración:** documentos
+  · **Verifica:** `packages/backtest/src/integracion.test.ts` › «C16 · el informe se arma con la salida real de la matriz»
+
+Regla D: no aplica (INT-1 no agrega mutaciones; la única de la consola es Entrar, RF-15 C23). El mensaje canónico de cada
+pantalla ya lo prueban RF-15 C4 y C10, RF-16 C23 y RF-17 C8 y C14.
 
 ## 6. Riesgos y supuestos
-- **Riesgo de datos (irreversible):** la firma del pre-registro es irreversible por diseño (`01-spec-RF-02.md` C20) y la hace esta orden en la primera corrida tras el merge; el bloque `prueba` corre una sola vez (RN-25). Escribe en `iapro-dev` (`preregistros` por RPC, `criterios`, y lo que escriben `subir` y `decidir`), en Storage (`datos-mercado`) y en GitHub (un tag `prereg-AAAA-MM-DD` y el issue «Puerta 1»). Solo con los secretos del environment, nunca desde un test (todo es doble). Con `ambiente = prd` escribiría en producción, que hoy no existe: sin secretos, la orden sale en 1 sin escribir (C1); además el environment `produccion` solo admite la rama `main` (§12.2). No escribe en el orquestador (n8n no participa, Spec §9).
-- **Riesgo de seguridad:** `SUPABASE_SECRET_KEY` entra solo por `env:` del environment y nunca se imprime (C8, C16, C19, C20, C25); ningún dato del evento se interpola dentro de `run:` (C25, inyección de órdenes); el job automático tiene `contents: write` para empujar el tag e `issues: write` para el issue; un path del manifiesto no puede escribir fuera de `data/raw/` (C17); la política del bucket deja leer solo `data/manifest.json` y nunca los datos crudos (C27).
-- **Nivel esperado: alto.** Lo sube `supabase/migrations/**` (`riesgo.reglas_proyecto`) y, cuando se copie, `.github/**` (contrato de riesgo). La tanda entera ya es alta (llave, `packages/backtest/config/**`). Nunca auto-merge.
-- **Lo que solo se mide en vivo** (queda «NO VERIFICABLE» en la nube de la fábrica, referencia §Dónde se compila): que la corrida automática termine en verde con el issue abierto, las 30 filas de `base` en `backtests`, el tiempo total y que el log no muestre secretos. Lo prueba la primera corrida tras el merge; los criterios prueban la lógica con dobles.
-- **S1** · El workflow queda en `packages/backtest/ci/backtest-corrida.yml` y una sesión con el OK de Sergio lo copia a `.github/workflows/backtest-corrida.yml` en el mismo PR de la tanda, antes del merge, para que el merge mismo lo dispare. Si se copia en un PR posterior, la firma la hará el merge de ese PR (con quien lo mergee y su commit) y va a los pendientes del PR · Fuente: referencia §Tanda «Con llave» y §Candado; `.fabrica/llave.json`; Spec §3.3 RF-02.
-- **S2** · Dispara en `push` a `dev` sin filtro de rutas (como pide RF-18: «cuando el merge… entra a `dev`») y cada push posterior termina en el paso `firmar` con `ya_firmado=1` (un par de minutos de Actions por push). No se usa `workflow_run` tras `supabase-deploy` porque ese evento solo rige con el archivo en la rama por defecto (`main`, `.github/README.md:43`); por eso `firmar` espera el esquema (C3: 20 rondas × 30 s) · Fuente: `.github/README.md`, `supabase-deploy.yml:21-23`.
-- **S3** · `firmado_por` = `github.actor` del `push` (quien mergeó) y el tag lleva la fecha UTC del momento de la firma, sobre `GITHUB_SHA` (el commit del merge). Para empujar el tag, el `checkout` del job `automatica` conserva las credenciales del token (o el paso del tag las pasa por `env:`): el constructor elige y lo anota · Fuente: Spec §3.3 RF-02 («dato del evento de GitHub», «tag `prereg-AAAA-MM-DD` sobre el commit del merge»; la Spec no fija la zona de la fecha).
-- **S4** · La fila de `criterios` (= `criteria.yaml`, versión 1, vigente) la carga `firmar` si no hay una vigente; si hay una distinta, falla. Sin ella el trigger de RF-11 rechaza todo insert en `backtests`, y RF-12 no la toma · Fuente: Spec §6.2 `criterios`; `01-spec-RF-11.md` P1 y S10; `01-spec-RF-12.md` §3.
-- **S5** · Las órdenes que se invocan: `prereg` (RF-02), `descargar <yahoo|fred|dukascopy|binance|bitstamp>` y `verificar-datos` (RF-03), `velas` (RF-04), `correr --bloque <b>` (RF-10), `subir <run_id>` (RF-12), `informe` (RF-13) y `decidir` (RF-16). Si al construir el bloque 8 una orden tiene otro nombre, el constructor usa ese nombre, lo anota en su informe y en los pendientes del PR · Fuente: Spec §2.5 («CLI: descargar · velas · correr · informe · fixtures · subir»), §3.3; `01-spec-RF-02.md`, `01-spec-RF-03.md` C1, `01-spec-RF-04.md`, `01-spec-RF-10.md`, `01-spec-RF-12.md`, `01-spec-RF-13.md` §1 (`pnpm backtest informe`), `01-spec-RF-16.md` §3 SÍ (`pnpm backtest decidir`).
-- **S6** · Numeración: `0003` RF-02, `0004` RF-11, `0005` RF-12 y se espera `0006` de RF-16 (`combinaciones`); si al construir el bloque 8 el siguiente libre es otro, el constructor usa el correlativo y lo anota en su informe y en los pendientes del PR. El bucket va con `on conflict (id) do nothing` porque pudo crearse desde el panel (`docs/brain/supabase.md:59`) · Fuente: `scripts/producto/supabase-validar.mjs`; skill `plataforma-datos` («lo que no está en una migración no existe»).
-- **S7** · `timeout-minutes` del job automático ≥ 120: la primera descarga de Dukascopy tiene ≈ 1.300 meses con pausa de 2–3 s (≈ 55 min solo de pausas) además de la matriz (< 10 min, RF-10) · Fuente: Spec §7.1 y `01-spec-RF-03.md` §3 SÍ (pausa entre meses).
-- **S8** · Los artefactos y el log los ve quien tiene acceso al repo (privado); el enlace del issue apunta a la corrida y no a Storage, para no publicar la URL del proyecto · Fuente: Spec §12.2 (repo privado), RF-18 («adjunta `results/` como artefacto 14 días»).
-- **S9** · `SUPABASE_URL` se arma en el workflow desde `SUPABASE_PROJECT_REF` del environment (`https://<ref>.supabase.co`): el environment `dev` no tiene `SUPABASE_URL` y así no hay que pegar otro secreto · Fuente: `docs/brain/visita-1.md:23-30`, `docs/brain/ambientes.md:26`.
-- **S10** · El SHA de `actions/upload-artifact` lo fija el constructor con `gh api` (etiqueta mayor vigente) y lo anota en su informe; los demás se copian de `supabase-deploy.yml` · Fuente: `.github/README.md` («las acciones van por SHA»).
-- **S11** · La mención va a `github.repository_owner`, que es la cuenta de Sergio (`factory.config.json` → `proyecto.mencion_github` y `repo.github`); así ningún archivo del producto fija una cuenta · Fuente: issue.md:25 («mención a Sergio»), RT-13.
-- **S12** · El resumen «Puerta 1» se arma leyendo `combinaciones` (C18), no `results/decision.json` que deja `decidir` (`01-spec-RF-16.md` P4): la tabla de la base es la fuente que Sergio ve en IF-01 y la que queda tras la RPC. Si INT-1 prefiere leer `decision.json`, lo une ahí · Fuente: Spec §6.2 `combinaciones`; `01-spec-RF-16.md` P4.
-- **S13** · Dos encargos que specs hermanas mandan a RF-18 no entran porque la Spec RF-18 no los nombra en su secuencia (cero requisitos inventados): subir velas o eventos a Storage (`01-spec-RF-04.md` §3 NO) y correr `fixtures` (`01-spec-RF-14.md` §3 NO). Lo conservador (issue.md:28) es no escribir en Storage ni en git lo que la Spec no pide; `fixtures` queda como pendiente del PR para Sergio, con la pregunta ya abierta en RF-14 P1 e INT-1 P3 · Fuente: Spec §3.3 RF-18, §7.1, §3.3 RF-14.
-- Sin pantalla ni mutación desde la UI: no aplican la Regla D ni el mensaje canónico (los errores son de una CLI que se lee en el log de Actions).
-- Ningún criterio se corrió antes de escribirlo: esta sesión no tiene terminal; los greps de C20 (acotado a `packages/backtest/src/corrida` y con `--exclude-dir=.fabrica`) y C27 (un solo archivo) son literales simples y los mide el probador o el auditor.
+- **Riesgo de datos (irreversible):** INT-1 no agrega migraciones ni cambia lo que se escribe: `subir.ts`, `decidir`,
+  `informe` y `corrida` quedan como los dejan sus bloques. Lo que escribe en `iapro-dev` (`preregistros` por RPC,
+  `criterios`, `backtests`, `combinaciones` por RPC, Storage `backtests` y `datos-mercado`) y en GitHub (tag e issue «Puerta
+  1») lo hace `backtest-corrida.yml` tras el merge, no esta spec. Los tests usan `fetch` y el cliente de Supabase
+  simulados; el pgTAP corre solo en la base local, dentro de una transacción con `rollback`. Ningún test toca `iapro-dev`,
+  `iapro-qa`, prd ni n8n.
+- **Riesgo de seguridad:** el layout exige sesión antes de pintar (C4); ninguna pantalla escribe (C6); dueno y lector leen
+  y ninguno ejecuta las RPC ni escribe tablas (C5). La lectura de `datos-mercado` queda limitada a `data/manifest.json` y
+  nunca a los datos crudos (C5 (a)). En Next.js el layout y la página se pintan en paralelo y, al navegar entre pantallas
+  de `/backtest` sin recargar, el layout no se vuelve a pintar: una página puede leer con una sesión vencida. Por eso RLS
+  sigue como segunda capa: sin sesión válida ninguna lectura devuelve filas (C5 (b) y (c)).
+- **Nivel esperado:** bajo para los archivos de INT-1 (layout fuera de `app/api/**`, componente, `cli.ts`, tests y
+  `supabase/tests/`, que no es `supabase/migrations/**`). Lo subiría a medio un Route Handler nuevo o más de 400 líneas de
+  código (`frenos.limite_lineas_riesgo`), y a alto tocar `supabase/migrations/**`, `package.json` o `pnpm-lock.yaml`
+  (fuera de alcance). La tanda entera es **alta** (llave, `packages/backtest/config/**`, `supabase/migrations/**`,
+  `package.json`, `pnpm-lock.yaml`): nunca auto-merge.
+- **S1** · La sesión se exige en `app/backtest/layout.tsx` y no en cada página. Así se cubren las tres páginas que no la
+  exigen (RF-16 y RF-17) sin tocar sus archivos ni sus tests; RLS sigue como segunda capa (riesgo de seguridad) · Fuente:
+  Spec §3.2 (ruta base), RF-15 «sin sesión redirige a `/entrar`»; `01-spec-RF-15.md` §3 NO; `01-spec-RF-17.md` S1;
+  skill `stack-app` §Pantalla y servidor.
+- **S2** · La curva de la matriz es `equity.svg` (RF-10 C15) y `subir` ya la acepta (RF-12 C2 (c) y C8): C8 lo prueba
+  con la salida real, sin cambiar `subir.ts` · Fuente: `01-spec-RF-10.md` C15; `01-spec-RF-12.md` C2, C8 y C10.
+- **S3** · `agrupado` de `metrics.json` se envía como `null` en `activo_id` y `timeframe`: lo fijan el esquema (RF-11 C12,
+  `timeframe` admite `null`; RF-12 C16, `nulls not distinct`), `subir` (RF-12 C9) y quienes lo leen (RF-15 R3, RF-16 S10)
+  · Fuente: `01-spec-RF-10.md` S3 y P7; `01-spec-RF-11.md` S8; `01-spec-RF-12.md` S3 y C9.
+- **S4** · Los rótulos del menú son los nombres de pantalla de Spec §3.2 («Corridas», «Estrategias y combinaciones»,
+  «Pre-registro», «Datos»). El `aria-label` «Consola de Backtest» sale del nombre de IF-01 (§3.2). Va a los pendientes
+  del PR · Fuente: Spec §3.2, §8.1; issue.md:28.
+- **S5** · El pgTAP (C5, C7) necesita la base local con Docker. Si la nube no la tiene, el gate lo marca «NO VERIFICABLE»
+  y el auditor revisa el SQL · Fuente: skill `plataforma-datos`; referencia §Dónde se compila.
+- **S6** · C5 y C12 suponen las specs de RF-18 y RF-17 ya corregidas (§Qué la destrabó) · Fuente: Spec §8.2, §6.1.
+- **S7** · El texto del error de orden desconocida contiene «orden desconocida» (C11). Si `cli.ts` de RF-02 ya usa otra
+  frase y lista las órdenes, el constructor ajusta solo esa frase en `cli.ts` y lo anota en su informe · Fuente:
+  `01-spec-RF-04.md` línea 282 (`cli.ts` de RF-02 como despachador); `01-spec-RF-18.md` S5.
+- **Lo que solo se mide en vivo:** la corrida automática en `iapro-dev` y la consola desplegada en Vercel con una sesión
+  real (`01-spec-RF-15.md` S11). Lo prueba la primera corrida tras el merge y va a los pendientes del PR.
 
 ## 7. Preguntas abiertas
-- P1 · Con una corrida manual de `veto`, `robustez`, `no_vistos`, `portafolio` o `prueba`, `results/` del runner está vacío y RF-10 se niega por falta del bloque previo; ¿la corrida manual debe bajar antes los `results/` de una corrida anterior (artefacto o Storage)? Esta spec no lo hace: a mano solo sirven `base`, `gestion` y `sesgo` · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-10 y RF-18
-- P2 · ¿Quién deja en git el primer `data/manifest.json` real (Spec §2.5 «en git»)? El workflow no puede empujar a `dev` (ruleset con PR obligatorio); el manifiesto queda en el bucket `datos-mercado` (Spec §7.1 «con el mismo manifiesto») · **Bloquea:** no · **Se resuelve con:** Spec §2.5, §7.1; `01-spec-RF-03.md` P1
-- P3 · ¿El resumen «Puerta 1» debe decir además «pasa / no pasa»? Esta spec da la cifra de activos y el umbral, sin veredicto: confirmar la Puerta 1 es de Sergio (Spec §1.3, RF-16). Nota: `pnpm backtest decidir` imprime «Puerta 1: sí» o «Puerta 1: no» en el log (`01-spec-RF-16.md` §3 SÍ); el issue no lo repite · **Bloquea:** no · **Se resuelve con:** Spec §1.3, §3.3 RF-16 y RF-18
+- P1 · ¿Se reescriben las specs de RF-18 (política `select` sobre `datos-mercado/data/manifest.json` con `es_lector()`, y su C27) y de RF-17 (ruta `data/manifest.json`) como dice «Qué la destrabó»? Resuelto el 27-nov-2026 al desbloquear #7: sí, las dos quedaron reescritas · **Bloquea:** no (resuelto) · **Se resuelve con:** Spec §8.2 fila «Datos», §6.1, §7.1; `01-spec-RF-17.md` §3 NO y C10; `01-spec-RF-18.md` §3 SÍ y C27
+- P2 · RF-13 exporta `evaluarEstrategia` y RF-16 decide con su propio `decidirCombinaciones`: ¿el informe y `combinaciones` deben salir de la misma evaluación? INT-1 no lo une (sería cambiar un bloque) · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-13 y RF-16, §5.5 RN-30; `01-spec-RF-13.md` P1
+- P3 · ¿Quién corre `pnpm backtest fixtures` con datos reales y los commitea antes de la Tanda 2? Ninguna spec de la tanda lo pone en la corrida · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-14 y RF-18, §3.5; `01-spec-RF-14.md` P1
 
 ## 8. Fuera de la Spec
-- Copiar el workflow a `.github/workflows/` (S1): lo pide la Spec, pero la fábrica no puede escribirlo con esta llave; queda como pendiente del PR para Sergio.
-- Subir velas y eventos a Storage, y correr `pnpm backtest fixtures` en el workflow (S13): los piden specs hermanas, no la Spec RF-18.
+- El menú de la consola: la Spec lista las pantallas (§3.2) y no dibuja un menú. Entra porque la clase «navegación» del
+  bloque de integración lo pide (skill `spec-factory` §Tanda) y porque RF-15 y RF-17 lo dejaron aquí. Sus textos son los
+  de §3.2.
