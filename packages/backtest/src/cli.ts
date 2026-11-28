@@ -1,11 +1,13 @@
 // Entrada de `pnpm backtest <orden>` (Spec §2.2 · `scripts/producto/gate-paso.mjs`). Órdenes: `prereg` (RF-02),
 // `descargar <fuente>` y `verificar-datos` (RF-03), `velas` (RF-04), `correr --bloque <bloque>` (RF-10),
-// `subir <run_id>` (RF-12), `informe [--solo-archivo]` (RF-13), `fixtures` (RF-14) y `decidir` (RF-16). `descargar` y
-// `velas` salen a la red y `subir`, `informe`, `fixtures` y `decidir` hablan con Supabase: solo en Actions o en el PC,
-// nunca en la nube de la fábrica (DE-12, RT-12, RT-08).
+// `subir <run_id>` (RF-12), `informe [--solo-archivo]` (RF-13), `fixtures` (RF-14), `decidir` (RF-16) y
+// `corrida <firmar|automatica|manual>` (RF-18, la que corre `backtest-corrida.yml` y llama a las demás). `descargar` y
+// `velas` salen a la red y `subir`, `informe`, `fixtures`, `decidir` y `corrida` hablan con Supabase: solo en Actions o
+// en el PC, nunca en la nube de la fábrica (DE-12, RT-12, RT-08).
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CARPETA_CONFIG } from './config.ts'
+import { ejecutarCorrida } from './corrida/orquestar.ts'
 import { descargar, type OpcionesDescarga } from './datos/descargar.ts'
 import { verificarDatos } from './datos/verificar-datos.ts'
 import { ejecutarDecidir } from './decision/aplicar.ts'
@@ -17,7 +19,7 @@ import { ejecutarPrereg, type Resultado } from './prereg.ts'
 import { ejecutarSubir } from './subir.ts'
 import { ejecutarVelas } from './velas/construir.ts'
 
-const ORDENES = ['prereg', 'descargar', 'verificar-datos', 'velas', 'correr', 'subir', 'informe', 'fixtures', 'decidir'] as const
+const ORDENES = ['prereg', 'descargar', 'verificar-datos', 'velas', 'correr', 'subir', 'informe', 'fixtures', 'decidir', 'corrida'] as const
 
 /** Carpeta del paquete backtest (donde viven `data/` y `events/`). */
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -63,6 +65,16 @@ async function ejecutar(orden: string | undefined, resto: readonly string[]): Pr
       return ejecutarFixtures({ raizBacktest: RAIZ, raizRadarCore: join(RAIZ, '..', 'radar-core'), env: process.env, fetch: globalThis.fetch })
     case 'decidir':
       return ejecutarDecidir({ results: join(RAIZ, 'results'), config: CARPETA_CONFIG, env: process.env, fetch: globalThis.fetch })
+    case 'corrida':
+      return ejecutarCorrida({
+        argv: resto,
+        raiz: RAIZ,
+        env: process.env,
+        fetch: globalThis.fetch,
+        sleep: dormir,
+        ahora: () => new Date(),
+        ejecutar: (a) => main(a),
+      })
     default:
       return null
   }
