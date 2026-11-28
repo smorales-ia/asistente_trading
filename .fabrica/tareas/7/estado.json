@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 7/9 «IF-01: corridas, detalle, combinaciones, pre-registro, datos»",
-    "desde": "2026-11-28T00:11:21.954Z",
-    "ultima": "2026-11-28T00:11:21.954Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -394,6 +390,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 7/9 «IF-01: corridas, detalle, combinaciones, pre-registro, datos»",
       "fecha": "2026-11-28T00:11:21.954Z",
       "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-11-28T00:53:23.611Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
     }
   ],
   "tanda": {
