@@ -1,809 +1,758 @@
-# Spec · bloque 6/9 · Supabase: esquema, Storage, subida, informe, fixtures (tarea 7)
+# Spec · bloque 7/9 · IF-01: corridas, detalle, combinaciones, pre-registro, datos (tarea 7)
 
 Estado: LISTA
 <!-- La compone scripts/fabrica/estado.mjs al empezar el bloque con las specs de la fase specs; no se edita a mano.
-     Con varias RF, los criterios se citan con su RF: «RF-12 · C1». -->
+     Con varias RF, los criterios se citan con su RF: «RF-15 · C1». -->
 
-- **Bloque:** 6/9 · **RF:** RF-12, RF-13, RF-14 · **Base:** no
+- **Bloque:** 7/9 · **RF:** RF-15, RF-16, RF-17 · **Base:** no
 
 ---
 
-<!-- 01-spec-RF-12.md -->
-# Spec · tarea 7 · RF-12 · Registro en Supabase (`pnpm backtest subir <run_id>`)
+<!-- 01-spec-RF-15.md -->
+# Spec · tarea 7 · RF-15 · IF-01 · Corridas y Detalle de corrida
 
 Estado: LISTA
 
-- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 6 «Supabase», junto con RF-13 y RF-14)
+- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 7 «IF-01», junto con RF-16 y RF-17)
 
 ## 1. Objetivo
-Dejar cada corrida del backtest registrada en Supabase con la orden `pnpm backtest subir <run_id>`: sube el CSV de
-operaciones y la curva al bucket privado `backtests` de Storage, escribe o actualiza la fila de la corrida en `backtests`
-con sus enlaces y sincroniza `activos` y `estrategias` desde los yaml. Es para el workflow de la corrida (RF-18), que la
-llama por cada corrida de `results/`, y para la consola IF-01 (RF-15 a RF-17), que solo lee. La base guarda lo que se
-probó; nadie escribe `combinaciones` por aquí (RN-30).
+Sergio puede leer en la consola IF-01 las corridas del backtest. La pantalla **Corridas** (`/backtest`) trae la tabla de
+`backtests` filtrable, el semáforo `aprobada` / `descartada`, el `params_hash` vigente y la descarga de `summary.csv`. La
+pantalla **Detalle de corrida** (`/backtest/corridas/[codigo]`) trae métricas, curva, motivos de descarte y la lista de
+operaciones que se lee desde Storage. Todo es de solo lectura, en Server Components bajo RLS: la base decide y la
+pantalla muestra (Spec §1.5 regla 10). Como es la primera pantalla del producto, esta RF también crea la base de la app
+`apps/dashboard`, la función que exige sesión y la entrada con magic link a la que redirige sin sesión.
 
 ## 2. Contexto (fuentes)
-- Spec §3.3 RF-12 (requisito y «Listo cuando»: re-subir no duplica; URL de Storage 200 con sesión y 401 sin sesión) · §3.2 (Detalle por `/backtest/corridas/[codigo]`; CSV y curva «de Storage») · §3.5 (la Tanda 2 recibe `activos` con paso, tasas, `session_close_utc`, `permite_corto` y clúster).
-- Spec §6 (convenciones) · §6.1 (`es_lector()`; escribe solo el service role o una RPC) · §6.2 filas `backtests` (columnas, `timeframe {1d, 4h}`, `UNIQUE (estrategia_id, activo_id, timeframe, periodo, variante, params_hash)`, trigger al insertar), `activos` («Espejo de `instruments.yaml`; `pnpm backtest subir` lo sincroniza»), `estrategias` («Semilla desde `params.yaml`»), `combinaciones` («Solo por RPC `decidir_combinacion()`»), `preregistros`.
-- Spec §5.3 RN-25 (cada corrida cuelga de un pre-registro) · §5.4 RN-26 (cada corrida en `backtests` con su `params_hash`; `gestion` «agrupado», `veto` y `portafolio` no son de un activo) · §5.5 RN-30.
-- Spec §3.3 RF-10 (`results/<run_id>/{trades.csv,equity.csv,metrics.json,params_hash.txt}` y una imagen PNG o SVG de la curva) · RF-11 (trigger `clasificar_backtest()` al insertar) · RF-18 (`subir` tras cada bloque, con los secretos del environment).
-- Spec §10 RNF-03 (idempotencia) y RNF-04 (RLS) · §11 RT-08 y RT-12 (sin red ni base remota en tests) · §2.5.
-- Issue #7 §Respuestas: «si algo de la Spec no alcanza para decidir, toma el supuesto más conservador… y déjalo en los pendientes del PR». Por eso P1–P4 no bloquean.
-- ADR-001 (la migración llega a `iapro-dev` solo por GitHub Actions) · ADR-002 (backtest en TypeScript).
-- Skills `plataforma-datos` (RLS, pgTAP, `UNIQUE` de idempotencia, secretos solo por entorno, mocks), `stack-app` (Vitest co-ubicado, sin dependencias nuevas), `reglas-proyecto` (§1.5 regla 10).
-- Specs hermanas leídas (contratos que esta spec respeta):
-  - `01-spec-RF-11.md` (bloque 5): crea `backtests` y `criterios` en `0004_backtests.sql` con RLS de solo lectura, política `backtests_leer`, la unicidad con `nulls not distinct` y el trigger; su §3 NO dice «RF-12 no vuelve a crear `backtests` ni `criterios`». Su C12 pone `timeframe` «no nulo» (choque: P1).
-  - `01-spec-RF-10.md` C15 y S3: la carpeta de la corrida trae exactamente `trades.csv`, `equity.csv`, `metrics.json`, `params_hash.txt` y `equity.svg`; `metrics.json` trae `codigo`, `estrategia_id`, `activo_id`, `timeframe`, `periodo`, `variante`, `variante_gestion`, `veto_macro`, `params_hash`, `fecha_inicio`, `fecha_fin` y las métricas de §6.2; en las corridas agrupadas `activo_id` y `timeframe` = `agrupado`.
-  - `01-spec-RF-02.md` C5 y C8: claves de `params.yaml` (`e1`, `e2`, `e3`, `portafolio.clusters.risk_on`) y de `instruments.yaml` que se sincronizan; crea `preregistros` (0003), `cli.ts` y `config.ts`. Su §3 NO deja aquí «sincronizar `activos` y `estrategias` desde los yaml».
-  - `01-spec-RF-18.md` S4 y C6: la fila de `criterios` la carga la subórden `firmar`, no `subir`. C13: `subir` se llama una vez por carpeta de `results/`.
-  - `01-spec-RF-16.md` S10 y `01-spec-INT-1.md` S3 y C8: corrida agrupada = `activo_id` y `timeframe` nulos en la base; la curva de la matriz es `equity.svg`.
-  - `01-spec-RF-13.md` §3: usa el bucket `backtests` de esta RF (bajo `informes/`).
-- Mapa: RF-12 sin ⚠.
-- Premisa medida (FA-48): `packages/` no existe en la rama; `supabase/migrations/` trae solo `0001_base.sql` y `0002_backtest.sql` (`estrategias`, `activos` con las columnas espejo de §6.2); `supabase/tests/` trae `0001_base.test.sql` y `0002_backtest.test.sql`; ningún bucket en una migración. `supabase/seed.sql:12-22` carga los 9 activos y `:6-10` las 3 estrategias; `.github/workflows/supabase-deploy.yml:104` aplica `db push --include-all --remote --yes` sin `--include-seed` (S4). Nada de RF-12 está hecho.
+- Spec §3.3 RF-15 (requisito y «Listo cuando»: con 3 corridas en la base de pruebas la tabla las muestra con su clasificación; el detalle carga el CSV desde Storage; sin sesión redirige a `/entrar`).
+- Spec §3.2 (ruta base `/backtest`; **solo lectura**; filas «Corridas» y «Detalle de corrida»: qué muestran y sus acciones) · §3.1 (d) (la Tanda 1 deja «la consola IF-01 para leer corridas, métricas y decisiones»).
+- Spec §8.1 (reglas de interfaz: Server Components, Tailwind v4 con `@theme`, shadcn sobre `@base-ui/react`, nunca Radix ni `asChild`, Regla D, mensaje canónico, paleta, español con tildes) · §8.2 filas «Corridas» y «Detalle de corrida» (zonas, datos, acciones) · §8.3 fila «Entrar» («Correo → magic link · Supabase Auth») · §4.4 («Entrada con magic link (`/entrar`)»).
+- Spec §5.4 RN-27 (métricas por corrida) · §6 (UTC, la UI lee con la clave `publishable` bajo RLS) · §6.1 (`es_lector()`) · §6.2 fila `backtests` (columnas y dominios de `timeframe`, `periodo`, `clasificacion`) y fila `preregistros` (`vigente`).
+- Spec §2.2 (stack de UI: Next 16.2.x, React 19.2, Tailwind v4, shadcn/ui sobre `@base-ui/react`, lucide-react, sonner; Supabase Auth con magic link) · §2.3 DE-07 (IF-01 sin v0, la construye la fábrica desde §8) y DE-08 (Auth con Supabase, magic link) · §2.5 (`apps/dashboard/`; `summary.csv` se sube a Storage).
+- Spec §10 RNF-04 (RLS, secretos fuera del código), RNF-07 (un dato que es solo fecha no inventa hora), RNF-10 (semáforo con texto o icono) · §11 RT-08 (tests con mocks) y RT-13 (portabilidad).
+- Issue #7 §Respuestas: «Interfaz (RF-15 a RF-17): la fábrica la construye con §8.1 y §8.2; sin v0. Hosting en Vercel Hobby (D-05)» y «Si algo de la Spec no alcanza para decidir, toma el supuesto más conservador (el que no cambia ninguna regla de trading) y déjalo en los pendientes del PR». Por eso los huecos de §7 no bloquean: cada uno lleva su supuesto en §6.
+- Specs hermanas de esta tanda que dejan algo a RF-15 (Grep `RF-15` en las specs de la carpeta de la tarea):
+  - RF-11 §3 NO: «Mostrar la clasificación en IF-01 (→ RF-15)»; fija el formato de `motivo` (`<ruta del criterio>: valor <v>, umbral <op> <u>`).
+  - RF-12 §3 NO: «Las pantallas de IF-01 y el `summary.csv` de la pantalla Corridas (→ RF-15)»; fija `csv_url`/`curva_url` = `<SUPABASE_URL>/storage/v1/object/authenticated/backtests/<run_id>/<archivo>`, el bucket privado `backtests` con lectura para `es_lector()` (su C15) y `metrics jsonb` con `retorno_por_anio`.
+  - RF-16 §3 NO: «Las pantallas Corridas y Detalle de corrida, el `summary.csv` y la redirección a `/entrar` sin sesión (→ RF-15)». Su S13 fija el formato de números de la consola en `apps/dashboard/lib/formato.ts` («`Intl.NumberFormat('es-CL')`, con hasta 2 decimales; … « %»; nulo = «—»»): esta RF usa ese mismo archivo y ese formato (S14).
+  - RF-17 §3 NO (y su P1): «La base de la app `apps/dashboard` (…) y la redirección a `/entrar` sin sesión para todo `/backtest/**` (→ RF-15)». La base va en el SÍ (§3, §4). La redirección es `exigirSesion()` de esta RF: la usan Corridas, Detalle y `summary.csv` (C1, C2), y la aplica a toda `/backtest` el layout que crea INT-1 (`01-spec-INT-1.md` §3 SÍ, primera línea; su C4 y su S1). Así RF-17 P1 queda resuelta sin tocar archivos de RF-16 ni de RF-17.
+  - RF-18 §3 NO: «Las pantallas de IF-01 (→ #7 RF-15, RF-16, RF-17)».
+  - RF-13 §3 NO: «Mostrar el informe en IF-01 (→ RF-15 a RF-17 · Spec §3.2: ninguna pantalla lo nombra)»: la Spec no lo pide en Corridas ni en Detalle, así que no entra (§3 NO y §8).
+  - INT-1 usa de esta spec las convenciones de §5, `exigirSesion()`, R3 y los criterios C1, C4, C10, C14, C16, C19, C21, C23, C26 y S11: esta reescritura no los renumera ni cambia lo que ellos citan.
+  - RF-02 crea `preregistros`; RF-10 escribe `params_hash` = hash de `params.yaml` (su S12). RF-16 y RF-17 listan los archivos base de `apps/dashboard` como «crear (o reutilizar)»: un solo constructor los hace una vez en el bloque 7.
+- ADR-001 (ambientes dev → qa → prd) · skills `stack-app` (§Innegociables, §Pantalla y servidor, §Tests), `reglas-proyecto` (§Cero lógica de negocio en la UI, §Regla D, §Mensajes), `plataforma-datos` (publishable bajo RLS, URL y claves desde el entorno, mocks).
+- Mapa: RF-15 sin ⚠.
+- Premisa medida (FA-48, 27-nov-2026): `apps/` no existe en la rama (Glob `apps/**/*` vacío); `pnpm-workspace.yaml` ya incluye `apps/*`; `.gitignore` ya ignora `.next/` y `next-env.d.ts`; el `package.json` raíz solo trae `typescript` 5.7.3 y `vitest` 4.1.10, y `scripts/producto/gate-paso.mjs` corre `pnpm -r --if-present run <paso>` en cuanto existe un paquete en `apps/*`. `docs/brain/ambientes.md:20-28` nombra `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (sin prefijo `NEXT_PUBLIC_`). `supabase/config.toml:172` (`additional_redirect_urls`) y `:185` (`enable_signup = false`). Nada de RF-15 está hecho.
 
 ## 3. Alcance
 **SÍ**
-- Migración `0005_backtests_storage.sql`: (a) `public.backtests.timeframe` admite `null` (corrida agrupada), con el check `1d`/`4h` intacto; (b) bucket privado `backtests` de Storage (`public = false`, también si ya existía) con una sola política de lectura en `storage.objects` para `authenticated` con `bucket_id = 'backtests'` y `es_lector()`, sin políticas de escritura; (c) las filas de catálogo que piden las claves foráneas de `backtests`: las 3 estrategias y los 9 activos con los `id`, `nombre`, `permite_corto` y `no_visto` de `supabase/seed.sql`, con `on conflict (id) do nothing`.
-- Orden `pnpm backtest subir <run_id>`, en este orden: valida el entorno, el `run_id` y la carpeta `packages/backtest/results/<run_id>/`; busca el pre-registro vigente; sincroniza `estrategias.params_base` y las columnas espejo de `activos` desde los yaml; sube `trades.csv` y la curva al bucket `backtests` bajo `<run_id>/`; y escribe la fila de `backtests` con upsert por la unicidad de §6.2, con `csv_url` y `curva_url`.
-- La curva es `equity.svg` (RF-10 C15); si no está, `curva.svg` o `curva.png`, en ese orden (RF-10 permite PNG o SVG).
-- `agrupado` en `activo_id` o `timeframe` de `metrics.json` se escribe como `null`.
-- Contrato de lectura de `metrics.json`: las claves de identidad y de métricas llevan el nombre de la columna de §6.2 (lista en C8); el objeto completo va además en `metrics jsonb` (con `variante_gestion` y `veto_macro`, que lee RF-16).
-- Errores sin secretos ni cuerpo del servicio; un paso que falla corta los siguientes.
-- Registrar la orden `subir` en la CLI.
+- App `apps/dashboard` (Next.js App Router, nombre de paquete `dashboard`) con scripts `typecheck`, `test` y `build` para el gate; tokens de la paleta del Radar en `@theme` de `app/globals.css`; layout raíz en español con el `Toaster` de sonner; componentes de `components/ui/` que usan estas pantallas.
+- Cliente de Supabase de servidor con `@supabase/ssr`, `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` leídos del entorno; la función exportada `exigirSesion()` (para cualquier página de `/backtest/**`) que, sin usuario, redirige a `/entrar`; `proxy.ts` que solo refresca la sesión.
+- Formato de números de la consola en `lib/formato.ts`, compartido con RF-16 (S14).
+- Pantalla **Corridas** (`/backtest`): filtros por estrategia, activo, timeframe, periodo, variante y clasificación (formulario GET); tabla con código (enlace al detalle), estrategia, activo, timeframe, periodo, variante, operaciones, PF neto, t-stat, DD máx. y clasificación como badge con texto e icono; pie con el `params_hash` vigente; enlace «Descargar summary.csv»; estados vacío y de error.
+- Descarga **`summary.csv`** (`/backtest/summary.csv`): CSV generado en el servidor desde `backtests`, con los mismos filtros, bajo la sesión del usuario.
+- Pantalla **Detalle de corrida** (`/backtest/corridas/[codigo]`): cabecera (código, estrategia, activo, timeframe, periodo, variante, hash); tarjetas de métricas de RN-27 (y retorno por año desde `metrics`); curva como imagen de Storage; tabla de criterios desde `motivo`; tabla de operaciones desde el CSV de Storage; enlaces «Descargar CSV» y «Descargar curva»; 404 si el código no existe; error por zona.
+- Entrada **`/entrar`** (correo → magic link, sin crear usuarios) con Regla D, y la ruta `/auth/confirmar` que canjea el código del enlace por la sesión y lleva a `/backtest` (S1).
+- Camino de error con el mensaje canónico, sin nombres de variables, códigos Postgres ni el cuerpo de un servicio.
 
 **NO**
-- Crear `backtests` o `criterios`, sus políticas, su unicidad y el trigger `clasificar_backtest()`, y calcular `clasificacion`, `motivo` y `criterios_version` (→ #7 RF-11 · Spec §3.3 RF-11; `01-spec-RF-11.md` §3 SÍ, `0004_backtests.sql`): aquí solo se ajusta la nulidad de `timeframe` y la orden nunca envía esas tres columnas.
-- Cargar la fila de `criterios` en la base (→ #7 RF-18 · Spec §3.3 RF-18; `01-spec-RF-18.md` S4 y C6, subórden `firmar`).
-- Escribir `results/<run_id>/` y `oos_corrido` (→ #7 RF-10 · Spec §3.3 RF-10).
-- La tabla `combinaciones`, `combinaciones_historial` y `decidir_combinacion()` (→ #7 RF-16 · Spec §3.3 RF-16): `subir` no escribe `combinaciones` (Spec RF-12).
-- `preregistros` y `firmar_preregistro()` (→ #7 RF-02 · Spec §3.3 RF-02): aquí solo se lee la fila vigente.
-- El informe y su subida a Storage (→ #7 RF-13 · Spec §3.3 RF-13) y los fixtures de equivalencia (→ #7 RF-14 · Spec §3.3 RF-14).
-- El bucket `datos-mercado` y subir velas o el manifiesto (→ #7 RF-18 · Spec §3.3 RF-18, §7.1); el bucket `capturas` (Tanda 2).
-- Las pantallas de IF-01 y el `summary.csv` de Corridas (→ #7 RF-15 · Spec §3.2).
-- Llamar `subir` desde el workflow y elegir `dev` o `prd` (→ #7 RF-18 · Spec §3.3 RF-18).
-- Subir `equity.csv`, `metrics.json` o `params_hash.txt` a Storage (la Spec pide «CSV y curva»).
-- Sincronizar a `activos` `nombre`, `spread_costo`, `broker`, `instrumento_vivo`, `horario_mercado` o `fuente_datos` (P2, P3); tocar `estrategias.activa`, `nombre` o `descripcion`.
-- Editar `0002_backtest.sql`, `0003` (RF-02) o `0004` (RF-11); cambiar `supabase/seed.sql`, `package.json`, `pnpm-lock.yaml`, los yaml de `packages/backtest/config/` o `docs/brain/supabase.md`; tocar los tests de bloques anteriores.
-- Dependencias nuevas: la escritura va por `fetch` a la API REST y a la API de Storage (sin `@supabase/supabase-js`), como RF-02 y RF-10.
-- Correr `subir` con las variables reales desde la nube de la fábrica o desde un test (RT-08).
+- Las pantallas Estrategias y combinaciones y la RPC `decidir_combinacion()` (→ RF-16 de esta tanda #7 · Spec §3.3 RF-16) y las pantallas Pre-registro y Datos (→ RF-17 de esta tanda #7 · Spec §3.3 RF-17).
+- Un menú de navegación entre las pantallas de IF-01 (→ INT-1 de esta tanda #7, clase «navegación» · Spec §3.2; `01-spec-INT-1.md` §3 SÍ y C1): aquí solo el enlace del código al detalle y «Volver a Corridas».
+- Aplicar `exigirSesion()` a las páginas de RF-16 y RF-17 con `apps/dashboard/app/backtest/layout.tsx` (→ INT-1 de esta tanda #7 · Spec §3.3 RF-15 y §3.2 ruta base; `01-spec-INT-1.md` §3 SÍ y C4). Esta RF no crea ese archivo.
+- Cualquier escritura a la base desde IF-01: botones de decisión, firma o edición (Spec §3.2 «Solo lectura»); calcular o recalcular una clasificación o un criterio en la pantalla (la clasificación es de RF-11 en Postgres; skill `reglas-proyecto` §Cero lógica de negocio).
+- Crear tablas, políticas, buckets o migraciones: `backtests`, `criterios` y el bucket `backtests` son de RF-11 y RF-12 (→ RF-11 y RF-12 de esta tanda #7 · Spec §3.3); `preregistros`, de RF-02. Tocar `supabase/**`.
+- Subir `summary.csv` a Storage o escribir el `summary.csv` local de `results/` (→ RF-10 de esta tanda #7 · Spec §3.3 RF-10; S5).
+- Mostrar el informe por estrategia de RF-13 (Spec §3.2 y §8.2 no lo ponen en Corridas ni en Detalle; ver §8).
+- Sentry en el dashboard (→ RF-37, Tanda 2 · Spec §4.3 RF-37) y las pantallas de IF-02 (→ RF-32 a RF-36, Tanda 2 · Spec §4.4).
+- Cerrar sesión, una página raíz `/`, invitar usuarios o gestionar roles (no están en la Spec: §8).
+- `react-hook-form` y `zod` (un solo campo: lo valida el navegador con `type="email"` y la acción con una comprobación simple); `next-themes`; ESLint y su configuración (el paquete no define `lint`, igual que `radar-core` en RF-01); dependencias de testing nuevas (`@testing-library/*`, `jsdom`, `happy-dom`).
+- `vercel.json`, la configuración del proyecto en Vercel, las variables de entorno de Vercel y las URL de redirección de Auth de `iapro-dev`/`iapro-qa` (las hace Sergio: S11); cambiar `supabase/config.toml`, el `package.json` raíz, `pnpm-workspace.yaml`, `tsconfig.base.json` o `.gitignore`.
+- Prototipos v0 o `docs/_sync_v0/` (DE-07).
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `supabase/migrations/0005_backtests_storage.sql` | crear | `timeframe` nulo, bucket `backtests` privado y su política de lectura, filas de catálogo (número: S5) |
-| `supabase/tests/0005_backtests_storage.test.sql` | crear | C16, C17 |
-| `packages/backtest/src/subir.ts` | crear | la orden `subir`: carpeta de la corrida, pre-registro vigente, sincronización, Storage y upsert por `fetch` inyectable |
-| `packages/backtest/src/subir.test.ts` | crear | C1–C14 |
-| `packages/backtest/src/cli.ts` | modificar | registrar `subir <run_id>` (el archivo lo crea RF-02, bloque 1) |
-| `packages/backtest/src/__fixtures__/subir/run-prueba-001/metrics.json` | crear | métricas inventadas de una corrida (C8) |
-| `packages/backtest/src/__fixtures__/subir/run-prueba-001/trades.csv` | crear | 3 operaciones inventadas |
-| `packages/backtest/src/__fixtures__/subir/run-prueba-001/params_hash.txt` | crear | 64 caracteres `a` y salto de línea |
-| `packages/backtest/src/__fixtures__/subir/run-prueba-001/equity.svg` | crear | un SVG mínimo |
+| `apps/dashboard/package.json` | crear | paquete `dashboard`, `private`, scripts `dev`, `build` (`next build`), `typecheck` (que funcione sin un `next build` previo, p. ej. `next typegen && tsc --noEmit`) y `test` (`vitest run`); dependencias de C29 con versión exacta |
+| `apps/dashboard/tsconfig.json` | crear | extiende `../../tsconfig.base.json`; `lib` con `DOM`, `jsx`, plugin `next`, `include` de la app |
+| `apps/dashboard/next.config.ts` | crear | configuración mínima de Next (sin `images` remotas ni redirecciones) |
+| `apps/dashboard/postcss.config.mjs` | crear | plugin `@tailwindcss/postcss` |
+| `apps/dashboard/vitest.config.ts` | crear | entorno `node`, JSX automático para los `*.test.tsx` |
+| `apps/dashboard/app/globals.css` | crear | `@import "tailwindcss"` y `@theme` con los tokens de C31 |
+| `apps/dashboard/app/layout.tsx` | crear | `<html lang="es">`, `globals.css`, `<Toaster />` |
+| `apps/dashboard/proxy.ts` | crear | refresca la sesión de Supabase; nunca redirige (C28) |
+| `apps/dashboard/proxy.test.ts` | crear | C28 |
+| `apps/dashboard/lib/utils.ts` | crear | `cn` (clsx + tailwind-merge) |
+| `apps/dashboard/lib/formato.ts` | crear (o modificar si RF-16 lo crea en el bloque) | número con `Intl.NumberFormat("es-CL")` y hasta 2 decimales, sufijo « %», «—» para nulo (S14) |
+| `apps/dashboard/lib/supabase/servidor.ts` | crear | `crearClienteServidor()` y `exigirSesion()` |
+| `apps/dashboard/lib/supabase/servidor.test.ts` | crear | C3 |
+| `apps/dashboard/lib/backtest/corridas.ts` | crear | funciones puras: filtros válidos, CSV de `summary.csv`, lectura del CSV de operaciones, partes de un `motivo`, ruta en el bucket desde `csv_url`/`curva_url` |
+| `apps/dashboard/lib/backtest/corridas.test.ts` | crear | C19, C20 |
+| `apps/dashboard/components/ui/alert.tsx` | crear | Alert con variante `destructive` (`role="alert"`) |
+| `apps/dashboard/components/ui/badge.tsx` | crear | Badge |
+| `apps/dashboard/components/ui/button.tsx` | crear | Button |
+| `apps/dashboard/components/ui/card.tsx` | crear | Card |
+| `apps/dashboard/components/ui/input.tsx` | crear | Input |
+| `apps/dashboard/components/ui/table.tsx` | crear | Table |
+| `apps/dashboard/components/ui/sonner.tsx` | crear | `Toaster` de sonner (sin `next-themes`) |
+| `apps/dashboard/components/backtest/semaforo-clasificacion.tsx` | crear | badge `aprobada` / `descartada` con texto, icono y token (C6) |
+| `apps/dashboard/app/backtest/page.tsx` | crear | pantalla Corridas |
+| `apps/dashboard/app/backtest/page.test.tsx` | crear | C1, C4–C11, C26 |
+| `apps/dashboard/app/backtest/summary.csv/route.ts` | crear | GET que devuelve `summary.csv` |
+| `apps/dashboard/app/backtest/summary.csv/route.test.ts` | crear | C2, C12, C13 |
+| `apps/dashboard/app/backtest/corridas/[codigo]/page.tsx` | crear | pantalla Detalle de corrida |
+| `apps/dashboard/app/backtest/corridas/[codigo]/page.test.tsx` | crear | C1, C14–C18 |
+| `apps/dashboard/app/entrar/page.tsx` | crear | pantalla Entrar |
+| `apps/dashboard/app/entrar/acciones.ts` | crear | Server Action `enviarEnlace` |
+| `apps/dashboard/app/entrar/acciones.test.ts` | crear | C21, C22 |
+| `apps/dashboard/app/entrar/formulario-entrar.tsx` | crear | formulario (`"use client"`, `useActionState`) y su vista sin estado `VistaFormularioEntrar` |
+| `apps/dashboard/app/entrar/formulario-entrar.test.tsx` | crear | C23 |
+| `apps/dashboard/app/auth/confirmar/route.ts` | crear | GET que canjea `code` por la sesión |
+| `apps/dashboard/app/auth/confirmar/route.test.ts` | crear | C24 |
+| `pnpm-lock.yaml` | modificar | dependencias de `apps/dashboard` (`pnpm install --lockfile-only`) |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 7`; no se repiten abajo):
 CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
 secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Del cambio** (solo lo propio de esta RF). En C1–C14 el `fetch` es un doble inyectado; `globalThis.fetch` está
-reemplazado (`vi.stubGlobal`) por una función que lanza «red prohibida en tests» y que nunca se llama; la carpeta de
-resultados es `src/__fixtures__/subir/` (o una copia temporal, cuando el criterio cambia un archivo) y la de
-configuración es `packages/backtest/config/`. Salvo que el criterio diga otra cosa: `SUPABASE_URL =
-"https://ejemplo.invalid"`, `SUPABASE_SECRET_KEY = "clave-de-prueba-123"`, y el doble responde al GET del pre-registro
-vigente `[{ "id": "00000000-0000-4000-8000-000000000001" }]`, a cada PATCH un arreglo con una fila, a cada subida a
-Storage 200 y al POST de `backtests` 201. Se corren con `pnpm --filter backtest exec vitest run src/subir.test.ts`.
+**Del cambio** (solo lo propio de esta RF). Convenciones de los criterios con Vitest: `@supabase/ssr` y `next/headers`
+están simulados (`vi.mock`) y `createServerClient` devuelve un cliente doble (consultas encadenables `from().select()
+.eq().order()…`, `auth`, `storage`); `next/navigation` está simulado y `redirect(r)` lanza `Error("NEXT_REDIRECT:" + r)`
+y `notFound()` lanza `Error("NEXT_NOT_FOUND")`; `globalThis.fetch` está reemplazado (`vi.stubGlobal`) por una función que
+lanza «red prohibida en tests» y nunca se llama; `SUPABASE_URL = "https://ejemplo.invalid"` y `SUPABASE_PUBLISHABLE_KEY =
+"clave-publica-de-prueba"`; `auth.getUser()` responde un usuario `{ id: "00000000-0000-4000-8000-0000000000aa" }` salvo
+que el criterio diga otra cosa. Las páginas se pintan con `renderToStaticMarkup(await Page(props))` de `react-dom/server`
+(la página es la única función `async`; lo que pinta es síncrono: S9). «Mensaje canónico» = **«No pudimos completar la
+acción. Intenta nuevamente en unos segundos.»** Números en pantalla con el formato de S14 (`lib/formato.ts`). Corridas
+de prueba (inventadas):
+- **R1** `codigo` `base-e1-spx-1d-base`, `estrategia_id` `E1`, `activo_id` `spx`, `timeframe` `1d`, `periodo` `diseno`, `variante` `base`, `operaciones` 412, `profit_factor` 1.4237, `t_stat` 2.5, `drawdown_max_pct` 12.3, `clasificacion` `aprobada`, `motivo` `[]`, `criterios_version` 1, `params_hash` `"a"` × 64.
+- **R2** `codigo` `base-e2-ndx-4h-base`, `E2`, `ndx`, `4h`, `diseno`, `base`, `operaciones` 120, `profit_factor` 1.1, `t_stat` 1.5, `drawdown_max_pct` 30, `clasificacion` `descartada`, `motivo` `["diseno.operaciones_min: valor 120, umbral >= 300", "diseno.profit_factor_min: valor 1.1, umbral >= 1.3"]`, `criterios_version` 1, `params_hash` `"a"` × 64.
+- **R3** `codigo` `gestion-e1-agrupado-agrupado-be_1r`, `E1`, `activo_id` `null`, `timeframe` `null`, `gestion`, `be_1r`, `operaciones` 300, `profit_factor` 1.3, `t_stat` 2, `drawdown_max_pct` 18, `clasificacion` `aprobada`, `motivo` `[]`, `criterios_version` 1, `params_hash` `"a"` × 64.
 
-*Validación antes de escribir*
-- **C1** · Dado un entorno sin `SUPABASE_URL` ni `SUPABASE_SECRET_KEY` · Cuando se ejecuta `subir run-prueba-001` · Entonces sale con código 1, el error nombra las dos variables por su nombre y `fetch` no se llama
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C1 · sin variables de la base no escribe nada»
-- **C2** · Dado, en una copia temporal de la carpeta de la corrida, cada uno de estos casos por separado: (a) sin `metrics.json`; (b) sin `trades.csv`; (c) sin `equity.svg`, `curva.svg` ni `curva.png`; (d) `params_hash.txt` con `abc`; (e) `metrics.json` sin una de las claves `estrategia_id`, `activo_id`, `timeframe`, `periodo` o `variante` (un caso por clave); (f) `metrics.json` con `timeframe: "1h"` · Cuando se ejecuta `subir` con ese `run_id` · Entonces cada caso sale con código 1; el error nombra el archivo o la clave que falla (en (c), `equity.svg`; en (f), `timeframe`); y `fetch` no se llama (Spec §6.2 `timeframe {1d, 4h}`; RF-11 C12: `variante` no nula)
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C2 · carpeta de la corrida incompleta»
-- **C3** · Dado los `run_id` `""`, `../otro`, `a/b` y `..` · Cuando se ejecuta `subir` con cada uno · Entonces sale con código 1 con un error que contiene «pnpm backtest subir <run_id>», no lee fuera de la carpeta de resultados y `fetch` no se llama
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C3 · run_id inválido»
-- **C4** · Dado el doble que responde `[]` al GET del pre-registro vigente · Cuando se ejecuta `subir run-prueba-001` · Entonces la única llamada a `fetch` es un GET a `https://ejemplo.invalid/rest/v1/preregistros` con el filtro `vigente=eq.true`, sale con código 1 y el error contiene «pre-registro vigente» (Spec RN-25)
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C4 · sin pre-registro vigente no sube»
+*Sesión y configuración*
+- **C1** · Dado `auth.getUser()` que responde `{ data: { user: null } }` · Cuando se pinta la página de Corridas (sin filtros) y, por separado, la de Detalle con `params` `{ codigo: "base-e1-spx-1d-base" }` · Entonces cada una lanza `NEXT_REDIRECT:/entrar` y el cliente nunca recibe `from("backtests")` (Spec RF-15: «sin sesión redirige a `/entrar`»)
+  · **Verifica:** `apps/dashboard/app/backtest/page.test.tsx` › «C1 · sin sesión redirige a /entrar» · y `apps/dashboard/app/backtest/corridas/[codigo]/page.test.tsx` › «C1 · sin sesión redirige a /entrar»
+- **C2** · Dado `auth.getUser()` sin usuario · Cuando se llama el GET de `summary.csv` con `new Request("https://ejemplo.invalid/backtest/summary.csv")` · Entonces responde 307 con la cabecera `Location` que termina en `/entrar` y el cliente nunca recibe `from("backtests")`
+  · **Verifica:** `apps/dashboard/app/backtest/summary.csv/route.test.ts` › «C2 · summary.csv sin sesión redirige a /entrar»
+- **C3** · Dado el entorno de prueba · Cuando se llama `crearClienteServidor()` · Entonces `createServerClient` recibe exactamente `"https://ejemplo.invalid"` y `"clave-publica-de-prueba"` como primeros argumentos; y con `SUPABASE_URL` o `SUPABASE_PUBLISHABLE_KEY` borrados del entorno, `crearClienteServidor()` lanza un error y `createServerClient` no se llama; y `grep -nE "SUPABASE_SECRET_KEY|service_role|NEXT_PUBLIC_" apps/dashboard/lib/supabase/servidor.ts` no devuelve nada (código 1) (Spec §6, RNF-04; skill `plataforma-datos`)
+  · **Verifica:** `apps/dashboard/lib/supabase/servidor.test.ts` › «C3 · cliente con la URL y la clave publishable del entorno» · y el grep citado
+- **C4** · Dado `createServerClient` simulado para lanzar un error (variables ausentes) · Cuando se pinta la página de Corridas · Entonces el HTML trae un elemento `role="alert"` con el mensaje canónico, no contiene `SUPABASE` ni `<table` y no hay redirección (skill `reglas-proyecto` §Mensajes)
+  · **Verifica:** `apps/dashboard/app/backtest/page.test.tsx` › «C4 · sin configuración muestra el mensaje canónico»
 
-*Sincronización de catálogos (Spec §6.2)*
-- **C5** · Dado `packages/backtest/config/` del repo · Cuando se ejecuta `subir run-prueba-001` · Entonces hay exactamente 9 PATCH a `https://ejemplo.invalid/rest/v1/activos?id=eq.<id>`, uno por activo de `instruments.yaml`, con la cabecera `Prefer` que contiene `return=representation`; el cuerpo de cada uno trae exactamente las claves de esta lista, con el valor de su entrada en `instruments.yaml` (un `null` del yaml va como `null`): `paso`, `valor_por_paso`, `minimo_nocional`, `margen_pct`, `permite_corto`, `session_close_utc`, `tasa_largo`, `tasa_corto`, `tasa_revisada_el`, `tasa_fuente`, `no_visto`; más `cluster` = `<nombre>` cuando el id aparece en la lista `params.yaml` › `portafolio.clusters.<nombre>`; y nada más. Para `spx` el cuerpo incluye `paso: 0.01`, `permite_corto: true`, `tasa_largo: 6.39`, `tasa_corto: -1.39`, `no_visto: false`, `session_close_utc: { "invierno": "21:00", "verano": "20:00" }` y `cluster: "risk_on"`, y no trae `id`, `nombre`, `spread_costo`, `fuente_datos`, `clase` ni `costo_por_operacion`
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C5 · activos espejo de instruments.yaml»
-- **C6** · Dado `packages/backtest/config/params.yaml` del repo · Cuando se ejecuta `subir run-prueba-001` · Entonces hay exactamente 3 PATCH a `https://ejemplo.invalid/rest/v1/estrategias?id=eq.E1`, `…=eq.E2` y `…=eq.E3`, cuyos cuerpos son exactamente `{ "params_base": <params.e1> }`, `{ "params_base": <params.e2> }` y `{ "params_base": <params.e3> }` (las secciones `e1`, `e2`, `e3` del yaml parseado), sin `activa`, `nombre` ni `descripcion`
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C6 · estrategias.params_base desde params.yaml»
-- **C7** · Dado el doble que responde `[]` (cero filas actualizadas) al PATCH de `activos?id=eq.xagusd` · Cuando se ejecuta `subir run-prueba-001` · Entonces sale con código 1, el error contiene «xagusd», y no hay ninguna subida a `/storage/v1/` ni POST a `/rest/v1/backtests`
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C7 · falta un activo en la base»
+*Pantalla Corridas (`/backtest`)*
+- **C5** · Dado que la consulta de la lista (la de `from("backtests")` que pide `codigo`) responde R1, R2 y R3 · Cuando se pinta la página sin filtros · Entonces esa consulta pide al menos `codigo, estrategia_id, activo_id, timeframe, periodo, variante, operaciones, profit_factor, t_stat, drawdown_max_pct, clasificacion`, se ordena por `codigo` ascendente y no lleva ningún `eq`; el HTML trae una tabla con los encabezados «Código», «Estrategia», «Activo», «Timeframe», «Periodo», «Variante», «Operaciones», «PF neto», «t-stat», «DD máx.», «Clasificación» en ese orden y exactamente 3 filas de datos en el orden R1, R2, R3; la fila de R1 muestra `E1`, `spx`, `1d`, `diseno`, `base`, «412», «1,42», «2,5» y «12,3 %»; y la fila de R3 muestra «—» en Activo y en Timeframe (Spec RF-15: «Con 3 corridas en la base de pruebas, la tabla las muestra con su clasificación»; §8.2 Corridas; S14)
+  · **Verifica:** `apps/dashboard/app/backtest/page.test.tsx` › «C5 · la tabla muestra las 3 corridas»
+- **C6** · Dado la misma respuesta de C5 · Cuando se pinta la página · Entonces la celda de clasificación de R1 tiene un badge con el texto «Aprobada», un `<svg` de lucide y una clase que contiene `semaforo-verde`; la de R2, un badge con el texto «Descartada», un `<svg` y una clase que contiene `semaforo-rojo`; y ningún badge de clasificación queda sin texto (Spec §3.2 «semáforo `aprobada` / `descartada`»; §8.1 y RNF-10: semáforo con texto o icono; S3)
+  · **Verifica:** `apps/dashboard/app/backtest/page.test.tsx` › «C6 · semáforo con texto e icono»
+- **C7** · Dado la misma respuesta de C5 · Cuando se pinta la página · Entonces el código de cada fila es un enlace `<a href="/backtest/corridas/<codigo>">` (con `encodeURIComponent`): `href="/backtest/corridas/base-e1-spx-1d-base"`, `…/base-e2-ndx-4h-base` y `…/gestion-e1-agrupado-agrupado-be_1r` (Spec §3.2 Corridas: «Abrir detalle»)
+  · **Verifica:** `apps/dashboard/app/backtest/page.test.tsx` › «C7 · cada código abre su detalle»
+- **C8** · Dado `searchParams` `{ estrategia: "E1", activo: "spx", timeframe: "1d", periodo: "diseno", variante: "base", clasificacion: "aprobada" }` · Cuando se pinta la página · Entonces la consulta de la lista lleva exactamente estos 6 `eq`: (`estrategia_id`, `E1`), (`activo_id`, `spx`), (`timeframe`, `1d`), (`periodo`, `diseno`), (`variante`, `base`), (`clasificacion`, `aprobada`); el HTML trae un `<form method="get">` con `<select>` de nombre `estrategia` (opciones = los `id` de `from("estrategias")`), `activo` (los `id` de `from("activos")`), `timeframe` (`1d`, `4h`), `periodo` (los 9 de Spec §6.2) y `clasificacion` (`aprobada`, `descartada`), cada uno con una primera opción «Cualquiera» de valor vacío y con la opción recibida marcada `selected`, un `<input name="variante" value="base">` y un botón «Filtrar»; y con `searchParams` `{ timeframe: "2h", periodo: "otro", clasificacion: "observacion", estrategia: "" }` la consulta de la lista no lleva ningún `eq` (un valor fuera del dominio de §6.2 o vacío se ignora; `estrategia`, `activo` y `variante` se aceptan si tienen de 1 a 64 caracteres) (Spec §3.2 y §8.2: filtros por estrategia, activo, timeframe, periodo, variante y clasificación)
+  · **Verifica:** `apps/dashboard/app/backtest/page.test.tsx` › «C8 · filtros por la URL»
+- **C9** · Dado que la consulta de la lista responde `[]` · Cuando se pinta la página · Entonces el HTML trae «No hay corridas que coincidan con los filtros.» y ninguna fila de datos (S2)
+  · **Verifica:** `apps/dashboard/app/backtest/page.test.tsx` › «C9 · sin corridas»
+- **C10** · Dado que la consulta de la lista responde `{ data: null, error: { message: "detalle interno", code: "42501" } }` · Cuando se pinta la página · Entonces el HTML trae `role="alert"` con el mensaje canónico y no contiene `detalle interno`, `42501` ni `<table`
+  · **Verifica:** `apps/dashboard/app/backtest/page.test.tsx` › «C10 · error de la base con el mensaje canónico»
+- **C11** · Dado `from("preregistros")` con `eq("vigente", true)` que responde `[{ id: "00000000-0000-4000-8000-000000000001" }]` y la consulta del pie (`from("backtests")` con `eq("preregistro_id", "00000000-0000-4000-8000-000000000001")`, orden por `creado_en` descendente, `limit(1)`) que responde `[{ params_hash: "a" × 64 }]` · Cuando se pinta la página sin filtros · Entonces el pie dice «params_hash vigente: » seguido de los 64 caracteres `a`; con `preregistros` que responde `[]` (o el pie sin filas) dice «params_hash vigente: sin corridas del pre-registro vigente»; y el enlace «Descargar summary.csv» tiene `href="/backtest/summary.csv"` sin filtros y `href="/backtest/summary.csv?estrategia=E1&periodo=diseno"` con `searchParams` `{ estrategia: "E1", periodo: "diseno" }` (Spec §3.2 y §8.2: pie con `params_hash` vigente; acción «descargar `summary.csv`»; S6)
+  · **Verifica:** `apps/dashboard/app/backtest/page.test.tsx` › «C11 · pie con params_hash vigente y enlace a summary.csv»
 
-*Storage y fila de la corrida*
-- **C8** · Dado `run-prueba-001` con `metrics.json` = `{ "codigo": "run-prueba-001", "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "diseno", "variante": "base", "variante_gestion": "sin_be", "veto_macro": true, "params_hash": "<"a" × 64>", "fecha_inicio": "2005-01-01", "fecha_fin": "2018-12-31", "operaciones": 120, "profit_factor": 1.42, "retorno_por_anio": { "2005": 3.1 } }` (las demás métricas, valores inventados que fija el probador) · Cuando se ejecuta `subir run-prueba-001` · Entonces:
-  - (a) hay un POST a `https://ejemplo.invalid/storage/v1/object/backtests/run-prueba-001/trades.csv` con `Content-Type: text/csv` y otro a `…/backtests/run-prueba-001/equity.svg` con `Content-Type: image/svg+xml`, ambos con la cabecera `x-upsert: true` y con el contenido exacto del archivo;
-  - (b) después de los dos, un solo POST a `https://ejemplo.invalid/rest/v1/backtests?on_conflict=estrategia_id,activo_id,timeframe,periodo,variante,params_hash` con `Prefer` que contiene `resolution=merge-duplicates`;
-  - (c) su cuerpo JSON tiene exactamente las claves `codigo` (= `"run-prueba-001"`), `estrategia_id`, `activo_id`, `timeframe`, `periodo`, `variante`, `fecha_inicio`, `fecha_fin`, `operaciones`, `saltadas_por_tamano`, `profit_factor`, `retorno_neto_pct`, `drawdown_max_pct`, `acierto_pct`, `ratio_promedio`, `expectativa_r`, `t_stat`, `peor_anio_pct`, `mayor_ganadora_pct`, `racha_perdedora`, `costo_promedio_r`, `dias_promedio`, `mc_dd_p95`, `mc_pf_p5` (cada una con el valor de `metrics.json`, o `null` si falta), `params_hash` (= `"a"` × 64, de `params_hash.txt` sin el salto de línea), `preregistro_id` (= `"00000000-0000-4000-8000-000000000001"`), `metrics` (= el objeto completo de `metrics.json`), `csv_url` = `"https://ejemplo.invalid/storage/v1/object/authenticated/backtests/run-prueba-001/trades.csv"` y `curva_url` = `"https://ejemplo.invalid/storage/v1/object/authenticated/backtests/run-prueba-001/equity.svg"`; no trae en el primer nivel `retorno_por_anio`, `variante_gestion`, `veto_macro`, `clasificacion`, `motivo`, `criterios_version`, `id` ni `creado_en`;
-  - (d) todas las llamadas llevan las cabeceras `apikey` y `Authorization: Bearer` con la clave, y sale con código 0
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C8 · sube CSV y curva y escribe la fila con enlaces»
-- **C9** · Dado una copia temporal de `run-prueba-001` llamada `gestion-e1-agrupado-agrupado-be_1r`, con `metrics.json` que trae `"codigo": "gestion-e1-agrupado-agrupado-be_1r"`, `"activo_id": "agrupado"`, `"timeframe": "agrupado"`, `"periodo": "gestion"` y `"variante": "be_1r"` · Cuando se ejecuta `subir gestion-e1-agrupado-agrupado-be_1r` · Entonces sale con código 0 y el cuerpo del POST a `backtests` trae `activo_id: null`, `timeframe: null`, `periodo: "gestion"`, `variante: "be_1r"`, `codigo: "gestion-e1-agrupado-agrupado-be_1r"` y `curva_url` que termina en `/backtests/gestion-e1-agrupado-agrupado-be_1r/equity.svg`; y `metrics.activo_id` sigue siendo `"agrupado"` (RF-10 S3; RF-16 S10)
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C9 · corrida agrupada con activo y timeframe nulos»
-- **C10** · Dado una copia temporal de `run-prueba-001` sin `equity.svg` y con `curva.png` (bytes inventados) · Cuando se ejecuta `subir run-prueba-001` · Entonces sale con código 0, hay un POST a `…/storage/v1/object/backtests/run-prueba-001/curva.png` con `Content-Type: image/png` y `curva_url` termina en `/backtests/run-prueba-001/curva.png` (Spec RF-10: «una imagen PNG o SVG de la curva»)
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C10 · curva en PNG»
-- **C11** · Dado el mismo doble de C8 · Cuando se ejecuta `subir run-prueba-001` dos veces seguidas · Entonces las dos ejecuciones salen con código 0 y hacen la misma secuencia de llamadas, con las mismas URL, cabeceras (`x-upsert: true`, `resolution=merge-duplicates`) y cuerpos (Spec RF-12: «subir dos veces la misma corrida no duplica», junto con C16)
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C11 · re-subir repite el mismo upsert»
-- **C12** · Dado el doble que responde a la subida de `trades.csv` con estado 500 y cuerpo `{"message":"detalle interno"}` · Cuando se ejecuta `subir run-prueba-001` · Entonces sale con código 1, el error contiene «500» y «trades.csv», ni el error ni la salida contienen `clave-de-prueba-123` ni `detalle interno`, y no hay POST a `/rest/v1/backtests`
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C12 · error de Storage sin secretos ni cuerpo»
-- **C13** · Dado el doble que responde al POST de `backtests` con estado 409 y cuerpo `{"message":"detalle interno"}` · Cuando se ejecuta `subir run-prueba-001` · Entonces sale con código 1, el error contiene «409» y «backtests», y ni el error ni la salida contienen `clave-de-prueba-123` ni `detalle interno`
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C13 · error al escribir la fila sin secretos ni cuerpo»
-- **C14** · Dado la ejecución de C8 · Cuando se revisan todas las URL que recibió `fetch` y el código de la orden · Entonces ninguna URL contiene `/rest/v1/combinaciones`, `/rest/v1/criterios` ni `/rpc/`; la única llamada a `/rest/v1/preregistros` es un GET con `vigente=eq.true`; y `grep -nE "combinaciones|oos_corrido|clasificacion" packages/backtest/src/subir.ts` no devuelve nada (código 1) (Spec RF-12: `combinaciones` solo con `decidir_combinacion()`; RF-10 y RF-11 son dueños de los otros campos)
-  · **Verifica:** `packages/backtest/src/subir.test.ts` › «C14 · no escribe combinaciones, criterios, pre-registro ni clasificación» · y el grep citado
+*Descarga `summary.csv`*
+- **C12** · Dado que la consulta responde R1 y R2 (con todas las columnas de la lista de abajo; las que no fija la convención, `null`) · Cuando se llama el GET con `new Request("https://ejemplo.invalid/backtest/summary.csv?estrategia=E1")` · Entonces la consulta a `backtests` lleva `eq("estrategia_id", "E1")` y orden por `codigo`; la respuesta es 200 con `Content-Type` que empieza con `text/csv`, `Content-Disposition` = `attachment; filename="summary.csv"`; la primera línea del cuerpo es exactamente `codigo,estrategia_id,activo_id,timeframe,periodo,variante,params_hash,fecha_inicio,fecha_fin,operaciones,saltadas_por_tamano,profit_factor,retorno_neto_pct,drawdown_max_pct,acierto_pct,ratio_promedio,expectativa_r,t_stat,peor_anio_pct,mayor_ganadora_pct,racha_perdedora,costo_promedio_r,dias_promedio,mc_dd_p95,mc_pf_p5,clasificacion,motivo,criterios_version`; siguen 2 líneas, una por corrida, en el orden de la respuesta; un `null` va vacío; un número va como `String(n)` (R1: `1.4237`); `motivo` va unido con ` | `; y un campo con coma, comilla o salto de línea va entre comillas dobles con las comillas internas duplicadas, de modo que la línea de R2 termina en `,descartada,"diseno.operaciones_min: valor 120, umbral >= 300 | diseno.profit_factor_min: valor 1.1, umbral >= 1.3",1` (Spec §3.2 Corridas: «descargar `summary.csv`»; S5)
+  · **Verifica:** `apps/dashboard/app/backtest/summary.csv/route.test.ts` › «C12 · summary.csv con los filtros de la pantalla»
+- **C13** · Dado que la consulta responde `{ data: null, error: { message: "detalle interno", code: "42501" } }` · Cuando se llama el GET · Entonces responde 500 con cuerpo exactamente igual al mensaje canónico y sin `detalle interno` ni `42501`
+  · **Verifica:** `apps/dashboard/app/backtest/summary.csv/route.test.ts` › «C13 · error al generar summary.csv»
 
-*CLI*
-- **C15** · Dado `packages/backtest/src/cli.ts` · Cuando se busca la orden · Entonces `grep -n "subir" packages/backtest/src/cli.ts` devuelve al menos una línea que registra la orden y otra que importa desde `./subir` (registrar la orden no tiene comportamiento propio aparte de C1–C14; RF-18 C13 la llama como `["subir", <run_id>]`)
+*Pantalla Detalle de corrida (`/backtest/corridas/[codigo]`)*
+Datos de C14–C18, salvo que el criterio diga otra cosa: la consulta `from("backtests")` con `eq("codigo", "base-e2-ndx-4h-base")` responde R2 con `csv_url` = `https://ejemplo.invalid/storage/v1/object/authenticated/backtests/base-e2-ndx-4h-base/trades.csv`, `curva_url` = `…/backtests/base-e2-ndx-4h-base/curva.svg` y `metrics` = `{ "retorno_por_anio": { "2019": 3.1, "2020": 4 } }`; `storage.from("backtests").download("base-e2-ndx-4h-base/trades.csv")` responde un `Blob` con `trade_id,activo,entrada\n1,ndx,100.5\n2,ndx,101\n`; `createSignedUrl(ruta, 300, …)` responde `{ data: { signedUrl: "https://ejemplo.invalid/firmada/<ruta>" } }`.
+- **C14** · Dado los datos de arriba · Cuando se pinta la página con `params` `{ codigo: "base-e2-ndx-4h-base" }` · Entonces el `<h1>` dice `base-e2-ndx-4h-base`; la cabecera muestra los rótulos «Estrategia», «Activo», «Timeframe», «Periodo», «Variante» y «params_hash» con `E2`, `ndx`, `4h`, `diseno`, `base` y los 64 `a`; `download` se llamó una sola vez con `"base-e2-ndx-4h-base/trades.csv"`; la tabla de operaciones (bajo el título «Operaciones») tiene los encabezados `trade_id`, `activo`, `entrada` y 2 filas (`1`, `ndx`, `100.5` y `2`, `ndx`, `101`); el enlace «Descargar CSV» apunta a la URL firmada de `base-e2-ndx-4h-base/trades.csv` pedida con `{ download: true }`; y el enlace «Volver a Corridas» tiene `href="/backtest"` (Spec RF-15: «el detalle carga el CSV desde Storage»; §8.2 Detalle: cabecera y tabla de operaciones)
+  · **Verifica:** `apps/dashboard/app/backtest/corridas/[codigo]/page.test.tsx` › «C14 · cabecera y operaciones desde Storage»
+- **C15** · Dado los datos de arriba · Cuando se pinta la página · Entonces hay una tarjeta por métrica de RN-27 con estos rótulos, en este orden: «Operaciones», «Saltadas por tamaño», «Profit factor neto», «Retorno neto», «Drawdown máximo», «Acierto», «Ratio ganancia/pérdida», «Expectativa (R)», «t-stat», «Peor año», «Mayor ganadora (% del neto)», «Racha perdedora máxima», «Costo promedio (R)», «Días promedio en mercado», «Monte Carlo DD P95», «Monte Carlo PF P5»; «Operaciones» muestra «120», «Profit factor neto» «1,1», «Drawdown máximo» «30 %» y «t-stat» «1,5»; cada métrica `null` muestra «—»; y una tabla «Retorno por año» tiene las filas `2019` · «3,1 %» y `2020` · «4 %» (formato de S14; las métricas `_pct` y `mc_dd_p95` llevan « %», un espacio y el signo) (Spec §3.2 «Métricas (RN-27)»; §5.4 RN-27; §8.2 «tarjetas de métricas»)
+  · **Verifica:** `apps/dashboard/app/backtest/corridas/[codigo]/page.test.tsx` › «C15 · tarjetas de métricas de RN-27»
+- **C16** · Dado los datos de arriba · Cuando se pinta la página · Entonces bajo el título «Curva de capital» hay un `<img src="https://ejemplo.invalid/firmada/base-e2-ndx-4h-base/curva.svg" alt="Curva de capital de base-e2-ndx-4h-base">` (URL firmada pedida con `createSignedUrl("base-e2-ndx-4h-base/curva.svg", 300)`), el enlace «Descargar curva» apunta a la URL firmada pedida con `{ download: true }`, y ningún `src` ni `href` del HTML contiene `/object/authenticated/` (Spec §3.2: «curva de capital (imagen de Storage)», «Descargar CSV y curva»; S7)
+  · **Verifica:** `apps/dashboard/app/backtest/corridas/[codigo]/page.test.tsx` › «C16 · curva desde Storage con URL firmada»
+- **C17** · Dado R2 · Cuando se pinta la página · Entonces bajo el título «Criterios» hay una tabla con los encabezados «Criterio», «Valor», «Umbral», «Resultado» y 2 filas: `diseno.operaciones_min` · `120` · `>= 300` · «✗ No cumple» y `diseno.profit_factor_min` · `1.1` · `>= 1.3` · «✗ No cumple»; dado R1 (`aprobada`, `motivo` `[]`, `criterios_version` 1), la zona dice «✓ Cumple todos los criterios pre-registrados (versión 1).» y no hay ninguna fila «✗ No cumple»; y dado R2 con `motivo` `["periodo guardian: sin criterios pre-registrados"]`, hay una fila con ese texto entero en «Criterio», «—» en «Valor» y en «Umbral» y «✗ No cumple» (Spec §3.2: «motivos de descarte, criterios evaluados uno a uno»; §8.2: «criterio · valor · umbral · ✓/✗ con texto»; formato de `motivo` de RF-11; S4)
+  · **Verifica:** `apps/dashboard/app/backtest/corridas/[codigo]/page.test.tsx` › «C17 · criterios desde el motivo»
+- **C18** · Dado, en cada caso por separado: (a) `download` responde `{ data: null, error: { message: "detalle interno" } }`; (b) `csv_url` `null`; (c) `createSignedUrl` de la curva responde `{ data: null, error: { message: "detalle interno" } }`; (d) la consulta de `backtests` responde `{ data: null, error: null }`; (e) la consulta de `backtests` responde `{ data: null, error: { message: "detalle interno", code: "42501" } }` · Cuando se pinta la página · Entonces (a) y (b): la zona «Operaciones» trae `role="alert"` con el mensaje canónico, sin tabla de operaciones, y la cabecera y las métricas se pintan igual (en (b) `download` no se llama); (c): la zona «Curva de capital» trae `role="alert"` con el mensaje canónico y sin `<img`, y el resto se pinta igual; (d): lanza `NEXT_NOT_FOUND`; (e): el HTML trae `role="alert"` con el mensaje canónico, sin cabecera de corrida y sin `NEXT_NOT_FOUND`; y en ningún caso el HTML contiene `detalle interno` ni `42501`
+  · **Verifica:** `apps/dashboard/app/backtest/corridas/[codigo]/page.test.tsx` › «C18 · errores por zona y corrida inexistente»
+
+*Funciones puras (`lib/backtest/corridas.ts`)*
+- **C19** · Dado las URL `https://ejemplo.invalid/storage/v1/object/authenticated/backtests/base-e2-ndx-4h-base/trades.csv`, `https://ejemplo.invalid/storage/v1/object/authenticated/otro-bucket/x.csv`, `https://ejemplo.invalid/storage/v1/object/public/backtests/x.csv`, `https://ejemplo.invalid/storage/v1/object/authenticated/backtests/../x.csv` y `null` · Cuando se pide la ruta en el bucket de cada una · Entonces la primera da `base-e2-ndx-4h-base/trades.csv` y las otras cuatro dan `null` (la página las trata como error de la zona, C18)
+  · **Verifica:** `apps/dashboard/lib/backtest/corridas.test.ts` › «C19 · ruta en el bucket desde csv_url y curva_url»
+- **C20** · Dado el texto `trade_id,nota\n1,"con, coma"\n2,"dice ""hola"""\n` · Cuando se lee como CSV · Entonces da el encabezado `["trade_id","nota"]` y las filas `["1","con, coma"]` y `["2","dice \"hola\""]`; y dado `""` da encabezado y filas vacíos sin lanzar
+  · **Verifica:** `apps/dashboard/lib/backtest/corridas.test.ts` › «C20 · lectura del CSV de operaciones»
+
+*Entrada con magic link (`/entrar`, S1)*
+- **C21** · Dado `next/headers` con la cabecera `origin` = `https://radar.ejemplo.invalid` y un `FormData` con `correo` = `persona@ejemplo.invalid` · Cuando se llama `enviarEnlace(estadoPrevio, formData)` · Entonces `auth.signInWithOtp` se llama una vez con exactamente `{ email: "persona@ejemplo.invalid", options: { emailRedirectTo: "https://radar.ejemplo.invalid/auth/confirmar", shouldCreateUser: false } }` y devuelve `{ estado: "enviado" }` (Spec §8.3 «Entrar: Correo → magic link»; DE-08; `supabase/config.toml:185` registro cerrado)
+  · **Verifica:** `apps/dashboard/app/entrar/acciones.test.ts` › «C21 · envía el magic link sin crear usuarios»
+- **C22** · Dado, en cada caso por separado: (a) `signInWithOtp` que responde `{ error: { message: "detalle interno", status: 500 } }`; (b) `correo` = `sin-arroba`; (c) `correo` vacío; (d) sin cabecera `origin` · Cuando se llama `enviarEnlace` · Entonces devuelve exactamente `{ estado: "error", mensaje: "No pudimos completar la acción. Intenta nuevamente en unos segundos." }`; en (b), (c) y (d) `signInWithOtp` no se llama; y el valor devuelto nunca contiene `detalle interno` (skill `reglas-proyecto` §Mensajes)
+  · **Verifica:** `apps/dashboard/app/entrar/acciones.test.ts` › «C22 · errores del envío con el mensaje canónico»
+- **C23** · Dado `VistaFormularioEntrar` · Cuando se pinta con `renderToStaticMarkup` (a) con `{ pendiente: true, estado: { estado: "inicial" } }`, (b) con `{ pendiente: false, estado: { estado: "inicial" } }`, (c) con `{ pendiente: false, estado: { estado: "error", mensaje: <mensaje canónico> } }` y (d) con `{ pendiente: false, estado: { estado: "enviado" } }` · Entonces (a) el botón tiene `disabled`, contiene un `<svg` con `data-icon="inline-start"` y la clase `animate-spin` y el texto «Enviando…» (con `…`, U+2026), y el `<input name="correo">` tiene `disabled`; (b) el botón dice «Enviar enlace» sin `disabled` y el input es `type="email"` y `required` sin `disabled`; (c) hay `role="alert"` con el mensaje canónico; (d) se lee «Te enviamos un enlace a tu correo. Ábrelo en este navegador para entrar.» (Spec §8.1 Regla D; S2)
+  · **Verifica:** `apps/dashboard/app/entrar/formulario-entrar.test.tsx` › «C23 · Regla D en Entrar»
+- **C24** · Dado `exchangeCodeForSession` simulado · Cuando se llama el GET de `/auth/confirmar` con (a) `?code=abc` y respuesta `{ error: null }`, (b) `?code=abc` y respuesta `{ error: { message: "detalle interno" } }`, (c) sin `code`, (d) `?code=abc&next=https://otro.invalid` · Entonces (a) y (d) llaman `exchangeCodeForSession("abc")` y responden 307 con `Location` que termina en `/backtest` (el parámetro `next` se ignora); (b) y (c) responden 307 con `Location` que termina en `/entrar?error=1` (en (c) sin llamar `exchangeCodeForSession`); y la página `/entrar` pintada con `searchParams` `{ error: "1" }` trae `role="alert"` con el mensaje canónico
+  · **Verifica:** `apps/dashboard/app/auth/confirmar/route.test.ts` › «C24 · canje del enlace y vuelta a la consola»
+- **C25** · Dado `apps/dashboard/app/entrar/formulario-entrar.tsx` y `apps/dashboard/app/layout.tsx` · Cuando se revisan · Entonces el formulario usa `useActionState` con `enviarEnlace`, muestra el resultado con `toast.success` (enviado) y `toast.error` (error), y el layout pinta `<Toaster` (Spec §8.1: «resultado por toast sonner + Alert destructive»; el toast no se puede pintar con `renderToStaticMarkup`, por eso grep)
+  · **Verifica:** `grep -c "useActionState" apps/dashboard/app/entrar/formulario-entrar.tsx` ≥ 1 · `grep -cE "toast\.(success|error)\(" apps/dashboard/app/entrar/formulario-entrar.tsx` ≥ 2 · `grep -c "<Toaster" apps/dashboard/app/layout.tsx` ≥ 1
+
+*Solo lectura, innegociables y gate*
+- **C26** · Dado el código de IF-01 y la respuesta de C5 · Cuando se revisa el código y se pinta la página de Corridas · Entonces `grep -rnE --exclude-dir=.fabrica --exclude=*.test.ts --exclude=*.test.tsx "\.(insert|update|upsert|delete|rpc)\(" apps/dashboard/app/backtest apps/dashboard/lib/backtest` no devuelve nada (código 1) y el HTML de Corridas tiene exactamente un `<button`, el «Filtrar» del formulario GET (Spec §3.2 «Solo lectura»; §1.5 regla 10)
+  · **Verifica:** el grep citado · y `apps/dashboard/app/backtest/page.test.tsx` › «C26 · Corridas sin botones de escritura»
+- **C27** · Dado `apps/dashboard` · Cuando se revisa · Entonces sin salida (código 1) cada uno de: `grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.fabrica "@radix-ui|asChild" apps/dashboard`; `grep -rnE --include=*.ts --include=*.tsx --include=*.css --exclude=globals.css --exclude=*.test.ts --exclude=*.test.tsx --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.fabrica "#[0-9A-Fa-f]{6}\b" apps/dashboard`; `grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude=*.test.ts --exclude=*.test.tsx --exclude-dir=.fabrica "SUPABASE_SECRET_KEY|service_role|NEXT_PUBLIC_" apps/dashboard`; además `grep -c "@radix-ui" pnpm-lock.yaml` imprime `0` y `find apps/dashboard \( -name node_modules -o -name .next \) -prune -o -name 'tailwind.config.*' -print` no imprime nada (Spec §8.1; skill `stack-app` §Innegociables; RNF-04)
+  · **Verifica:** los cinco comandos citados
+- **C28** · Dado `proxy.ts` con `@supabase/ssr` simulado · Cuando se llama `proxy(new NextRequest("https://ejemplo.invalid/backtest"))` · Entonces `createServerClient` recibe `"https://ejemplo.invalid"` y `"clave-publica-de-prueba"`, `auth.getUser` se llama una vez y la respuesta no es una redirección (sin cabecera `Location`); con las variables borradas devuelve una respuesta sin `Location` y sin llamar `createServerClient`; y `config.matcher` excluye `_next/static`, `_next/image` y `favicon.ico` (la redirección a `/entrar` es de `exigirSesion()`, C1)
+  · **Verifica:** `apps/dashboard/proxy.test.ts` › «C28 · proxy solo refresca la sesión»
+- **C29** · Dado `apps/dashboard/package.json` · Cuando se ejecuta `node -e "const p=require('./apps/dashboard/package.json');const ok=['next','react','react-dom','@supabase/ssr','@supabase/supabase-js','lucide-react','sonner','clsx','tailwind-merge','class-variance-authority','@base-ui/react','tailwindcss','@tailwindcss/postcss','@types/react','@types/react-dom','@types/node','typescript','vitest'];const d=p.dependencies||{},v=p.devDependencies||{};const malos=[...Object.keys({...d,...v}).filter(k=>!ok.includes(k)),...Object.entries({...d,...v}).filter(([,x])=>!/^\d+\.\d+\.\d+$/.test(x)).map(([k])=>k)];if(!/^16\.2\./.test(d.next||'')||!/^19\.2\./.test(d.react||'')||p.name!=='dashboard'||!(p.scripts&&p.scripts.typecheck&&p.scripts.test&&p.scripts.build))malos.push('base');console.log(malos.join(','));process.exit(malos.length?1:0)"` en la raíz · Entonces sale con código 0: solo dependencias de la lista (en `dependencies` o `devDependencies`), todas con versión exacta, Next 16.2.x y React 19.2.x en `dependencies`, y los tres scripts del gate (Spec §2.2; `CLAUDE.md` §Dependencias: versión exacta; la lista cubre también la de RF-16 S12)
+  · **Verifica:** el comando citado
+- **C30** · Dado el repo con dependencias instaladas (`test -d node_modules || pnpm install --frozen-lockfile`) y sin variables de Supabase en el entorno · Cuando se ejecutan `pnpm --filter dashboard typecheck`, `pnpm --filter dashboard test` y `pnpm --filter dashboard build` · Entonces los tres salen con código 0
+  · **Verifica:** los tres comandos citados
+- **C31** · Dado `apps/dashboard/app/globals.css` · Cuando se revisa · Entonces trae `@theme` y cada una de estas líneas: `--color-acento: #0F766E;`, `--color-acento-hover: #115E59;`, `--color-semaforo-verde: #15803D;`, `--color-semaforo-ambar: #D97706;`, `--color-semaforo-rojo: #B91C1C;` (Spec §8.1 paleta; skill `stack-app`: tokens en `@theme`)
+  · **Verifica:** `grep -c "@theme" apps/dashboard/app/globals.css` ≥ 1 · `grep -cF -- "--color-acento: #0F766E;" apps/dashboard/app/globals.css` = 1, y así con las otras cuatro líneas
+
+## 6. Riesgos y supuestos
+- **Riesgo de datos:** IF-01 no escribe en la base ni en Storage (C26): lee `backtests`, `estrategias`, `activos` y `preregistros` y descarga objetos del bucket `backtests` con la sesión del usuario bajo RLS. La única acción con efecto fuera es `/entrar`, que pide a Supabase Auth enviar un correo, solo cuando alguien lo usa y nunca crea usuarios (`shouldCreateUser: false`); los tests simulan todo. Sin migraciones ni escrituras al orquestador (n8n no existe en la Tanda 1).
+- **Riesgo de seguridad:** solo la clave `publishable`, leída en el servidor (nunca `NEXT_PUBLIC_*`, nunca la `secret`: C3, C27); URL y clave desde el entorno, sin ref fijo; las URL firmadas de Storage duran 300 s y solo las pide un usuario con sesión que pasa la política de lectura de RF-12; `/auth/confirmar` siempre vuelve a `/backtest` e ignora cualquier destino de la URL (C24, sin redirección abierta); los errores nunca muestran el cuerpo del servicio (C10, C13, C18, C22).
+- **Nivel esperado: alto.** Lo suben `apps/dashboard/package.json` y `pnpm-lock.yaml` (dependencias), `apps/dashboard/next.config.ts` (configuración de Next), `apps/dashboard/proxy.ts` (sucesor del middleware de autenticación), `apps/dashboard/tsconfig.json` y `apps/dashboard/vitest.config.ts` (tabla de `scripts/fabrica/riesgo.mjs`). Los dos Route Handlers (`summary.csv/route.ts`, `auth/confirmar/route.ts`) son capa de servidor (al menos medio por juicio). La tanda entera ya es alta; nunca auto-merge.
+- **S1** · `/entrar` y `/auth/confirmar` entran aquí: RF-15 exige redirigir a `/entrar`, la Tanda 1 debe dejar la consola para leer corridas (Spec §3.1 (d)) y la pantalla «Entrar» de §8.3 no tiene RF que la construya (está en §4.4/§8.3, IF-02, sin RF propia); sin ella IF-01 no se podría abrir hasta la Tanda 2. Se hace lo mínimo que §8.3 describe (correo → magic link) · Fuente: Spec §3.3 RF-15, §3.1, §4.4, §8.3, DE-08; issue §Respuestas (supuesto conservador). Ver P4.
+- **S2** · Los textos que la Spec no fija los fija esta spec, en español con tuteo y sin exclamaciones, y van a los pendientes del PR para que Sergio los mire: títulos y rótulos de C5, C8, C14–C17 y C23; «Cualquiera», «Filtrar», «No hay corridas que coincidan con los filtros.», «params_hash vigente: sin corridas del pre-registro vigente», «✓ Cumple todos los criterios pre-registrados (versión N).», «✗ No cumple», «Volver a Corridas», «Enviar enlace», «Enviando…» y «Te enviamos un enlace a tu correo. Ábrelo en este navegador para entrar.». Los valores de dominio (`E1`, `spx`, `diseno`, `base`) se muestran tal cual están en la base · Fuente: Spec §8.1 (idioma), §14 (glosario); issue §Respuestas.
+- **S3** · Semáforo de dos estados: `aprobada` en verde `#15803D` con icono de visto y `descartada` en rojo `#B91C1C` con icono de cruz, ambos con texto; IF-01 no tiene estado «sistema» ni «cerrar» · Fuente: Spec §3.2 («semáforo `aprobada` / `descartada`»), §8.1 (paleta). Ver P5.
+- **S4** · La tabla de criterios sale solo de `motivo` y `criterios_version` (lo que guardó `clasificar_backtest()`): una fila «✗ No cumple» por motivo, con valor y umbral partidos del formato de RF-11; si la corrida está `aprobada` y `motivo` vacío, una sola línea «✓ Cumple todos…». No muestra uno a uno los criterios que se cumplen porque la base no guarda esa evaluación y calcularla en la pantalla sería lógica de negocio en la UI · Fuente: Spec §6.2 (`motivo text[]`, `criterios_version`), RF-11 §3 SÍ (formato del motivo); skill `reglas-proyecto` §Cero lógica de negocio. Ver P1.
+- **S5** · `summary.csv` se genera en el servidor desde `backtests`, con los filtros de la pantalla y las columnas de C12 (las de §6.2 menos `id`, `preregistro_id`, `csv_url`, `curva_url`, `metrics` y `creado_en`); siempre calza con la tabla y no depende de que alguien suba el archivo · Fuente: Spec §3.2 y §8.2 (acción «descargar `summary.csv`»), §2.5 («summary.csv se sube a Storage», sin RF que lo suba); RF-12 §3 NO. Ver P2.
+- **S6** · «`params_hash` vigente» = el `params_hash` de la corrida más reciente (`creado_en`) del pre-registro `vigente` · Fuente: Spec §3.2, §6.2 (`preregistros.vigente`); RF-10 S12 (un `params_hash` por versión de `params.yaml`). Ver P3.
+- **S7** · La curva y las descargas usan URL firmadas de 300 s pedidas en el servidor (`createSignedUrl`): un `<img>` del navegador no puede mandar la sesión al punto autenticado de Storage · Fuente: Spec §3.2 («imagen de Storage», «Descargar CSV y curva»); RF-12 S1.
+- **S8** · `variante` se filtra con un campo de texto (sus valores no tienen dominio cerrado en §6.2); los demás filtros son listas · Fuente: Spec §6.2 `backtests`.
+- **S9** · Sin dependencias de testing nuevas: las páginas y la vista del formulario se prueban pintando HTML con `react-dom/server`; por eso la página es la única función `async` y la vista de Entrar se separa del estado (`VistaFormularioEntrar`). El toast se verifica con grep (C25) · Fuente: skill `stack-app` §Tests («sin dependencias de testing nuevas»).
+- **S10** · Las dependencias de C29 son las del stack de Spec §2.2 más las que shadcn necesita para `cn` y las variantes (`clsx`, `tailwind-merge`, `class-variance-authority`) y el cliente de Supabase para Next (`@supabase/ssr` con `@supabase/supabase-js`); `@base-ui/react` solo si un componente de `components/ui/` lo importa. La lista de C29 incluye la de RF-16 S12, así que un mismo `package.json` cumple las dos specs. El constructor fija la versión exacta que instala · Fuente: Spec §2.2; `CLAUDE.md` §Dependencias; `01-spec-RF-16.md` S12.
+- **S11** · Lo que no está en el repo y hace Sergio (va a los pendientes del PR): crear el proyecto en Vercel con raíz `apps/dashboard` (D-05), cargar `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en sus ambientes y agregar `<dominio>/auth/confirmar` a las URL de redirección de Auth de `iapro-dev` y `iapro-qa`; y que su correo exista en `auth.users` con fila en `usuarios` (registro cerrado). Sin eso la consola compila pero no se puede abrir · Fuente: `docs/brain/ambientes.md`, `supabase/config.toml:172` y `:185`, Spec §6.1.
+- **S12** · Columnas y políticas que se leen las crean RF-02 (`preregistros`), RF-11/RF-12 (`backtests`, lectura con `es_lector()`) y RF-12 (bucket `backtests` y su lectura); un usuario con sesión pero sin fila en `usuarios` ve la tabla vacía (C9), porque RLS no le devuelve filas · Fuente: specs de RF-02, RF-11 y RF-12 de esta tanda; Spec §6.1.
+- **S13** · «Con 3 corridas en la base de pruebas» se prueba con el cliente simulado (C5); verlo contra `iapro-dev` real necesita las corridas de RF-18 y el despliegue de S11: en la nube de la fábrica queda «NO VERIFICABLE» · Fuente: skill `plataforma-datos` §Nunca en tests; referencia §Dónde se compila.
+- **S14** · Un solo formato de números en la consola, el de RF-16 S13: `Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 })` (hasta 2 decimales, sin ceros de relleno: `1.1` → «1,1», `30` → «30»), « %» con un espacio para porcentajes y «—» para `null`, en `apps/dashboard/lib/formato.ts`. Así Corridas, Detalle y Combinaciones muestran igual el mismo número y no hay dos formateadores · Fuente: `01-spec-RF-16.md` S13 y §4; Spec §8.1 (español); skill `reglas-proyecto` §Mensajes.
+- RNF-07: las pantallas de esta RF no muestran fechas ni horas (§8.2 no las pide en estas zonas); no aplica.
+- Ningún comando ni grep de «Verifica» se corrió antes de escribirlo: esta sesión no tiene terminal; son literales simples que mide el probador o el auditor. Las búsquedas recursivas de C26 y C27 llevan su exclusión de la carpeta de la fábrica (`--exclude-dir=`) antes del patrón (FA-137), como RF-16 C22 e INT-1 C6.
+
+## 7. Preguntas abiertas
+- P1 · La tabla de criterios del Detalle pide «✓/✗» por criterio, pero la base solo guarda en `motivo` los que fallan: ¿basta con S4, o `clasificar_backtest()` debe guardar la evaluación de todos los criterios (columna nueva, cambio de RF-11)? · **Bloquea:** no · **Se resuelve con:** Spec §3.2, §8.2 Detalle y §6.2 `backtests`
+- P2 · ¿`summary.csv` de la pantalla es el archivo que escribe la matriz en `results/` y se sube a Storage (§2.5), o el que se genera desde la base (S5)? · **Bloquea:** no · **Se resuelve con:** Spec §2.5 y §3.2
+- P3 · ¿Qué es el «`params_hash` vigente» del pie: el de la última corrida del pre-registro vigente (S6) o el `canonical_hash` del pre-registro? · **Bloquea:** no · **Se resuelve con:** Spec §3.2 y §6.2
+- P4 · La pantalla «Entrar» está en §8.3 (IF-02, Tanda 2) sin RF propia y RF-15 redirige a ella: ¿se confirma que la Tanda 1 la construye (S1)? · **Bloquea:** no · **Se resuelve con:** Spec §4.4, §8.3 y §3.3 RF-15
+- P5 · ¿`descartada` va en rojo (S3) o en ámbar? La paleta asigna rojo a «sistema» y ámbar a «cerrar / atención», pensados para IF-02 · **Bloquea:** no · **Se resuelve con:** Spec §8.1 y §3.2
+
+## 8. Fuera de la Spec
+- Lo que la Spec no detalla (textos, columnas de `summary.csv`, color de `descartada`, fuente del `params_hash` vigente, formato de números) lo fija esta spec como supuesto en §6 y va a los pendientes del PR; no son reglas de trading.
+- Mostrar el informe por estrategia (RF-13) en IF-01: RF-13 §3 NO lo deja a RF-15 a RF-17, pero ninguna fila de Spec §3.2 ni §8.2 lo pide. Queda fuera; si Sergio lo quiere en la consola, es un cambio de la Spec (pendiente del PR).
+
+---
+
+<!-- 01-spec-RF-16.md -->
+# Spec · tarea 7 · RF-16 · IF-01 Estrategias y combinaciones (solo lectura) y la RPC `decidir_combinacion`
+
+Estado: LISTA
+
+- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 7 «IF-01», junto con RF-15 y RF-17)
+
+## 1. Objetivo
+Deja escrita, por código y sin que nadie la elija a mano, la decisión `activa` / `descartada` de cada combinación
+estrategia + activo + timeframe que llegó al fuera de muestra. Una función pura aplica RN-28 a RN-30 sobre las corridas
+de `backtests`; la orden `pnpm backtest decidir` la guarda con la RPC `decidir_combinacion()` (la llama la corrida de
+RF-18); la tabla `combinaciones` guarda el resultado con su historial. Sergio la lee en `/backtest/combinaciones`, una
+pantalla de solo lectura sin botones de decisión: él solo confirma la Puerta 1.
+
+## 2. Contexto (fuentes)
+- Spec §3.3 RF-16: requisito y «Listo cuando». La RPC rechaza con `P0001` y el mensaje «La combinación no tiene fuera de muestra registrado» si falta la corrida `prueba`. Con las 30 filas de prueba de RF-11, la decisión automática coincide con la de RN-30 calculada a mano. La pantalla no tiene botones de decisión. Fija `decidido_por` = «criterios pre-registrados» y que la RPC se llama tras el bloque `prueba`.
+- Spec §3.2: ruta base `/backtest`, «Solo lectura». Fila «Estrategias y combinaciones»: ruta `/backtest/combinaciones`; por estrategia 5 activos × 2 timeframes con estado, PF neto, t-stat, DD P95 y enlaces a sus corridas; agregado por estrategia; no vistos; fuera de muestra. Fila «Detalle de corrida»: ruta `/backtest/corridas/[codigo]`.
+- Spec §8.2, fila «Estrategias y combinaciones»: zonas (matriz, agregado, no vistos, fuera de muestra, «decisión aplicada por criterios, con su motivo (sin botón, RF-16)»); datos `backtests` y `combinaciones`; acciones «— (solo lectura)». Spec §8.1: Server Components; tokens en `@theme`; shadcn sobre `@base-ui/react`, sin Radix ni `asChild`; mensaje canónico; semáforo con texto; español con tildes.
+- Spec §5.5: RN-28 (in-sample agrupado, «activos con PF ≥ 1,0: ≥ 3 de 5», robustez en las 6 variantes, no vistos), RN-29 (fuera de muestra), RN-30 (decisión por estrategia y por activo, «PF ≥ 1,0 y el tamaño es ejecutable», Puerta 1 = una estrategia `activa` en ≥ 3 de 5 activos, «No existe observación») y RN-31 (desplome de una variante). Spec §5.8: no elegir el mejor de muchos.
+- Spec §6: convenciones. §6.1: `es_lector()`; escribe solo el service role o una RPC. §6.2, fila `combinaciones`: columnas; «Solo por RPC `decidir_combinacion()`; historial en `combinaciones_historial` por trigger»; «Es la única tabla que el radar consulta». §6.2, filas `backtests`, `estrategias` y `preregistros`. §6.4, fila `decidir_combinacion(estrategia, activo, timeframe, decision, motivo)`: «Exige corrida `prueba` registrada; nunca observación».
+- Spec §10 RNF-03 (idempotencia), RNF-04 (RLS), RNF-07 (UTC en la base; la UI muestra la hora de Chile). §11 RT-08 (tests sin base remota ni red).
+- Issue #7 §Respuestas (issue.md:24, :26, :28): «Decisión por combinación (RF-16): la aplica backtest-corrida.yml con RN-28 a RN-30; la pantalla es de solo lectura»; «Interfaz (RF-15 a RF-17): la fábrica la construye con §8.1 y §8.2; sin v0»; «Si algo de la Spec no alcanza para decidir, toma el supuesto más conservador … y déjalo en los pendientes del PR». Por eso los huecos de §7 no bloquean y llevan su supuesto en §6.
+- Plan de la llave `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md`, fila RF-16: es solo índice («si algo choca, manda la Spec»).
+- Specs hermanas leídas (todas las de la tanda ya existen, 27-nov-2026):
+  - `01-spec-RF-11.md` §3 NO deja aquí «la decisión por combinación y por estrategia …, la tabla `combinaciones` y `decidir_combinacion()`». Su §3 SÍ crea el fixture de 30 filas `packages/radar-core/fixtures/clasificacion/filas.json` (su C10), que usa RF-16.
+  - `01-spec-RF-12.md` §3 NO: «la tabla `combinaciones`, `combinaciones_historial` y `decidir_combinacion()` (→ RF-16)».
+  - `01-spec-RF-02.md` §3 NO: «`combinaciones` y `decidir_combinacion()` (→ RF-16)». Su C7 fija en `criteria.yaml` `decision.activo_pf_min` 1.0, `decision.puerta1_activos_min` 3, `diseno.activos_pf_1_min` 3 y `robustez.variantes` 6.
+  - `01-spec-RF-10.md` §3 NO: «`decidir_combinacion()` (→ RF-16)» y «la decisión final por combinación (RN-30, RF-16)». Sus S4, S8 y S10: `prueba` corre solo para las combinaciones vivas, y `metrics.json` trae `variante_gestion` y `veto_macro`.
+  - `01-spec-RF-13.md` §3 NO deja aquí la decisión por combinación y `results/decision.json`; su S10 no lee `decision.json`; su P1 pregunta si RF-16 reutiliza `evaluarEstrategia` (respuesta en S15 y P4).
+  - `01-spec-RF-14.md` §3 NO deja aquí la decisión; lee `combinaciones` con `decision=eq.activa` por REST con la clave de servicio (su C2 y S8) y necesita `params_hash`, `variante_gestion` y `veto_macro` llenos (su P4: los llena la RPC, S7).
+  - `01-spec-RF-15.md` §3 SÍ crea la base de `apps/dashboard` (paquete, configuración, `globals.css` con los tokens de su C31, layout, `lib/supabase/servidor.ts` con `crearClienteServidor()`, `components/ui/` con `alert`, `badge`, `card` y `table`, y `components/backtest/semaforo-clasificacion.tsx`) y el formato de números de `lib/backtest/corridas.ts` (su C15). Su §3 NO deja aquí «Las pantallas Estrategias y combinaciones y la RPC `decidir_combinacion()`».
+  - `01-spec-RF-17.md` §3 SÍ crea `horaDeChile(iso)` en `lib/backtest/hora-chile.ts` (su C15).
+  - `01-spec-RF-18.md` §3 SÍ invoca `["decidir"]` tras `["informe"]` (su C10) y §3 NO deja aquí el cálculo y la llamada a la RPC; su S6 espera la migración `0006` de RF-16 y usa `0007`; su S12 arma el resumen «Puerta 1» leyendo `combinaciones` (C18).
+  - `01-spec-INT-1.md`: §3 SÍ exige la sesión en `app/backtest/layout.tsx` y pinta el menú; su S3 fija que la corrida agrupada va con `activo_id` y `timeframe` `null`; une RF-16 C1, C11, C14, C15, C17–C20 y C23, «datos de ejemplo» y «caso activa» (sus C2, C4, C5, C7 y C10).
+  - Grep `→ RF-16` y `→ #7 RF-16` en las specs: todo lo que dejan a RF-16 está en §3 SÍ.
+- ADR-001 (las migraciones llegan a `iapro-dev` solo por GitHub Actions) · ADR-002 (backtest en TypeScript).
+- Skills: `plataforma-datos` (RLS en toda tabla; RPC `security definer` con `search_path = ''`; nunca `UPDATE` directo a `combinaciones`; pgTAP por tabla y por RPC; mocks), `stack-app` (§Innegociables; Server Component por defecto; Vitest co-ubicado sin dependencias de testing nuevas), `reglas-proyecto` (cero lógica de negocio en la UI; mensaje canónico; semáforo con texto; §1.5 reglas 3, 4 y 10).
+- Mapa: RF-16, RN-28, RN-29 y RN-30 sin ⚠.
+- Premisa medida (FA-48, 27-nov-2026):
+  - `apps/` y `packages/` no existen en la rama (Glob vacío).
+  - `supabase/migrations/` trae solo `0001_base.sql` y `0002_backtest.sql`; ninguna nombra `combinaciones`.
+  - `.gitignore` ya ignora `.next/` y `next-env.d.ts`.
+  - `scripts/producto/supabase-validar.mjs` exige `enable row level security` en la misma migración para cada `create table`, también para `combinaciones_historial`.
+  - Nada de RF-16 está hecho.
+
+## 3. Alcance
+**SÍ**
+- Migración con:
+  - la tabla `public.combinaciones`, con las columnas de §6.2, una sola fila por `(estrategia_id, activo_id, timeframe)`, `decision` que solo admite `activa` o `descartada`, RLS de solo lectura (`es_lector()`), sin escritura para `anon` ni `authenticated`, y `select` para `service_role` (lo leen RF-14 y RF-18 por REST);
+  - la tabla `public.combinaciones_historial`, con una fila por cada insert o update de `combinaciones` (trigger) y la misma RLS de solo lectura;
+  - la RPC `public.decidir_combinacion(estrategia, activo, timeframe, decision, motivo)`, `security definer` con `search_path = ''`, que solo puede ejecutar `service_role`. La RPC:
+    - rechaza con `P0001` y el mensaje literal de RF-16 si no hay una corrida `prueba` de esa combinación en el pre-registro vigente;
+    - rechaza `decision` fuera de `activa` / `descartada` y un `motivo` vacío o nulo;
+    - hace upsert de la fila con `params_hash`, `params`, `variante_gestion`, `veto_macro`, `backtests_ids`, `decidido_en` y `decidido_por` = `criterios pre-registrados` (S7).
+- Función pura `decidirCombinaciones(filas, criterios)` en `packages/backtest`. Por cada combinación con corrida `prueba` aplica las reglas R1–R6 (S2; RN-28 a RN-31), arma el motivo con un formato fijo y calcula la Puerta 1 (RN-30).
+- Orden `pnpm backtest decidir` (sin argumentos, como la invoca RF-18 C10). Lee el pre-registro vigente (exige `oos_corrido = true`) y sus corridas de `backtests` por la API REST, decide con la función pura, llama `decidir_combinacion` por cada combinación, escribe `packages/backtest/results/decision.json` e imprime «Puerta 1: sí» o «Puerta 1: no».
+- Prueba de RF-16 «con las 30 filas de prueba de RF-11»: un archivo con la decisión esperada escrita a mano para las combinaciones de ese fixture, comparado con la salida de la función.
+- Pantalla `/backtest/combinaciones` (Server Component, solo lectura). Lee `estrategias`, `activos`, `backtests` y `combinaciones` con el cliente de servidor de RF-15 (clave publishable, bajo RLS) y, por estrategia, muestra:
+  - la matriz de los 5 activos vistos × `1d`/`4h`, con el estado de la decisión en texto, PF, t-stat y DD P95 de la corrida de diseño, y enlaces a las corridas de la combinación;
+  - el motivo de la decisión, quién decidió y cuándo (hora de Chile, con `horaDeChile` de RF-17);
+  - las secciones «Agregado por estrategia», «No vistos» y «Fuera de muestra», con la clasificación de cada corrida en el badge de RF-15.
+  - Sin botones, sin formularios y sin RPC. Con un error de lectura muestra el mensaje canónico.
+- Reutiliza sin modificarlos la base de `apps/dashboard` de RF-15 y el formateador de hora de RF-17 (mismo bloque 7, un solo constructor). Si una función de RF-15 que se necesita (el formato de números) no está exportada, solo se exporta, sin cambiar su comportamiento, y se anota en 03.
+
+**NO**
+- Que `backtest-corrida.yml` llame `pnpm backtest decidir` tras el bloque `prueba`, el resumen y el issue «Puerta 1» (→ #7 RF-18 · Spec §3.3 RF-18; `01-spec-RF-18.md` §3 SÍ «`informe`; `decidir` (RF-16); y escribe `results/puerta1.md`» y C10).
+- La redirección a `/entrar` sin sesión en `/backtest/combinaciones` y el menú de la consola (→ #7 INT-1 · Spec §3.3 RF-15 «sin sesión redirige a `/entrar`», §3.2; `01-spec-INT-1.md` §3 SÍ, layout de `/backtest` con `exigirSesion()` y menú). Aquí, sin sesión, RLS no devuelve filas y la matriz queda «Sin decisión».
+- La base de `apps/dashboard` (paquete, `tsconfig`, Next, Vitest, `globals.css`, layout, cliente de servidor, `components/ui/`, `pnpm-lock.yaml`) y las pantallas Corridas y Detalle (→ #7 RF-15 · Spec §3.3 RF-15; `01-spec-RF-15.md` §3 SÍ y §4).
+- Las pantallas Pre-registro y Datos y el formateador `horaDeChile` (→ #7 RF-17 · Spec §3.3 RF-17; `01-spec-RF-17.md` §3 SÍ).
+- Clasificar una corrida o tocar `clasificar_backtest()`, `criterios`, `backtests` o su fixture de 30 filas (→ #7 RF-11 y RF-12 · Spec §3.3): aquí se leen tal cual.
+- Calcular «vivas», correr bloques o recalcular métricas desde `trades.csv` (→ #7 RF-10 · Spec §3.3 RF-10).
+- El informe por estrategia y `evaluarEstrategia` (→ #7 RF-13 · Spec §3.3 RF-13; S15).
+- Leer `combinaciones` para los fixtures de equivalencia (→ #7 RF-14 · Spec §3.3 RF-14).
+- Cambiar `estrategias.activa` (la Spec no dice quién la escribe; el radar consulta solo `combinaciones`, §6.2; ver P3).
+- Un botón, formulario, Server Action, Route Handler o llamada a una RPC desde `apps/dashboard`. Tampoco un estado intermedio («observación», «en revisión»): RN-30.
+- Editar `packages/backtest/config/**` (pre-registro, riesgo alto), las migraciones `0001`–`0005` o `0007`, ni `supabase/seed.sql`; tocar `package.json` raíz, `apps/dashboard/package.json`, `pnpm-lock.yaml`, `.github/` o `scripts/`.
+- Dependencias nuevas, también de testing (se renderiza con `react-dom/server`); `packages/backtest` escribe por `fetch`, como RF-12 y RF-13.
+- Correr `decidir` con variables reales desde la nube de la fábrica o desde un test (RT-08).
+
+## 4. Archivos a tocar
+| Ruta | Acción | Qué |
+|---|---|---|
+| `supabase/migrations/0006_combinaciones.sql` | crear | `combinaciones`, `combinaciones_historial`, trigger de historial, RLS, permisos y `decidir_combinacion()` (número: S9) |
+| `supabase/tests/0006_combinaciones.test.sql` | crear | C14–C19 |
+| `packages/backtest/src/decision/decidir.ts` | crear | `decidirCombinaciones(filas, criterios)`: reglas R1–R6, motivo y Puerta 1 (pura) |
+| `packages/backtest/src/decision/decidir.test.ts` | crear | C1–C8 |
+| `packages/backtest/src/decision/aplicar.ts` | crear | orden `decidir`: entorno, pre-registro vigente, corridas, llamadas a la RPC por `fetch` inyectable y `results/decision.json` |
+| `packages/backtest/src/decision/aplicar.test.ts` | crear | C9–C13 |
+| `packages/backtest/src/__fixtures__/decision/esperado-filas-rf11.json` | crear | decisión esperada, escrita a mano, de cada combinación con `prueba` del fixture de 30 filas de RF-11 (C7) |
+| `packages/backtest/src/__fixtures__/decision/caso-activa.json` | crear | corridas inventadas de E1 con una combinación que pasa R1–R6 (C1) |
+| `packages/backtest/src/cli.ts` | modificar | registrar la orden `decidir` (archivo de RF-02) |
+| `apps/dashboard/app/backtest/combinaciones/page.tsx` | crear | Server Component: `leerCombinaciones()` → `armarVista()` → `VistaCombinaciones` |
+| `apps/dashboard/app/backtest/combinaciones/page.test.tsx` | crear | C20–C24 |
+| `apps/dashboard/components/backtest/vista-combinaciones.tsx` | crear | presentación de la matriz, la decisión y las tres secciones (sin estado ni eventos) |
+| `apps/dashboard/lib/backtest/combinaciones.ts` | crear | `leerCombinaciones()` (lectura bajo RLS con `crearClienteServidor()` de RF-15) y `armarVista()` (pura: agrupa por estrategia y celda) |
+| `apps/dashboard/lib/backtest/combinaciones.test.ts` | crear | C25, C26 |
+
+## 5. Criterios de aceptación
+**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 7`; no se repiten abajo):
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
+secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
+
+**Del cambio** (solo lo propio de esta RF).
+
+Convenciones de C1–C8:
+- «Fila» = objeto con las columnas de `backtests` (§6.2) que usa la decisión: `id`, `codigo`, `estrategia_id`, `activo_id` (nulo = corrida agrupada, S10), `timeframe`, `periodo`, `variante`, `profit_factor`, `clasificacion` y `metrics`.
+- `criterios` = `packages/backtest/config/criteria.yaml` parseado (RF-02 C7).
+- «Caso activa» = `src/__fixtures__/decision/caso-activa.json`, con estas filas de E1:
+  - `diseno`: una por cada activo de `spx`, `ndx`, `xauusd`, `eurusd` y `btcusdt`, todas en `1d`, con `profit_factor` 1.4, 1.2, 1.1, 0.8 y 0.9;
+  - `veto`: dos filas agrupadas, `metrics.veto_macro` `true` con PF 1.5 `aprobada` y `false` con PF 1.3 `descartada`;
+  - `robustez`: 6 filas `aprobada` en `spx`-`1d`;
+  - `no_visto`: una fila `aprobada` en `dax`-`1d`;
+  - `prueba`: una fila `aprobada` en `spx`-`1d`.
+
+Motivo de una `descartada` = las partes que fallan, en el orden R1…R6, unidas con « · ». Números en su forma decimal más corta (`String(n)`).
+
+*Decisión por código (función pura, Vitest)*
+- **C1** · Dado el caso activa · Cuando se llama `decidirCombinaciones(filas, criterios)` · Entonces `decisiones` trae exactamente una entrada `{ estrategia_id: "E1", activo_id: "spx", timeframe: "1d", decision: "activa", motivo: "criterios pre-registrados: diseño, robustez, no vistos y fuera de muestra aprobados" }`. No hay decisión para combinaciones sin fila `prueba` (S1).
+  · **Verifica:** `packages/backtest/src/decision/decidir.test.ts` › «C1 · combinación que pasa R1–R6 queda activa»
+- **C2** · Dado el caso activa con un solo cambio en cada caso · Cuando se decide · Entonces la decisión de `spx`-`1d` es `descartada` con este `motivo`:
+  - (a) la fila `diseno` de `spx`-`1d` con `profit_factor` 0.95 → `diseño: PF 0.95, umbral >= 1` (R1, RN-30 «PF ≥ 1,0»);
+  - (b) sin esa fila → `diseño: sin corrida`;
+  - (c) la fila `diseno` de `xauusd` con PF 0.99 → `diseño: 2 activos con PF >= 1, umbral >= 3` (R2, RN-28 «≥ 3 de 5»).
+  · **Verifica:** `decidir.test.ts` › «C2 · R1 y R2: PF por activo y 3 de 5»
+- **C3** · Dado el caso activa con un solo cambio en cada caso · Cuando se decide · Entonces (R3: cuenta la fila `veto` agrupada de mayor PF, y con empate la de `veto_macro` `true`; RF-10 S4; §5.8 no elegir el mejor de muchos):
+  - (a) la fila `veto` de `veto_macro` `true` pasa a `descartada` → `descartada` con `diseño agrupado: descartada`;
+  - (b) la fila `veto` de `veto_macro` `true` con PF 1.5 `descartada` y la de `false` con PF 1.5 `aprobada` → `descartada` con `diseño agrupado: descartada` (el empate elige la de `true`);
+  - (c) sin filas `veto` → `descartada` con `diseño agrupado: sin corrida`;
+  - (d) la fila `veto` de `veto_macro` `true` con PF 1.5 `descartada` y la de `false` con PF 1.6 `aprobada` → sigue `activa` (cuenta la de mayor PF, aunque sea la sin veto).
+  · **Verifica:** `decidir.test.ts` › «C3 · R3: diseño agrupado con la configuración elegida»
+- **C4** · Dado el caso activa con un solo cambio en cada caso · Cuando se decide · Entonces (R4: RN-28 «en las 6 variantes», RN-31; el 6 sale de `criterios.robustez.variantes`):
+  - (a) una de las 6 filas `robustez` en `descartada` → `descartada` con `robustez: 5 de 6 variantes aprobadas`;
+  - (b) solo 5 filas `robustez` → `descartada` con `robustez: 5 de 6 variantes aprobadas`;
+  - (c) las 6 `aprobada` y una séptima fila `robustez` de `ndx`-`1d` en `descartada` → sigue `activa` (cuentan solo las de su combinación).
+  · **Verifica:** `decidir.test.ts` › «C4 · R4: robustez en las 6 variantes de la combinación»
+- **C5** · Dado el caso activa con un solo cambio en cada caso · Cuando se decide · Entonces:
+  - (a) sin la fila `no_visto` → `descartada` con `no vistos: sin corrida` (R5);
+  - (b) la fila `prueba` en `descartada` → `descartada` con `fuera de muestra: descartada` (R6, RN-29);
+  - (c) la fila `diseno` de `spx`-`1d` con PF 0.95 y la `prueba` en `descartada` → `diseño: PF 0.95, umbral >= 1 · fuera de muestra: descartada` (varias partes, en orden, unidas con « · »).
+  · **Verifica:** `decidir.test.ts` › «C5 · R5, R6 y motivo con varias partes»
+- **C6** · Dado filas de E1 y E2 armadas para que E1 quede `activa` en `spx`-`1d`, `ndx`-`1d` y `xauusd`-`4h`, y E2 en `spx`-`1d` y `spx`-`4h` · Cuando se decide · Entonces:
+  - `puerta1` es `true`;
+  - `estrategias` es `[{ estrategia_id: "E1", activos_activos: ["ndx", "spx", "xauusd"] }, { estrategia_id: "E2", activos_activos: ["spx"] }]`;
+  - quitando la fila `prueba` de E1 `xauusd`-`4h`, `puerta1` es `false`;
+  - `decisiones` va ordenada por `estrategia_id`, `activo_id` y `timeframe` (orden de texto).
+  - Regla: RN-30, «al menos una estrategia `activa` en ≥ 3 de 5 activos» (activos distintos; el 3 sale de `criterios.decision.puerta1_activos_min`).
+  · **Verifica:** `decidir.test.ts` › «C6 · Puerta 1 con activos distintos»
+- **C7** · Dado `packages/radar-core/fixtures/clasificacion/filas.json` (RF-11 C10), donde cada fila toma como `clasificacion` su `esperado.clasificacion`, y `src/__fixtures__/decision/esperado-filas-rf11.json` · Cuando se decide sobre esas 30 filas con el `criterios` del fixture · Entonces `decisiones` es igual (`toEqual`) al arreglo del archivo esperado, que el probador escribe a mano aplicando R1–R6 a cada combinación con fila `prueba` del fixture, y trae al menos una entrada (Spec §3.3 RF-16 «con las 30 filas de prueba de RF-11, la decisión automática coincide con la de RN-30 calculada a mano»).
+  · **Verifica:** `decidir.test.ts` › «C7 · las 30 filas de RF-11 dan la decisión calculada a mano»
+- **C8** · Dado cualquier salida de C1–C7 · Cuando se revisan todas las `decision` · Entonces cada una es `activa` o `descartada`, y `grep -niE "observaci" packages/backtest/src/decision/decidir.ts` no devuelve nada (código 1) (RN-30, «nunca observación»).
+  · **Verifica:** `decidir.test.ts` › «C8 · solo activa o descartada» · y el grep citado
+
+*Orden `pnpm backtest decidir` (Vitest).*
+
+Convenciones de C9–C13:
+- `fetch` es un doble inyectado. `globalThis.fetch` se reemplaza con `vi.stubGlobal` por una función que lanza «red prohibida en tests» y que nunca se llama.
+- `SUPABASE_URL = "https://ejemplo.invalid"` y `SUPABASE_SECRET_KEY = "clave-de-prueba-123"`.
+- Salvo que el criterio diga otra cosa, el doble responde:
+  - al GET de `preregistros`: `[{ "id": "00000000-0000-4000-8000-000000000001", "oos_corrido": true }]`;
+  - al GET de `backtests`: las filas del caso activa;
+  - a cada POST de la RPC: 200.
+- `results/` es una carpeta temporal.
+
+- **C9** · Dado un entorno sin `SUPABASE_URL` ni `SUPABASE_SECRET_KEY` · Cuando se ejecuta `decidir` · Entonces sale con código 1, el error nombra las dos variables, `fetch` no se llama y no se escribe `decision.json`.
+  · **Verifica:** `packages/backtest/src/decision/aplicar.test.ts` › «C9 · sin variables no decide»
+- **C10** · Dado el doble con cada respuesta por separado: (a) `[]` al GET de `preregistros`; (b) `oos_corrido: false` · Cuando se ejecuta `decidir` · Entonces:
+  - las dos salen con código 1;
+  - la única llamada a `fetch` es un GET a `https://ejemplo.invalid/rest/v1/preregistros` con `vigente=eq.true`;
+  - el error de (a) contiene «no hay pre-registro vigente» y el de (b) contiene «el fuera de muestra no se ha corrido»;
+  - no hay ningún POST a `/rest/v1/rpc/` (Spec RF-16 «tras el bloque `prueba`»; RN-25).
+  · **Verifica:** `aplicar.test.ts` › «C10 · sin pre-registro vigente o sin fuera de muestra no decide»
+- **C11** · Dado el doble por defecto · Cuando se ejecuta `decidir` · Entonces:
+  - (a) hay un GET a `https://ejemplo.invalid/rest/v1/backtests` con `preregistro_id=eq.00000000-0000-4000-8000-000000000001`;
+  - (b) hay exactamente un POST a `https://ejemplo.invalid/rest/v1/rpc/decidir_combinacion` con el cuerpo JSON exacto `{ "estrategia": "E1", "activo": "spx", "timeframe": "1d", "decision": "activa", "motivo": "criterios pre-registrados: diseño, robustez, no vistos y fuera de muestra aprobados" }`;
+  - (c) todas las llamadas llevan `apikey` y `Authorization: Bearer` con la clave;
+  - (d) `results/decision.json` tiene exactamente estas claves: `preregistro_id`, `puerta1` (`false`), `estrategias` (`[{ "estrategia_id": "E1", "activos_activos": ["spx"] }]`) y `decisiones` (las de C1);
+  - (e) la salida contiene «Puerta 1: no» y sale con código 0;
+  - (f) ninguna URL contiene `/rest/v1/combinaciones` (Spec §6.2: `combinaciones` solo por RPC).
+  · **Verifica:** `aplicar.test.ts` › «C11 · llama la RPC por combinación y deja decision.json»
+- **C12** · Dado el doble con `[]` al GET de `backtests` · Cuando se ejecuta `decidir` · Entonces:
+  - sale con código 0 y no hay POST a `/rest/v1/rpc/`;
+  - la salida contiene «ninguna combinación con fuera de muestra» y «Puerta 1: no»;
+  - `decision.json` trae `decisiones: []` y `puerta1: false`.
+  · **Verifica:** `aplicar.test.ts` › «C12 · sin corridas prueba no llama la RPC»
+- **C13** · Dado el doble que responde al POST de la RPC con estado 400 y cuerpo `{"message":"detalle interno"}` · Cuando se ejecuta `decidir` · Entonces:
+  - sale con código 1;
+  - el error contiene «400» y «E1 spx 1d»;
+  - ni el error ni la salida contienen `clave-de-prueba-123` ni `detalle interno`;
+  - no se escribe `decision.json`.
+  · **Verifica:** `aplicar.test.ts` › «C13 · error de la RPC sin secretos ni cuerpo»
+
+*Esquema y RPC (pgTAP, base local: `pnpm supabase test db`).* Para insertar filas de prueba en `backtests`, el test carga una fila vigente en `criterios` y una en `preregistros`, o desactiva los triggers de usuario de `backtests` dentro de su transacción (como RF-12 C14). El `rollback` lo revierte todo.
+
+- **C14** · Dado la base local con las migraciones · Cuando corre el pgTAP · Entonces existe `public.combinaciones` con estas columnas:
+  - `id` uuid con valor por defecto;
+  - `estrategia_id` text no nulo, con clave foránea a `estrategias(id)`;
+  - `activo_id` text no nulo, con clave foránea a `activos(id)`;
+  - `timeframe` text no nulo, con check `1d`/`4h`;
+  - `decision` text no nulo, con check que admite solo `activa` y `descartada`;
+  - `motivo` text no nulo;
+  - `params_hash` text, `params` jsonb, `variante_gestion` text, `veto_macro` boolean y `backtests_ids` uuid[];
+  - `decidido_en` timestamptz no nulo;
+  - `decidido_por` text no nulo.
+
+  Además:
+  - hay un índice único sobre `(estrategia_id, activo_id, timeframe)`;
+  - existe `public.combinaciones_historial` con `historial_id` uuid, `registrado_en` timestamptz con valor por defecto `now()` y las mismas columnas de `combinaciones` (con `id` como `combinacion_id`);
+  - las dos tablas tienen RLS activa y sus políticas son exactamente `[combinaciones_leer]` y `[combinaciones_historial_leer]` (select para `authenticated` con `es_lector()`);
+  - `anon` no tiene ningún privilegio, `authenticated` solo `select` y `has_table_privilege('service_role', 'public.combinaciones', 'select')` es verdadero (lo leen RF-14 C2 y RF-18 C18 por REST).
+  · **Verifica:** `supabase/tests/0006_combinaciones.test.sql` › «C14 · tablas, RLS y permisos» · y `node scripts/producto/supabase-validar.mjs` código 0
+- **C15** · Dado la migración aplicada · Cuando el pgTAP consulta `pg_proc` y los privilegios · Entonces:
+  - `public.decidir_combinacion(text, text, text, text, text)` existe, con `prosecdef = true` y `proconfig` que contiene `search_path=""`;
+  - `has_function_privilege('service_role', …, 'execute')` es verdadero;
+  - para `authenticated` y `anon` es falso.
+  · **Verifica:** `0006_combinaciones.test.sql` › «C15 · RPC security definer solo para service_role»
+- **C16** · Dado un pre-registro vigente y, para `E1`-`spx`-`1d`, solo una fila `diseno` en `backtests` · Cuando se llama `decidir_combinacion('E1', 'spx', '1d', 'activa', 'x')` · Entonces:
+  - falla con SQLSTATE `P0001` y el mensaje exacto «La combinación no tiene fuera de muestra registrado»;
+  - `combinaciones` y `combinaciones_historial` siguen sin filas;
+  - lo mismo pasa si la fila `prueba` de esa combinación cuelga de un pre-registro que no es el vigente.
+  · **Verifica:** `0006_combinaciones.test.sql` › «C16 · sin corrida prueba registrada rechaza» (`throws_ok(..., 'P0001', 'La combinación no tiene fuera de muestra registrado')`)
+- **C17** · Dado un pre-registro vigente y, para `E1`-`spx`-`1d`, tres filas en `backtests` de ese pre-registro (`diseno`, `robustez` y `prueba`; la de `prueba` con `params_hash` = `'c'` × 64 y `metrics` = `{"variante_gestion": "be_1r", "veto_macro": true}`), más una fila `prueba` de `E1`-`ndx`-`1d` · Cuando se llama `decidir_combinacion('E1', 'spx', '1d', 'activa', 'motivo de prueba')` · Entonces hay exactamente una fila en `combinaciones` con:
+  - `decision = 'activa'` y `motivo = 'motivo de prueba'`;
+  - `params_hash` = `'c'` × 64, `variante_gestion = 'be_1r'` y `veto_macro = true`;
+  - `params` = `estrategias.params_base` de `E1`;
+  - `backtests_ids` con exactamente los 3 `id` de `spx`-`1d` (sin el de `ndx`);
+  - `decidido_por = 'criterios pre-registrados'` y `decidido_en` no nulo.
+
+  Además, `combinaciones_historial` tiene 1 fila con esos mismos valores.
+  · **Verifica:** `0006_combinaciones.test.sql` › «C17 · registra la decisión con sus corridas»
+- **C18** · Dado el estado final de C17 · Cuando se llama otra vez `decidir_combinacion('E1', 'spx', '1d', 'descartada', 'otro motivo')` · Entonces:
+  - `combinaciones` sigue con 1 fila para esa combinación, ahora con `decision = 'descartada'` y `motivo = 'otro motivo'`;
+  - `combinaciones_historial` tiene 2 filas: la primera `activa` y la segunda `descartada` (RNF-03; historial por trigger, §6.2).
+  · **Verifica:** `0006_combinaciones.test.sql` › «C18 · decidir otra vez actualiza y deja historial»
+- **C19** · Dado el estado de partida de C17 · Cuando se llama `decidir_combinacion` con `decision` = `'observación'`, luego con `'activa'` y `motivo` = `''`, y luego con `motivo` nulo · Entonces:
+  - las tres fallan con SQLSTATE `22023` y no dejan filas en `combinaciones` ni en `combinaciones_historial`;
+  - un `insert` directo en `combinaciones` como `authenticated` falla con `42501` (§6.2 «Solo por RPC»; RN-30 «No existe observación»).
+  · **Verifica:** `0006_combinaciones.test.sql` › «C19 · nunca observación, motivo obligatorio y sin escritura directa»
+
+*Pantalla `/backtest/combinaciones` (Vitest).* Convenciones de `01-spec-RF-15.md` §5 (dobles de `@supabase/ssr`, `next/headers` y `next/navigation`; `fetch` que lanza «red prohibida en tests»). La página se pinta con `renderToStaticMarkup(await Page())` de `react-dom/server`, con el módulo `apps/dashboard/lib/backtest/combinaciones.ts` simulado con `vi.mock` para que `leerCombinaciones()` devuelva los datos del caso; `armarVista()` es la real.
+
+«Datos de ejemplo» = valores inventados:
+- estrategias `E1` «Estrategia Uno» y `E2` «Estrategia Dos»;
+- en `E1`:
+  - fila `diseno` de `spx`-`1d` con `codigo` `base-e1-spx-1d`, `profit_factor` 1.42, `t_stat` 2.5 y `mc_dd_p95` 20.5;
+  - fila `diseno` de `ndx`-`1d` con `codigo` `base-e1-ndx-1d`;
+  - fila `prueba` de `spx`-`1d` con `codigo` `prueba-e1-spx-1d-be_1r`, `aprobada`;
+  - fila agrupada `veto` con `codigo` `veto-e1-agrupado-agrupado-con`;
+  - fila `no_visto` de `dax`-`1d` con `codigo` `no_vistos-e1-dax-1d-be_1r`;
+- en `combinaciones`:
+  - `E1`-`spx`-`1d` `activa`, motivo «criterios pre-registrados: diseño, robustez, no vistos y fuera de muestra aprobados», `decidido_por` «criterios pre-registrados», `decidido_en` `2026-12-01T15:30:00Z`;
+  - `E1`-`ndx`-`1d` `descartada`, motivo «fuera de muestra: descartada».
+
+- **C20** · Dado los datos de ejemplo · Cuando se renderiza la página · Entonces el HTML contiene:
+  - el título «Estrategias y combinaciones» y las cabeceras «E1 · Estrategia Uno» y «E2 · Estrategia Dos»;
+  - por estrategia, 10 celdas de matriz, cada una con el atributo `data-celda="<activo>-<timeframe>"` (`spx`, `ndx`, `xauusd`, `eurusd`, `btcusdt` × `1d`, `4h`, en ese orden), o sea 20 `data-celda=` en total;
+  - «Activa» en la celda `spx-1d` de E1, «Descartada» en la de `ndx-1d` y «Sin decisión» en las otras 8 de E1 y en las 10 de E2;
+  - en la celda `spx-1d` de E1 un elemento con una clase que contiene `semaforo-verde`, en la de `ndx-1d` uno con una clase que contiene `semaforo-rojo`, y ninguna celda «Sin decisión» con esas clases (tokens de RF-15 C31; semáforo con texto, §8.1; S16);
+  - en la celda `spx-1d`, «1,42», «2,50» y «20,50 %», y «—» donde falta la métrica (formato de números de RF-15 C15);
+  - los enlaces `href="/backtest/corridas/base-e1-spx-1d"` y `href="/backtest/corridas/prueba-e1-spx-1d-be_1r"` (Spec §3.2 «enlaces a sus corridas»).
+  · **Verifica:** `apps/dashboard/app/backtest/combinaciones/page.test.tsx` › «C20 · matriz 5 × 2 por estrategia con estado en texto»
+- **C21** · Dado los datos de ejemplo · Cuando se renderiza · Entonces el HTML contiene:
+  - los dos motivos literales;
+  - «criterios pre-registrados»;
+  - la fecha de la decisión de `spx-1d` en hora de Chile («01-12-2026» y «12:30», como da `horaDeChile` de RF-17 C15) junto a «hora de Chile» (RNF-07);
+  - las secciones «Agregado por estrategia», «No vistos» y «Fuera de muestra», con los enlaces a `veto-e1-agrupado-agrupado-con`, `no_vistos-e1-dax-1d-be_1r` y `prueba-e1-spx-1d-be_1r` en su sección;
+  - la clasificación de cada corrida en texto («Aprobada» o «Descartada», el badge de RF-15 C6) (Spec §8.2: «decisión aplicada por criterios, con su motivo»; semáforo con texto, §8.1).
+  · **Verifica:** `page.test.tsx` › «C21 · motivo, quién y cuándo, y las tres secciones»
+- **C22** · Dado los datos de ejemplo · Cuando se renderiza · Entonces:
+  - el HTML no contiene `<button`, `<form` ni `<input`;
+  - `grep -nE "use client|decidir_combinacion|\.(rpc|insert|update|upsert|delete)\(|<Button|<form|onClick" apps/dashboard/app/backtest/combinaciones/page.tsx apps/dashboard/components/backtest/vista-combinaciones.tsx apps/dashboard/lib/backtest/combinaciones.ts` no devuelve nada (código 1) (Spec RF-16 «la pantalla no tiene botones de decisión»; §3.2 «Solo lectura»).
+  · **Verifica:** `page.test.tsx` › «C22 · sin botones ni formularios» · y el grep citado
+- **C23** · Dado `leerCombinaciones()` simulado para devolver `{ ok: false }` · Cuando se renderiza · Entonces:
+  - el HTML contiene, literal, «No pudimos completar la acción. Intenta nuevamente en unos segundos.» dentro de un elemento con `role="alert"`;
+  - no contiene ningún `data-celda=`, ni «Supabase» ni «PGRST» (skill `reglas-proyecto` §Mensajes; que el texto del error no llegue hasta aquí lo prueba C25).
+  · **Verifica:** `page.test.tsx` › «C23 · error de lectura con el mensaje canónico»
+- **C24** · Dado las dos estrategias de los datos de ejemplo sin ninguna fila en `combinaciones` ni en `backtests` · Cuando se renderiza · Entonces:
+  - las 20 celdas dicen «Sin decisión» con «—» en PF, t-stat y DD P95;
+  - el HTML no contiene «Activa» (lo que la base no trae, la pantalla no lo deduce: skill `reglas-proyecto` §Cero lógica de negocio en la UI).
+  · **Verifica:** `page.test.tsx` › «C24 · sin datos no inventa estado»
+
+*Lectura y pureza de la vista (Vitest)*
+- **C25** · Dado `crearClienteServidor()` de `apps/dashboard/lib/supabase/servidor.ts` (RF-15) simulado con `vi.mock` para devolver un cliente doble que anota cada llamada · Cuando se llama `leerCombinaciones()` · Entonces:
+  - el cliente recibe `from` con exactamente `estrategias`, `activos`, `backtests` y `combinaciones`, cada una solo con `select`;
+  - no se llama `rpc`, `insert`, `update`, `upsert` ni `delete`;
+  - si una de las cuatro lecturas devuelve `error` con `message: "detalle interno"`, o si `crearClienteServidor()` lanza, el resultado es exactamente `{ ok: false }` y la promesa no se rechaza;
+  - `grep -nE "SUPABASE_SECRET_KEY|service_role|NEXT_PUBLIC_" apps/dashboard/app/backtest/combinaciones/page.tsx apps/dashboard/components/backtest/vista-combinaciones.tsx apps/dashboard/lib/backtest/combinaciones.ts` no devuelve nada (código 1) (skill `plataforma-datos`: la UI lee con la clave publishable bajo RLS).
+  · **Verifica:** `apps/dashboard/lib/backtest/combinaciones.test.ts` › «C25 · solo lee, bajo RLS, sin clave secreta» · y el grep citado
+- **C26** · Dado los datos de ejemplo · Cuando se llama `armarVista(datos)` · Entonces:
+  - la celda `E1`-`spx`-`1d` trae `estado: "activa"`, `profit_factor: 1.42`, el motivo y los `codigo` de sus corridas;
+  - la celda `E1`-`eurusd`-`4h` trae `estado: null`;
+  - el estado de cada celda sale solo de `combinaciones.decision`: cambiar la `clasificacion` de las filas de `backtests` no cambia ningún `estado`.
+  · **Verifica:** `combinaciones.test.ts` › «C26 · el estado sale de combinaciones, no se calcula en la UI»
+
+*Innegociables de interfaz y gate*
+- **C27** · Dado los tres archivos de pantalla de esta RF · Cuando se revisan · Entonces `grep -nE "@radix-ui|asChild|#[0-9A-Fa-f]{6}\b" apps/dashboard/app/backtest/combinaciones/page.tsx apps/dashboard/components/backtest/vista-combinaciones.tsx apps/dashboard/lib/backtest/combinaciones.ts` no devuelve nada (código 1): los colores van solo como tokens de `@theme` de RF-15 (Spec §8.1; skill `stack-app` §Innegociables).
   · **Verifica:** el grep citado
+- **C28** · Dado el repo con la tarea construida y dependencias instaladas (`test -d node_modules || pnpm install --frozen-lockfile`) · Cuando se corren `pnpm typecheck`, `pnpm test` y `pnpm build` · Entonces los tres salen con código 0 y `pnpm build` lista la ruta `/backtest/combinaciones`.
+  · **Verifica:** los tres comandos (gate del bloque 7; `build` corre en la nube o en el CI)
 
-*Esquema y Storage (pgTAP, base local: `pnpm supabase test db`)*
-- **C16** · Dado la base local con todas las migraciones y, dentro de la transacción del test (el `rollback` lo revierte todo), una fila en `criterios` (`version` 1, `vigente` true), una fila de prueba en `preregistros` y los triggers de usuario de `backtests` desactivados (`alter table public.backtests disable trigger user`) · Cuando (a) se inserta una fila con `codigo` `gestion-e1-agrupado-agrupado-be_1r`, `estrategia_id` `E1`, `activo_id` y `timeframe` `null`, `periodo` `gestion`, `variante` `be_1r`, `params_hash` = `'b'` × 64, ese `preregistro_id`, `clasificacion` `descartada`, `motivo` `'{}'` y `criterios_version` 1; (b) se inserta otra con esos mismos seis valores de la unicidad y otro `codigo`; (c) se inserta una con `timeframe` `1h` · Entonces (a) pasa (`lives_ok`); (b) falla con SQLSTATE `23505`; (c) falla con SQLSTATE `23514`; en `pg_attribute`, `backtests.timeframe` tiene `attnotnull = false`; y el índice único sobre exactamente `(estrategia_id, activo_id, timeframe, periodo, variante, params_hash)` tiene `indnullsnotdistinct = true` en `pg_index` (Spec RF-12 y RNF-03: re-subir una corrida agrupada no la duplica)
-  · **Verifica:** `supabase/tests/0005_backtests_storage.test.sql` › «C16 · corrida agrupada con timeframe nulo y unicidad»
-- **C17** · Dado la base local · Cuando corre el pgTAP · Entonces `storage.buckets` tiene la fila `id = 'backtests'` con `public = false`; con un objeto insertado en `storage.objects` (`bucket_id = 'backtests'`, `name = 'run-prueba-001/trades.csv'`), `select count(*) from storage.objects where bucket_id = 'backtests'` da 1 como `authenticated` con el `sub` de un usuario de prueba con fila en `usuarios` (rol `dueno`), 0 como `authenticated` con el `sub` de un usuario sin fila en `usuarios` y 0 como `anon`; y en `pg_policies` de `storage.objects` no hay ninguna política de `insert`, `update`, `delete` ni `all` cuya expresión nombre `'backtests'` (Spec RF-12: «sin sesión, 401 (RLS)»; §6.1)
-  · **Verifica:** `supabase/tests/0005_backtests_storage.test.sql` › «C17 · bucket privado y lectura solo con sesión de lector»
-- **C18** · Dado `supabase/migrations/0005_backtests_storage.sql` · Cuando se revisa · Entonces inserta en `public.estrategias` los ids `E1`, `E2`, `E3` y en `public.activos` los ids `spx`, `ndx`, `xauusd`, `eurusd`, `btcusdt`, `dax`, `usdjpy`, `ethusdt`, `xagusd`, con el mismo `nombre`, `permite_corto` y `no_visto` que `supabase/seed.sql`, ambos con `on conflict (id) do nothing`; el bucket lleva `on conflict (id) do update set public = false`; no trae `create table`; y la validación sin red de `supabase/` pasa
-  · **Verifica:** `grep -c "on conflict (id) do nothing" supabase/migrations/0005_backtests_storage.sql` da `2` o más · `grep -c "do update set public = false" supabase/migrations/0005_backtests_storage.sql` da `1` o más · `grep -ci "create table" supabase/migrations/0005_backtests_storage.sql` da `0` · cada uno de los 12 ids aparece entre comillas simples en ese archivo (`grep -c "'xagusd'" supabase/migrations/0005_backtests_storage.sql` ≥ 1, y así con los demás) · `node scripts/producto/supabase-validar.mjs` sale con código 0 (numeración correlativa, sin secretos)
-
-Regla D y mensaje canónico: no aplican (no hay pantalla ni mutación desde la UI; los errores son de una CLI que se lee
-en el log de Actions, sin secretos ni cuerpo del servicio: C12, C13).
+Regla D: **no aplica** (la pantalla no tiene mutación; Spec §8.2 «— (solo lectura)»). El mensaje canónico sí (C23).
 
 ## 6. Riesgos y supuestos
-- **Riesgo de datos (irreversible):** `0005_backtests_storage.sql` se aplica en `iapro-dev` al llegar a `dev`, en `iapro-qa` al llegar a `qa` y en prd al llegar a `main`, solo por GitHub Actions (`supabase-deploy.yml`). Quita el `not null` de una columna (no borra datos ni cambia tipos), crea o deja privado un bucket y escribe 12 filas de catálogo sin pisar las que existan (`do nothing`). La orden `subir` escribe en `backtests`, `activos`, `estrategias` y Storage solo cuando la corre el workflow con los secretos del environment (RF-18); los tests simulan `fetch` y nunca tocan una base ni Storage. La sincronización de `activos` es espejo: un `null` del yaml pisa con `null` lo que hubiera en la columna (Spec §6.2 «espejo»). Re-subir una corrida ya clasificada actualiza sus métricas pero no su `clasificacion` (RF-11 C15: el trigger es solo al insertar).
-- **Riesgo de seguridad:** `SUPABASE_SECRET_KEY` se lee solo del entorno dentro de `subir.ts` y nunca se imprime (C12, C13); ninguna URL ni ref de proyecto fijos en el código (los enlaces salen de `SUPABASE_URL`); el bucket es privado aunque existiera público desde el panel (`docs/brain/supabase.md:59`) y la lectura exige sesión con fila en `usuarios` (C17). Una política `using (true)` o de escritura para `authenticated` en `storage.objects` sería bloqueante (skill `plataforma-datos`).
-- **Nivel esperado: alto.** Lo sube `supabase/migrations/**` (`riesgo.reglas_proyecto` de `factory.config.json`, skill `plataforma-datos`). La tanda entera ya es alta por la llave y por `packages/backtest/config/**` (RF-02). Nunca auto-merge.
-- **S1** · `csv_url` y `curva_url` son la URL del punto autenticado de Storage (`<SUPABASE_URL>/storage/v1/object/authenticated/backtests/<run_id>/<archivo>`): responde con sesión de lector y no sin sesión. El código HTTP exacto sin sesión (401 u otro 4xx) lo da Storage y solo se mide en vivo: en la nube de la fábrica queda «NO VERIFICABLE» y lo prueba la primera corrida de RF-18 en `iapro-dev`; aquí se prueba la causa (la política, C17). La pantalla pide URL firmadas desde esa ruta (`01-spec-RF-15.md` S7) · Fuente: Spec §3.3 RF-12 y RF-18; referencia §Dónde se compila.
-- **S2** · `codigo` = `run_id` (`metrics.codigo` de RF-10 es el mismo valor) · Fuente: Spec §3.2 (`/backtest/corridas/[codigo]`); `01-spec-RF-10.md` S6.
-- **S3** · Corrida agrupada (`gestion`, `veto`, `portafolio`) = `activo_id` y `timeframe` nulos, y la unicidad con `nulls not distinct` (Postgres 17, `supabase/config.toml`) los trata como iguales, para que re-subirla no la duplique · Fuente: Spec §5.4 RN-26, §6.2, RNF-03; `01-spec-RF-11.md` S8, `01-spec-RF-16.md` S10, `01-spec-INT-1.md` S3. Ver P1.
-- **S4** · Las filas de catálogo van en la migración porque `supabase-deploy.yml:104` no aplica la semilla en `iapro-dev`/`iapro-qa` y sin ellas las claves foráneas de `backtests` rechazan la primera subida de RF-18; con `do nothing` la semilla local y la sincronización de `subir` siguen mandando sobre el resto de columnas · Fuente: `.github/workflows/supabase-deploy.yml:104`, `supabase/seed.sql:6-22`, Spec §6.2.
-- **S5** · Numeración: `0003` es de RF-02, `0004` de RF-11 y `0005` de esta RF (lo mismo suponen `01-spec-RF-16.md` S9 y `01-spec-RF-18.md` S6). Si al construir el bloque 6 el siguiente libre es otro, el constructor usa el correlativo y lo anota en su informe de construcción y en los pendientes del PR · Fuente: `scripts/producto/supabase-validar.mjs:42`.
-- **S6** · `params_hash` sale de `params_hash.txt` (el archivo que nombra Spec RF-10); RF-10 C15 garantiza que es igual al de `metrics.json` · Fuente: Spec §3.3 RF-10; `01-spec-RF-10.md` C15.
-- **S7** · La orden exige un pre-registro vigente y guarda su `id` en `preregistro_id` (no nulo en RF-11 C12); no exige que esté firmado (lo controla RF-18 antes de cualquier bloque) · Fuente: Spec RN-25, §3.3 RF-02 y RF-18.
-- **S8** · El pgTAP necesita la base local (`pnpm supabase start`, Docker); si la nube no la tiene, C16 y C17 quedan «NO VERIFICABLE» en el gate y el auditor revisa el SQL y corre C18 · Fuente: skill `plataforma-datos` §Nunca en tests; referencia §Dónde se compila.
-- **S9** · `cli.ts` y `config.ts` (lectura de los yaml) existen desde RF-02; `subir.ts` reutiliza `config.ts` sin cambiarlo · Fuente: `01-spec-RF-02.md` §4.
-- Ningún criterio se corrió antes de escribirlo: esta sesión no tiene terminal; los greps de C14, C15 y C18 son literales simples y los mide el probador o el auditor.
+- **Riesgo de datos (irreversible):** `0006_combinaciones.sql` se aplica en `iapro-dev` al llegar a `dev`, en `iapro-qa` al llegar a `qa` y en prd al llegar a `main`, solo por GitHub Actions. Crea dos tablas vacías, un trigger y una RPC, y no escribe filas. La RPC escribe en `combinaciones` solo cuando la llama `pnpm backtest decidir` con el service role desde la corrida de RF-18 (environment `dev`, `iapro-dev`). Esa decisión es la que leerá el radar (§6.2 «Es la única tabla que el radar consulta») y la que usan RF-14 (fixtures) y RF-18 (issue «Puerta 1»): una decisión mal calculada pone o quita una combinación del camino crítico de la Tanda 2. Un upsert reemplaza la fila, pero el historial por trigger conserva la anterior. Los tests de Vitest simulan `fetch` y el cliente; el pgTAP corre en la base local con `rollback`. Ningún test toca `iapro-dev`, `iapro-qa` ni prd.
+- **Riesgo de seguridad:**
+  - la RPC solo la ejecuta `service_role` (C15); ningún usuario con sesión decide (Spec RF-16: «Sergio no decide combinación por combinación»);
+  - `SUPABASE_SECRET_KEY` vive solo en `aplicar.ts` y nunca se imprime (C13); los archivos de pantalla no la nombran (C25);
+  - sin políticas de escritura; una política `using (true)` para escribir sería bloqueante (skill `plataforma-datos`).
+- **Nivel esperado: alto.** Lo sube `supabase/migrations/0006_combinaciones.sql` (`riesgo.reglas_proyecto`; skill `plataforma-datos`). El resto (lib pura, CLI, componentes, tests) es bajo. La tanda ya sale alta por la llave, `packages/backtest/config/**`, `pnpm-lock.yaml` y `.github/**`. Nunca auto-merge.
+- **S1** · Una combinación se decide solo si tiene fila `prueba`. La RPC rechaza las demás (§6.4), así que las que no llegaron al fuera de muestra no tienen fila en `combinaciones` y la pantalla las muestra «Sin decisión». · Fuente: Spec §3.3 RF-16 y §6.4; RF-10 S8, S10 y C11.
+- **S2** · Reglas de una combinación (E, A, T) con fila `prueba`, sobre las filas de `backtests` del pre-registro vigente. Faltar un dato no aprueba. Es `activa` solo si se cumplen todas:
+  - R1: la fila `diseno` (E, A, T) tiene PF ≥ `decision.activo_pf_min`;
+  - R2: E cumple R1 en ≥ `diseno.activos_pf_1_min` activos distintos (un activo cuenta si una de sus combinaciones cumple, como RF-13 S4);
+  - R3: la fila agrupada `veto` elegida está `aprobada` (S3);
+  - R4: hay `robustez.variantes` filas `robustez` (E, A, T) y todas están `aprobada`;
+  - R5: E tiene al menos una fila `no_visto` (S4);
+  - R6: la fila `prueba` (E, A, T) está `aprobada`.
+
+  · Fuente: RN-28 a RN-31; RF-11 §3 NO; issue §Respuestas (supuesto conservador). Ver P1.
+- **S3** · «Diseño agrupado» (R3) = la fila `veto` agrupada de mayor PF, y con empate la de `metrics.veto_macro = true`: es la configuración que RF-10 eligió (su S4: el veto se quita solo si sin veto es estrictamente mejor). No vale «alguna aprobada», que sería elegir el mejor de muchos. · Fuente: RF-10 S4 y S8; Spec §5.8.
+- **S4** · R5 solo exige que existan corridas `no_visto`. El «PF agrupado ≥ 1,1» de los no vistos junta las operaciones de 4 corridas, no se puede calcular desde el PF de cada fila, y RF-10 ya lo evalúa antes de correr `prueba` (su S10). Exigir que cada fila `no_visto` apruebe sería una regla más dura que RN-28. · Fuente: RN-28; RF-10 S10. Ver P1.
+- **S5** · «El tamaño es ejecutable» (RN-30) no tiene una columna propia en `backtests`. Una combinación cuyo tamaño nunca es ejecutable no opera, así que su `prueba` no llega a 50 operaciones y R6 la descarta (RN-29). · Fuente: RN-30, RN-29; §6.2 `saltadas_por_tamano`. Ver P2.
+- **S6** · La orden lee los criterios de `packages/backtest/config/criteria.yaml` con el lector de RF-02 (el mismo commit que firmó el pre-registro) y las corridas de `backtests` en la base, donde `clasificacion` la puso el trigger de RF-11 (la base decide la clasificación; el código solo junta). · Fuente: Spec RF-02, RF-11; §1.5 regla 10.
+- **S7** · La RPC copia en la fila de `combinaciones`:
+  - `params_hash`, `variante_gestion` y `veto_macro` de la fila `prueba` (las dos últimas desde `metrics`, como las escribe RF-10);
+  - `params` de `estrategias.params_base`;
+  - en `backtests_ids`, los `id` de todas las filas (E, A, T) del pre-registro vigente.
+
+  `decidido_por` siempre es «criterios pre-registrados». Así RF-14 encuentra esas columnas llenas (su P4). · Fuente: Spec §6.2 `combinaciones`; §3.3 RF-16; RF-10 C16; RF-12 C8; `01-spec-RF-14.md` P4.
+- **S8** · Una fila por combinación con upsert, más el historial por trigger: decidir otra vez (otra corrida de RF-18) actualiza la fila y deja la anterior en el historial. Los parámetros de la RPC llevan los nombres de §6.4 (`estrategia`, `activo`, `timeframe`, `decision`, `motivo`), que es como los llama PostgREST; dentro de la función se califican las columnas para no chocar con esos nombres. · Fuente: Spec §6.2, §6.4, RNF-03.
+- **S9** · Numeración: `0003` es de RF-02, `0004` de RF-11, `0005` de RF-12, `0006` de RF-16 y `0007` de RF-18 (su S6 espera `0006` aquí). Si al construir el bloque 7 el siguiente libre es otro, el constructor usa el correlativo y lo anota en 03 y en los pendientes del PR (lo exige `supabase-validar.mjs`). · Fuente: §4 de `01-spec-RF-02.md`, `01-spec-RF-11.md`, `01-spec-RF-12.md` y `01-spec-RF-18.md`.
+- **S10** · Corrida agrupada = `activo_id` y `timeframe` nulos en `backtests`: lo fija INT-1 (su S3: `subir` envía `null` cuando `metrics.json` trae `agrupado`), igual que RF-11 S8 y RF-12 S3. · Fuente: `01-spec-INT-1.md` S3 y §3 SÍ.
+- **S11** · La base de `apps/dashboard` la crea RF-15 en el mismo bloque 7 (`01-spec-RF-15.md` §3 SÍ y §4) y `horaDeChile` la crea RF-17 (su §4). Esta RF no los rehace ni los cambia: los importa. · Fuente: specs de RF-15 y RF-17; FA-125.
+- **S12** · Sin dependencias nuevas: la pantalla usa las de RF-15 C29 y el render de prueba es con `react-dom/server`; `packages/backtest` usa `fetch` de Node 22. · Fuente: skill `stack-app` §Base y §Tests; `01-spec-RF-15.md` C29.
+- **S13** · Formato en pantalla: números con el formateador de RF-15 (`Intl.NumberFormat('es-CL')`, 2 decimales salvo los enteros; DD P95 con « %»; nulo = «—»), para que la matriz diga lo mismo que Corridas y Detalle; fecha y hora de la decisión con `horaDeChile` de RF-17 (`America/Santiago`) y el rótulo «hora de Chile». · Fuente: RNF-07; `01-spec-RF-15.md` C15; `01-spec-RF-17.md` C15.
+- **S14** · El pgTAP necesita la base local (Docker). Si la nube no la tiene, C14–C19 quedan «NO VERIFICABLE» en el gate, y el auditor revisa el SQL y corre `supabase-validar.mjs`. · Fuente: skill `plataforma-datos`; referencia §Dónde se compila.
+- **S15** · `decidirCombinaciones` no reutiliza `evaluarEstrategia` de RF-13: esa función evalúa por estrategia desde `results/*/metrics.json` del disco, y esta decide por combinación desde las filas de `backtests` de la base, ya clasificadas por el trigger de RF-11 (S6). Además INT-1 C10 prueba `decidir` solo con la base simulada. Por eso el informe y `combinaciones` pueden decir cosas distintas para una estrategia (riesgo de coherencia; ver P4). · Fuente: `01-spec-RF-13.md` §3 SÍ, S10 y P1; `01-spec-INT-1.md` C10 y P2.
+- **S16** · Color del estado en la matriz: `activa` con el token verde y `descartada` con el rojo, igual que `aprobada` / `descartada` en RF-15 (su S3), siempre con el texto. «Sin decisión», sin color de semáforo. · Fuente: Spec §8.1 (paleta, semáforo con texto); `01-spec-RF-15.md` S3 y P5.
+- Ningún comando de los criterios se corrió antes de escribirlo: esta sesión no tiene terminal. Los greps de C8, C22, C25 y C27 son literales simples sobre archivos de §4 (no recursivos) y los mide el probador o el auditor.
 
 ## 7. Preguntas abiertas
-- P1 · **Choque entre specs hermanas, para el director antes del bloque 5:** `01-spec-RF-11.md` C12 pone `backtests.timeframe` «no nulo, solo `1d`/`4h`», pero las corridas agrupadas de RF-10 (S3, `timeframe` = `agrupado`) se guardan con `timeframe` nulo según RF-16 S10, INT-1 S3 y C8, y esta spec (C9, C16). Esta spec quita el `not null` en `0005` (C16); si RF-11 C12 sigue diciendo «no nulo», su pgTAP del bloque 5 falla al aplicar `0005` y el bloque 6 no puede tocar ese test. Lo conservador es ajustar RF-11 C12 a «`timeframe` admite nulo (= corrida agrupada), check `1d`/`4h`» (con eso el `alter` de `0005` no cambia nada); la Spec §6.2 solo dice `timeframe {1d, 4h}` y no prevé la corrida agrupada (`01-spec-RF-10.md` P7) · **Bloquea:** no (para esta RF) · **Se resuelve con:** Spec §6.2 `backtests`, §5.4 RN-26; `01-spec-RF-11.md` C12
-- P2 · `activos.spread_costo` es un solo número y `instruments.yaml` trae `costo_por_operacion` con unidades distintas por activo (pt, usd, pips, pct); esta spec no lo sincroniza. ¿Se llena, y en qué unidad? · **Bloquea:** no · **Se resuelve con:** Spec §5.1 RN-15 y §6.2 `activos`
-- P3 · `activos.fuente_datos` es `text` (`0002_backtest.sql:24`) e `instruments.yaml` lo trae como lista de `{fuente, simbolo, timeframe}` (`01-spec-RF-02.md` C8 (i)); esta spec no lo sincroniza. ¿Se cambia la columna a `jsonb` o se guarda otro texto? · **Bloquea:** no · **Se resuelve con:** Spec §6.2 `activos`, §7.1
-- P4 · `codigo` es único y el `run_id` de RF-10 no lleva el `params_hash`: con una versión nueva de `params.yaml` (revisión mensual, Spec §1.5 regla 9), la misma corrida tendría otro `params_hash` y el mismo `codigo`, y la subida fallaría con 409 (C13). En la Tanda 1 hay una sola versión. ¿El `codigo` debe llevar la versión de parámetros? · **Bloquea:** no · **Se resuelve con:** Spec §6.2 `backtests`, §3.2 (ruta por `codigo`); `01-spec-RF-10.md` S6
+Todas tienen supuesto y no bloquean (issue #7 §Respuestas: «toma el supuesto más conservador… y déjalo en los pendientes del PR»). Son para Sergio, en los pendientes del PR.
+- P1 · RN-30 dice que una estrategia es `activa` si «aprobó diseño, robustez, no vistos y fuera de muestra», pero la Spec no dice con qué corridas de `backtests` se mide cada paso cuando hay filas por activo y filas agrupadas. Esta spec fija R1–R6 (S2–S4). ¿Lo confirmas? · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-28 a RN-31, §5.4 RN-26
+- P2 · «El tamaño es ejecutable» (RN-30) no tiene una medida propia en `backtests`. ¿Basta con que el fuera de muestra llegue a 50 operaciones (S5)? · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-30, §5.1 RN-03
+- P3 · ¿Quién pone `estrategias.activa = true` cuando una estrategia queda `activa`? Ninguna RF lo dice; esta spec no lo toca y el radar lee solo `combinaciones` · **Bloquea:** no · **Se resuelve con:** Spec §6.2 `estrategias` y `combinaciones`; `supabase/migrations/0002_backtest.sql:17`
+- P4 (responde a `01-spec-RF-13.md` P1 e INT-1 P2) · El informe (RF-13, por estrategia, desde los archivos de la corrida) y `combinaciones` (RF-16, por combinación, desde la base) deciden con dos piezas y pueden no coincidir: p. ej. RF-13 exige el PF agrupado de los no vistos y del fuera de muestra, y RF-16 mira la clasificación de cada fila (S4, S15). ¿Debe una combinación quedar `activa` solo si su estrategia sale `activa` en el informe? · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-13 y RF-16, §5.5 RN-29 y RN-30
 
 ## 8. Fuera de la Spec
-- Nada: el issue pide RF-12 tal como está en la Spec §3.3; los huecos de esquema van a §7 y a los pendientes del PR.
+- Los textos de pantalla que la Spec no fija:
+  - rótulos de la matriz y de los estados: «Activa», «Descartada», «Sin decisión»;
+  - el texto del motivo de la decisión (formato de C1–C5);
+  - los mensajes de la CLI «Puerta 1: sí/no», «no hay pre-registro vigente», «el fuera de muestra no se ha corrido» y «ninguna combinación con fuera de muestra».
+
+  Los fija esta spec para que haya criterios verificables. No cambian ninguna regla de trading. El título «Estrategias y combinaciones» y los nombres de las secciones salen de la Spec §3.2 y §8.2.
+- El archivo `results/decision.json` no lo nombra la Spec; es la salida de la orden que INT-1 C10 compara con el resumen «Puerta 1» de RF-18.
 
 ---
 
-<!-- 01-spec-RF-13.md -->
-# Spec · tarea 7 · RF-13 · Informe por estrategia (`pnpm backtest informe`)
+<!-- 01-spec-RF-17.md -->
+# Spec · tarea 7 · RF-17 · IF-01 · Pre-registro y Datos
 
 Estado: LISTA
 
-- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 6 «Supabase», junto con RF-12 y RF-14)
+- **Interfaz:** IF-01 · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 7 «IF-01», junto con RF-15 y RF-16)
 
 ## 1. Objetivo
-La CLI del backtest gana la orden `pnpm backtest informe`, que lee las corridas de `packages/backtest/results/` y escribe
-un informe Markdown por estrategia (`results/informe-e1.md`, `-e2`, `-e3`) con las métricas agrupadas del diseño, el PF
-por combinación, la robustez, los no vistos, el portafolio, el Monte Carlo, el fuera de muestra, la tabla de criterios
-(cada uno con su valor y su umbral) y la decisión; y lo sube a Storage. Es para Sergio (lo lee en la Puerta 1, por el
-issue que abre RF-18) y para el workflow de la corrida. Solo cifras y la decisión: ninguna recomendación.
+Dos pantallas de solo lectura de la Consola de Backtest para Sergio (rol `dueno`) y un `lector`: **Pre-registro**
+(`/backtest/preregistro`), que muestra la fila vigente de `preregistros` (texto, hash, tag, fecha de firma, quién mergeó
+y si el fuera de muestra ya se corrió), y **Datos** (`/backtest/datos`), que muestra el manifiesto de los datos
+descargados. Así se ve qué quedó firmado y con qué datos se corrió, sin ningún botón que escriba (Spec §3.2: IF-01 es solo lectura).
 
 ## 2. Contexto (fuentes)
-- **Spec §3.3 RF-13** (orden, archivo `results/informe-<estrategia>.md`, «subido a Storage», contenido; «Listo cuando»:
-  cita cada criterio con valor y umbral; sin recomendaciones de operar, solo cifras y la decisión) · **§3.1 (d)** y
-  **§3.5** · **§3.4** (bloque 6) · **§16.4** (tanda).
-- **Spec §5.4 RN-26** (bloques `veto`, `robustez`, `no_vistos`, `portafolio`, `prueba`) · **RN-27** (métricas por corrida)
-  · **§5.5 RN-28** (criterios in-sample, agrupando los 5 activos: tabla de 11 criterios) · **RN-29** (fuera de muestra
-  agrupado por estrategia) · **RN-30** (decisión por estrategia: `activa` si aprobó diseño, robustez, no vistos y fuera de
-  muestra, o `descartada`; no existe «observación») · **RN-31** (desplome PF < 1,0 en robustez).
-- **Spec §3.3 RF-18** (orden de la corrida automática: subida → informe → decisión; el issue «Puerta 1» lleva «el enlace al
-  informe») · **§2.5** (`results/` fuera de git) · **§10 RNF-02** (determinismo) · **§11 RT-08** y **RT-12** (sin red ni
-  base remota en tests).
-- Issue #7 §Respuestas, última línea: «Si algo de la Spec no alcanza para decidir, toma el supuesto más conservador (el que
-  no cambia ninguna regla de trading) y déjalo en los pendientes del PR» (base de S1–S9 y P1–P4). ADR-002 (backtest en
-  TypeScript) · ADR-001 (Storage de `iapro-dev` solo lo escribe Actions).
-- **Tanda con llave** (`referencia.md` §Tanda «Con llave»): el issue nombra como requisitos los RF de la Spec; el plan
-  `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` solo asigna RF-13 al bloque 6 (fila «RF-13 · Informe por estrategia ·
-  6 · Supabase») sin criterios propios, así que la fuente del requisito sigue siendo la Spec §3.3 RF-13.
-- **Specs hermanas leídas** (todas de esta tarea #7):
-  - RF-10: `results/<run_id>/metrics.json` con las claves de su C15 (`codigo`, `estrategia_id`, `activo_id`,
-    `timeframe`, `periodo`, `variante`, `variante_gestion`, `veto_macro`, `params_hash`, `fecha_inicio`, `fecha_fin` y las
-    16 métricas de §6.2); `periodo` ∈ `diseno, gestion, veto, sesgo, robustez, no_visto, prueba, portafolio`; corridas
-    agrupadas con `activo_id` = `agrupado`; `run_id` `veto-<e>-agrupado-agrupado-con|sin`, `robustez-<e>-<activo>-<tf>-rK`,
-    `no_vistos-<e>-<activo>-1d-<variante>`, `portafolio-<e>-agrupado-agrupado-<variante>`, `prueba-<e>-<activo>-<tf>-<variante>`
-    (sus C3, C9, C10); regla del veto elegido (su C5: se quita solo si el PF sin veto es mayor); PF por combinación de la
-    corrida elegida (su C7) y métricas de operaciones juntas (su C10) en `src/matriz/elecciones.ts`. Su §3 NO deja aquí
-    «el informe (→ RF-13 · §3.3)».
-  - RF-11: `clasificarBacktest(fila, criterios, contexto)` en `radar-core` y el formato del motivo
-    `<ruta>: valor <v>, umbral <op> <u>` (números con `String(n)`, `null` literal; sus C2–C8); no lee
-    `diseno.activos_pf_1_min` (su S1).
-  - RF-12: bucket privado `backtests` de Storage (lo crea su migración) y el patrón de escritura por `fetch` con
-    `x-upsert: true`, sin `@supabase/supabase-js` (su C8); su §3 NO deja aquí «el informe por estrategia y su subida a
-    Storage».
-  - RF-16: `pnpm backtest decidir` escribe `results/decision.json` (su §3 SÍ y C11) y su §3 NO deja aquí «el informe por
-    estrategia con la decisión (→ RF-13)». Su P4 propone que RF-13 cite `decision.json`; no se toma: en RF-18 C10 el
-    orden es `["informe"]` y después `["decidir"]`, así que al correr `informe` ese archivo aún no existe (S10).
-  - RF-18: invoca `["informe"]` sin argumentos tras los `subir` (su C10) y su §3 NO deja aquí «escribir el informe y
-    subirlo a Storage»; su resumen «Puerta 1» nombra `informe-e1.md` del disco (su C18).
-  - INT-1: su C11 exige que el despachador de la CLI conozca la orden `informe`; une la prueba de punta a punta (C19 de
-    esta spec).
-  - RF-02: claves de `criteria.yaml` (su C7) y `src/config.ts` (lector de yaml) y `src/cli.ts`.
-  - RF-08: su §3 NO deja aquí «el informe (→ #7 RF-13)».
-  - Grep `→ #7` en las specs de la tanda: solo RF-08 y RF-18 nombran RF-13, y lo que dejan está en §3 SÍ.
-- Mapa: RF-13 y RN-26…RN-31 sin ⚠. Skills `stack-app` (CLI Node en `packages/backtest`, Vitest co-ubicado, sin
-  dependencias nuevas), `plataforma-datos` (escritura solo con la clave de servicio en Actions; mocks; nunca qa ni prd),
-  `reglas-proyecto` (§1.5 regla 3: la decisión la da código determinista).
-- Premisa medida (FA-48, 27-nov-2026): `packages/` no existe en la rama (Glob `packages/**/*.ts` sin resultados). Nada de
-  RF-13 está hecho.
+- Spec §3.3 RF-17 («Listo cuando»: hash vigente igual al de `prereg.md`, la fecha, el tag y quién mergeó; sin botón de firma) · §3.2 filas «Pre-registro» y «Datos» (ruta, qué muestra, acciones «—») y «Solo lectura» · §8.2 filas «Pre-registro» (datos de `preregistros`) y «Datos» (`data/manifest.json` subido a Storage).
+- Spec §3.3 RF-02 (`firmado_por` = quien mergeó; tag `prereg-AAAA-MM-DD`; la firma es el merge) · §6.2 fila `preregistros` (`canonical_hash`, `tag_git`, `contenido_md`, `firmado_en`, `firmado_por`, `oos_corrido`, `vigente`; un solo vigente) · §6.1 (`authenticated` lee si `es_lector()`) · §7.1 (los datos de Actions viven en el bucket `datos-mercado/` «con el mismo manifiesto») · §3.3 RF-03 (campos del manifiesto: `path, source_url, downloaded_at_utc, rows, first_ts, last_ts, sha256`).
+- Spec §8.1 (Server Components; nunca Radix ni `asChild`; tokens sin hex suelto; mensaje canónico; español con tildes, segunda persona) · §10 RNF-04 (RLS) y RNF-07 (UTC en la base, hora de Chile en la UI; un dato que es solo fecha no inventa hora) · DE-07 (IF-01 sin v0, desde §8) · DE-08 (sesión con magic link).
+- Issue #7 §Respuestas «Interfaz (RF-15 a RF-17)» (con §8.1 y §8.2, sin v0) y «Pre-registro (RF-02)» (la firma es el merge, la hace `backtest-corrida.yml`); y «si algo de la Spec no alcanza… el supuesto más conservador… en los pendientes del PR» (rótulos de S4).
+- Specs hermanas de esta tanda (todas escritas; leídas el 27-nov-2026):
+  - `01-spec-RF-15.md` (mismo bloque 7): crea la base de `apps/dashboard` (paquete, `vitest.config.ts` con entorno `node` y JSX, `app/layout.tsx`, `app/globals.css`), `lib/supabase/servidor.ts` con `crearClienteServidor()` y `exigirSesion()`, y `components/ui/alert.tsx` (`role="alert"`, variante `destructive`) y `components/ui/table.tsx`; sus páginas se prueban con `renderToStaticMarkup(await Page(props))`; su §3 NO deja aquí «las pantallas Pre-registro y Datos».
+  - `01-spec-RF-16.md` (mismo bloque 7): crea `apps/dashboard/lib/formato.ts` (número es-CL, «—» para nulo, fecha y hora de Chile: su S13 y C21, «01-12-2026» y «12:30»); su C22 prohíbe `use client`, `.rpc(`, `<form` y `onClick` en `apps/dashboard/lib/backtest`; su §3 NO deja aquí «las pantallas Pre-registro y Datos».
+  - `01-spec-RF-02.md` (tabla `preregistros` C18; `prereg.md` con su línea `canonical_hash:`, C10 y C11; su §3 NO deja aquí «La pantalla Pre-registro de IF-01»).
+  - `01-spec-RF-03.md` (forma del manifiesto C9; su §3 NO deja aquí «La pantalla "Datos" que muestra el manifiesto»).
+  - `01-spec-RF-18.md` §3 SÍ (bucket privado `datos-mercado` con una política `select` para `authenticated`, `name = 'data/manifest.json'` y `es_lector()`; sube `data/manifest.json`) y C27.
+  - `01-spec-INT-1.md`: §3 SÍ el layout de `/backtest` que llama `exigirSesion()` y pinta el menú (su S1: así se cubren las páginas de RF-16 y RF-17); C1 usa las rutas de C16; C4 y C6 pintan estas páginas dentro del layout; C12 y C13 usan `cargarManifiesto` y `DatosVista`.
+- Skills `stack-app` (§Innegociables, §Pantalla y servidor, §Tests y gate), `reglas-proyecto` (§Mensajes, §Cero lógica de negocio en la UI) y `plataforma-datos` (lectura con la clave `publishable` bajo RLS; mocks del cliente).
+- Mapa: RF-17 sin ⚠. Premisa medida (FA-48, 27-nov-2026): `apps/` no existe en la rama (Glob `apps/**/*` vacío); `pnpm-workspace.yaml` ya incluye `apps/*`; ninguna migración crea el bucket `datos-mercado`. Nada de RF-17 está hecho. Sin adjuntos.
 
 ## 3. Alcance
 **SÍ**
-- Orden `informe` en la CLI de `packages/backtest`: sin argumentos escribe y sube los tres informes (E1, E2, E3); con
-  `--solo-archivo` solo los escribe. Sin `--solo-archivo` exige `SUPABASE_URL` y `SUPABASE_SECRET_KEY` antes de leer nada.
-- Reunir los datos de cada estrategia desde los `metrics.json` de `results/*/` (por `estrategia_id` y `periodo`):
-  - diseño agrupado = la corrida `periodo: "veto"` con el veto elegido por la regla de RF-10 C5;
-  - PF por combinación (activo × timeframe) de esa corrida, con la función de RF-10 (inyectable);
-  - robustez = las corridas `periodo: "robustez"`, agrupadas por `activo_id` + `timeframe`;
-  - no vistos = las corridas `periodo: "no_visto"` y sus métricas agrupadas (función de agrupación de RF-10, inyectable);
-  - portafolio = la corrida `periodo: "portafolio"`;
-  - fuera de muestra = las corridas `periodo: "prueba"` y sus métricas agrupadas (misma función).
-- Evaluar los criterios de `criteria.yaml` por estrategia y la decisión de RN-30 (función pura `evaluarEstrategia`,
-  exportada para que RF-16 la pueda reutilizar), con el formato de valor y umbral de RF-11 y lo que falta como `null`, que
-  no cumple.
-- Escribir el Markdown con las secciones de C11 y C12, determinista (sin fecha ni hora del sistema) y sin recomendaciones.
-- Subir cada informe al bucket `backtests` en `informes/informe-<e>.md` por `fetch` con upsert e imprimir su enlace.
-- Errores sin secretos ni cuerpo del servicio; un paso que falla corta los siguientes.
+- Lector `cargarPreregistro(cliente)`: lee de `preregistros` la fila con `vigente = true` (solo las columnas que la pantalla muestra) con el cliente que recibe por parámetro y devuelve uno de tres estados: con fila, sin fila o error.
+- Pantalla `/backtest/preregistro` (Server Component): crea el cliente con `crearClienteServidor()` de RF-15 (clave `publishable`, sesión, bajo RLS); título «Pre-registro»; hash canónico, tag de git, fecha de firma en hora de Chile, quién firmó (= quien mergeó), estado del fuera de muestra y el texto de `prereg.md` (`contenido_md`) como texto preformateado; estado «sin firmar»; estado sin pre-registro; error con el mensaje canónico, también si no se puede crear el cliente.
+- Lector `cargarManifiesto(cliente)`: baja `data/manifest.json` del bucket `datos-mercado` con el cliente que recibe y devuelve sus entradas, «vacío» si el objeto no existe o no trae entradas, o error si la descarga falla o el archivo no tiene la forma de RF-03.
+- Pantalla `/backtest/datos` (Server Component): crea el cliente igual que Pre-registro; título «Datos»; una tabla con una fila por archivo (archivo, fuente, filas, primer y último timestamp, sha256, descargado el); estado vacío; error con el mensaje canónico, también si no se puede crear el cliente.
+- `horaDeChile(iso)` en `apps/dashboard/lib/formato.ts` (el archivo de formato que crea RF-16 en este bloque) para las fechas con hora (RNF-07); una sola implementación de la hora de Chile en la app.
+- Ninguna escritura: ni botón, ni formulario, ni RPC, ni `insert`/`update`/`upsert`/`delete`, ni subida a Storage desde estas pantallas (RF-17 «no tiene botón de firma»; §3.2 «Solo lectura»).
 
 **NO**
-- Correr la matriz, escribir `results/<run_id>/`, elegir la variante de gestión o calcular métricas de una corrida (→ RF-10
-  y RF-08 de esta tanda #7 · Spec §3.3 RF-10, RF-08): el informe lee y reutiliza, no recalcula una corrida.
-- Clasificar una fila de `backtests` o cambiar el formato del motivo (→ RF-11 de esta tanda #7 · Spec §3.3 RF-11).
-- Crear el bucket `backtests`, escribir filas en `backtests`, `activos` o `estrategias` (→ RF-12 de esta tanda #7 · Spec
-  §3.3 RF-12); llamar `decidir_combinacion()`, escribir `combinaciones` o `results/decision.json`, y la decisión por
-  combinación y por activo (RN-30 «se opera donde PF ≥ 1,0 y el tamaño es ejecutable») (→ RF-16 de esta tanda #7 · Spec
-  §3.3 RF-16). El informe tampoco lee `results/decision.json` (S10).
-- Llamar `informe` desde `backtest-corrida.yml`, abrir el issue «Puerta 1» y la Puerta 1 entre estrategias
-  (`decision.puerta1_activos_min`) (→ RF-18 de esta tanda #7 · Spec §3.3 RF-18, §5.5 RN-30).
-- Mostrar el informe en IF-01 (→ RF-15 a RF-17 de esta tanda #7 · Spec §3.2: ninguna pantalla lo nombra).
-- Secciones de los bloques `base`, `gestion` y `sesgo` (RF-13 no las nombra); el bloque `guardian` (Fase 3, RN-33).
-- Métricas que `metrics.json` no trae (el «retorno por año» de RN-27 no está en RF-10 C15): el informe no las calcula.
-- Textos de opinión, consejos o pronósticos; traducir los nombres de las métricas (las filas llevan la clave de §6.2).
-- Tocar `packages/backtest/config/**`, `supabase/**`, `package.json`, `pnpm-lock.yaml` o `.github/**`; dependencias
-  nuevas (`fetch`, `node:fs` y `node:path` de Node 22 alcanzan).
-- Correr `informe` sin `--solo-archivo` desde la nube de la fábrica o desde un test (RT-08).
+- La base de la app `apps/dashboard` (su `package.json`, configuración de Next.js y de Vitest con JSX, `app/layout.tsx`, `app/globals.css` con los tokens), el cliente de servidor `lib/supabase/servidor.ts` y los componentes de `components/ui/` como `Alert` y `Table` (→ RF-15 de esta tanda #7 · Spec §3.3 RF-15; `01-spec-RF-15.md` §3 SÍ y §4; ver S1).
+- La redirección a `/entrar` sin sesión para estas dos páginas y el menú entre las pantallas de IF-01, con las pruebas de navegación y permisos por rol (→ INT-1 de esta tanda #7 · Spec §3.2 ruta base `/backtest`, §3.3 RF-15 «sin sesión redirige a `/entrar`», §3.4 fila 9; `01-spec-INT-1.md` §3 SÍ «Layout de `/backtest`… llama `exigirSesion()`» y S1).
+- Crear el bucket `datos-mercado`, su política de lectura en `storage.objects` y subir ahí `data/manifest.json` (→ RF-18 de esta tanda #7 · Spec §3.3 RF-18, §7.1; `01-spec-RF-18.md` §3 SÍ y C27; ver S2).
+- Firmar el pre-registro, crear el tag o poner `oos_corrido` (→ RF-02, RF-10 y RF-18 de esta tanda #7 · Spec §3.3).
+- Cualquier migración, tabla, política o RPC: esta RF solo lee lo que dejan RF-02 (`preregistros`) y RF-18 (el manifiesto en Storage).
+- Comparar en la pantalla el hash de la base con el `prereg.md` del repo o mostrar un aviso si difieren (la Spec no lo pide: ver §8).
+- Mostrar el informe por estrategia de RF-13 (Spec §3.2 no lo nombra en Pre-registro ni en Datos; `01-spec-RF-13.md` §3 NO).
+- Renderizar el Markdown de `contenido_md` con una librería, o cualquier dependencia nueva (Markdown, fechas, testing): el texto va preformateado y las fechas con `Intl` (skill `stack-app`: dependencias solo si la spec lo dice).
+- Una segunda función de fecha y hora de Chile (p. ej. un `hora-chile.ts` propio): se usa `lib/formato.ts` (FA-125).
+- Leer `data/manifest.json` del repo o del disco: la fuente de la pantalla es el manifiesto subido a Storage (Spec §8.2).
+- Sentry, `loading.tsx`, `error.tsx` o metadatos de página propios de estas rutas.
+- Tocar `packages/**`, `supabase/**`, `package.json` raíz, `pnpm-lock.yaml` o `.github/**`.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `packages/backtest/src/informe/datos.ts` | crear | `reunirDatos`: lee `results/*/metrics.json`, elige el diseño agrupado, arma las secciones; `agrupar` y `pfPorCombinacion` inyectables |
-| `packages/backtest/src/informe/datos.test.ts` | crear | C3, C4 |
-| `packages/backtest/src/informe/criterios.ts` | crear | `evaluarEstrategia`: filas de criterios y decisión (RN-28 a RN-31) |
-| `packages/backtest/src/informe/criterios.test.ts` | crear | C5–C10 |
-| `packages/backtest/src/informe/markdown.ts` | crear | `escribirInforme`: texto Markdown del informe |
-| `packages/backtest/src/informe/markdown.test.ts` | crear | C11–C13 |
-| `packages/backtest/src/informe/informe.ts` | crear | orden `informe`: argumentos, variables, escritura de los tres archivos, subida a Storage por `fetch` inyectable |
-| `packages/backtest/src/informe/informe.test.ts` | crear | C1, C2, C14–C18 |
-| `packages/backtest/src/cli.ts` | modificar | registrar la orden `informe` (C19; el archivo lo crea RF-02) |
-| `packages/backtest/src/matriz/elecciones.ts` | modificar | solo si hace falta: exportar la regla del veto elegido, el PF por combinación y la agrupación de operaciones, sin cambiar su comportamiento (S2) |
+| `apps/dashboard/lib/formato.ts` | modificar (lo crea RF-16 en este bloque; crear si aún no existe) | exporta `horaDeChile(iso)` con `Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago' })`; si RF-16 ya dejó ahí una función de fecha y hora de Chile con este comportamiento, `horaDeChile` es esa misma (exportada con este nombre), no una copia (S5) |
+| `apps/dashboard/lib/formato.test.ts` | crear (o modificar si ya existe) | C15 |
+| `apps/dashboard/lib/backtest/preregistro.ts` | crear | `cargarPreregistro(cliente)` y su tipo de resultado |
+| `apps/dashboard/lib/backtest/preregistro.test.ts` | crear | C1–C3 |
+| `apps/dashboard/lib/backtest/manifiesto.ts` | crear | `cargarManifiesto(cliente)`, constantes `BUCKET_DATOS = 'datos-mercado'` y `RUTA_MANIFIESTO = 'data/manifest.json'`, validación de la forma |
+| `apps/dashboard/lib/backtest/manifiesto.test.ts` | crear | C10–C12 |
+| `apps/dashboard/components/backtest/preregistro-vista.tsx` | crear | vista de la pantalla Pre-registro (recibe el resultado del lector; sin estado ni eventos) |
+| `apps/dashboard/components/backtest/preregistro-vista.test.tsx` | crear | C4–C9 |
+| `apps/dashboard/components/backtest/datos-vista.tsx` | crear | vista de la pantalla Datos (recibe el resultado del lector) |
+| `apps/dashboard/components/backtest/datos-vista.test.tsx` | crear | C13, C14, C9 (sin botones) |
+| `apps/dashboard/app/backtest/preregistro/page.tsx` | crear | Server Component: `crearClienteServidor()` → `cargarPreregistro` → `PreregistroVista` |
+| `apps/dashboard/app/backtest/preregistro/page.test.tsx` | crear | C18 |
+| `apps/dashboard/app/backtest/datos/page.tsx` | crear | Server Component: `crearClienteServidor()` → `cargarManifiesto` → `DatosVista` |
+| `apps/dashboard/app/backtest/datos/page.test.tsx` | crear | C19 |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 7`; no se repiten abajo):
 CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un
 secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Del cambio.** Convenciones de todos los criterios: la raíz del paquete es una carpeta temporal del test con `config/`
-(copia de `packages/backtest/config/`) y `results/` con carpetas de corridas inventadas, cada una con su `metrics.json`
-(claves de RF-10 C15; valores inventados que fija el probador salvo los que dice el criterio); `agrupar` y
-`pfPorCombinacion` son dobles del test salvo en C19; `globalThis.fetch` está reemplazado (`vi.stubGlobal`) por una función
-que lanza «red prohibida en tests» y nunca se llama, y `fetch` es un doble inyectado; `SUPABASE_URL =
-"https://ejemplo.invalid"` y `SUPABASE_SECRET_KEY = "clave-de-prueba-123"` salvo que el criterio diga otra cosa. Criterios
-= `criteria.yaml` (RF-02 C7). «Fila diseño base» = la de RF-11: `operaciones` 400, `profit_factor` 1.5, `t_stat` 2.5,
-`expectativa_r` 0.3, `dias_promedio` 6, `mc_dd_p95` 20, `mc_pf_p5` 1.2, `peor_anio_pct` -5, `mayor_ganadora_pct` 10,
-`drawdown_max_pct` 12, `retorno_neto_pct` 40. «Estrategia que aprueba» = E1 con: diseño agrupado = fila diseño base;
-`pfPorCombinacion` → `spx-1d` 1.2, `ndx-1d` 1.1, `xauusd-1d` 1.3 y 0.8 en las otras 7; 6 corridas `robustez` de `spx-1d`
-con `profit_factor` 1.3 y `drawdown_max_pct` 15; `agrupar` de no vistos → `profit_factor` 1.2; `agrupar` de prueba →
-`operaciones` 60, `profit_factor` 1.3, `drawdown_max_pct` 15, `expectativa_r` 0.2, `retorno_neto_pct` 8.
+**Del cambio** (solo lo propio de RF-17). En los tests el cliente de Supabase es un doble que anota cada llamada
+(tabla o bucket, método y argumentos) y nunca sale a la red (RT-08); las vistas y las páginas se pintan con
+`renderToStaticMarkup` de `react-dom/server` (sin dependencias de testing nuevas, S7) y se mira el HTML resultante.
+En los tests de las páginas el módulo `apps/dashboard/lib/supabase/servidor.ts` de RF-15 está simulado con `vi.mock`
+(por su ruta relativa o el alias `@/`): exporta `crearClienteServidor` (devuelve el doble del criterio) y `exigirSesion`
+(resuelve un usuario `{ id: "00000000-0000-4000-8000-0000000000aa" }` sin redirigir). «Mensaje canónico» = **«No
+pudimos completar la acción. Intenta nuevamente en unos segundos.»** Fila de prueba por defecto (datos inventados):
+`canonical_hash` = el valor de la línea `canonical_hash:` de `packages/backtest/config/prereg.md` (lo crea RF-02),
+`tag_git = "prereg-2026-11-27"`, `contenido_md = "Texto de prueba del pre-registro"`, `firmado_en = "2026-11-27T15:30:00Z"`,
+`firmado_por = "usuario-de-prueba"`, `oos_corrido = false`.
 
-*Orden y datos*
-- **C1** · Dado un entorno sin `SUPABASE_URL` ni `SUPABASE_SECRET_KEY` y `results/` con corridas · Cuando se ejecuta la
-  orden `informe` sin `--solo-archivo` · Entonces sale con código 1, el error nombra las dos variables por su nombre,
-  `fetch` no se llama y no se crea ningún `results/informe-*.md`
-  · **Verifica:** `packages/backtest/src/informe/informe.test.ts` › «C1 · sin variables de la base no escribe nada»
-- **C2** · Dado `results/` vacía (y, en otro caso, sin la carpeta `results/`) · Cuando se ejecuta `informe --solo-archivo`
-  · Entonces sale con código 1, el error contiene «no hay corridas en results/», no se crea ningún archivo y `fetch` no se
-  llama
-  · **Verifica:** `packages/backtest/src/informe/informe.test.ts` › «C2 · sin corridas no hay informe»
-- **C3** · Dado `results/` con, para E1, `veto-e1-agrupado-agrupado-con` (`veto_macro: true`, `profit_factor` 1.30) y
-  `veto-e1-agrupado-agrupado-sin` (`veto_macro: false`, `profit_factor` 1.35); para E2, `veto-e2-agrupado-agrupado-con` y
-  `veto-e2-agrupado-agrupado-sin` ambas con `profit_factor` 1.30; para E1 además una corrida de cada `periodo` `diseno`
-  (bloque `base`), `gestion`, `robustez` (2), `no_visto` (2), `portafolio` y `prueba` (2); y corridas de E3 de los mismos
-  periodos · Cuando se llama `reunirDatos` para E1 y para E2 · Entonces el diseño agrupado de E1 es
-  `veto-e1-agrupado-agrupado-sin` y el de E2 es `veto-e2-agrupado-agrupado-con` (RF-10 C5: el veto se quita solo si el PF
-  sin veto es mayor); las secciones de E1 traen exactamente sus 2 corridas `robustez`, sus 2 `no_visto`, su `portafolio` y
-  sus 2 `prueba`, ordenadas por `codigo`; y ninguna sección trae corridas `diseno`, `gestion`, `sesgo` ni de E3
-  · **Verifica:** `packages/backtest/src/informe/datos.test.ts` › «C3 · elige el diseño agrupado y separa las secciones»
-- **C4** · Dado los `results/` de C3 · Cuando se llama `reunirDatos` para E1 · Entonces `pfPorCombinacion` se llamó una vez
-  con la carpeta de `veto-e1-agrupado-agrupado-sin`; `agrupar` se llamó dos veces, con los `codigo` de las 2 corridas
-  `no_visto` de E1 y con los de sus 2 corridas `prueba` (cada lista ordenada); y las métricas agrupadas de no vistos y de
-  fuera de muestra son lo que devolvió `agrupar`. Y Dado E2 sin corridas `no_visto` ni `prueba` y E3 sin corridas `veto`,
-  Cuando se llama `reunirDatos` para cada una, Entonces `agrupar` no se llama para esas secciones y quedan en `null`, y para
-  E3 el diseño agrupado es `null` y `pfPorCombinacion` no se llama
-  · **Verifica:** `packages/backtest/src/informe/datos.test.ts` › «C4 · agrupa no vistos y fuera de muestra»
+*Lector del pre-registro*
+- **C1** · Dado un doble cuyo `from('preregistros')…` devuelve `{ data: <fila de prueba>, error: null }` · Cuando se llama `await cargarPreregistro(doble)` · Entonces el resultado es `{ estado: 'ok', preregistro: <fila de prueba> }`; el doble recibió exactamente un `from` con `'preregistros'`, un `select` cuyo texto contiene `canonical_hash`, `tag_git`, `contenido_md`, `firmado_en`, `firmado_por` y `oos_corrido`, y un `eq('vigente', true)`; y no recibió `rpc`, `insert`, `update`, `upsert`, `delete` ni otro `from`
+  · **Verifica:** `apps/dashboard/lib/backtest/preregistro.test.ts` › «C1 · lee la fila vigente de preregistros»
+- **C2** · Dado un doble que devuelve `{ data: null, error: null }` · Cuando se llama `cargarPreregistro` · Entonces el resultado es `{ estado: 'vacio' }`
+  · **Verifica:** `apps/dashboard/lib/backtest/preregistro.test.ts` › «C2 · sin pre-registro vigente»
+- **C3** · Dado (a) un doble que devuelve `{ data: null, error: { message: "detalle interno", code: "PGRST301" } }` y (b) un doble cuya consulta lanza `new Error("detalle interno")` · Cuando se llama `cargarPreregistro` con cada uno · Entonces ambos resultados son `{ estado: 'error' }` (sin más claves: `JSON.stringify` del resultado no contiene `detalle interno` ni `PGRST301`) y la promesa no se rechaza
+  · **Verifica:** `apps/dashboard/lib/backtest/preregistro.test.ts` › «C3 · error de la base sin detalles técnicos»
 
-*Criterios y decisión (`evaluarEstrategia`)*
-- **C5** · Dado la estrategia que aprueba · Cuando se llama `evaluarEstrategia` · Entonces las 9 primeras filas son, en este
-  orden, `{ ruta, corrida, valor, umbral, cumple }` con `corrida` = `veto-e1-agrupado-agrupado-sin`:
-  `diseno.operaciones_min` 400 `>= 300` sí · `diseno.activos_pf_1_min` 3 `>= 3` sí · `diseno.profit_factor_min` 1.5
-  `>= 1.3` sí · `diseno.t_stat_min` 2.5 `>= 2` sí · `diseno.expectativa_r_min` 0.3 `>= 0.2` sí ·
-  `diseno.mc_dd_p95_max_pct` 20 `<= 25` sí · `diseno.mc_pf_p5_min` 1.2 `>= 1.1` sí · `diseno.peor_anio_min_pct` -5
-  `>= -8` sí · `diseno.mayor_ganadora_max_pct` 10 `<= 25` sí (RN-28, en el orden de su tabla, sin «Robustez» ni «No
-  vistos»); y con la fila diseño base cambiada a `profit_factor` 1.1, `t_stat` 1.5 y `mayor_ganadora_pct` 30, esas tres
-  filas dan `cumple: false` y el texto `<ruta>: valor <valor>, umbral <umbral>` de cada fila con `cumple: false` es igual a
-  un elemento del `motivo` que devuelve `clasificarBacktest` (RF-11) con la misma fila y `periodo: "diseno"`, y viceversa
-  · **Verifica:** `packages/backtest/src/informe/criterios.test.ts` › «C5 · criterios del diseño con valor y umbral»
-- **C6** · Dado la estrategia que aprueba con el diseño agrupado cambiado a `dias_promedio` 11 (y, en otro caso, `null`) ·
-  Cuando se llama `evaluarEstrategia` · Entonces la quinta fila es `diseno.expectativa_r_min_larga`, valor 0.3, umbral
-  `>= 0.35`, `cumple: false`; y con `dias_promedio` 10 es `diseno.expectativa_r_min`, umbral `>= 0.2` (misma regla que
-  RF-11 C4)
-  · **Verifica:** `packages/backtest/src/informe/criterios.test.ts` › «C6 · duración media > 10 días exige 0,35R»
-- **C7** · Dado `pfPorCombinacion` → `spx-1d` 1.2, `spx-4h` 0.9, `ndx-1d` 0.99, `ndx-4h` 0.98, `xauusd-1d` 0.7,
-  `xauusd-4h` 1.0, `eurusd-1d` 0.5, `eurusd-4h` 0.5, `btcusdt-1d` 1.01, `btcusdt-4h` `null` · Cuando se llama
-  `evaluarEstrategia` · Entonces la fila `diseno.activos_pf_1_min` tiene valor 3 (`spx`, `xauusd`, `btcusdt`: un activo
-  cuenta si al menos una de sus combinaciones tiene PF ≥ `decision.activo_pf_min` = 1.0; `null` no cuenta) y umbral
-  `>= 3`, `cumple: true`; y con `spx-1d` en 0.99 el valor es 2 y `cumple: false` (S4)
-  · **Verifica:** `packages/backtest/src/informe/criterios.test.ts` › «C7 · activos con PF ≥ 1,0»
-- **C8** · Dado 6 corridas `robustez` de `spx-1d` (`robustez-e1-spx-1d-r1` … `-r6`) con `profit_factor` 1.3 y
-  `drawdown_max_pct` 15, salvo `-r2` con `profit_factor` 1.15 y `-r5` con `profit_factor` 0.95 · Cuando se llama
-  `evaluarEstrategia` · Entonces, tras las 9 de diseño, hay 18 filas: por cada corrida en orden de `codigo`,
-  `robustez.pf_mayor_que` (umbral `> 1.15`), `robustez.dd_menor_que_pct` (umbral `< 20`) y `robustez.pf_desplome` (umbral
-  `>= 1`), con `corrida` = su `codigo`; `-r2` da `robustez.pf_mayor_que` valor 1.15 `cumple: false` y
-  `robustez.pf_desplome` `cumple: true`; `-r5` da `false` en `robustez.pf_mayor_que` y en `robustez.pf_desplome`; las demás
-  dan `true` en las tres (RN-28 robustez, RN-31)
-  · **Verifica:** `packages/backtest/src/informe/criterios.test.ts` › «C8 · robustez por variante con su desplome»
-- **C9** · Dado la estrategia que aprueba · Cuando se llama `evaluarEstrategia` · Entonces, tras las de robustez, siguen en
-  este orden: `no_vistos.pf_min` (corrida `no_vistos agrupado`) valor 1.2 umbral `>= 1.1` sí; y con corrida `prueba
-  agrupado`: `prueba.operaciones_min` 60 `>= 50` sí · `prueba.profit_factor_min` 1.3 `>= 1.2` sí · `prueba.dd_max_pct` 15
-  `<= 18` sí · `prueba.expectativa_r_min` 0.2 `>= 0.15` sí · `prueba.expectativa_fraccion_diseno_min` 0.2 `>= 0.15` sí
-  (umbral = 0.5 × `expectativa_r` del diseño agrupado, 0.3) · `prueba.neto_positivo` 8 `> 0` sí (RN-28 no vistos, RN-29
-  agrupado por estrategia; formato de RF-11 C7)
-  · **Verifica:** `packages/backtest/src/informe/criterios.test.ts` › «C9 · no vistos y fuera de muestra agrupados»
-- **C10** · Dado la estrategia que aprueba más 6 corridas `robustez` de `ndx-1d` con `profit_factor` 1.0 · Cuando se llama
-  `evaluarEstrategia` · Entonces la decisión es `activa` (basta una combinación con sus 6 variantes cumpliendo: RF-10 S10).
-  Y Dado la estrategia que aprueba con un solo cambio en cada caso: (a) `t_stat` del diseño 1.9; (b) las 6 de `spx-1d` con
-  una en `profit_factor` 1.1; (c) solo 5 corridas `robustez` de `spx-1d` (`robustez.variantes` = 6); (d) `agrupar` de no
-  vistos con `profit_factor` 1.0; (e) `agrupar` de prueba con `retorno_neto_pct` 0; (f) diseño agrupado `null`; (g) sin
-  corridas `robustez`; (h) `agrupar` de prueba `null` · Cuando se llama `evaluarEstrategia` · Entonces la decisión es
-  `descartada` en los 8 casos; en (f) las 9 filas de diseño traen valor `null` y `cumple: false`; en (g) hay 3 filas de
-  robustez con `corrida` `—`, valor `null` y `cumple: false`; en (h) las 6 filas de prueba traen valor `null` (RN-30: no
-  existe «observación»; lo que falta no aprueba, S3)
-  · **Verifica:** `packages/backtest/src/informe/criterios.test.ts` › «C10 · decisión activa o descartada»
+*Vista Pre-registro*
+- **C4** · Dado `{ estado: 'ok', preregistro: <fila de prueba> }` · Cuando se renderiza `PreregistroVista` · Entonces el HTML contiene el título «Pre-registro», los rótulos «Hash canónico», «Tag de git», «Fecha de firma», «Firmado por» y «Fuera de muestra», el hash de la línea `canonical_hash:` de `packages/backtest/config/prereg.md` (64 caracteres, leído del archivo en el test), «prereg-2026-11-27», «usuario-de-prueba», «27-11-2026», «12:30», «hora de Chile», «Aún no se corre» y «Texto de prueba del pre-registro» (Spec RF-17: hash vigente igual al de `prereg.md`, la fecha, el tag y quién mergeó)
+  · **Verifica:** `apps/dashboard/components/backtest/preregistro-vista.test.tsx` › «C4 · muestra hash, tag, fecha, quién mergeó y el texto»
+- **C5** · Dado la fila de prueba con `oos_corrido = true` · Cuando se renderiza `PreregistroVista` · Entonces el HTML contiene «Ya se corrió» y no contiene «Aún no se corre» (Spec §3.2: si el fuera de muestra ya se corrió)
+  · **Verifica:** `apps/dashboard/components/backtest/preregistro-vista.test.tsx` › «C5 · fuera de muestra ya corrido»
+- **C6** · Dado la fila de prueba con `firmado_en = null`, `firmado_por = null` y `tag_git = null` · Cuando se renderiza `PreregistroVista` · Entonces el HTML contiene «Sin firmar», el hash y el texto; contiene «—» en el lugar del tag y de quién firmó; y no contiene «hora de Chile» ni «null» ni «undefined»
+  · **Verifica:** `apps/dashboard/components/backtest/preregistro-vista.test.tsx` › «C6 · pre-registro todavía sin firmar»
+- **C7** · Dado la fila de prueba con `contenido_md = "## Reglas\n<script>alert(1)</script>"` · Cuando se renderiza `PreregistroVista` · Entonces el HTML contiene `## Reglas` y `&lt;script&gt;alert(1)&lt;/script&gt;`, no contiene `<script>` y el texto va dentro de un elemento `<pre` (texto preformateado, sin `dangerouslySetInnerHTML`: `grep -c dangerouslySetInnerHTML apps/dashboard/components/backtest/preregistro-vista.tsx` da `0`)
+  · **Verifica:** `apps/dashboard/components/backtest/preregistro-vista.test.tsx` › «C7 · el texto del pre-registro se muestra escapado» · y el grep citado
+- **C8** · Dado (a) `{ estado: 'vacio' }` y (b) `{ estado: 'error' }` · Cuando se renderiza `PreregistroVista` con cada uno · Entonces (a) contiene «Todavía no hay un pre-registro vigente.» y no contiene «Hash canónico»; (b) contiene `role="alert"` y el texto literal «No pudimos completar la acción. Intenta nuevamente en unos segundos.» y no contiene «Hash canónico»
+  · **Verifica:** `apps/dashboard/components/backtest/preregistro-vista.test.tsx` › «C8 · sin pre-registro y error con el mensaje canónico»
+- **C9** · Dado cada estado posible de las dos vistas (`PreregistroVista`: los de C4, C5, C6 y C8; `DatosVista`: los de C13 y C14) · Cuando se renderiza · Entonces ningún HTML contiene `<button`, `<form`, `<input` ni la palabra «Firmar» (Spec RF-17: «no tiene botón de firma»; §3.2 acciones «—»)
+  · **Verifica:** `apps/dashboard/components/backtest/preregistro-vista.test.tsx` › «C9 · Pre-registro sin botones ni formularios» y `apps/dashboard/components/backtest/datos-vista.test.tsx` › «C9 · Datos sin botones ni formularios»
 
-*Markdown (`escribirInforme`)*
-- **C11** · Dado los datos y la evaluación de la estrategia que aprueba · Cuando se llama `escribirInforme` · Entonces el
-  texto empieza con `# Informe E1`, luego una línea `params_hash: <valores>` con los `params_hash` distintos de sus corridas
-  ordenados y separados por `, `, y trae estos encabezados `##` exactamente en este orden: `Diseño agrupado (5 activos)`,
-  `Por combinación (diseño)`, `Robustez`, `No vistos`, `Portafolio`, `Monte Carlo`, `Fuera de muestra`, `Criterios`,
-  `Decisión`
-  · **Verifica:** `packages/backtest/src/informe/markdown.test.ts` › «C11 · secciones en orden»
-- **C12** · Dado los datos de C11 · Cuando se llama `escribirInforme` · Entonces: (a) `Diseño agrupado`, `Portafolio` y la
-  fila agrupada de `No vistos` y de `Fuera de muestra` son tablas `| Métrica | Valor |` con las 16 claves de métricas de
-  RF-10 C15 en ese orden (`operaciones` … `mc_pf_p5`); (b) `Por combinación` es `| Activo | Timeframe | PF |` con una fila
-  por combinación ordenada por activo y timeframe; (c) `Robustez` es `| Corrida | PF | DD % |` y `No vistos` y `Fuera de
-  muestra` abren con `| Corrida | Operaciones | PF |` con una fila por corrida; (d) `Monte Carlo` es `| Corrida | DD P95 % |
-  PF P5 |` con el diseño agrupado y el portafolio; (e) `Criterios` es `| Criterio | Corrida | Valor | Umbral | Cumple |`
-  con una fila por cada fila de `evaluarEstrategia`, en su orden, `Cumple` = `sí` o `no` (p. ej. `| diseno.operaciones_min
-  | veto-e1-agrupado-agrupado-sin | 400 | >= 300 | sí |`); (f) bajo `Decisión` hay exactamente una línea no vacía,
-  `Decisión: activa` (o `Decisión: descartada`); (g) un valor que falta se escribe `null`; los números con `String(n)`
-  (RF-11 S7)
-  · **Verifica:** `packages/backtest/src/informe/markdown.test.ts` › «C12 · tablas, criterios con valor y umbral, y decisión»
-- **C13** · Dado el informe de la estrategia que aprueba y el del caso (a) de C10 (descartada) · Cuando se buscan en el
-  texto, sin distinguir mayúsculas, las expresiones `recomend`, `suger`, `aconsej`, `conviene`, `deber[ií]a`, `compr[ae]`,
-  `vend[ae]`, `oportunidad`, `pronóstico` y `!` · Entonces ninguna aparece en ninguno de los dos (RF-13 «no contiene
-  recomendaciones de operar: solo cifras y la decisión»)
-  · **Verifica:** `packages/backtest/src/informe/markdown.test.ts` › «C13 · sin recomendaciones»
+*Lector del manifiesto*
+- **C10** · Dado un doble cuyo `storage.from('datos-mercado').download('data/manifest.json')` devuelve `{ data: new Blob([<JSON>]), error: null }` con `<JSON>` = un arreglo de 2 entradas inventadas, cada una con `path`, `source_url`, `downloaded_at_utc`, `rows`, `first_ts`, `last_ts` y `sha256` (p. ej. `path: "data/raw/yahoo/GSPC/1d/2024-01.json"`, `source_url: "https://ejemplo.invalid/a"`, `downloaded_at_utc: "2026-11-26T20:00:00Z"`, `rows: 21`, `first_ts: "2024-01-02T00:00:00Z"`, `last_ts: "2024-01-31T00:00:00Z"`, `sha256` = `"c"` × 64; la segunda con `rows: 1234`) · Cuando se llama `await cargarManifiesto(doble)` · Entonces el resultado es `{ estado: 'ok', entradas: [<las 2 entradas, en el mismo orden>] }`; el doble recibió exactamente un `storage.from` con `'datos-mercado'` y un `download` con `'data/manifest.json'`; y no recibió `upload`, `remove`, `update`, `from` de tablas ni `rpc`
+  · **Verifica:** `apps/dashboard/lib/backtest/manifiesto.test.ts` › «C10 · baja data/manifest.json del bucket datos-mercado»
+- **C11** · Dado (a) un doble cuyo `download` devuelve `{ data: null, error: { message: "Object not found", statusCode: "404" } }` y (b) uno que devuelve un `Blob` con `[]` · Cuando se llama `cargarManifiesto` con cada uno · Entonces ambos resultados son `{ estado: 'vacio' }`
+  · **Verifica:** `apps/dashboard/lib/backtest/manifiesto.test.ts` › «C11 · sin manifiesto o sin entradas»
+- **C12** · Dado, por separado: (a) `download` que devuelve `{ data: null, error: { message: "detalle interno", statusCode: "500" } }`; (b) `download` que lanza `new Error("detalle interno")`; (c) un `Blob` con el texto `{no es json`; (d) un `Blob` con `{"entradas":[]}` (raíz que no es arreglo); (e) un `Blob` con un arreglo cuya única entrada no trae `sha256` · Cuando se llama `cargarManifiesto` con cada uno · Entonces los cinco resultados son `{ estado: 'error' }` (`JSON.stringify` del resultado no contiene `detalle interno`) y la promesa no se rechaza
+  · **Verifica:** `apps/dashboard/lib/backtest/manifiesto.test.ts` › «C12 · descarga fallida o manifiesto con otra forma»
 
-*Archivos y Storage (orden `informe`)*
-- **C14** · Dado `results/` con corridas de E1, E2 y E3 · Cuando se ejecuta `informe --solo-archivo` dos veces, borrando los
-  informes entre una y otra · Entonces sale con código 0 las dos veces, deja exactamente `results/informe-e1.md`,
-  `results/informe-e2.md` y `results/informe-e3.md`, el sha256 de cada uno es igual en las dos ejecuciones (RNF-02),
-  `fetch` no se llama y no se crea ni cambia ningún otro archivo de `results/`
-  · **Verifica:** `packages/backtest/src/informe/informe.test.ts` › «C14 · tres informes, mismos bytes, sin subir» · y
-  `grep -nE "Date\.now|new Date\(" packages/backtest/src/informe/datos.ts packages/backtest/src/informe/criterios.ts packages/backtest/src/informe/markdown.ts packages/backtest/src/informe/informe.ts`
-  sin salida (código 1)
-- **C15** · Dado `results/` de C14 y el doble de `fetch` que responde 200 · Cuando se ejecuta `informe` · Entonces hay
-  exactamente 3 llamadas, en orden e1, e2, e3, todas POST a
-  `https://ejemplo.invalid/storage/v1/object/backtests/informes/informe-<e>.md` con `Content-Type: text/markdown;
-  charset=utf-8`, `x-upsert: true`, `apikey` y `Authorization: Bearer` con la clave, y como cuerpo el contenido exacto del
-  archivo escrito; la salida estándar trae, por cada una, la línea `informe E<n>:
-  https://ejemplo.invalid/storage/v1/object/authenticated/backtests/informes/informe-e<n>.md`; sale con código 0
-  · **Verifica:** `packages/backtest/src/informe/informe.test.ts` › «C15 · sube los tres informes a Storage»
-- **C16** · Dado el mismo caso de C15 · Cuando se ejecuta `informe` dos veces seguidas · Entonces las dos salen con código 0
-  y hacen la misma secuencia de llamadas, con las mismas URL, cabeceras y cuerpos (re-subir reemplaza, no duplica)
-  · **Verifica:** `packages/backtest/src/informe/informe.test.ts` › «C16 · re-subir repite el mismo upsert»
-- **C17** · Dado el doble de `fetch` que responde a la subida de `informe-e1.md` con estado 500 y cuerpo
-  `{"message":"detalle interno"}` · Cuando se ejecuta `informe` · Entonces sale con código 1, el error contiene «500» e
-  «informe-e1.md», ni el error ni la salida contienen `clave-de-prueba-123` ni `detalle interno`, y no hay llamadas para
-  `informe-e2.md` ni `informe-e3.md`
-  · **Verifica:** `packages/backtest/src/informe/informe.test.ts` › «C17 · error de Storage sin secretos ni cuerpo»
-- **C18** · Dado la ejecución de C15 · Cuando se revisan todas las URL que recibió `fetch` y el código de la orden ·
-  Entonces todas empiezan con `https://ejemplo.invalid/storage/v1/object/backtests/informes/`; y
-  `grep -nE "rest/v1|/rpc/|combinaciones|decision\.json" packages/backtest/src/informe/informe.ts packages/backtest/src/informe/datos.ts packages/backtest/src/informe/criterios.ts packages/backtest/src/informe/markdown.ts`
-  no devuelve nada (código 1) (el informe no escribe en la base ni lee la decisión de RF-16: RF-12 y RF-16 son dueños de
-  esas escrituras)
-  · **Verifica:** `packages/backtest/src/informe/informe.test.ts` › «C18 · solo Storage, nunca la base» · y el grep citado
+*Vista Datos*
+- **C13** · Dado `{ estado: 'ok', entradas: <las 2 entradas de C10> }` · Cuando se renderiza `DatosVista` · Entonces el HTML contiene el título «Datos», una `<table` con los encabezados «Archivo», «Fuente», «Filas», «Primer timestamp (UTC)», «Último timestamp (UTC)», «sha256» y «Descargado el (hora de Chile)», en ese orden; 2 filas de datos con `data/raw/yahoo/GSPC/1d/2024-01.json`, `https://ejemplo.invalid/a`, «21», «1.234», `2024-01-02T00:00:00Z`, `2024-01-31T00:00:00Z`, los 64 caracteres `c`, «26-11-2026» y «17:00» (Spec §3.2 «Datos»: por archivo, fuente, filas, primer y último timestamp, sha256, descargado el)
+  · **Verifica:** `apps/dashboard/components/backtest/datos-vista.test.tsx` › «C13 · tabla del manifiesto»
+- **C14** · Dado (a) `{ estado: 'vacio' }` y (b) `{ estado: 'error' }` · Cuando se renderiza `DatosVista` con cada uno · Entonces (a) contiene «Todavía no hay datos descargados.» y no contiene `<table`; (b) contiene `role="alert"` y el texto literal «No pudimos completar la acción. Intenta nuevamente en unos segundos.» y no contiene `<table`
+  · **Verifica:** `apps/dashboard/components/backtest/datos-vista.test.tsx` › «C14 · sin datos y error con el mensaje canónico»
 
-*CLI y cableado*
-- **C19** · Dada la CLI de `packages/backtest` · Cuando se busca la orden y su cableado · Entonces `informe` está
-  registrada en `src/cli.ts` y llama la función de `src/informe/informe.ts`; y `informe.ts`, cuando no recibe dobles, pasa
-  a `reunirDatos` como `agrupar` y `pfPorCombinacion` funciones importadas desde `../matriz/` (las de RF-10, S2)
-  · **Verifica:** `grep -n "informe" packages/backtest/src/cli.ts` devuelve una línea que registra la orden y otra que
-  importa desde `./informe/informe` · `grep -n "../matriz/" packages/backtest/src/informe/informe.ts` devuelve al menos una
-  línea de import (registrar y cablear no tienen comportamiento propio aparte de C1–C18; la prueba de punta a punta con
-  las funciones reales y el despachador es de INT-1, su C11)
+*Hora de Chile (RNF-07)*
+- **C15** · Dado `"2026-11-27T15:30:00Z"` (verano de Chile, UTC−3), `"2026-07-15T15:30:00Z"` (invierno, UTC−4), `null` y `"no-es-fecha"` · Cuando se llama `horaDeChile` (importada de `apps/dashboard/lib/formato.ts`) con cada uno · Entonces el primero contiene «27-11-2026» y «12:30», el segundo contiene «15-07-2026» y «11:30», y los dos últimos devuelven exactamente «—»
+  · **Verifica:** `apps/dashboard/lib/formato.test.ts` › «C15 · hora de Chile con cambio de horario»
+
+*Páginas*
+- **C16** · Dado las dos páginas · Cuando se buscan sus piezas · Entonces `apps/dashboard/app/backtest/preregistro/page.tsx` nombra `crearClienteServidor`, `cargarPreregistro` y `PreregistroVista`; `apps/dashboard/app/backtest/datos/page.tsx` nombra `crearClienteServidor`, `cargarManifiesto` y `DatosVista`; y ninguno de los archivos de §4 que no son test contiene `"use client"` ni `'use client'` (Server Components, Spec §8.1; rutas de Spec §3.2, las que enlaza el menú de INT-1 C1)
+  · **Verifica:** `grep -c "crearClienteServidor" apps/dashboard/app/backtest/preregistro/page.tsx`, `grep -c "cargarPreregistro" apps/dashboard/app/backtest/preregistro/page.tsx` y `grep -c "PreregistroVista" apps/dashboard/app/backtest/preregistro/page.tsx` dan ≥ 1 cada uno · `grep -c "crearClienteServidor" apps/dashboard/app/backtest/datos/page.tsx`, `grep -c "cargarManifiesto" apps/dashboard/app/backtest/datos/page.tsx` y `grep -c "DatosVista" apps/dashboard/app/backtest/datos/page.tsx` dan ≥ 1 cada uno · `grep -lE "[\"']use client[\"']" apps/dashboard/app/backtest/preregistro/page.tsx apps/dashboard/app/backtest/datos/page.tsx apps/dashboard/components/backtest/preregistro-vista.tsx apps/dashboard/components/backtest/datos-vista.tsx apps/dashboard/lib/backtest/preregistro.ts apps/dashboard/lib/backtest/manifiesto.ts apps/dashboard/lib/formato.ts` (sin `-r`: solo esos siete archivos, ninguno en la carpeta de informes de la tarea) sin salida (código 1)
+- **C17** · Dado los archivos de §4 que no son test · Cuando se buscan escrituras, secretos e infracciones de interfaz · Entonces no aparece ninguna llamada de escritura ni la clave secreta (`.rpc(`, `.insert(`, `.update(`, `.upsert(`, `.delete(`, `.upload(`, `.remove(`, `firmar_preregistro`, `SUPABASE_SECRET_KEY`, `service_role`) ni `@radix-ui`, `asChild` o un color hex suelto (Spec §8.1; skill `stack-app` §Innegociables; skill `plataforma-datos`: la UI lee con la `publishable` bajo RLS)
+  · **Verifica:** `grep -nE "\.(rpc|insert|update|upsert|delete|upload|remove)\(|firmar_preregistro|SUPABASE_SECRET_KEY|service_role|@radix-ui|asChild|#[0-9A-Fa-f]{3,8}\b" apps/dashboard/app/backtest/preregistro/page.tsx apps/dashboard/app/backtest/datos/page.tsx apps/dashboard/components/backtest/preregistro-vista.tsx apps/dashboard/components/backtest/datos-vista.tsx apps/dashboard/lib/backtest/preregistro.ts apps/dashboard/lib/backtest/manifiesto.ts apps/dashboard/lib/formato.ts` (sin `-r`: solo esos siete archivos, ninguno en la carpeta de informes de la tarea) sin salida (código 1) · y `git diff origin/dev...HEAD --stat -- 'apps/dashboard/app/backtest/preregistro' 'apps/dashboard/app/backtest/datos' ':(exclude).fabrica'` muestra solo los dos `page.tsx` y los dos `page.test.tsx`
+- **C18** · Dado `crearClienteServidor` simulado que devuelve el doble de C1 · Cuando se pinta `renderToStaticMarkup(await PreregistroPage())` (el `default` de `apps/dashboard/app/backtest/preregistro/page.tsx`) · Entonces el HTML contiene «Pre-registro», «prereg-2026-11-27» y «usuario-de-prueba» y el doble recibió `from('preregistros')`; y dado `crearClienteServidor` simulado para lanzar `new Error("SUPABASE_URL no definida")`, el HTML contiene `role="alert"` con el mensaje canónico, no contiene `SUPABASE` ni «Hash canónico» y la página no lanza (skill `reglas-proyecto` §Mensajes; mismo camino que RF-15 C4)
+  · **Verifica:** `apps/dashboard/app/backtest/preregistro/page.test.tsx` › «C18 · la página Pre-registro lee con el cliente de la sesión»
+- **C19** · Dado `crearClienteServidor` simulado que devuelve el doble de C10 · Cuando se pinta `renderToStaticMarkup(await DatosPage())` (el `default` de `apps/dashboard/app/backtest/datos/page.tsx`) · Entonces el HTML contiene «Datos», una `<table` con `data/raw/yahoo/GSPC/1d/2024-01.json` y el doble recibió `storage.from('datos-mercado')` y `download('data/manifest.json')`; y dado `crearClienteServidor` simulado para lanzar `new Error("SUPABASE_URL no definida")`, el HTML contiene `role="alert"` con el mensaje canónico, no contiene `SUPABASE` ni `<table` y la página no lanza
+  · **Verifica:** `apps/dashboard/app/backtest/datos/page.test.tsx` › «C19 · la página Datos baja el manifiesto con el cliente de la sesión»
+
+Regla D: **no aplica** (ninguna de las dos pantallas tiene una mutación; RF-17 y §3.2 «Solo lectura»).
 
 ## 6. Riesgos y supuestos
-- **Riesgo de datos:** la orden escribe en el bucket privado `backtests` de Storage (`informes/informe-e<n>.md`, con
-  upsert: reemplaza la versión anterior, sin historial) solo cuando la corre `backtest-corrida.yml` con los secretos del
-  environment `dev` (RF-18); no escribe en ninguna tabla ni en n8n. Es la única escritura irreversible de esta RF (la
-  versión anterior del informe se pierde; la recupera el artefacto de 14 días de RF-18). Los tests simulan `fetch` y nunca
-  tocan Storage ni una base (RT-08). `results/` está fuera de git.
-- **Riesgo de seguridad:** `SUPABASE_SECRET_KEY` solo se lee del entorno dentro de `informe.ts` y nunca se imprime (C17);
-  ninguna URL ni ref de proyecto fijos en el código: el enlace sale de `SUPABASE_URL` (skill `plataforma-datos`).
-- **Riesgo de coherencia:** la decisión del informe (por estrategia) y la que RF-16 escribe con `decidir_combinacion()`
-  (por combinación) salen de dos piezas; si RF-16 no reutiliza `evaluarEstrategia`, pueden contradecirse (P1; INT-1 P2).
-- **Nivel esperado:** **bajo** por el script (`packages/backtest/src/**` no está en la tabla de alto ni en
-  `riesgo.reglas_proyecto`); el revisor-riesgo puede subirlo a **medio** por la escritura en Storage de `iapro-dev`. La
-  tanda completa queda **alta** por otros bloques (`packages/backtest/config/**`, `supabase/migrations/**`,
-  `pnpm-lock.yaml`, `.github/**`) y por ser tanda con llave (no se baja). Lo subiría en esta RF tocar
-  `packages/backtest/config/**`, `supabase/**` o `package.json` (los excluye §3 NO).
-- **S1** · Nombre del archivo y de su objeto en Storage: `informe-e1.md` (id de la estrategia en minúsculas, como los
-  `run_id` de RF-10 C2), en el bucket `backtests` de RF-12 bajo `informes/` (ningún `run_id` empieza con `informes`). La
-  Spec dice «subido a Storage» sin bucket; `backtests` es el bucket privado de los resultados del backtest y su política de
-  lectura de RF-12 cubre el objeto · Fuente: Spec §3.3 RF-13, RF-12; spec de RF-12 §3 SÍ; spec de RF-10 C2.
-- **S2** · El informe no recalcula métricas de corridas: el veto elegido, el PF por combinación y las métricas de
-  operaciones juntas salen de las funciones de RF-10 (`src/matriz/elecciones.ts`), para que el informe diga lo mismo que la
-  matriz usó. Si alguna no está exportada, el constructor solo la exporta, sin cambiar su comportamiento; si vive en otro
-  archivo de `src/matriz/`, la exporta allí y lo anota en su informe de construcción y en los pendientes del PR (CE1 marcará
-  la ruta: lo decide el aprobador) · Fuente: FA-125; spec de RF-10 C5, C7, C10.
-- **S3** · Un valor o un grupo que falta (`null`, sin corridas) no cumple, y la estrategia queda `descartada` · Fuente:
-  issue §Respuestas («el supuesto más conservador»); RN-28 «Todos deben cumplirse»; spec de RF-11 S2.
-- **S4** · «Activos con PF ≥ 1,0» (RN-28) = activos del diseño con al menos una combinación (activo × timeframe) con
-  PF ≥ `decision.activo_pf_min` (1.0, el mismo umbral que RF-10 C7 usa para las combinaciones vivas); un PF `null` no
-  cuenta · Fuente: RN-28, RN-30; spec de RF-10 C7. Ver P2.
-- **S5** · Decisión por estrategia (RN-30) = `activa` si cumplen las 9 filas de diseño, al menos una combinación tiene sus
-  `robustez.variantes` (6) corridas cumpliendo las 3 filas de robustez, cumple `no_vistos.pf_min` y cumplen las 6 filas de
-  fuera de muestra; si no, `descartada`. Que una combinación caiga en robustez no descarta la estrategia (RF-10 S10 y C8:
-  sigue con las demás) · Fuente: RN-30, RN-31; spec de RF-10 C8 y S10. Ver P1.
-- **S6** · Fuera de muestra y no vistos se juzgan agrupados por estrategia (RN-29 «≥ 50 operaciones agrupadas por
-  estrategia»; RN-28 «PF agrupado»), y la expectativa de diseño para la fracción de RN-29 es la del diseño agrupado de la
-  misma estrategia · Fuente: RN-28, RN-29. Ver P3.
-- **S7** · `robustez.pf_desplome` (RN-31) va como fila propia con umbral `>= 1` aunque `robustez.pf_mayor_que` (> 1,15) ya
-  lo cubra: RF-13 pide citar cada criterio de `criteria.yaml`. No van como filas los parámetros que no son un umbral
-  sobre una cifra (`diseno.duracion_larga_dias`, que elige la fila de expectativa; `robustez.variantes`, que cuenta en
-  S5; `decision.*`) · Fuente: spec de RF-02 C7; Spec §3.3 RF-13.
-- **S8** · Las filas de las tablas usan las claves de §6.2 (`profit_factor`, `mc_dd_p95`…) y no una traducción: así no se
-  inventan rótulos y el informe calza con `backtests` y con IF-01 · Fuente: Spec §6.2, RN-27.
-- **S9** · El informe no lleva fecha de generación (RNF-02: misma entrada, mismos bytes); la fecha la da el commit y el
-  artefacto de la corrida (RF-18) · Fuente: Spec §10 RNF-02, §3.3 RF-18.
-- **S10** · La decisión del informe la calcula `evaluarEstrategia` y no se lee de `results/decision.json` de RF-16: en la
-  corrida automática `informe` va antes que `decidir` (Spec §3.3 RF-18 «informe (RF-13); decisión por combinación
-  (RF-16)»; spec de RF-18 C10), así que ese archivo aún no existe · Fuente: Spec §3.3 RF-18; spec de RF-16 P4.
-- Sin interfaz ni mutación desde una pantalla: no aplican la Regla D ni el mensaje canónico al usuario (los errores son de
-  una CLI que se lee en el log de Actions).
-- Ningún criterio se corrió antes de escribirlo: esta sesión no tiene terminal; los greps de C14, C18 y C19 son literales
-  simples sobre archivos de §4 (no recursivos) y los mide el probador o el auditor.
+- **Riesgo de datos:** ninguno irreversible. Las pantallas solo leen: `preregistros` por la API con la sesión del usuario (RLS, `es_lector()`, RF-02 C18) y un objeto de Storage. No escriben en la base, en Storage ni en el orquestador (n8n no existe en la Tanda 1). Los tests usan dobles del cliente; nunca `iapro-dev`, `iapro-qa` ni prd.
+- **Riesgo de seguridad:** la lectura usa el cliente de servidor de RF-15 con la clave `publishable` y la sesión (skill `plataforma-datos`); nunca la `SUPABASE_SECRET_KEY` (C17). El texto del pre-registro se muestra escapado (C7). Los errores no exponen el cuerpo del servicio, códigos Postgres ni nombres de variables (C3, C8, C12, C14, C18, C19). Si el bucket `datos-mercado` quedara con una política `using (true)` o legible por `anon`, sería hallazgo bloqueante de RF-18, no de esta RF. Sin sesión, la redirección la pone el layout de INT-1 (C4 de INT-1); RLS sigue como segunda capa.
+- **Nivel esperado: bajo** por los archivos de esta RF (componentes, `lib/` pura, páginas de `app/backtest/**` que no son `app/api/**`, y tests). Lo subiría a medio un Route Handler o un archivo de `app/api/**` (fuera de alcance) y a alto tocar `package.json`, `pnpm-lock.yaml`, `vitest.config.ts`, la configuración de Next.js o `supabase/migrations/**` (fuera de alcance). La tanda entera es **alta** igual (llave, `packages/backtest/config/**`, migraciones y dependencias de otras RF): nunca auto-merge.
+- **S1** · RF-15 (mismo bloque 7, se construye antes) deja la base de `apps/dashboard`, Vitest con entorno `node` y JSX, `crearClienteServidor()` y `exigirSesion()` en `apps/dashboard/lib/supabase/servidor.ts`, y `Alert` (con `role="alert"`, variante `destructive`) y `Table` en `components/ui/`. Las páginas de esta RF usan ese cliente; los lectores lo reciben por parámetro, con un tipo estructural mínimo, para probarse con un doble. La sesión para `/backtest/preregistro` y `/backtest/datos` la exige el layout de INT-1, no estas páginas · Fuente: `01-spec-RF-15.md` §3 SÍ y §4; `01-spec-INT-1.md` §3 SÍ y S1; Spec §3.3 RF-15, §3.2.
+- **S2** · El manifiesto que lee la pantalla es el objeto `data/manifest.json` del bucket `datos-mercado`; lo sube la corrida de Actions, y RF-18 crea el bucket privado y su única política de lectura en `storage.objects`, para `authenticated` con `es_lector()` y acotada a ese objeto · Fuente: Spec §8.2 «`data/manifest.json` (subido a Storage)», §7.1 «bucket `datos-mercado/`… con el mismo manifiesto», §3.3 RF-18; `01-spec-RF-18.md` §3 SÍ y C27; `01-spec-INT-1.md` §Qué la destrabó y C12.
+- **S3** · La raíz de `manifest.json` es un arreglo de entradas con las 7 claves de RF-03 (`rows` número; el resto texto); otra forma es error (C12) · Fuente: Spec §3.3 RF-03; `01-spec-RF-03.md` §3 SÍ y C9 (P3).
+- **S4** · Rótulos y textos de estado que la Spec no da literalmente (no cambian ninguna regla de trading): «Hash canónico», «Tag de git», «Fecha de firma», «Firmado por», «Fuera de muestra», «Ya se corrió», «Aún no se corre», «Sin firmar», «Todavía no hay un pre-registro vigente.», «Archivo», «Fuente», «Filas», «Primer timestamp (UTC)», «Último timestamp (UTC)», «sha256», «Descargado el (hora de Chile)», «Todavía no hay datos descargados.». Van a los pendientes del PR para que Sergio los vea · Fuente: Spec §3.2 y §8.2 (nombres de los datos), §8.1 (español, tuteo); issue #7 §Respuestas («el supuesto más conservador… en los pendientes del PR»).
+- **S5** · Fechas: `firmado_en` y `downloaded_at_utc` se muestran en hora de Chile (`America/Santiago`, con su cambio de horario) con fecha `dd-mm-aaaa` y hora `HH:mm`, el mismo formato de RF-16 («01-12-2026» y «12:30»), con una sola implementación en `lib/formato.ts`; `first_ts` y `last_ts` se muestran tal como vienen en el manifiesto, rotulados «(UTC)», porque son instantes de velas cuya fecha cambiaría al convertirlos («un dato que es solo fecha no inventa hora») · Fuente: Spec §10 RNF-07; `01-spec-RF-16.md` S13 y C21; FA-125 (reutilizar lo que existe).
+- **S6** · «Quién mergeó» es `firmado_por` y «la fecha» es `firmado_en` de la fila vigente; sin firma se muestra «Sin firmar» (no la fecha de creación de la fila) · Fuente: Spec §3.3 RF-02 («`firmado_por` = quien mergeó»), RF-17, §6.2 `preregistros`.
+- **S7** · Las vistas y las páginas se prueban con `renderToStaticMarkup` de `react-dom/server` (viene con React; sin `@testing-library/*`), porque no tienen estado ni eventos; es la misma forma que usa RF-15 · Fuente: skill `stack-app` §Tests y gate («sin dependencias de testing nuevas»); `01-spec-RF-15.md` §5 y S9.
+- **S8** · «No existe el objeto» se reconoce por un error de Storage con `statusCode` o `status` 404, o con un `message` que contiene «not found» (sin distinguir mayúsculas); cualquier otro error es error (C11, C12). Así, antes de la primera corrida de RF-18 la pantalla dice que no hay datos en vez de mostrar el mensaje de error · Fuente: Spec §8.1 (mensaje canónico solo para error de red o servidor); supuesto conservador del issue #7 §Respuestas.
+- **S9** · Los tests de la vista Pre-registro leen `packages/backtest/config/prereg.md` (de RF-02, bloque 1) para el hash de C4; si el archivo no existiera al construir el bloque 7, C4 falla y es un pendiente de RF-02, no de esta RF · Fuente: `01-spec-RF-02.md` §4, C10 y C11.
+- **S10** · Si al construir el bloque 7 RF-16 aún no dejó `lib/formato.ts`, esta RF lo crea con `horaDeChile` y RF-16 lo amplía después (un solo constructor en el bloque); nunca quedan dos archivos de formato · Fuente: `01-spec-RF-16.md` §4 («crear (o modificar si RF-15 lo crea en el bloque)»); referencia §Tanda (etapas 2–6 por bloque).
 
 ## 7. Preguntas abiertas
-Todas con supuesto y sin bloquear (issue #7 §Respuestas: «toma el supuesto más conservador… y déjalo en los pendientes
-del PR»). Son para Sergio en la lista de pendientes del PR.
-- P1 (para RF-16 e INT-1) · ¿La decisión por combinación de RF-16 debe salir de la misma evaluación que el informe
-  (`evaluarEstrategia`), para que el informe y `combinaciones` nunca digan cosas distintas? Esta spec la exporta (S5) ·
-  **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-13 y RF-16, §5.5 RN-30
-- P2 · «Activos con PF ≥ 1,0: ≥ 3 de 5» (RN-28): ¿el PF de un activo es el de cada combinación (activo × timeframe, basta
-  una) o el de sus dos timeframes juntos? Esta spec cuenta el activo si una combinación llega a 1,0 (S4) · **Bloquea:** no ·
-  **Se resuelve con:** Spec §5.5 RN-28 y RN-30
-- P3 · RN-29 «no menor a la mitad de la del diseño»: ¿la del diseño agrupado de la estrategia (esta spec, S6) o la de cada
-  combinación (RF-11 S6, por fila)? · **Bloquea:** no · **Se resuelve con:** Spec §5.5 RN-29
-- P4 · ¿En qué bucket y ruta de Storage vive el informe? Esta spec usa `backtests/informes/` (S1) · **Bloquea:** no ·
-  **Se resuelve con:** Spec §3.3 RF-13, §6 (Storage)
+- P1 · ¿La spec de RF-15 deja en su SÍ la base de `apps/dashboard` y el cliente de servidor (S1)? Resuelto el 27-nov-2026: `01-spec-RF-15.md` §3 SÍ y §4 los traen; la redirección sin sesión de estas páginas la trae `01-spec-INT-1.md` §3 SÍ (layout) · **Bloquea:** no (resuelto) · **Se resuelve con:** `01-spec-RF-15.md` §3 y §4; `01-spec-INT-1.md` §3 SÍ, S1 y C4.
+- P2 · ¿La spec de RF-18 deja en su SÍ el bucket privado `datos-mercado` con política de lectura para `authenticated` con `es_lector()` y la subida de `data/manifest.json` (S2)? Resuelto el 27-nov-2026 al desbloquear #7: `01-spec-RF-18.md` §3 SÍ y C27 lo traen · **Bloquea:** no (resuelto) · **Se resuelve con:** `01-spec-RF-18.md` (Spec §3.3 RF-18, §7.1) y `01-spec-INT-1.md` C12.
+- P3 · ¿El constructor de RF-03 deja la raíz de `manifest.json` como arreglo (S3)? Si deja un objeto, el lector de esta RF lo trata como error y INT-1 C13 lo detecta · **Bloquea:** no · **Se resuelve con:** `01-spec-RF-03.md` §3 SÍ y C9, y el código de `packages/backtest/src/datos/manifiesto.ts` al construir.
 
 ## 8. Fuera de la Spec
-- Nada del issue queda fuera: el issue pide RF-13 tal como está en la Spec §3.3. El nombre del objeto en Storage (S1), el
-  orden de las secciones y de las filas (C11, C12) y la línea `informe E<n>: <enlace>` (para el issue de RF-18) se fijan
-  para que la salida sea determinista y verificable; no son reglas de trading nuevas.
-- El «retorno por año» de RN-27 no está en `metrics.json` (RF-10 C15) y el informe no lo muestra; si Sergio lo quiere en
-  el informe, primero tiene que escribirlo la matriz.
-
----
-
-<!-- 01-spec-RF-14.md -->
-# Spec · tarea 7 · RF-14 · Fixtures de equivalencia (`pnpm backtest fixtures`)
-
-Estado: LISTA
-
-- **Interfaz:** IF-01 (CLI `packages/backtest`) · **Tipo:** feat · **Scope:** backtest · **Issue:** #7 (tanda con llave `radar-tanda1-20261125`, bloque 6 «Supabase», junto con RF-12 y RF-13)
-
-## 1. Objetivo
-La CLI del backtest gana la orden `pnpm backtest fixtures`, que deja en el repo, para cada estrategia aprobada, las
-operaciones y la serie completa de indicadores con las que la Tanda 2 comprobará que el Pine (RF-30) y `detectar`
-(RF-23) operan exactamente lo que se probó (Spec §1.5 regla 2, RNF-01). Salen en CSV canónico, que manda, y en un espejo
-JSON; un test falla si los dos difieren.
-
-## 2. Contexto (fuentes)
-- **Spec §3.3 RF-14** (requisito: 20 operaciones por estrategia aprobada y la serie completa de indicadores por activo
-  y timeframe, CSV en `packages/backtest/fixtures/`, espejo JSON en `packages/radar-core/fixtures/`, columnas de §7.5;
-  «Listo cuando»: si CSV y JSON difieren manda el CSV y el test falla; `warmup=1` en las primeras 2.000 velas, excluidas
-  de la comparación). Mapa: RF-14 sin ⚠.
-- Plan de la llave `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` §Requisitos de la tanda (fila RF-14, «Fixtures de
-  equivalencia para la Tanda 2», bloque 6) y su línea «Norma»: el texto normativo es la Spec §3.3; si algo choca, manda la Spec.
-- **Spec §7.5** (CSV canónico UTF-8, coma, punto decimal, ISO-8601 UTC; columnas de `{activo}_{tf}_indicadores.csv` y de
-  `{estrategia}_{activo}_{tf}_trades.csv`, «20 operaciones»; espejo JSON en `packages/radar-core/fixtures/`).
-- **Spec §3.5** (la Tanda 2 verifica contra estos fixtures el Pine y `detectar`; `combinaciones` es «la única tabla que el
-  radar consulta para saber qué vigilar») · **§6.2** fila `combinaciones` (`estrategia_id`, `activo_id`, `timeframe`,
-  `decision {activa, descartada}`, `params_hash`, `variante_gestion`, `veto_macro`) · **§5.5 RN-30** (estrategia `activa`
-  = aprobó diseño, robustez, no vistos y fuera de muestra; por activo se opera donde PF ≥ 1,0).
-- **Spec §16.4** (plantilla del issue de la Tanda 2: «los fixtures están en `packages/radar-core/fixtures/<estrategia>/`»)
-  · **§2.5** (estructura: `packages/radar-core/fixtures/` en JSON; `packages/backtest` con la orden `fixtures`).
-- **Spec §5.1 RN-18** (semilla Pine de los indicadores) · **§5.2** (Bollinger 20 / 2, RSI 14, ATR 14; EMA 20/50/200 de las
-  columnas de §7.5) · **§10 RNF-01** (equivalencia sobre los 20 fixtures por estrategia) y **RNF-02** (determinismo) ·
-  **§11 RT-01**, **RT-08** y **RT-12** (sin red ni base remota en tests; la nube de la fábrica no baja datos) · **DE-12**.
-- **Spec §3.3 RF-18** (secuencia de la corrida automática: firma, datos, bloques, subida, informe, decisión por
-  combinación e issue «Puerta 1»; no nombra `fixtures`).
-- Issue #7 §Respuestas, última línea: «Si algo de la Spec no alcanza para decidir, toma el supuesto más conservador (el
-  que no cambia ninguna regla de trading) y déjalo en los pendientes del PR» (base de S1–S8 y de P1–P4).
-- ADR-002 (backtest en TypeScript, una sola implementación en `radar-core`).
-- Specs hermanas leídas (todas de esta tanda #7):
-  - **RF-01**: indicadores `ema`, `rsi`, `atr`, `bollinger` → `{ media, superior, inferior }` en `radar-core`, `NaN` sin
-    valor; su §3 NO deja aquí «la serie completa de indicadores por activo y timeframe y su espejo CSV/JSON (RF-14)»; sus
-    fixtures viven en `packages/radar-core/fixtures/indicadores/`.
-  - **RF-02**: paquete `backtest`, `src/cli.ts`, dependencia `radar-core` `workspace:*`, `tsconfig` con `include: ["src"]`.
-  - **RF-04**: velas en `packages/backtest/data/velas/<activo>_<tf>.csv` con encabezado `ts_utc,open,high,low,close,volume`.
-  - **RF-10**: corridas en `results/<run_id>/`; `trades.csv` con `activo,timeframe,` + las columnas de §7.5; `metrics.json`
-    con `estrategia_id`, `periodo`, `variante_gestion`, `veto_macro`, `params_hash`; corridas
-    `veto-<e>-agrupado-agrupado-<con|sin>` con la variante de gestión elegida y las 10 combinaciones de la estrategia; su S12:
-    `params_hash` es el mismo en todas las corridas de una versión de parámetros; su §3 NO deja aquí los fixtures (→ RF-14).
-  - **RF-12**: su §3 NO deja aquí los fixtures; mismo patrón de `fetch` a la API REST con `SUPABASE_URL` y `SUPABASE_SECRET_KEY`.
-  - **RF-16**: su §3 SÍ crea `combinaciones` (C14: `estrategia_id` y `activo_id` text, `params_hash`, `variante_gestion`
-    y `veto_macro` admiten nulo) y `decidir_combinacion()`, que llena `params_hash` desde la fila `prueba` de la combinación y
-    `variante_gestion` y `veto_macro` desde su `metrics` (su C17 y su S7).
-  - **RF-18**: su §3 SÍ, orden `corrida automatica`, corre en orden firma, datos, bloques, `subir`, `informe` y `decidir`, y
-    escribe `results/puerta1.md`; no trae el paso `fixtures` y ninguna línea suya lo deja a otra RF (P1).
-  - **RF-06** P6 (motivos de `exit_reason` de RF-05 frente a §7.5) e **INT-1** P3 (quién corre `fixtures` con datos reales)
-    citan esta spec; Grep `→ #7 RF-14` en las specs de la tanda: ninguna línea le deja otra cosa a RF-14.
-- Skills `stack-app` (CLI Node, Vitest co-ubicado, sin dependencias nuevas, `radar-core` sin `node:*`), `plataforma-datos`
-  (mocks del cliente, nunca qa ni prd, secretos solo del entorno), `reglas-proyecto` (§1.5 reglas 2 y 3).
-- Premisa medida (FA-48): `packages/` no existe en la rama (Glob `packages/**` vacío); `.gitignore` ignora
-  `packages/backtest/data/*` y `packages/backtest/results/`, no `packages/backtest/fixtures/`;
-  `scripts/producto/gate-paso.mjs:36-40` lleva `pnpm backtest <orden>` a `pnpm --filter backtest run cli -- <orden>`. Nada
-  de RF-14 está hecho.
-
-## 3. Alcance
-**SÍ**
-- Orden `fixtures` en la CLI de `packages/backtest` (`pnpm backtest fixtures`), sin argumentos obligatorios.
-- Lectura de las combinaciones aprobadas: un solo GET a `<SUPABASE_URL>/rest/v1/combinaciones` con `decision=eq.activa`,
-  con `SUPABASE_URL` y `SUPABASE_SECRET_KEY` del entorno. «Estrategia aprobada» = estrategia con al menos una combinación
-  `activa` (S1). La orden no escribe nada en la base.
-- Por cada combinación activa, el archivo de operaciones `<e>_<activo>_<tf>_trades.csv` (`e` = `estrategia_id` en
-  minúsculas): las 20 operaciones de esa combinación con `signal_ts` más reciente, tomadas de la corrida `veto` de
-  `results/` cuyo `metrics.json` trae la misma estrategia, `variante_gestion` y `veto_macro` que la combinación (S2, S3),
-  con las columnas de §7.5 (de `trade_id` a `params_hash`, sin `activo` ni `timeframe`) y cada valor copiado tal cual.
-- Por cada par activo × timeframe distinto de las combinaciones activas, la serie completa `<activo>_<tf>_indicadores.csv`
-  desde `data/velas/<activo>_<tf>.csv`: una fila por vela, columnas de §7.5, indicadores calculados con las funciones de
-  `radar-core` (RF-01) y `warmup` = 1 en las primeras 2.000 filas y 0 en las demás (S4).
-- Espejo JSON de cada CSV en `packages/radar-core/fixtures/`: operaciones en `<e>/<e>_<activo>_<tf>_trades.json`, series en
-  `series/<activo>_<tf>_indicadores.json` (S5).
-- Validación completa antes de escribir: variables, respuesta de la base, columnas de la combinación, corrida, hash,
-  cantidad de operaciones y archivos de velas; si algo falla, la orden termina con código 1 sin escribir ningún archivo.
-- Comparador CSV ↔ JSON (CSV manda) y un test sobre las carpetas reales del repo que falla si algún par difiere, si a un
-  CSV le falta su JSON o si un JSON no tiene CSV; las filas con `warmup=1` quedan fuera de la comparación.
-- Misma entrada → mismos bytes en todos los archivos escritos (RNF-02).
-- Errores sin secretos ni cuerpo de la respuesta del servicio.
-
-**NO**
-- Decidir qué combinación o estrategia queda activa (RN-28 a RN-30), la tabla `combinaciones` y `decidir_combinacion()`
-  (→ #7 RF-16 · Spec §3.3 RF-16; `01-spec-RF-16.md` §3 SÍ, tabla y RPC): aquí solo se lee `decision = activa`.
-- Correr la matriz o escribir `results/` (→ #7 RF-10 · Spec §3.3 RF-10); calcular indicadores con otras fórmulas que las
-  de `radar-core` o copiarlas (→ #7 RF-01 · Spec §3.3 RF-01).
-- Llamar `pnpm backtest fixtures` desde `backtest-corrida.yml` o commitear los fixtures desde un workflow: la secuencia de
-  la Spec §3.3 RF-18 no lo trae y `01-spec-RF-18.md` §3 SÍ tampoco, así que no tiene dueño en la Spec; queda en §8 «Fuera
-  de la Spec» y en P1 para Sergio.
-- Generar en este PR los fixtures reales: requieren velas reales y estrategias aprobadas, que solo existen después de la
-  corrida de RF-18 en `iapro-dev` (DE-12, RT-12). Ningún archivo de datos en `packages/backtest/fixtures/` ni en
-  `packages/radar-core/fixtures/{series,e1,e2,e3}/` entra en el diff.
-- Subir los fixtures a Storage (RF-12 sube solo CSV y curva de una corrida) o al bucket `datos-mercado/`.
-- La paridad con el Pine (`pnpm radar paridad`, RF-30), el simulador `scripts/tv-sim.ts` y su JSON por operación (RF-38),
-  y comparar `detectar` contra los fixtures (RF-23): Tanda 2 (Spec §4.3), sin número de issue aún.
-- Validar o traducir los valores de `exit_reason`, `side` u otras columnas de las operaciones (se copian tal cual; la
-  diferencia de nombres de `exit_reason` es `01-spec-RF-06.md` P6).
-- Borrar fixtures que ya estén en las carpetas y no correspondan a una combinación activa.
-- Tocar `packages/radar-core/fixtures/indicadores/`, `casos/` ni `clasificacion/` (de RF-01, RF-05 y RF-11),
-  `packages/backtest/src/__fixtures__/` (de RF-16), `packages/backtest/config/**` (pre-registro), `package.json`,
-  `pnpm-lock.yaml`, `supabase/**` o `.github/**`.
-- Dependencias nuevas (CSV y JSON se leen y escriben como texto con `node:fs`).
-
-## 4. Archivos a tocar
-| Ruta | Acción | Qué |
-|---|---|---|
-| `packages/backtest/src/equivalencia/fixtures.ts` | crear | orden `fixtures`: GET de combinaciones activas por `fetch` inyectable, búsqueda de la corrida `veto`, selección de las 20 operaciones, series con `radar-core`, validación completa y escritura de CSV y JSON (raíces de `packages/backtest` y `packages/radar-core` inyectables) |
-| `packages/backtest/src/equivalencia/fixtures.test.ts` | crear | C1–C10 |
-| `packages/backtest/src/equivalencia/comparar.ts` | crear | lectura de CSV canónico, conversión al espejo JSON, emparejado de archivos y comparador CSV ↔ JSON con exclusión de `warmup=1` |
-| `packages/backtest/src/equivalencia/comparar.test.ts` | crear | C11, C12 |
-| `packages/backtest/src/cli.ts` | modificar | registrar la orden `fixtures` (el archivo lo crea RF-02, bloque 1) |
-
-## 5. Criterios de aceptación
-**Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 7`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto ·
-CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
-
-**Del cambio.** En C1–C10 la raíz de `packages/backtest` y la de `packages/radar-core` son carpetas temporales del test
-(con `data/velas/` y `results/` de prueba: velas sintéticas y corridas inventadas), `fetch` es un doble inyectado y
-`globalThis.fetch` está reemplazado (`vi.stubGlobal`) por una función que lanza «red prohibida en tests» y que nunca se
-llama. Salvo que el criterio diga otra cosa: `SUPABASE_URL = "https://ejemplo.invalid"`, `SUPABASE_SECRET_KEY =
-"clave-de-prueba-123"`; el doble responde al GET de combinaciones con estado 200 y
-`[{ "estrategia_id": "E1", "activo_id": "xauusd", "timeframe": "1d", "params_hash": "<h>", "variante_gestion": "be_1r", "veto_macro": true }]`
-(`<h>` = 64 caracteres `c`); `results/` tiene `veto-e1-agrupado-agrupado-con/` (`metrics.json` con `periodo: "veto"`,
-`estrategia_id: "E1"`, `variante_gestion: "be_1r"`, `veto_macro: true`, `params_hash: <h>`; `trades.csv` con encabezado
-`activo,timeframe,` + las columnas de operaciones de Spec §7.5, 25 filas `xauusd,1d` con `signal_ts` en 25 días distintos y
-10 filas `spx,1d`) y `veto-e1-agrupado-agrupado-sin/` (igual, con `veto_macro: false` y otras 25 filas `xauusd,1d`); y
-`data/velas/xauusd_1d.csv` trae 2.100 velas diarias sintéticas con encabezado `ts_utc,open,high,low,close,volume`.
-«Escribe» = crea o sobrescribe archivos bajo `<raíz backtest>/fixtures/` o `<raíz radar-core>/fixtures/`.
-
-*Entrada y base de datos (solo lectura)*
-- **C1** · Dado un entorno sin `SUPABASE_URL` ni `SUPABASE_SECRET_KEY` · Cuando se ejecuta `fixtures` · Entonces termina
-  con código 1, el error nombra las dos variables, `fetch` no se llama y no escribe ningún archivo
-  · **Verifica:** `packages/backtest/src/equivalencia/fixtures.test.ts` › «C1 · sin variables de la base no hace nada»
-- **C2** · Dado el doble por defecto · Cuando se ejecuta `fixtures` · Entonces `fetch` recibe exactamente una llamada: un
-  GET a `https://ejemplo.invalid/rest/v1/combinaciones` con el filtro `decision=eq.activa` y las cabeceras `apikey` y
-  `Authorization: Bearer` con la clave; ninguna URL contiene `/rpc/` y no hay ningún POST, PATCH, PUT ni DELETE; y
-  `grep -nE "method: *['\"](POST|PATCH|PUT|DELETE)|/rpc/" packages/backtest/src/equivalencia/fixtures.ts` no devuelve nada
-  (código 1)
-  · **Verifica:** `fixtures.test.ts` › «C2 · solo lee combinaciones activas» · y el grep citado
-- **C3** · Dado el doble que responde al GET con estado 500 y cuerpo `{"message":"detalle interno"}` · Cuando se ejecuta
-  `fixtures` · Entonces termina con código 1, el error contiene «500» y «combinaciones», ni el error ni la salida contienen
-  `clave-de-prueba-123` ni `detalle interno`, y no escribe ningún archivo
-  · **Verifica:** `fixtures.test.ts` › «C3 · error de la base sin secretos ni cuerpo»
-- **C4** · Dado el doble que responde al GET `[]` · Cuando se ejecuta `fixtures` · Entonces termina con código 0, la salida
-  contiene «ninguna estrategia aprobada», no escribe ningún archivo y no lee `results/` ni `data/velas/` (sin estrategia
-  `activa` no hay fixtures: RN-30, Spec §3.3 RF-14 «por estrategia aprobada»)
-  · **Verifica:** `fixtures.test.ts` › «C4 · sin estrategia aprobada no escribe nada»
-
-*Operaciones (20 por combinación activa)*
-- **C5** · Dado el estado por defecto y un archivo previo `<raíz backtest>/fixtures/e3_spx_1d_trades.csv` con contenido
-  `x` · Cuando se ejecuta `fixtures` · Entonces termina con código 0 y `<raíz backtest>/fixtures/e1_xauusd_1d_trades.csv`
-  tiene: primera línea exactamente `trade_id,side,signal_ts,tramo_len,tramo_high,tramo_low,ema20,ema50,ema200,rsi14,atr14,entry_level,stop_level,tp_level,fill_ts,fill_price,gap_fill,exit_ts,exit_price,exit_reason,days_held,steps,risk_pct,cost_spread_r,cost_funding_r,r_gross,r_net,params_hash`;
-  exactamente 20 filas de datos, que son las 20 filas `xauusd,1d` de `veto-e1-agrupado-agrupado-con/trades.csv` con
-  `signal_ts` más reciente, en orden ascendente de `signal_ts`, cada celda con el mismo texto que en el origen; ninguna fila
-  `spx` ni ninguna de la corrida `-sin`; líneas separadas por `\n` y el archivo termina en `\n`; y
-  `e3_spx_1d_trades.csv` sigue con contenido `x` (Spec §7.5 «20 operaciones»)
-  · **Verifica:** `fixtures.test.ts` › «C5 · las 20 operaciones más recientes de la combinación, columnas de §7.5»
-- **C6** · Dado la ejecución de C5 · Cuando se lee `<raíz radar-core>/fixtures/e1/e1_xauusd_1d_trades.json` · Entonces es
-  un arreglo JSON de 20 objetos, en el mismo orden que las filas del CSV, cada uno con exactamente las 28 claves del
-  encabezado de C5; cada valor es el número de la celda si la celda es un número decimal (`-?\d+(\.\d+)?([eE][+-]?\d+)?`),
-  `null` si la celda está vacía y el texto de la celda en otro caso; y el comparador de C11 no encuentra diferencias entre
-  ese CSV y ese JSON
-  · **Verifica:** `fixtures.test.ts` › «C6 · espejo JSON de las operaciones»
-- **C7** · Dado, en cada caso por separado: (a) `results/` sin ninguna corrida `veto` de E1 con `variante_gestion: "be_1r"`
-  y `veto_macro: true`; (b) dos carpetas con esa misma identidad; (c) el `metrics.json` de la corrida `-con` con
-  `params_hash` = 64 caracteres `d`; (d) solo 19 filas `xauusd,1d` en su `trades.csv`; (e) la combinación con
-  `variante_gestion: null` (y, en otro caso, sin `params_hash`) · Cuando se ejecuta `fixtures` · Entonces cada caso termina
-  con código 1 sin escribir ningún archivo (tampoco la serie de indicadores), y el error contiene: (a) y (b) `E1` y `veto`;
-  (c) los dos hashes; (d) `E1`, `xauusd`, `1d` y `19`; (e) el nombre de la columna vacía (S2, S3, S6)
-  · **Verifica:** `fixtures.test.ts` › «C7 · corrida, hash, cantidad o combinación incompleta: no escribe nada»
-
-*Serie de indicadores por activo y timeframe*
-- **C8** · Dado el estado por defecto · Cuando se ejecuta `fixtures` · Entonces `<raíz backtest>/fixtures/xauusd_1d_indicadores.csv`
-  tiene primera línea exactamente `ts_utc,open,high,low,close,volume,ema20,ema50,ema200,rsi14,atr14,bb_mid,bb_up,bb_lo,warmup`
-  y 2.100 filas de datos en el orden de `data/velas/xauusd_1d.csv`; en cada fila `ts_utc` es el texto de la vela y `open`,
-  `high`, `low`, `close` y `volume` valen lo mismo que en la vela; `ema20`, `ema50`, `ema200`, `rsi14`, `atr14`, `bb_mid`,
-  `bb_up` y `bb_lo` son, al leerlos como número, iguales (`===`) a `ema(cierres, 20)`, `ema(cierres, 50)`,
-  `ema(cierres, 200)`, `rsi(cierres, 14)`, `atr(altos, bajos, cierres, 14)` y `bollinger(cierres, 20, 2)` (`media`,
-  `superior`, `inferior`) de `radar-core` en esa posición, y la celda está vacía donde la función devuelve `NaN`; `warmup` es
-  `1` en las filas 1 a 2.000 y `0` en las filas 2.001 a 2.100; y `<raíz radar-core>/fixtures/series/xauusd_1d_indicadores.json`
-  es su espejo con las reglas de C6. Y Dado un `data/velas/xauusd_1d.csv` de 300 velas · Cuando se ejecuta · Entonces las
-  300 filas llevan `warmup` `1` (Spec §3.3 RF-14, §7.5, RN-18, §5.2)
-  · **Verifica:** `fixtures.test.ts` › «C8 · serie completa con radar-core y warmup en las primeras 2.000 velas»
-- **C9** · Dado el doble que responde al GET con tres combinaciones activas: `E1 xauusd 1d`, `E2 xauusd 1d` y `E1 spx 4h`
-  (con sus corridas `veto` y operaciones suficientes en `results/`) y `data/velas/` con `xauusd_1d.csv` y `spx_4h.csv` ·
-  Cuando se ejecuta `fixtures` · Entonces escribe exactamente dos series, `xauusd_1d_indicadores.csv` y
-  `spx_4h_indicadores.csv` (y sus dos espejos en `series/`), y tres archivos de operaciones, `e1_xauusd_1d_trades.csv`,
-  `e2_xauusd_1d_trades.csv` y `e1_spx_4h_trades.csv` (y sus espejos en `e1/` y `e2/`); y Dado lo mismo sin
-  `data/velas/spx_4h.csv` · Cuando se ejecuta · Entonces termina con código 1, el error contiene `spx_4h.csv` y no escribe
-  ningún archivo
-  · **Verifica:** `fixtures.test.ts` › «C9 · una serie por activo y timeframe de las combinaciones activas»
-- **C10** · Dado el estado de C9 completo · Cuando se ejecuta `fixtures` dos veces, borrando las carpetas de fixtures entre
-  una y otra · Entonces el sha256 de cada archivo escrito es igual en las dos ejecuciones (RNF-02)
-  · **Verifica:** `fixtures.test.ts` › «C10 · misma entrada, mismos bytes»
-
-*Equivalencia CSV ↔ JSON (el CSV manda)*
-- **C11** · Dado, en una carpeta temporal, un par `xauusd_1d_indicadores.csv` de 2.010 filas (filas 1–2.000 con `warmup`
-  `1`) y su espejo JSON generado con las reglas de C6, y un par de operaciones `e1_xauusd_1d_trades.csv` / `e1/e1_xauusd_1d_trades.json`
-  · Cuando se comparan · Entonces (a) sin cambios, el comparador devuelve cero diferencias; (b) con el `ema20` de la fila
-  2.005 cambiado en el JSON, devuelve una diferencia que nombra el archivo, el `ts_utc` de la fila, la columna `ema20`, el
-  valor del CSV y el del JSON, y su texto contiene «manda el CSV»; (c) con el `ema20` de la fila 10 (`warmup` `1`) cambiado
-  en el JSON, devuelve cero diferencias; (d) con el `r_net` de una operación cambiado en el JSON, devuelve una diferencia
-  que nombra el `trade_id`; (e) con una fila menos en el JSON, con un CSV sin su JSON y con un JSON sin su CSV, devuelve
-  una diferencia que nombra el archivo que falta o que no calza (Spec §3.3 RF-14 «Listo cuando»)
-  · **Verifica:** `packages/backtest/src/equivalencia/comparar.test.ts` › «C11 · el comparador detecta diferencias y excluye el warmup»
-- **C12** · Dado el repo · Cuando corre el test sobre las carpetas reales (`packages/backtest/fixtures/*.csv` frente a
-  `packages/radar-core/fixtures/series/*.json` y `packages/radar-core/fixtures/{e1,e2,e3}/*.json`) · Entonces pasa solo si
-  el comparador de C11 devuelve cero diferencias, y si devuelve alguna el test falla mostrándolas; sin ningún CSV ni JSON en
-  esas carpetas (estado de este PR, S7) pasa e informa 0 pares
-  · **Verifica:** `comparar.test.ts` › «C12 · los fixtures del repo: CSV y JSON iguales»
-
-*Composición y CLI*
-- **C13** · Dado `packages/backtest/src/equivalencia/fixtures.ts` y `packages/backtest/src/cli.ts` · Cuando se buscan
-  imports y registro · Entonces `grep -n "radar-core" packages/backtest/src/equivalencia/fixtures.ts` devuelve al menos una
-  línea de import (los indicadores no se reimplementan: RF-01, ADR-002); y `grep -n "fixtures" packages/backtest/src/cli.ts`
-  devuelve al menos una línea que registra la orden y otra que importa desde `./equivalencia/fixtures` (registrar la orden no
-  tiene comportamiento propio aparte de C1–C10)
-  · **Verifica:** los dos greps (no es un test de Vitest: mide la estructura; el comportamiento lo cubren C1–C10)
-
-## 6. Riesgos y supuestos
-- **Riesgo de datos:** ninguna escritura en Supabase (ni `iapro-dev`, ni `iapro-qa`, ni prd) ni en n8n: la orden hace un
-  solo GET de lectura (C2). Escribe archivos solo en las dos carpetas de fixtures del repo y nunca borra. Los tests simulan
-  `fetch` y usan carpetas temporales (RT-08).
-- **Riesgo de seguridad:** `SUPABASE_SECRET_KEY` se lee solo del entorno dentro de `fixtures.ts` y nunca se imprime (C3);
-  ninguna URL ni ref de proyecto fijos en el código (skill `plataforma-datos`). La orden la corre el workflow o el PC con
-  los secretos del environment, nunca la nube de la fábrica con variables reales.
-- **Nivel esperado: bajo** para esta RF por el script (`packages/backtest/src/**` no está en la tabla de alto ni en
-  `riesgo.reglas_proyecto`). La tanda completa queda **alta** por otros bloques (`packages/backtest/config/**`,
-  `supabase/migrations/**`, `package.json`, `pnpm-lock.yaml`, `.github/**`) y por la llave. Lo subiría en esta RF tocar
-  `packages/backtest/config/**` o `package.json` (los excluye §3 NO).
-- **S1** · «Estrategia aprobada» = estrategia con al menos una fila de `combinaciones` con `decision = activa`, y las
-  combinaciones que reciben fixture son esas filas: la decisión ya la tomó RF-16 con RN-28 a RN-30 y `combinaciones` es lo
-  único que el radar consulta, así que la orden no reimplementa ningún criterio · Fuente: Spec §5.5 RN-30, §3.5, §6.2;
-  `01-spec-RF-16.md` §3 SÍ.
-- **S2** · Las operaciones salen de la corrida `veto` cuya configuración es la que se opera (`variante_gestion` y
-  `veto_macro` de la combinación): es la única corrida de RF-10 con la configuración elegida, el período de diseño completo
-  y cada combinación simulada por separado; `prueba` (2019–2026) puede no llegar a 20 operaciones por combinación y
-  `portafolio` filtra por el límite de posiciones. RF-16 toma `variante_gestion` y `veto_macro` de la fila `prueba`
-  (su C17 y su S7), que corre con esa misma configuración, y el `params_hash` es el mismo en todas las corridas de una
-  versión (RF-10 S12), así que el hash de la corrida `veto` calza con el de la combinación · Fuente: spec RF-10 C3, C15,
-  S3 y S12; spec RF-16 C17 y S7; Spec §1.5 regla 2; issue §Respuestas. Ver P2.
-- **S3** · Se toman las 20 con `signal_ts` más reciente (desempate: `trade_id`), que son las que el historial del gráfico de
-  TradingView alcanza para la paridad del Pine; con menos de 20 la orden falla en vez de escribir un fixture incompleto ·
-  Fuente: Spec §7.5 «20 operaciones», §3.3 RF-30; issue §Respuestas. Ver P2.
-- **S4** · `warmup` = 1 en las filas 1 a 2.000 de la serie (contadas desde la primera vela del archivo) y 0 en las demás;
-  una serie de 2.000 velas o menos queda entera con `warmup` 1. «Excluidas de la comparación» se aplica al comparador CSV ↔
-  JSON de este RF y queda escrito en la columna para la paridad de la Tanda 2 · Fuente: Spec §3.3 RF-14 «Listo cuando». Ver P3.
-- **S5** · Nombres: CSV planos en `packages/backtest/fixtures/` con los nombres de §7.5 y `estrategia` en minúsculas (`e1`,
-  como los `run_id` de RF-10); espejo de operaciones en `packages/radar-core/fixtures/<e>/` (Spec §16.4) y de series en
-  `packages/radar-core/fixtures/series/`, para no mezclarse con los 5 fixtures de 300 velas de RF-01 en
-  `fixtures/indicadores/`. Números escritos con la representación decimal más corta de JavaScript (`String(n)`, punto
-  decimal), celda vacía para «sin valor» · Fuente: Spec §7.5, §16.4, spec RF-01 §4.
-- **S6** · La orden exige `params_hash`, `variante_gestion` y `veto_macro` no nulos en cada combinación activa y que el
-  `params_hash` de la corrida sea el de la combinación; si una fila llega con una de esas columnas vacía, la orden falla
-  nombrando la columna (C7 e). RF-16 las llena en `decidir_combinacion()` desde la fila `prueba` (su C17 y su S7), pero su
-  C14 las deja admitir nulo, así que el chequeo sigue siendo necesario · Fuente: Spec §6.2 `combinaciones`; spec RF-16 C14,
-  C17 y S7.
-- **S7** · Este PR no trae fixtures reales: la nube de la fábrica no tiene velas reales ni estrategias aprobadas (DE-12,
-  RT-12; RF-16 decide recién en la corrida de RF-18). C12 pasa con 0 pares hasta que alguien corra la orden con datos
-  reales y commitee los archivos. **Pendiente del PR para Sergio** · Fuente: Spec §3.3 RF-18, DE-12. Ver P1.
-- **S8** · `pnpm backtest fixtures` lee `combinaciones` con `SUPABASE_SECRET_KEY`, como las demás órdenes de la CLI que
-  hablan con la base (RF-10, RF-12, RF-16 `decidir`) · Fuente: specs RF-10, RF-12 y RF-16; skill `plataforma-datos`
-  (service role solo en scripts y Actions).
-- Sin interfaz ni mutación desde una pantalla: no aplican la Regla D ni el mensaje canónico al usuario (los errores son de
-  una CLI que se lee en el log).
-- Los greps de C2 y C13 no los corrí: esta etapa no tiene terminal y los archivos aún no existen; son literales simples
-  sobre un archivo (sin `-r`) y los corre el probador o el auditor.
-
-## 7. Preguntas abiertas
-Todas con supuesto y sin bloquear (issue #7 §Respuestas: «toma el supuesto más conservador… y déjalo en los pendientes
-del PR»). Van a los pendientes del PR para Sergio.
-- P1 · ¿Quién corre `pnpm backtest fixtures` con los datos reales y commitea los archivos al repo, y cuándo? La secuencia de
-  RF-18 en la Spec no lo trae, la spec de RF-18 tampoco (su orden `corrida automatica` termina en `decidir` y
-  `puerta1.md`) y INT-1 lo deja abierto (su P3); los fixtures deben estar en git antes de la Tanda 2 (Spec §3.5, §16.4) ·
-  **Bloquea:** no (S7) · **Se resuelve con:** Spec §3.3 RF-18, §3.5, §16.4; `01-spec-RF-18.md` §3 SÍ; `01-spec-INT-1.md` P3
-- P2 · ¿De qué corrida y período salen las 20 operaciones (diseño con la configuración elegida, fuera de muestra o todo el
-  histórico) y cuáles 20 (las más recientes, las primeras, una muestra que cubra gap, stop y objetivo en la misma vela)? ·
-  **Bloquea:** no (S2, S3) · **Se resuelve con:** Spec §3.3 RF-14, §7.5, RNF-01
-- P3 · «`warmup=1` en las primeras 2.000 velas excluidas de la comparación»: ¿la exclusión vale para el test CSV ↔ JSON de
-  RF-14 o solo para la paridad con el Pine (RF-30), que es donde la historia previa difiere? · **Bloquea:** no (S4) ·
-  **Se resuelve con:** Spec §3.3 RF-14 y RF-30, RN-18
-- P4 · «La serie completa de indicadores por activo y timeframe»: ¿de todos los activos y timeframes o solo de los de las
-  combinaciones activas? Esta spec deja solo los de las activas (lo que la Tanda 2 verifica) para no cargar el repo con
-  series que nadie compara · **Bloquea:** no · **Se resuelve con:** Spec §3.3 RF-14, §3.5
-
-## 8. Fuera de la Spec
-- Correr `pnpm backtest fixtures` dentro de `backtest-corrida.yml` y commitear los archivos que deja: la Spec §3.3 RF-14
-  pide la orden y RF-18 no la pone en la corrida; ninguna spec de la tanda lo toma (P1). No entra al alcance.
-- Los nombres de carpeta del espejo (`series/`, `<e>/`), la regla de selección de las 20 operaciones y el formato de
-  número del CSV se fijan para que la salida sea determinista (S2–S5); no son reglas de trading nuevas.
+- Un aviso en la pantalla Pre-registro cuando el hash de la base no coincide con el `prereg.md` del repo: la Spec pide mostrar el hash vigente (RF-17) y deja la igualdad a la orden `prereg` (RF-02 C16); no entra.
