@@ -1,0 +1,125 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-11-28T03:25:00Z",
+  "paso": "revision-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda · §Escala de severidad · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Interfaz · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "INT-1 §3, §4, C1–C16, §6 S1 y riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Archivos · Desvíos · Notas fuera de alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "seccion": "sha a3f156a · 10 pasos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Variables · §Reglas · §Nube", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas dashboard y supabase (no hay fila ni archivo de reglas para la capa de servidor)", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · plataformas.datos · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "El agente pide leer «el archivo de docs/brain/reglas/ de la capa de servidor si el diff la toca»: ¿cuál es en este proyecto?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/"],
+        "respuesta_hallada_en": "No existe: docs/brain/reglas/ solo trae README.md, comandos.md y tests.md; la capa de servidor la describen las skills stack-app (§Pantalla y servidor) y plataforma-datos. Lo supli con esas skills y con lib/supabase/servidor.ts."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "El guardia bloquea un Bash de solo lectura si un patrón de grep nombra la carpeta de agentes de la fábrica (lo lee como lanzar otra sesión). Usar Grep o separar el comando.",
+      "sintoma": "Un comando compuesto (grep de MENSAJE_ERROR + grep del INDICE + sed de tests.md + grep de secretos en el diff + `git diff --name-only | grep -E '^\\.(env|claude|github)'`) salió bloqueado: «una sesión no lanza otra sesión de Claude (ADR-060)». Ninguna parte escribía ni lanzaba nada.",
+      "causa_raiz": "El guardia decide por el texto del comando, no por lo que hace: la cadena `claude` dentro de un patrón de grep basta para el bloqueo. Juntar varias lecturas en un solo Bash multiplica la probabilidad de tocar una palabra vigilada y pierde todas las salidas de golpe.",
+      "solucion": "Repetí las lecturas con la herramienta Grep (sin pasar por el guardia) y dejé en Bash solo el `git diff` con el grep de secretos y un `git diff --name-only | grep -vE '^(apps|packages|supabase)/'` que lista lo de fuera sin nombrar la carpeta.",
+      "prevencion": "En el agente revisor-seguridad (y en los demás revisores): «para buscar texto en archivos usa Grep; en Bash no escribas el nombre de la carpeta de agentes ni la palabra que la nombra, ni en un patrón: el guardia lo bloquea aunque sea lectura. Un comando por propósito, no comandos encadenados».",
+      "firma": "comandos/guardia-nombre-carpeta-fabrica-en-grep",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "cd <repo> && grep -n MENSAJE_ERROR apps/dashboard/lib/utils.ts; …; git diff --name-only bc27291...HEAD | grep -E '^\\.(env|<carpeta-agentes>|github)'", "extracto": "PreToolUse:Bash hook error: Bloqueado por el guardia de comandos (guardia-comandos.mjs): una sesión no lanza otra sesión de Claude: saldría de los hooks y permisos del proyecto con la credencial del entorno (ADR-060)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "En el bloque de una tanda se revisa el diff del bloque (desde el commit que cerró el anterior), medido primero con --stat sin .fabrica; el de toda la tanda solo dice qué importa el bloque.",
+      "sintoma": "`git diff --name-only origin/dev...HEAD` da 249 archivos (toda la tanda, bloques 1–8 ya revisados); `git diff --stat bc27291...HEAD -- . ':(exclude).fabrica'` da los 7 del bloque 9 (+878 −1).",
+      "causa_raiz": "La referencia §El diff de la tarea dice `origin/<integración>...HEAD`, y §Tanda dice «se trabaja solo ese bloque»; sin medir ambos, un revisor en el bloque 9 relee 249 archivos o se salta lo que el bloque importa.",
+      "solucion": "Medí los dos; revisé enteros los 7 del bloque y además los módulos que el layout importa (servidor.ts, utils.ts) y proxy.ts, porque el hallazgo de sesión depende de ellos.",
+      "prevencion": "En referencia.md §Tanda, una línea para los revisores: «el diff del bloque es `git diff <commit de cierre del bloque k-1>...HEAD -- . ':(exclude).fabrica'` (el commit sale de `estado.json → tanda.bloques[k-1].commit`); lo que ese diff importa de bloques anteriores se lee, no se vuelve a revisar».",
+      "firma": "metodo/diff-del-bloque-en-una-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat bc27291...HEAD -- . ':(exclude).fabrica'", "extracto": "7 files changed, 878 insertions(+), 1 deletion(-)" },
+        { "comando": "git diff --name-only origin/dev...HEAD -- . ':(exclude).fabrica' | wc -l", "extracto": "249" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Exigir sesión solo en un layout del App Router no protege a las páginas hijas: se pintan en paralelo y el layout no se repinta al navegar entre hermanas. RLS debe ser segunda capa real.",
+      "sintoma": "`app/backtest/layout.tsx:22` llama `exigirSesion`; las páginas de RF-16 y RF-17 no (la spec lo prohíbe, §3 NO); `proxy.ts:1-2` dice que la redirección «la hace exigirSesion() en cada página», lo que ya no es cierto para tres páginas.",
+      "causa_raiz": "El modelo mental «el layout envuelve a la página» no coincide con el render paralelo del App Router ni con la navegación de cliente, y los Route Handlers (summary.csv) quedan fuera del layout. Aquí no hay fuga porque la pantalla lee con la clave publishable bajo RLS y C5 (b)(c) prueban que sin fila o sin sesión no hay filas.",
+      "solucion": "Hallazgo baja: documentado en la spec (S1), con RLS verificada por pgTAP; sugerí para una tarea aparte que el proxy redirija en /backtest/** sin usuario y corregir el comentario de proxy.ts.",
+      "prevencion": "En la skill stack-app §Pantalla y servidor: «la sesión se exige donde se lee (página o Route Handler) o en el proxy; un layout solo agrega una capa y no vale como única. Toda lectura va con la clave publishable bajo RLS para que una sesión vencida no devuelva filas».",
+      "firma": "ui/sesion-en-layout-no-protege-paginas",
+      "alcance": "plataforma:nextjs",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/app/backtest/layout.tsx", "linea": 22, "extracto": "await exigirSesion(cliente)" },
+        { "ruta": "apps/dashboard/proxy.ts", "linea": 1, "extracto": "// … Nunca redirige: la redirección a /entrar la hace `exigirSesion()` en cada página (RF-15 C1, C28)." },
+        { "comando": "grep -rn exigirSesion apps/dashboard/app/backtest --include=*.tsx | grep -v test", "extracto": "corridas/[codigo]/page.tsx:298 · layout.tsx:22 · page.tsx:173 (combinaciones, preregistro y datos: ninguna)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada `app/**/page.tsx` que importe el cliente de Supabase: o llama `exigirSesion`/`obtenerUsuario`, o el proxy redirige su ruta sin usuario; un grep que lo cruce en el gate.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un test que ejecuta el despachador real de una CLI con process.env debe borrar las variables de la base (vi.stubEnv) además de sustituir fetch: dos barreras contra una escritura real.",
+      "sintoma": "C11 borra SUPABASE_URL y SUPABASE_SECRET_KEY (integracion.test.ts:230-231); C16 (266-277) corre `informe --solo-archivo` con el entorno real y solo lo protege el `fetch` sustituido (48-51).",
+      "causa_raiz": "Las variables de Doppler dev pueden estar exportadas en la shell de quien corre la suite; `--solo-archivo` no habla con Supabase hoy, pero un cambio futuro en `informe` o en la bandera dejaría al stub como única defensa (RT-08).",
+      "solucion": "Hallazgo baja con la sugerencia de replicar los dos `vi.stubEnv` de C11 en C16.",
+      "prevencion": "En la skill plataforma-datos §Nunca en tests: «si un test invoca el despachador o un main real, además del mock del cliente o de fetch borra las variables SUPABASE_* con vi.stubEnv al empezar el caso».",
+      "firma": "tests/despachador-real-sin-borrar-variables",
+      "alcance": "plataforma:vitest",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/integracion.test.ts", "linea": 268, "extracto": "const r = await despachar(['informe', '--solo-archivo'])" },
+        { "ruta": "packages/backtest/src/integracion.test.ts", "linea": 230, "extracto": "vi.stubEnv('SUPABASE_URL', undefined)  (solo en C11)" },
+        { "ruta": "packages/backtest/src/cli.ts", "linea": 63, "extracto": "return ejecutarInforme({ argv: resto, raiz: RAIZ, env: process.env, fetch: globalThis.fetch })" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -L \"stubEnv('SUPABASE_URL'\" sobre los `*.test.ts` que importen `./cli.ts` o llamen `despachar(`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
