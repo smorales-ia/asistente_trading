@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-28T02:10:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-ui.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El bloque 7 (RF-15, RF-16 y RF-17) cierra en la vuelta 2. Los dos pendientes de la vuelta 1 están hechos en el disco, el gate está verde en dcc0bab (el último commit de código) y no queda ningún hallazgo alto. La única media, el 404 en inglés, se reiteró sin un hecho nuevo y se vuelve a descartar con la misma razón (fuera de §4).",
+      "sintoma": "El grep de RF-15 · C27 (a) sale con rc=1. `TIMEFRAMES_MATRIZ` ya no existe y `'1d', '4h'` solo aparece en corridas.ts:7. Entre dcc0bab y HEAD solo cambió .fabrica. Los tests que tocó el probador-rojo (18bd22f) mantienen las mismas prohibiciones: solo arman el patrón concatenando partes.",
+      "solucion": "Decisión listo, sin pendientes. Las bajas quedan como deuda del PR para INT-1: el layout con exigirSesion(), el pgTAP de 0006 sin correr, campoCsv sin neutralizar fórmulas, select('*') en el detalle, los estados vacíos y los tipos generados.",
+      "firma": "factory/bloque-listo-media-reiterada-sin-hecho-nuevo",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-15", "RF-16", "RF-17"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.fabrica \"@radix-ui|asChild\" apps/dashboard; echo c27a=$?", "extracto": "c27a=1" },
+        { "comando": "git diff --name-only dcc0bab..HEAD", "extracto": "solo .fabrica/tareas/7/*" },
+        { "ruta": "apps/dashboard/lib/backtest/combinaciones.ts", "linea": 140 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

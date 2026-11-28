@@ -2,8 +2,8 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -444,6 +444,18 @@
       "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
       "fecha": "2026-11-28T02:03:25.202Z",
       "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-28T02:04:23.897Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 8/9 «corrida en GitHub Actions»: empieza",
+      "fecha": "2026-11-28T02:04:23.911Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
     }
   ],
   "tanda": {
@@ -469,7 +481,7 @@
       "RF-18",
       "INT-1"
     ],
-    "bloque_actual": 7,
+    "bloque_actual": 8,
     "bloques": [
       {
         "k": 1,
@@ -763,8 +775,8 @@
           "RF-17"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -842,12 +854,27 @@
           "RF-18"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "packages/backtest/ci/backtest-corrida.yml",
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/corrida/datos-mercado.test.ts",
+          "packages/backtest/src/corrida/datos-mercado.ts",
+          "packages/backtest/src/corrida/firmar.test.ts",
+          "packages/backtest/src/corrida/firmar.ts",
+          "packages/backtest/src/corrida/orquestar.test.ts",
+          "packages/backtest/src/corrida/orquestar.ts",
+          "packages/backtest/src/corrida/puerta1.test.ts",
+          "packages/backtest/src/corrida/puerta1.ts",
+          "packages/backtest/src/corrida/supabase.ts",
+          "packages/backtest/src/corrida/workflow.test.ts",
+          "supabase/migrations/0007_datos_mercado.sql",
+          "supabase/tests/0007_datos_mercado.test.sql"
+        ]
       },
       {
         "k": 9,
