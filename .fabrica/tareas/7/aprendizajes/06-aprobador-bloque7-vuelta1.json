@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-28T02:00:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-15 §4 y C18, C27 · RF-16 C20, C27 · RF-17 C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Desvíos y Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-ui.json", "util": "si" },
+      { "ruta": "apps/dashboard/lib/backtest/combinaciones.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0002_backtest.sql", "seccion": "tabla activos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque 7 vuelve porque el grep de RF-15 · C27 (a) no excluye los tests y calza en dos tests de la etapa 2 que escriben «@radix-ui» y «asChild» para prohibirlos.",
+      "sintoma": "`grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.fabrica \"@radix-ui|asChild\" apps/dashboard` sale con código 0: combinaciones/page.test.tsx:151-152 y preregistro/page.test.tsx:67. El gate está verde porque no corre ese grep.",
+      "causa_raiz": "Un criterio de la spec es un grep sobre todo el árbol y otro criterio pide un test que prohíba esas mismas palabras: el test, al escribirlas, hace fallar el grep. El probador copió el patrón literal dentro del test.",
+      "solucion": "Relanzar el probador-rojo para esos dos tests: armar la expresión sin el literal (concatenando partes) y sacar la palabra del comentario.",
+      "prevencion": "Probador: cuando un test prohíbe un texto que otro criterio busca con grep sobre el árbol, no escribirlo literal en el test. Redactor: un grep de «sin X» sobre una carpeta lleva `--exclude=*.test.ts --exclude=*.test.tsx`, como los otros greps del mismo criterio.",
+      "firma": "spec/grep-prohibido-calza-en-su-propio-test",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-15", "RF-16", "RF-17"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/app/backtest/combinaciones/page.test.tsx", "linea": 152 },
+        { "ruta": "apps/dashboard/app/backtest/preregistro/page.test.tsx", "linea": 67 },
+        { "comando": "grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.fabrica \"@radix-ui|asChild\" apps/dashboard; echo rc=$?", "extracto": "3 líneas, todas en *.test.tsx · rc=0" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en el gate o en el auditor, correr los greps «sin salida» de los Cn de la spec tal como están escritos; en la etapa 2, avisar si un test contiene literal un patrón que un grep de la spec prohíbe en la misma carpeta",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Tres hallazgos medios descartados con razón: tipos a mano (gen types necesita base local), activos fijos de la matriz (los fija RF-16 C20) y el 404 en inglés (archivo fuera de §4).",
+      "solucion": "Descartes escritos en 06-aprobacion.json; el 404 en español y los tipos generados quedan como pendientes del PR para INT-1 o una tarea aparte.",
+      "firma": "factory/medias-fuera-de-alcance-en-tanda",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/03-construccion.md", "linea": 77 },
+        { "ruta": "supabase/migrations/0002_backtest.sql", "linea": 19 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

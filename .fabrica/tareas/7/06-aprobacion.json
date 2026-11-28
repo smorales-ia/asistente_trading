@@ -1,0 +1,25 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] apps/dashboard/app/backtest/combinaciones/page.test.tsx:151-152 y apps/dashboard/app/backtest/preregistro/page.test.tsx:67 — RF-15 · C27 (a) no se cumple: su grep (`grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.fabrica \"@radix-ui|asChild\" apps/dashboard`, sin exclusión de tests) calza solo en estos dos tests, que llevan esas palabras escritas literalmente para prohibirlas. La spec manda: reescribir el comentario de la línea 151 sin la palabra y armar la expresión regular sin el literal (p. ej. `new RegExp([['@radix', '-ui'].join(''), ['as', 'Child'].join(''), '#[0-9A-Fa-f]{6}\\\\b'].join('|'))`; igual en preregistro con su patrón completo), manteniendo las mismas aserciones de RF-16 · C27 y RF-17 · C17 — verifica: ese grep de C27 (a) sale sin salida (código 1) y `pnpm exec vitest run apps/dashboard/app/backtest/combinaciones apps/dashboard/app/backtest/preregistro` en verde",
+    "[rev-codigo] apps/dashboard/lib/backtest/combinaciones.ts:9 — `TIMEFRAMES_MATRIZ` repite `TIMEFRAMES` de apps/dashboard/lib/backtest/corridas.ts:7: borrar la constante e importar `TIMEFRAMES` de `./corridas` en el recorrido de la línea 140 (el orden `1d`, `4h` de RF-16 · C20 no cambia) — verifica: `grep -rn \"TIMEFRAMES_MATRIZ\" apps/dashboard` sin salida, `grep -rn \"'1d', '4h'\" apps/dashboard/lib` solo en corridas.ts y `pnpm exec vitest run apps/dashboard/lib/backtest/combinaciones.test.ts apps/dashboard/app/backtest/combinaciones` en verde"
+  ],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "apps/dashboard/lib/backtest/combinaciones.ts:14 — tipos de fila escritos a mano en vez de generados con `pnpm supabase gen types`; formas repetidas en app/backtest/page.tsx y app/backtest/corridas/[codigo]/page.tsx",
+      "razon": "La regla no se puede cumplir en este entorno: `gen types` necesita la base local (Docker) o el proyecto enlazado con el token de la CLI, que solo usa Actions; el constructor intentó levantar un Postgres temporal y el candado lo negó (03-construccion.md §Desvíos). Las tres interfaces no son la misma forma: cada una es la proyección de su `select` (Corridas pide operaciones y drawdown_max_pct; Combinaciones, mc_dd_p95; Detalle, csv_url, curva_url, motivo y metrics), así que juntarlas en un tipos.ts escrito a mano no acerca la regla y sería un archivo fuera de §4 (CE1). Queda como deuda del PR: generar los tipos cuando haya base local o en el CI y reemplazar estas interfaces."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "apps/dashboard/lib/backtest/combinaciones.ts:8 — ACTIVOS_MATRIZ fija a mano los 5 activos en vez de leerlos de `activos`",
+      "razon": "La spec lo fija: RF-16 · C20 exige exactamente esas 10 celdas por estrategia en el orden spx, ndx, xauusd, eurusd, btcusdt × 1d, 4h (01-spec.md:497). La tabla `activos` no tiene columna de orden (supabase/migrations/0002_backtest.sql:19-31) y la semilla trae 8 activos, con dax, usdjpy y ethusdt `no_visto` (supabase/seed.sql:12-20): derivarlo de los datos cambiaría el orden o agregaría columnas que C20 no pide. Cambiar los activos de la matriz es una decisión de producto (Spec §1.2), no del constructor. La parte de TIMEFRAMES repetido sí va como pendiente."
+    },
+    {
+      "origen": "rev-ux",
+      "hallazgo": "apps/dashboard/app/backtest/corridas/[codigo]/page.tsx:288 — sin app/not-found.tsx, un código inexistente muestra el 404 de Next en inglés",
+      "razon": "Fuera del alcance SÍ: §4 de RF-15 no lista ningún not-found.tsx (crearlo rompería CE1) y C18 (d) solo pide que la página lance NEXT_NOT_FOUND, lo que ya cumple. El 404 en español va a los pendientes del PR para INT-1 o una tarea aparte (sugerencia del revisor: «No encontramos la corrida» con enlace «Volver a Corridas»)."
+    }
+  ]
+}
