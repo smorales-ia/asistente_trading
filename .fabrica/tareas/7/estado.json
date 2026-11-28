@@ -2,7 +2,7 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "auditoria",
+  "etapa": "pr",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -569,6 +569,12 @@
       "etapa": "riesgo",
       "resultado": "alto",
       "fecha": "2026-11-28T03:56:53.191Z",
+      "sesion": "cse_019NUuk8dUmWUSmQbQg1jE4u"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-11-28T04:16:29.286Z",
       "sesion": "cse_019NUuk8dUmWUSmQbQg1jE4u"
     }
   ],
