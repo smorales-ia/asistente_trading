@@ -106,3 +106,10 @@ Todos fallan con el `Cannot find module` o `Cannot find package` descrito arriba
 - `apps/dashboard/app/entrar/acciones.test.ts`
 - `apps/dashboard/app/entrar/formulario-entrar.test.tsx`
 - `apps/dashboard/app/auth/confirmar/route.test.ts`
+
+## Vuelta 2 · bloque 7/9 · pendiente [probador-rojo] (RF-15 · C27 a)
+- Tocados: `apps/dashboard/app/backtest/combinaciones/page.test.tsx` (comentario sin la palabra prohibida y patrón `PROHIBIDOS_UI` armado con `join`) y `apps/dashboard/app/backtest/preregistro/page.test.tsx` (patrón de Radix y `asChild` armado con `join`, aparte del resto del patrón). Mismas aserciones de RF-16 · C27 y RF-17 · C17.
+- `grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.fabrica "@radix-ui|asChild" apps/dashboard` → sin salida (código 1).
+- `pnpm exec vitest run apps/dashboard/app/backtest/combinaciones apps/dashboard/app/backtest/preregistro` → 2 archivos, 8 pasados, 0 fallidos (verde: es un arreglo de forma de tests ya en verde, no un caso nuevo).
+- `pnpm typecheck` → sin errores.
+- Candado: sin cambios en la lista de arriba (mismos dos archivos ya listados).

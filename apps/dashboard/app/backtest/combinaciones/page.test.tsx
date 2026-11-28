@@ -28,6 +28,7 @@ vi.mock('next/navigation', () => ({
 import Page from './page.tsx'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+const PROHIBIDOS_UI = new RegExp([['@radix', '-ui'].join(''), ['as', 'Child'].join(''), '#[0-9A-Fa-f]{6}\\b'].join('|'))
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const CANONICO = 'No pudimos completar la acción. Intenta nuevamente en unos segundos.'
 const MOTIVO_ACTIVA = 'criterios pre-registrados: diseño, robustez, no vistos y fuera de muestra aprobados'
@@ -148,8 +149,8 @@ describe('RF-16 · pantalla Estrategias y combinaciones', () => {
     for (const t of ['<button', '<form', '<input']) expect(html).not.toContain(t)
     const archivos = [join(AQUI, 'page.tsx'), join(AQUI, '..', '..', '..', 'components', 'backtest', 'vista-combinaciones.tsx'), join(AQUI, '..', '..', '..', 'lib', 'backtest', 'combinaciones.ts')]
     for (const a of archivos) expect(readFileSync(a, 'utf8'), a).not.toMatch(/use client|decidir_combinacion|\.(rpc|insert|update|upsert|delete)\(|<Button|<form|onClick/)
-    // C27 · sin Radix, asChild ni colores sueltos
-    for (const a of archivos) expect(readFileSync(a, 'utf8'), a).not.toMatch(/@radix-ui|asChild|#[0-9A-Fa-f]{6}\b/)
+    // C27 · sin primitivos Radix, prop de render antigua ni colores sueltos
+    for (const a of archivos) expect(readFileSync(a, 'utf8'), a).not.toMatch(PROHIBIDOS_UI)
   })
 
   it('C23 · error de lectura con el mensaje canónico', async () => {

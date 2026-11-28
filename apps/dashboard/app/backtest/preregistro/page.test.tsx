@@ -63,8 +63,10 @@ describe('RF-17 · página Pre-registro', () => {
   })
 
   it('C17 · sin escrituras, secretos ni infracciones de interfaz en los siete archivos', () => {
+    const ui = new RegExp([['@radix', '-ui'].join(''), ['as', 'Child'].join('')].join('|'))
     for (const a of ARCHIVOS) {
-      expect(readFileSync(a, 'utf8'), a).not.toMatch(/\.(rpc|insert|update|upsert|delete|upload|remove)\(|firmar_preregistro|SUPABASE_SECRET_KEY|service_role|@radix-ui|asChild|#[0-9A-Fa-f]{3,8}\b/)
+      expect(readFileSync(a, 'utf8'), a).not.toMatch(ui)
+      expect(readFileSync(a, 'utf8'), a).not.toMatch(/\.(rpc|insert|update|upsert|delete|upload|remove)\(|firmar_preregistro|SUPABASE_SECRET_KEY|service_role|#[0-9A-Fa-f]{3,8}\b/)
     }
   })
 })
