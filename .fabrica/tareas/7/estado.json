@@ -2,7 +2,7 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -576,10 +576,16 @@
       "resultado": "PASA",
       "fecha": "2026-11-28T04:16:29.286Z",
       "sesion": "cse_019NUuk8dUmWUSmQbQg1jE4u"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/9",
+      "fecha": "2026-11-28T04:19:25.111Z",
+      "sesion": "cse_019NUuk8dUmWUSmQbQg1jE4u"
     }
   ],
   "tanda": {
-    "fase": "integracion",
+    "fase": "cerrada",
     "rfs": [
       "RF-01",
       "RF-02",

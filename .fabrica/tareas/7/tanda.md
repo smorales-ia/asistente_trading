@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** integracion · **Etapa:** pr
+- **Fase:** cerrada · **Etapa:** cerrada
 - **Bloques:** 9 · listos 9 · parciales 0 · bloqueados 0 · por hacer 0
 
 ## Bloques
