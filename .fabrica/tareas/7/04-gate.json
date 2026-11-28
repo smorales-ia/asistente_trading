@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "cab4184bb0c3030832c27d95097ae7fdb9d52bb1",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck en packages/radar-core y packages/backtest: tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint en 2 paquetes: sin errores (los avisos de deuda conocida no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 25/25 archivos, 131/131 tests; backtest 38/38 archivos, 142/142 tests" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "951 tests: 927 pass, 0 fail (el resto, omitidos)" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: Check sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0 · AVISOS 42 (no cuentan para el gate)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "116 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test: 2 tests, 2 pass, 0 fail" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build en 2 paquetes: sin errores (sin variables de gate.entorno)" }
+  ],
+  "fecha": "2026-11-28T00:03:33Z"
+}
