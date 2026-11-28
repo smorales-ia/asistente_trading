@@ -1,1 +1,3 @@
-{ "revisor": "ui", "veredicto": "aprobado", "hallazgos": [] }
+{ "revisor": "ui", "veredicto": "aprobado", "hallazgos": [
+ { "severidad": "baja", "archivo": ".fabrica/tareas/7/01-spec.md", "linea": 66, "detalle": "Bloque 8 (RF-18), vuelta 2: el diff toca solo CLI, workflow YAML, migración SQL y la importación de BLOQUES; ningún .tsx, .css ni componente de apps/dashboard. Sin superficie de interfaz que revisar (Radix, asChild, tokens, 375 px no aplican).", "sugerencia": "Ninguna." }
+] }
