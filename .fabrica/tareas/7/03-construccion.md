@@ -1,5 +1,20 @@
-# Construcción · tarea 7 · bloque 8/9 · RF-18 · vuelta 1
+# Construcción · tarea 7 · bloque 8/9 · RF-18 · vuelta 2
 Estado: LISTA
+
+## Vuelta 2 · archivos
+| Ruta | A/M/D | Qué y por qué |
+|---|---|---|
+| packages/backtest/src/corrida/orquestar.ts | M | Pendiente del aprobador: se borró la copia local de `BLOQUES` y se importa de `../matriz/plan.ts` (misma lista y orden de RN-26). Sin reexportarla: ningún archivo la importa desde `orquestar.ts`. |
+
+## Vuelta 2 · pendientes del aprobador
+- [rev-codigo] `orquestar.ts:19` constante local `BLOQUES` → atendido. Verificación: `grep -n "const BLOQUES" packages/backtest/src/corrida/orquestar.ts` → sin salida (código 1) · `grep -n "matriz/plan.ts" packages/backtest/src/corrida/orquestar.ts` → 1 línea (`10:import { BLOQUES } from '../matriz/plan.ts'`) · `pnpm exec vitest run packages/backtest/src/corrida` → 5 archivos, 40 pasados · `pnpm exec vitest run packages/backtest` → 45 archivos, 196 pasados · `pnpm typecheck` → código 0 · `base-vigente.mjs revisar` → 0 (sin plantillas).
+- Los dos hallazgos `baja` de rev-codigo (FUENTES duplicada en `datos-mercado.ts`; copia del workflow a `.github/`) no están en `pendientes`: no se tocaron. La copia a `.github/workflows/` sigue en las notas para el PR.
+
+## Vuelta 2 · desvíos y tests que creo mal
+- Ninguno.
+
+---
+Lo que sigue es el informe de la vuelta 1 (vigente salvo lo de arriba).
 
 ## Archivos
 | Ruta | A/M/D | Qué y por qué |

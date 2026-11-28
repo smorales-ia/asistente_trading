@@ -7,6 +7,7 @@
 // Se corta en el primer paso que falla. Las órdenes se invocan con `ejecutar`, no se reescriben.
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { BLOQUES } from '../matriz/plan.ts'
 import type { Resultado } from '../prereg.ts'
 import { prepararDatos } from './datos-mercado.ts'
 import { ejecutarFirmar } from './firmar.ts'
@@ -15,8 +16,6 @@ import { bandera, crearCliente, ErrorCorrida, fallo, preregistroVigente, type Op
 
 export type { OpcionesCorrida } from './supabase.ts'
 
-/** Bloques de la matriz en el orden de RN-26 (RF-10). */
-export const BLOQUES = ['base', 'gestion', 'veto', 'sesgo', 'robustez', 'no_vistos', 'portafolio', 'prueba'] as const
 export const SUBORDENES = ['firmar', 'automatica', 'manual'] as const
 
 const USO = `uso: pnpm backtest corrida <${SUBORDENES.join('|')}>`
