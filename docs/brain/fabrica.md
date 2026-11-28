@@ -17,8 +17,9 @@
 - **Actualizarla:** llega sola. `.github/workflows/fabrica-actualizar.yml` corre los lunes 12:29 UTC (y a mano): si
   `smorales-ia/fabrica` publicó una versión mayor, la instala en una rama y abre el PR con las lecciones de la versión.
   Ese PR es riesgo alto: lo mergea Sergio. Un workflow nuevo o cambiado no llega por esa vía (va en un PR a mano).
-- **Llave de tanda vigente:** `.fabrica/llave.json` (`radar-tanda1-20261125`, vence el 25-dic-2026), con el plan en
-  `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md`. La borra el PR de la Tanda 1.
+- **Llave de tanda:** `.fabrica/llave.json` (`radar-tanda1-20261125`, vence el 25-dic-2026; queda borrada cuando el PR
+  de la Tanda 1 entra a `dev`: desde entonces no existe y los candados vuelven a regir), con el plan en
+  `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md`.
 
 ## Desvíos frente a la fábrica
 
