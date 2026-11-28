@@ -29,7 +29,7 @@ La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de in
 | Variables, secretos, Doppler, GitHub Environments, la nube | [ambientes](ambientes.md) · [ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md) |
 | Ramas, PR, permisos, hooks (`.claude/**`) | [fabrica](fabrica.md) · `.claude/hooks/CLAUDE.md` · DF-006 y DF-008 de la fábrica |
 | El chequeo de cada PR (CI, `.github/**`) | `.github/README.md` · DF-014 de la fábrica · los pasos del producto: `scripts/producto/gate-paso.mjs` |
-| La fábrica instalada aquí (versión, qué se adaptó, qué pruebas no corren, cómo actualizarla) | [fabrica](fabrica.md) · `.fabrica/README.md` · DF-028 y DF-039 de la fábrica · FA-150 en [reglas/fabrica](../../.fabrica/brain/reglas.md) |
+| La fábrica instalada aquí (versión, qué se adaptó, qué pruebas no corren, cómo actualizarla) | [fabrica](fabrica.md) · `.fabrica/README.md` · DF-028 y DF-039 de la fábrica · FA-150 en [reglas/fabrica](../../.fabrica/brain/reglas.md) (si cambias un archivo de la fábrica, `scripts/fabrica/**` incluido, en el mismo PR regeneras `.fabrica/manifiesto.json` con `node scripts/fabrica/manifiesto.mjs generar`) |
 | Lo propio del proyecto dentro de la fábrica (`factory.config.json`, las 4 skills de proyecto) | Spec §16.1 y §16.2 · skill `fabrica` (`.claude/skills/fabrica/referencia.md`) · `factory.config.json` es riesgo alto y bajo candado |
 | Factory en la nube (etiqueta `fabrica`, rutinas «Fábrica» y «Reanudador», disparo) | [rutinas-fabrica](rutinas-fabrica.md) · `.github/README.md` §Auto-merge |
 | Puesta en marcha que hace Sergio (secretos, rutinas, merges de la Fase 0) | [visita-1](visita-1.md) · Spec §16.3 |
