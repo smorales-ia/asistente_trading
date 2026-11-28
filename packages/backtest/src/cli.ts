@@ -86,7 +86,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const r = await ejecutar(orden, resto)
   if (r === null) {
     process.stderr.write(`backtest: orden desconocida «${orden ?? ''}»; válidas: ${ORDENES.join(', ')}\n`)
-    return 2
+    return 1
   }
   if (r.stdout) process.stdout.write(r.stdout)
   if (r.stderr) process.stderr.write(r.stderr)
