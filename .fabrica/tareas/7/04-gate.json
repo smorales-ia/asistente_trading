@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "5e853ee3b7efa6c123b3814c572ef2345d1ebc42",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en packages/backtest; radar-core y apps/dashboard (tipos generados) OK" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores; gate-paso recorrió 3 de 4 proyectos del workspace" },
+    { "nombre": "test", "ok": true, "resumen": "45/45 archivos y 196/196 tests (packages/backtest)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 927 pass, 0 fail, 24 skipped" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: OK" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores, 42 avisos (los avisos no cuentan, van al resumen)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "116 archivos revisados · 0 errores · 0 avisos; mapa al día" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test: 2 pass, 0 fail" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm build de apps/dashboard terminó sin errores (Next, rutas estáticas y dinámicas)" }
+  ],
+  "fecha": "2026-11-28T02:23:00Z"
+}

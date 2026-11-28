@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 8/9 «corrida en GitHub Actions»
+- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 8/9 «corrida en GitHub Actions»
 - **Bloques:** 9 · listos 7 · parciales 0 · bloqueados 0 · por hacer 2
 
 ## Bloques
@@ -15,7 +15,7 @@
 | 5 | matriz de corridas y clasificación | RF-10, RF-11 | no | cerrada | listo | 2 | — |
 | 6 | Supabase: esquema, Storage, subida, informe, fixtures | RF-12, RF-13, RF-14 | no | cerrada | listo | 1 | — |
 | 7 | IF-01: corridas, detalle, combinaciones, pre-registro, datos | RF-15, RF-16, RF-17 | no | cerrada | listo | 2 | — |
-| 8 | corrida en GitHub Actions | RF-18 | no | gate | — | 1 | — |
+| 8 | corrida en GitHub Actions | RF-18 | no | revision | — | 1 | — |
 | 9 | integración | INT-1 | no | spec | — | 0 | — |
 
 ## Specs de la fase «solo specs»
