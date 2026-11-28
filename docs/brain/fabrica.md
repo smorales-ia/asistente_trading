@@ -9,6 +9,8 @@
 - Fábrica **1.1.0** (`.fabrica/VERSION`), instalada el 25-nov-2026 desde `smorales-ia/fabrica` (su repo propio desde
   el 23-nov-2026, commit `31fdef8`) con su instalador: `node <fabrica>/scripts/fabrica/instalar.mjs --desde <fabrica>
   --raiz .`. Reemplaza a la 1.0.0 copiada a mano el 17-nov-2026 desde `if-ejecutiva`.
+- **Leerla al día:** siempre desde el remoto (`gh` o `git fetch` de `smorales-ia/fabrica`, rama `dev`), nunca desde una
+  copia local del PC: el 17-nov-2026 la copia local del repo de origen iba 170 commits atrás y confundió una sesión.
 - Lo propio de este repo (el instalador no lo toca): `factory.config.json` (Spec §16.1), las 4 skills de proyecto
   (`reglas-proyecto`, `plataforma-datos`, `plataforma-automatizacion` y `stack-app`, Spec §16.2), `docs/brain/`,
   los desvíos que se declaren en `.fabrica/` (hoy ninguno) y la clave `permissions` de `.claude/settings.json`.
@@ -75,6 +77,35 @@ dos revisiones de citas…» (pendiente 5).
    requerido.
 5. `cerebro.mjs comprobar` usa su modo completo (el del repo de origen) en cuanto hay `docs/brain/` y libro mayor, aunque
    `proyecto.es_fabrica` sea false: en una copia con cerebro propio debería quedarse en formato y citas.
+6. **El chequeo FA-137 no reconoce `--exclude-dir=.fabrica` al final del comando** (27-nov-2026, Tanda 1, issue #7). La
+   regex `EXCLUYE_FABRICA` de `.claude/hooks/ceguera.mjs` exige que después de `.fabrica` venga comilla, espacio, `)`, `|`,
+   `;`, `&` o fin de línea: cuando el flag va pegado a la comilla de cierre del backtick (`` …--exclude-dir=.fabrica` ``) no
+   lo admite, el criterio queda como «mira la carpeta» y, si se intenta aclarar en la prosa, acusa que el criterio
+   «nombra la carpeta». **Salida mientras tanto:** poner el flag **antes** del patrón y de la ruta, es decir
+   `grep -rn --exclude-dir=.fabrica "<patrón>" .`, y no escribir el nombre de esa carpeta en la prosa del criterio;
+   `criteriosCiegos()` del hook lo confirma sin la nube (§Validar specs sin la nube). Como el hook es núcleo (manifiesto),
+   el arreglo de fondo (admitir el backtick en el lookahead) se pidió en `smorales-ia/fabrica`
+   ([issue 12](https://github.com/smorales-ia/fabrica/issues/12), 27-nov-2026); captura en
+   `.fabrica/sesiones/2026-11-27-fa137-exclude-dir.json`.
+7. **El guardia bloquea a ratos con «no encuentro `factory.config.json` en refs/remotes/origin/HEAD» aunque la config
+   esté** (27-nov-2026, worktree del PC, con otras sesiones haciendo git en el mismo repo). `leerConfigRemota()` convierte
+   cualquier fallo de `git cat-file` (tope de 3 s, git ocupado, `packed-refs` en reescritura) en ese mismo mensaje y
+   descarta el stderr, así que el motivo real se pierde. **Salida mientras tanto:** repetir el mismo comando; al segundo
+   intento pasa. Pedido en `smorales-ia/fabrica` ([issue 13](https://github.com/smorales-ia/fabrica/issues/13)):
+   distinguir «la ref no trae el archivo» de «git falló o tardó», mostrar el stderr y reintentar una vez antes de bloquear.
+
+## Validar specs y desbloquear una tanda sin la nube
+
+Lo que se aprendió el 27-nov-2026 al desbloquear la Tanda 1 (issue #7, PR #9 borrador) desde el PC:
+
+- **Validar una spec antes de que la lea el auditor:** `criteriosCiegos()` de `.claude/hooks/ceguera.mjs` sobre el texto de
+  cada `01-spec-*.md` lista los criterios que el auditor ciego no podría correr; `lineaBloqueo()` de
+  `scripts/fabrica/bloqueo.mjs` dice si la spec se declara bloqueada. Un script corto con `node` basta: no hace falta la
+  nube ni instalar nada.
+- **Desbloquear** ([DF-108](../../.fabrica/brain/decisiones/DF-108-desbloquear-sin-perder-lo-hecho.md), skill `fabrica`
+  §Desbloqueo): el arreglo va en la rama de la tarea, después `node scripts/fabrica/estado.mjs desbloquear <N> "<qué se
+  arregló>"`, commit `chore(<scope>): desbloquea #<N>` y push. El PR borrador de la tanda **nunca se cierra**: el
+  Reanudador la retoma desde el bloque donde quedó.
 
 ## Etiquetas del repo (las crea Claude con `gh label create`)
 
