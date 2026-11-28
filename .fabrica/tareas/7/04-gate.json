@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "74f77d59c4276c318fe9860f7f931db64175ad67",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (package.json cambió frente a dev: se instaló)." },
+    { "nombre": "typecheck", "ok": true, "resumen": "radar-core, apps/dashboard y backtest: tsc sin errores." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint: 3 de 4 paquetes con lint, sin errores." },
+    { "nombre": "test", "ok": true, "resumen": "Vitest: dashboard 56/56 (18 archivos), radar-core 131/131 (25), backtest 156/156 (40)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test hooks: 951 pruebas, 927 pass, 0 fail, 24 skipped." },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: Check OK." },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: 0 errores, 42 avisos (tamaño de agentes de .claude, deuda conocida)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 7fb5f4cd8cbed0e4); 116 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test portabilidad.check.mjs: 0 fallos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build: apps/dashboard compiló (rutas estáticas y dinámicas, Proxy); Done." }
+  ],
+  "fecha": "2026-11-28T01:34:33Z"
+}
