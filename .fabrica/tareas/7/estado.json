@@ -6,7 +6,11 @@
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue la integración",
+    "desde": "2026-11-28T03:14:50.914Z",
+    "ultima": "2026-11-28T03:14:50.914Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -552,6 +556,12 @@
       "resultado": "tanda: bloques terminados, empieza la integración",
       "fecha": "2026-11-28T03:14:44.006Z",
       "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "en espera: relevo de sesión: sigue la integración",
+      "fecha": "2026-11-28T03:14:50.914Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
     }
   ],
   "tanda": {
@@ -983,7 +993,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "3c39c16e4f3fd8bdafc21c640a5ecca02e3957eb",
         "archivos": [
           "apps/dashboard/app/backtest/integracion.test.tsx",
           "apps/dashboard/app/backtest/layout.tsx",
