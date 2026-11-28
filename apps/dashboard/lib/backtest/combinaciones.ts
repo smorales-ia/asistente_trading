@@ -3,10 +3,10 @@
 // solo agrupa: el estado de cada celda es el que guardó la RPC de RF-16 en `combinaciones`; la pantalla no lo
 // deduce de las corridas (skill reglas-proyecto §Cero lógica de negocio en la UI).
 import { crearClienteServidor } from '../supabase/servidor'
+import { TIMEFRAMES } from './corridas'
 
-/** Los 5 activos vistos de la matriz, en el orden de la Spec (§1.2), y los dos timeframes. */
+/** Los 5 activos vistos de la matriz, en el orden de la Spec (§1.2); los timeframes son los de `TIMEFRAMES`. */
 export const ACTIVOS_MATRIZ = ['spx', 'ndx', 'xauusd', 'eurusd', 'btcusdt'] as const
-export const TIMEFRAMES_MATRIZ = ['1d', '4h'] as const
 
 export interface EstrategiaLeida {
   id: string
@@ -137,7 +137,7 @@ export function armarVista(datos: DatosCombinaciones): Vista {
       const propias = datos.backtests.filter((b) => b.estrategia_id === e.id)
       const celdas: Celda[] = []
       for (const activo of ACTIVOS_MATRIZ)
-        for (const timeframe of TIMEFRAMES_MATRIZ) {
+        for (const timeframe of TIMEFRAMES) {
           const deCelda = propias.filter((b) => b.activo_id === activo && b.timeframe === timeframe)
           const diseno = deCelda.find((b) => b.periodo === 'diseno')
           const decision = datos.combinaciones.find((c) => c.estrategia_id === e.id && c.activo_id === activo && c.timeframe === timeframe)
