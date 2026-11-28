@@ -1,0 +1,104 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-28T12:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo · Tanda", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "REGLAS", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "6. Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/bloques/1/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/bloques/9/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/bloques/3/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/bloques/7/06-aprobacion.json", "seccion": "descartes", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las reglas de riesgo proxy.ts, middleware.ts, next.config.*, tsconfig*.json, vitest.config.* y app/**/route.* solo miran la raíz y no ven la app de un monorepo",
+      "sintoma": "riesgo.mjs no marcó apps/dashboard/proxy.ts (sesión de Supabase Auth), apps/dashboard/app/auth/confirmar/route.ts (magic link), apps/dashboard/next.config.ts, apps/dashboard/vitest.config.ts ni los tsconfig.json de los paquetes",
+      "causa_raiz": "globARegex ancla el patrón con ^…$ y estas filas no llevan el prefijo **/ (package.json sí lo lleva)",
+      "solucion": "El juicio los sumó como alto (y el Route Handler de summary.csv como medio) en 07-riesgo.json",
+      "prevencion": "Anteponer **/ a esas filas de REGLAS en scripts/fabrica/riesgo.mjs",
+      "firma": "factory/riesgo-reglas-ancladas-a-raiz",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "scripts/fabrica/riesgo.mjs", "linea": 108, "extracto": "['alto', 'next.config.*', 'configuración de Next'] … ['alto', 'proxy.ts', 'sucesor de middleware.ts en Next 16 (extra)'] … ['medio', 'app/**/route.*', …]" },
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "ningún motivo para apps/dashboard/proxy.ts, apps/dashboard/next.config.ts, apps/dashboard/vitest.config.ts, apps/dashboard/app/auth/confirmar/route.ts" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En REGLAS cambiar 'next.config.*', 'middleware.ts', 'proxy.ts', 'tsconfig*.json', 'eslint.config.*', 'vitest.config.*' y 'vercel.json' por '**/<patrón>', y 'app/api/**' y 'app/**/route.*' por '**/app/api/**' y '**/app/**/route.*'. Un caso en riesgo.check.mjs: apps/dashboard/proxy.ts → alto, apps/web/app/x/route.ts → medio",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las migraciones de la tanda llegan a iapro-dev sin que su pgTAP haya corrido nunca: ningún bloque tuvo Docker y el CI no corre supabase test db",
+      "sintoma": "C18–C21 (RF-02), C16–C17 (RF-12), C14–C19 (RF-16) y C27 (RF-18) quedaron NO VERIFICABLE; las RLS y las RPC security definer no se probaron",
+      "causa_raiz": "Ni la nube de la fábrica ni gate.yml levantan una base local con pgTAP",
+      "solucion": "El juicio lo anota como alto: un cambio que el gate no puede verificar",
+      "prevencion": "Un paso del gate del producto que corra pnpm supabase start y supabase test db cuando el diff toca supabase/**; o que riesgo.mjs suba un motivo explícito cuando hay un .test.sql nuevo y ningún workflow corre «test db»",
+      "firma": "tests/pgtap-sin-correr-en-gate",
+      "alcance": "plataforma:supabase",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/bloques/9/03-construccion.md", "linea": 41, "extracto": "gate y el auditor sigue siendo NO VERIFICABLE con la CLI; el CI tampoco corre pgTAP (grep \"test db\" .github/workflows/*.yml vacío)" },
+        { "ruta": ".fabrica/tareas/7/bloques/6/03-construccion.md", "linea": 41, "extracto": "pgTAP de 0005 sin correr … C16 y C17 quedan NO VERIFICABLE para el gate o el auditor" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En riesgo.mjs: si el diff agrega o cambia supabase/migrations/** o supabase/tests/** y ningún .github/workflows/*.yml contiene «test db», sumar el motivo alto «pgTAP sin correr en el CI»; la arreglo de fondo es un job de gate con pnpm supabase start + test db",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un workflow del producto guardado fuera de .github/ (packages/backtest/ci/*.yml) firma el pre-registro y escribe en Supabase, y el script no lo marca",
+      "sintoma": "backtest-corrida.yml usa SUPABASE_SECRET_KEY, contents: write y issues: write, y en cada push a dev firma el pre-registro de forma irreversible; vive en packages/backtest/ci/ porque la fábrica no escribe .github/",
+      "causa_raiz": "riesgo.mjs solo mira .github/** para CI; un YAML de workflow que una sesión copiará después queda en bajo",
+      "solucion": "El juicio lo sumó como alto en 07-riesgo.json",
+      "prevencion": "Que riesgo.mjs marque alto todo .yml/.yaml fuera de .github/ que traiga «on:» y «jobs:» (forma de workflow de GitHub Actions)",
+      "firma": "factory/riesgo-workflow-fuera-de-github",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "packages/backtest/ci/backtest-corrida.yml", "linea": 3, "extracto": "Este archivo vive en packages/backtest/ci/ porque la fábrica no escribe .github/: una sesión con el OK de Sergio lo copia tal cual a .github/workflows/backtest-corrida.yml" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Regla de contenido en riesgo.mjs: archivo *.yml|*.yaml fuera de .github/ cuyo texto case /^on:/m y /^jobs:/m → alto «workflow de GitHub Actions fuera de .github/»; caso en riesgo.check.mjs con un YAML inventado",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El pre-registro llega con valores null y su pendiente; si el PR entra así y corre la firma, quedan firmados así",
+      "firma": "spec/prereg-con-null-se-firma",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-02", "RF-02"],
+      "evidencia": [
+        { "ruta": "packages/backtest/config/params.yaml", "linea": 16, "extracto": "- {dd_desde_pct: 8, dd_hasta_pct: 10, riesgo_pct: null}  # RN-02 no da el riesgo entre 8 % y 10 % · pendiente" },
+        { "ruta": ".fabrica/tareas/7/bloques/1/03-construccion.md", "linea": 60, "extracto": "los null + pendientes de prereg.md: si el PR se mergea así, quedan firmados así (RF-02 P1)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Que corrida firmar se niegue a firmar si params.yaml o criteria.yaml traen un null (grep -n 'null' packages/backtest/config/*.yaml vacío antes de firmar)",
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}
