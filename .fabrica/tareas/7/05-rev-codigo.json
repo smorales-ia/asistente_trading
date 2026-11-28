@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "packages/backtest/src/corrida/orquestar.ts",
+      "linea": 19,
+      "detalle": "BLOQUES (los 8 bloques en el orden de RN-26) ya existe exportado en packages/backtest/src/matriz/plan.ts:9; aquí se reescribe una segunda copia. Si el plan cambia, la corrida automática y la validación de --bloque de manual quedan desfasadas (FA-05, FA-55).",
+      "sugerencia": "Borrar la constante local y hacer `import { BLOQUES } from '../matriz/plan.ts'`; si algún test importa BLOQUES desde orquestar.ts, reexportarla con `export { BLOQUES } from '../matriz/plan.ts'`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/corrida/datos-mercado.ts",
+      "linea": 17,
+      "detalle": "FUENTES repite la lista de fuentes que ya define packages/backtest/src/datos/fuentes.ts (NOMBRES_FUENTES, línea 33). Se conserva el orden explícito, pero hay dos fuentes de verdad.",
+      "sugerencia": "Usar NOMBRES_FUENTES de ../datos/fuentes.ts (si su orden de claves coincide con el de descargar) o agregar un test que compare ambas listas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/ci/backtest-corrida.yml",
+      "linea": 1,
+      "detalle": "El workflow vive solo en packages/backtest/ci/; C26 exige la copia idéntica en .github/workflows/ y hoy no existe (el test pasa con aviso). Es lo previsto por la spec (S1), pero hay que copiarlo antes del merge.",
+      "sugerencia": "Dejarlo en pendientes del PR para Sergio (ya está en 03-construccion.md); no requiere cambio de código."
+    }
+  ]
+}

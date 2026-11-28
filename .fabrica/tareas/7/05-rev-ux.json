@@ -1,0 +1,3 @@
+{ "revisor": "ux", "veredicto": "aprobado", "hallazgos": [
+ { "severidad": "baja", "archivo": "packages/backtest/src/corrida/puerta1.ts", "linea": 82, "detalle": "El cuerpo del issue «Puerta 1» (lo que lee Sergio) está en español con tuteo, sin exclamaciones y sin recomendaciones de operar; los términos (activa, combinación, estrategia) coinciden con la Spec. El primer párrafo dice «dev» sin explicar el ambiente; es aceptable para el dueño.", "sugerencia": "Opcional: «@<cuenta>, terminó la corrida automática del backtest en el ambiente dev. Este es el resumen para que revises la Puerta 1.»" }
+] }
