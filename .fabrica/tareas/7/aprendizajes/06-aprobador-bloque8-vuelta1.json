@@ -1,0 +1,131 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-28T02:40:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda, §Escala de severidad, §Carril",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/estado.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/01-spec.md",
+        "seccion": "§4 y C1–C27 (RF-18)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/02-pruebas.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/03-construccion.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/04-gate.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/05-rev-codigo.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/05-rev-seguridad.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/05-rev-ux.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/05-rev-ui.json",
+        "util": "si"
+      },
+      {
+        "ruta": "packages/backtest/src/corrida/orquestar.ts",
+        "seccion": "líneas 1-40",
+        "util": "si"
+      },
+      {
+        "ruta": "packages/backtest/src/matriz/plan.ts",
+        "seccion": "líneas 1-25",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque 8 vuelve porque orquestar.ts reescribe la lista de los 8 bloques de RN-26 que ya exporta matriz/plan.ts (creada en un bloque anterior de la misma tanda).",
+      "sintoma": "`grep -rn BLOQUES packages/backtest/src` muestra `export const BLOQUES = [...]` en corrida/orquestar.ts:19 y en matriz/plan.ts:9, con la misma lista; matriz/correr.ts ya importa la de plan.ts.",
+      "causa_raiz": "El constructor de un bloque tardío de la tanda no buscó en los módulos que dejaron los bloques anteriores (FA-125) y la spec de RF-18 no nombra `matriz/plan.ts` como fuente de la lista.",
+      "solucion": "Importar BLOQUES desde ../matriz/plan.ts y borrar la copia local.",
+      "prevencion": "Constructor en una tanda: antes de declarar una constante de dominio (bloques, fuentes, activos), grep del nombre en todo el paquete, incluidos los módulos que crearon los bloques anteriores. Redactor de una RF tardía: en §2 «Contexto» citar los módulos de bloques previos que ya fijan esas listas.",
+      "firma": "tanda/constante-de-dominio-duplicada-entre-bloques",
+      "alcance": "factory",
+      "reglas_relacionadas": [
+        "FA-125",
+        "RN-26"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "packages/backtest/src/corrida/orquestar.ts",
+          "linea": 19
+        },
+        {
+          "ruta": "packages/backtest/src/matriz/plan.ts",
+          "linea": 9
+        },
+        {
+          "comando": "grep -rn BLOQUES packages/backtest/src --include=*.ts",
+          "extracto": "dos `export const BLOQUES` idénticas (orquestar.ts:19, plan.ts:9)"
+        }
+      ],
+      "costo": {
+        "vueltas_aprobador": 1
+      },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/constructor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un check que avise si un `export const` de un archivo nuevo del diff tiene el mismo nombre y el mismo literal que otro `export const` ya presente en el mismo paquete",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Cuatro hallazgos bajos del bloque 8 quedan como deuda; C26 (copia a .github) y C27 (pgTAP sin daemon de docker) van a los pendientes del PR.",
+      "solucion": "Ninguna en esta vuelta; el director las lleva a los pendientes del PR o a INT-1.",
+      "firma": "tanda/bajas-como-deuda-bloque8",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/05-rev-codigo.json",
+          "linea": 1
+        },
+        {
+          "ruta": ".fabrica/tareas/7/05-rev-seguridad.json",
+          "linea": 1
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "sintoma": "Bajas: FUENTES duplicada con NOMBRES_FUENTES; la clave en el env del job durante pnpm install (lo fija C25); celdas del issue Puerta 1 sin neutralizar @ ni Markdown; el texto «dev» del issue sin explicar."
+    }
+  ]
+}

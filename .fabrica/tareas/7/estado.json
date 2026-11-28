@@ -2,8 +2,8 @@
   "id": "7",
   "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
   "rama": "fabrica/7-radar-a-backtest-completo",
-  "etapa": "aprobacion",
-  "vueltas": 1,
+  "etapa": "construccion",
+  "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -480,6 +480,12 @@
       "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
       "fecha": "2026-11-28T02:32:01.823Z",
       "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-11-28T02:33:37.374Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
     }
   ],
   "tanda": {
@@ -878,9 +884,9 @@
           "RF-18"
         ],
         "base": false,
-        "etapa": "aprobacion",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 1,
+        "vueltas": 2,
         "causa": null,
         "commit": null,
         "archivos": [

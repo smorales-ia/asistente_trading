@@ -1,0 +1,8 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-codigo] packages/backtest/src/corrida/orquestar.ts:19 — borrar la constante local BLOQUES y usar `import { BLOQUES } from '../matriz/plan.ts'` (misma lista y mismo orden de RN-26; si se quiere seguir exportándola desde orquestar.ts, `export { BLOQUES } from '../matriz/plan.ts'`); ningún test importa BLOQUES desde orquestar.ts — verifica: `grep -n \"const BLOQUES\" packages/backtest/src/corrida/orquestar.ts` sin salida, `grep -n \"matriz/plan.ts\" packages/backtest/src/corrida/orquestar.ts` con 1 línea, y `pnpm exec vitest run packages/backtest/src/corrida` (40 pasados) más `pnpm typecheck` en verde"
+  ],
+  "descartes": []
+}
