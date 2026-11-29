@@ -129,9 +129,16 @@ export async function principal({ fetchFn = globalThis.fetch, env = process.env,
   const simular = env.CREAR_SIMULAR === '1' || env.CREAR_SIMULAR === 'true'
   if (!REPO.test(repo)) res.errores.push('GITHUB_REPOSITORY vacío o no tiene la forma dueño/repo')
   if (!env.GITHUB_TOKEN) res.errores.push('falta GITHUB_TOKEN')
-  let registro = null
-  try { registro = JSON.parse(String(leer(env.REGISTRO || '')).replace(/^﻿/, '')) } catch (e) { res.errores.push(`no pude leer el libro mayor (${mensaje(e)})`) }
+  if (!env.REGISTRO) res.errores.push('falta REGISTRO (la ruta al libro mayor)')
   if (res.errores.length) return res
+  let registro = null
+  try { registro = JSON.parse(String(leer(env.REGISTRO)).replace(/^﻿/, '')) } catch (e) {
+    // Un proyecto nuevo todavía no tiene libro mayor (issue #10 de la fábrica): sin libro no hay pedidos. Es
+    // «nada que crear», no un error. Un libro que está pero no se lee (JSON roto, permisos) sí lo es.
+    if (e?.code === 'ENOENT') { res.sin_libro = true; return res }
+    res.errores.push(`no pude leer el libro mayor (${mensaje(e)})`)
+    return res
+  }
 
   const { validos, invalidos } = leerPedidos(registro)
   res.pedidos = validos.length
@@ -301,9 +308,10 @@ export async function separarEnHijos({ fetchFn = globalThis.fetch, token, repo, 
 
 /** Resumen en español para la página del run (GITHUB_STEP_SUMMARY); lo leerá también el parte diario (AA9). */
 export function resumen(res) {
-  const l = ['## Issues del bibliotecario', '',
-    `- Pedidos en el libro mayor: ${res.pedidos} · creados ahora: ${res.creados.length ? res.creados.map((n) => `#${n}`).join(', ') : 'ninguno'}`,
-    `- Ya existían: ${res.duplicados} · esperan al tope diario: ${res.omitidos_por_tope}`]
+  const l = ['## Issues del bibliotecario', '']
+  if (res.sin_libro) l.push('- Este proyecto todavía no tiene libro mayor (`.fabrica/aprendizajes/registro.json`): no hay pedidos que crear.')
+  l.push(`- Pedidos en el libro mayor: ${res.pedidos} · creados ahora: ${res.creados.length ? res.creados.map((n) => `#${n}`).join(', ') : 'ninguno'}`,
+    `- Ya existían: ${res.duplicados} · esperan al tope diario: ${res.omitidos_por_tope}`)
   if (res.simulados) l.push(`- (simulado) crearía: ${res.simulados.map((s) => s.titulo).join(' · ') || 'nada'}`)
   if (res.dudas) l.push(`- Comentario «Dudas para ${RESPONSABLE}» en el PR #${res.dudas.pr}: ${res.dudas.accion}`)
   l.push('', res.esperando_clic.length ? '**Esperan tu clic (etiqueta `fabrica`):**' : 'Nada espera tu clic.')
