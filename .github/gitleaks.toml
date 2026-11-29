@@ -119,6 +119,17 @@ regexes = [
   '''^[a-z]+(?:[A-Z][a-z]+)+$''',
 ]
 
+# Valor de ejemplo de los tests del backtest (27-nov-2026, tanda #7, PR #9, OK de Sergio): las specs y los tests ponen
+# `SUPABASE_SECRET_KEY = "clave-de-prueba-123"` para probar que la CLI nunca imprime la clave, y la regla genérica
+# «generic-api-key» lo toma por una clave. Se compara contra el SECRETO capturado, que debe ser exactamente ese
+# marcador: una clave real de Supabase (sb_secret_…, aleatoria) no calza y la sigue cubriendo «supabase-secret-key».
+[[allowlists]]
+description = "Marcador de clave de prueba de los tests del backtest (no es un valor real)"
+regexTarget = "secret"
+regexes = [
+  '''^clave-de-prueba-123$''',
+]
+
 # Publishable key FICTICIA del paso de build del CI (pk_test_ + base64 de «clerk.example.com$»).
 [[allowlists]]
 description = "Clave ficticia de Clerk del CI"
