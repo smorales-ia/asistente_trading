@@ -166,7 +166,9 @@ describe('orden correr', () => {
       sembrarHasta(r, 'veto')
       const antes = carpetas(r)
       const p = parse(readFileSync(join(r, 'config', 'params.yaml'), 'utf8')) as Yaml
-      if (variantes !== undefined) p['robustez'] = { variantes }
+      // params.yaml ya trae las 6 variantes del panel: «undefined» = se borran del pre-registro de la prueba.
+      if (variantes === undefined) delete p['robustez']
+      else p['robustez'] = { variantes }
       writeFileSync(join(r, 'config', 'params.yaml'), stringify(p))
       const simular = simFalsa()
       const res = await ejecutarCorrer({ argv: ['--bloque', 'robustez'], raiz: r, env: ENV, fetch: fetchNunca() as unknown as typeof fetch, simular, clasificar: aprobar() as never })

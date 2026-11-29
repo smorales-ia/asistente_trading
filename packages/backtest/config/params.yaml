@@ -1,7 +1,8 @@
 # Parámetros pre-registrados del backtest (RF-02 · RN-25 · Spec §5). Congelados con canonical_hash en prereg.md:
 # cambiar un valor cambia el hash y exige un pre-registro nuevo. Porcentajes como número (1 = 1 %).
 # Nunca por activo (RF-09, RN-23): los mismos parámetros para los 5 activos y los 4 no vistos.
-# Lo que la Spec no da va en null con «# pendiente» y en la sección «## Pendientes» de prereg.md.
+# Lo que la Spec no da lo propuso el panel de expertos el 28-nov-2026 («# propuesta panel 28-nov-2026 · <fuente>»),
+# con su fuente en «## Respuestas del panel (28-nov-2026)» de prereg.md.
 
 capital:
   base_usd: 5000                                # RN-01: capital cómodo
@@ -13,7 +14,7 @@ riesgo:
     - {dd_desde_pct: 0, dd_hasta_pct: 4, riesgo_pct: 1}                                 # RN-02
     - {dd_desde_pct: 4, dd_hasta_pct: 6, riesgo_pct: 0.75}                              # RN-02
     - {dd_desde_pct: 6, dd_hasta_pct: 8, riesgo_pct: 0.5, sin_entradas_resto_mes: true} # RN-02
-    - {dd_desde_pct: 8, dd_hasta_pct: 10, riesgo_pct: null}                             # RN-02 no da el riesgo entre 8 % y 10 % · pendiente
+    - {dd_desde_pct: 8, dd_hasta_pct: 10, riesgo_pct: 0.5, sin_entradas_resto_mes: true} # propuesta panel 28-nov-2026 · RN-02: el tramo 6–8 % rige hasta el umbral de revisión (10 %)
     - {dd_desde_pct: 10, riesgo_pct: 0, revision: true}                                 # RN-02: ≥ 10 % → cero y revisión
   subir_escalon_operaciones_min: 5              # RN-02: operaciones cerradas en el escalón para subir
   racha:
@@ -54,6 +55,15 @@ objetivo:
 
 gestion:
   variantes: [sin_be, be_1r, be_1_5r, trailing_2atr_tras_1r]   # RN-09: variantes permitidas; se elige una por estrategia
+
+robustez:                                       # RN-26 · RN-28 · RN-31: 6 variantes a ≤ 20 % del valor base; pasa o no pasa, nunca se adopta
+  variantes:                                    # propuesta panel 28-nov-2026 · RF-10: la misma lista corre para E1, E2 y E3
+    - {ruta: stop.atr_mult, valor: 1.2}         # propuesta panel 28-nov-2026 · RN-07 −20 %: stop más corto (E1, E2, E3)
+    - {ruta: stop.atr_mult, valor: 1.8}         # propuesta panel 28-nov-2026 · RN-07 +20 %: stop más largo (E1, E2, E3)
+    - {ruta: stop.atr_periodo, valor: 12}       # propuesta panel 28-nov-2026 · RN-07 −14 %: ATR más nervioso en stops, filtros y trailing (E1, E2, E3)
+    - {ruta: stop.atr_periodo, valor: 16}       # propuesta panel 28-nov-2026 · RN-07 +14 %: ATR más lento (E1, E2, E3)
+    - {ruta: objetivo.r, valor: 2.4}            # propuesta panel 28-nov-2026 · RN-08 +20 %: objetivo más lejos, más salidas por tiempo y más financiación (E1, E2)
+    - {ruta: e3.sin_tendencia_atr, valor: 1.2}  # propuesta panel 28-nov-2026 · RN-22 +20 %: admite «rango» con algo de tendencia (E3)
 
 salidas:
   dia_sin_1r: 15                                # RN-10: día 15 sin +1R → cerrar

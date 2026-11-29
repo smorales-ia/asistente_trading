@@ -5,9 +5,14 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
 // RF-02 · C5 a C10. Los yaml se parsean aquí directo: el lector config.ts no fija nombres en la spec.
+// Desde el 28-nov-2026 los valores que la Spec no daba son los del panel de expertos (prereg.md, «## Respuestas del
+// panel (28-nov-2026)»); un null que queda es una decisión escrita («sin tope»), no un pendiente.
 const CARPETA = join(dirname(fileURLToPath(import.meta.url)), '..', 'config')
 const leer = (n: string): string => readFileSync(join(CARPETA, n), 'utf8')
 const yamlDe = (n: string): any => parse(leer(n))
+const SECCION_RESPUESTAS = '## Respuestas del panel (28-nov-2026)'
+const escapar = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const RE_RESPUESTAS = new RegExp(`^${escapar(SECCION_RESPUESTAS)}\\s*$`, 'm')
 
 function en(obj: any, ruta: string): unknown {
   let x = obj
@@ -108,9 +113,19 @@ describe('config · params.yaml', () => {
     expect(esc[0]).toEqual({ dd_desde_pct: 0, dd_hasta_pct: 4, riesgo_pct: 1 })
     expect(esc[1]).toEqual({ dd_desde_pct: 4, dd_hasta_pct: 6, riesgo_pct: 0.75 })
     expect(esc[2]).toEqual({ dd_desde_pct: 6, dd_hasta_pct: 8, riesgo_pct: 0.5, sin_entradas_resto_mes: true })
-    expect(esc[3]).toEqual({ dd_desde_pct: 8, dd_hasta_pct: 10, riesgo_pct: null })
+    expect(esc[3]).toEqual({ dd_desde_pct: 8, dd_hasta_pct: 10, riesgo_pct: 0.5, sin_entradas_resto_mes: true })
     expect(esc[4]).toEqual({ dd_desde_pct: 10, riesgo_pct: 0, revision: true })
     expect('dd_hasta_pct' in (esc[4] as object)).toBe(false)
+
+    // RN-26 · RN-28 · RN-31: las 6 variantes de robustez del panel (RF-10 P2).
+    expect(en(p, 'robustez.variantes')).toEqual([
+      { ruta: 'stop.atr_mult', valor: 1.2 },
+      { ruta: 'stop.atr_mult', valor: 1.8 },
+      { ruta: 'stop.atr_periodo', valor: 12 },
+      { ruta: 'stop.atr_periodo', valor: 16 },
+      { ruta: 'objetivo.r', valor: 2.4 },
+      { ruta: 'e3.sin_tendencia_atr', valor: 1.2 },
+    ])
   })
 
   it('C6 · params.yaml sin parámetros por activo', () => {
@@ -161,7 +176,7 @@ describe('config · criteria.yaml', () => {
 })
 
 describe('config · instruments.yaml', () => {
-  it('C8 · instruments.yaml trae los valores de la Spec y null donde no los da', () => {
+  it('C8 · instruments.yaml trae los valores de la Spec y, donde no los da, los del panel', () => {
     const a = yamlDe('instruments.yaml').activos as Record<string, Record<string, any>>
     expect(Object.keys(a).sort()).toEqual([...IDS].sort())
     const g = (id: string, campo: string): unknown => a[id]?.[campo]
@@ -178,32 +193,47 @@ describe('config · instruments.yaml', () => {
       xauusd: { valor: 0.5, unidad: 'usd' },
       eurusd: { valor: 1.4, unidad: 'pips' },
       btcusdt: { valor: 0.15, unidad: 'pct' },
+      // panel 28-nov-2026 (RN-15)
+      dax: { valor: 2.5, unidad: 'pt' },
+      usdjpy: { valor: 0.016, unidad: 'pt' },
+      ethusdt: { valor: 0.15, unidad: 'pct' },
+      xagusd: { valor: 0.05, unidad: 'usd' },
     }
     for (const [id, v] of Object.entries(costos)) expect(g(id, 'costo_por_operacion'), id).toEqual(v)
 
-    const tasas: Record<string, [number, number | null]> = {
+    const tasas: Record<string, [number, number]> = {
       spx: [6.39, -1.39],
       ndx: [6.39, -1.39],
-      xauusd: [6, null],
+      xauusd: [6, 1],
       eurusd: [2.9, -0.9],
       btcusdt: [0, 0],
+      // panel 28-nov-2026 (RN-16)
+      dax: [4.95, 0.1],
+      usdjpy: [-1.5, 4],
+      ethusdt: [0, 0],
+      xagusd: [6, 1],
     }
     for (const [id, [l, c]] of Object.entries(tasas)) {
       expect(g(id, 'tasa_largo'), `tasa_largo ${id}`).toBe(l)
       expect(g(id, 'tasa_corto'), `tasa_corto ${id}`).toBe(c)
     }
 
-    for (const [id, v] of Object.entries({ spx: 2.5, ndx: 2.5, xauusd: 2.5, eurusd: 1.2 })) expect(g(id, 'stop_tope_pct'), id).toBe(v)
+    const topes: Record<string, number | null> = { spx: 2.5, ndx: 2.5, xauusd: 2.5, eurusd: 1.2, dax: 2.5, usdjpy: 1.2, xagusd: 2.5, btcusdt: null, ethusdt: null }
+    for (const [id, v] of Object.entries(topes)) expect(g(id, 'stop_tope_pct'), id).toBe(v)
 
-    const pasos: Record<string, [number, string]> = { spx: [0.01, 'USD/pt'], ndx: [0.01, 'USD/pt'], xauusd: [0.1, 'oz'], eurusd: [0.01, 'lote'] }
+    const pasos: Record<string, [number, string]> = {
+      spx: [0.01, 'USD/pt'], ndx: [0.01, 'USD/pt'], xauusd: [0.1, 'oz'], eurusd: [0.01, 'lote'],
+      btcusdt: [0.00001, 'BTC'], dax: [0.01, 'EUR/pt'], usdjpy: [0.01, 'lote'], ethusdt: [0.0001, 'ETH'], xagusd: [1, 'oz'],
+    }
     for (const [id, [p, u]] of Object.entries(pasos)) {
       expect(g(id, 'paso'), `paso ${id}`).toBe(p)
       expect(g(id, 'paso_unidad'), `paso_unidad ${id}`).toBe(u)
     }
     expect(g('eurusd', 'activo_v1')).toBe(false)
 
-    for (const id of ['xauusd', 'eurusd', 'usdjpy', 'xagusd']) expect(g(id, 'session_close_utc'), id).toEqual({ invierno: '22:00', verano: '21:00' })
+    for (const id of ['xauusd', 'eurusd', 'usdjpy', 'xagusd', 'dax']) expect(g(id, 'session_close_utc'), id).toEqual({ invierno: '22:00', verano: '21:00' })
     for (const id of ['spx', 'ndx']) expect(g(id, 'session_close_utc'), id).toEqual({ invierno: '21:00', verano: '20:00' })
+    for (const id of ['btcusdt', 'ethusdt']) expect(g(id, 'session_close_utc'), id).toEqual({ invierno: '00:00', verano: '00:00' })
 
     const clases: Record<string, string> = {
       spx: 'indice', ndx: 'indice', dax: 'indice', xauusd: 'oro', xagusd: 'plata',
@@ -225,13 +255,21 @@ describe('config · instruments.yaml', () => {
     }
     for (const [id, v] of Object.entries(fuentes)) expect(g(id, 'fuente_datos'), `fuente_datos ${id}`).toEqual(v)
 
-    for (const id of IDS)
-      for (const campo of ['valor_por_paso', 'minimo_nocional', 'margen_pct', 'tasa_revisada_el', 'tasa_fuente'])
-        expect(g(id, campo), `${campo} ${id}`).toBeNull()
-    for (const id of noVistos)
-      for (const campo of ['costo_por_operacion', 'tasa_largo', 'tasa_corto', 'paso', 'stop_tope_pct']) expect(g(id, campo), `${campo} ${id}`).toBeNull()
-    for (const campo of ['paso', 'stop_tope_pct']) expect(g('btcusdt', campo), `${campo} btcusdt`).toBeNull()
-    for (const id of ['dax', 'btcusdt', 'ethusdt']) expect(g(id, 'session_close_utc'), `session_close_utc ${id}`).toBeNull()
+    // panel 28-nov-2026 (RN-03): valor por paso en USD por 1,0 de precio, mínimo nocional y margen.
+    const tamano: Record<string, [number, number, number]> = {
+      spx: [0.01, 0, 5], ndx: [0.01, 0, 5], xauusd: [0.1, 0, 5], eurusd: [1000, 0, 3.33], btcusdt: [0.00001, 5, 100],
+      dax: [0.011, 0, 5], usdjpy: [6.4, 0, 3.33], ethusdt: [0.0001, 5, 100], xagusd: [1, 0, 10],
+    }
+    for (const [id, [v, m, mg]] of Object.entries(tamano)) {
+      expect(g(id, 'valor_por_paso'), `valor_por_paso ${id}`).toBe(v)
+      expect(g(id, 'minimo_nocional'), `minimo_nocional ${id}`).toBe(m)
+      expect(g(id, 'margen_pct'), `margen_pct ${id}`).toBe(mg)
+    }
+    // RN-17: fecha y fuente de las tasas en los 9 activos.
+    for (const id of IDS) {
+      expect(g(id, 'tasa_revisada_el'), `tasa_revisada_el ${id}`).toBe('2026-11-28')
+      expect(typeof g(id, 'tasa_fuente') === 'string' && (g(id, 'tasa_fuente') as string).length > 0, `tasa_fuente ${id}`).toBe(true)
+    }
   })
 })
 
@@ -244,10 +282,10 @@ describe('config · citas y pendientes', () => {
     return sinComillas.replace(/^\s*(-\s+)?[^\s:{}[\],]+:(\s|$)/, ' ').replace(/^\s*-\s+/, ' ')
   }
 
-  it('C9 · cada valor con su cita y cada null en Pendientes', () => {
+  it('C9 · cada valor con su cita y cada null en las Respuestas del panel', () => {
     const prereg = leer('prereg.md')
-    const pendientes = prereg.split(/^## Pendientes\s*$/m)[1] ?? ''
-    expect(pendientes.length, 'prereg.md debe tener ## Pendientes').toBeGreaterThan(0)
+    const pendientes = prereg.split(RE_RESPUESTAS)[1] ?? ''
+    expect(pendientes.length, `prereg.md debe tener ${SECCION_RESPUESTAS}`).toBeGreaterThan(0)
     const sinCita: string[] = []
     const sinPendiente: string[] = []
     for (const n of ARCHIVOS) {
@@ -255,26 +293,32 @@ describe('config · citas y pendientes', () => {
         const valor = valorDeLinea(linea)
         const comentario = /#(.*)$/.exec(linea.replace(/"[^"]*"|'[^']*'/g, '""'))?.[1] ?? ''
         if (/(^|[\s:[,{])-?\d+(\.\d+)?(?=$|[\s,\]}])/.test(valor) && !/(RN|RF|D)-\d{2}/.test(comentario)) sinCita.push(`${n}.yaml:${i + 1}`)
-        if (/(^|[\s:[,{])null(?=$|[\s,\]}])/.test(valor) && !/pendiente/.test(comentario)) sinPendiente.push(`${n}.yaml:${i + 1}`)
+        if (/(^|[\s:[,{])null(?=$|[\s,\]}])/.test(valor) && !/pendiente|sin tope/.test(comentario)) sinPendiente.push(`${n}.yaml:${i + 1}`)
       })
     }
     expect(sinCita, 'líneas con número sin cita').toEqual([])
-    expect(sinPendiente, 'líneas null sin # pendiente').toEqual([])
+    expect(sinPendiente, 'líneas null sin # pendiente ni # sin tope').toEqual([])
     const faltan: string[] = []
     for (const n of ARCHIVOS) for (const ruta of hojasNull(yamlDe(`${n}.yaml`), n)) if (!pendientes.includes(ruta)) faltan.push(ruta)
-    expect(faltan, 'hojas null ausentes de ## Pendientes').toEqual([])
-    expect(hojasNull(yamlDe('instruments.yaml'), 'instruments')).toContain('instruments.activos.dax.tasa_largo')
-    expect(hojasNull(yamlDe('params.yaml'), 'params')).toContain('params.riesgo.escalera.3.riesgo_pct')
+    expect(faltan, `hojas null ausentes de ${SECCION_RESPUESTAS}`).toEqual([])
+    // Los únicos null que quedan son decisiones escritas: cripto spot sin tope de stop (RN-07).
+    expect(hojasNull(yamlDe('instruments.yaml'), 'instruments').sort()).toEqual([
+      'instruments.activos.btcusdt.stop_tope_pct',
+      'instruments.activos.ethusdt.stop_tope_pct',
+    ])
+    expect(hojasNull(yamlDe('params.yaml'), 'params')).toEqual([])
+    expect(hojasNull(yamlDe('criteria.yaml'), 'criteria')).toEqual([])
   })
 
-  it('C10 · prereg.md con sus secciones, sus pendientes y una sola línea de hash', () => {
+  it('C10 · prereg.md con sus secciones, las respuestas del panel y una sola línea de hash', () => {
     const md = leer('prereg.md')
-    for (const h of ['## Reglas', '## Variantes permitidas', '## Criterios', '## Expectativa a 6 meses', '## Pendientes'])
-      expect(md, h).toMatch(new RegExp(`^${h}\\s*$`, 'm'))
+    for (const h of ['## Reglas', '## Variantes permitidas', '## Criterios', '## Expectativa a 6 meses', SECCION_RESPUESTAS])
+      expect(md, h).toMatch(new RegExp(`^${escapar(h)}\\s*$`, 'm'))
+    expect(md, 'ya no hay ## Pendientes').not.toMatch(/^## Pendientes\s*$/m)
     const expectativa = md.split(/^## Expectativa a 6 meses\s*$/m)[1] ?? ''
     expect(expectativa).toContain('−8 % a +5 %')
     expect(expectativa).toContain('30–60 operaciones')
-    const pend = md.split(/^## Pendientes\s*$/m)[1] ?? ''
+    const pend = md.split(RE_RESPUESTAS)[1] ?? ''
     for (const r of [
       'instruments.activos.usdjpy.permite_corto',
       'instruments.activos.xagusd.permite_corto',
