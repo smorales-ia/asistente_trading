@@ -83,9 +83,8 @@ marca aquí.
 Decisión: [ADR-003](decisiones/ADR-003-despertador-supabase-n8n.md). El workflow `RD-despertador`
 (`n8n/workflows/pruebas/RD-despertador.json`) corre en la instancia de pruebas del n8n de la fábrica a las 09:00 y
 21:00 de Chile y pide `GET /storage/v1/bucket` a `iapro-dev` y a `iapro-qa` con la clave publicable de cada uno.
-Una ejecución en verde = ese proyecto recibió una consulta real. Estado (28-nov-2026): workflow y credenciales
-creados y el workflow **encendido**; las credenciales tienen un valor de relleno hasta que Sergio pegue las dos claves
-publicables (pasos 1 y 3 de abajo). Mientras tanto cada ejecución queda en rojo.
+Una ejecución en verde = ese proyecto recibió una consulta real. Estado: **encendido y probado** (verificado
+2026-11-28 · pantalla · cuentas-y-accesos): claves pegadas por Sergio y una ejecución manual en verde por proyecto.
 
 Cómo se carga (una vez; Claude marca cada botón en el navegador de la app):
 1. n8n de pruebas → **Overview → Create → Credential** → «Header Auth» → nombre `RD-supabase-dev-publica`,
