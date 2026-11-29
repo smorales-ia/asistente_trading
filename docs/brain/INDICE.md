@@ -32,7 +32,7 @@ La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de in
 | Factory en la nube (etiqueta `fabrica`, rutinas «Fábrica» y «Reanudador», disparo) | [rutinas-fabrica](rutinas-fabrica.md) · `.github/README.md` §Auto-merge |
 | Puesta en marcha que hace Sergio (secretos, rutinas, merges de la Fase 0) | [visita-1](visita-1.md) · Spec §16.3 |
 | Guiar a Sergio en pantalla (un botón, un secreto que pega, un merge, una rutina, v0) | [sergio-en-pantalla](sergio-en-pantalla.md) |
-| La llave de tanda (`.fabrica/llave.json`) y el plan de la Tanda 1 | `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` · skill `fabrica` §Con llave |
+| La llave de tanda (`.fabrica/llave.json`, borrada al entrar la Tanda 1) y su plan | `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` · skill `fabrica` §Con llave |
 | Un pedido grande en un solo PR (issue «Tanda:», fase «solo specs», bloques) | Spec §16.4 (texto de los dos issues) · §3.4 y §4.5 (bloques) · skill `fabrica` §Tanda · DF-041 de la fábrica |
 | Aprendizaje de la fábrica (capturas, bibliotecario, libro mayor, batería ciega) | `.fabrica/README.md` · `.claude/agents/bibliotecario.md` · [pruebas/bateria-ciega.json](pruebas/bateria-ciega.json) |
 | Portabilidad del producto (instalarlo en otra empresa sin la fábrica) | Spec §12.6 y RNF-11 · `scripts/producto/portabilidad.check.mjs` (RT-13) · `docs/INSTALL.md` (cuando exista, Tanda 2) |
