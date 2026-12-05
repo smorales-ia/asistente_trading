@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 31,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukACTRXjuZ5Ua3Kiehw",
+  "fecha": "2026-12-05T03:05:00Z",
+  "paso": "recepcion",
+  "operacion": {
+    "minutos": 5,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Un pedido que cambia una regla de trading (RN) o un criterio de RF ya decidido por el responsable en el issue, pero sin integrar en la Spec ni en el pre-registro, se bloquea en la recepción: conviene integrar primero la decisión en la Spec (bump) y en prereg.md y después disparar el pedido.",
+      "firma": "pedido/decision-sin-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-12", "RF-07"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 31 recepcion ok", "extracto": "00-recepcion.md declara BLOQUEADO: usa «bloquear» con su motivo" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

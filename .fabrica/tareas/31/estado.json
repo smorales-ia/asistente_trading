@@ -2,16 +2,26 @@
   "id": "31",
   "titulo": "[pedido] Viernes en índices, oro y plata: la señal del viernes se coloca para el lunes (SC-15 y SC-16)",
   "rama": "fabrica/31-viernes-indices-oro-plata",
-  "etapa": "recepcion",
+  "etapa": "bloqueada",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "recepcion",
+    "motivo": "recepcion: decisión de producto — la regla del viernes (SC-15/SC-16) cambia RN-12 y RF-07 de la Spec (§3.3 y §5.1) y prereg.md (config/**), y la Spec no tiene la decisión integrada ni bump de versión",
+    "fecha": "2026-12-05T03:02:24.202Z"
+  },
   "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
       "resultado": "iniciada",
       "fecha": "2026-12-05T03:00:47.166Z",
+      "sesion": "cse_019NUukACTRXjuZ5Ua3Kiehw"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "BLOQUEADO: recepcion: decisión de producto — la regla del viernes (SC-15/SC-16) cambia RN-12 y RF-07 de la Spec (§3.3 y §5.1) y prereg.md (config/**), y la Spec no tiene la decisión integrada ni bump de versión",
+      "fecha": "2026-12-05T03:02:24.202Z",
       "sesion": "cse_019NUukACTRXjuZ5Ua3Kiehw"
     }
   ]
