@@ -112,6 +112,12 @@
       "resultado": "medio",
       "fecha": "2026-12-05T04:22:44.257Z",
       "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "retomada",
+      "fecha": "2026-12-05T07:52:52.059Z",
+      "sesion": "cse_019NUukArTRZ6vZUdMLtci78"
     }
   ],
   "desbloqueos": [
