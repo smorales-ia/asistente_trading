@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · desbloqueada: OK explícito de Sergio (5-dic-2026, en el chat del PC) para cambiar la línea de fin de semana de prereg.md y recalcular su canonical_hash; anotado en el issue",
-    "desde": "2026-12-05T03:53:00.090Z",
-    "ultima": "2026-12-05T03:53:00.090Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -45,6 +41,12 @@
       "etapa": "recepcion",
       "resultado": "desbloqueada: OK explícito de Sergio (5-dic-2026, en el chat del PC) para cambiar la línea de fin de semana de prereg.md y recalcular su canonical_hash; anotado en el issue",
       "fecha": "2026-12-05T03:53:00.090Z"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T03:53:48.608Z",
+      "sesion": "cse_019NUukA7eSjuZJf3ZktDb5U"
     }
   ],
   "desbloqueos": [
