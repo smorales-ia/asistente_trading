@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 32,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T03:15:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea; Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/32/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/contexto.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: reutilicé alinearVelas, leerCrudo y textoManifiesto (único escritor del manifiesto) en vez de crear otro re-muestreo o un segundo escritor.",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/manifiesto.ts", "extracto": "textoManifiesto agrega costura; actualizarManifiesto y descargar la heredan sin cambios" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Re-muestrear desde 4h con la lógica de 1h descarta el último día: el cierre de la última vela de origen depende del timeframe de la fuente.",
+      "firma": "tests/remuestreo-cierre-ultima-vela",
+      "alcance": "proyecto",
+      "sintoma": "C2 con Bitstamp de 12 velas no emitiría el día 2017-08-16 (cierre de la última = 20:00 + 1h < 24:00).",
+      "solucion": "alinearVelas recibe timeframeFuente y usa su duración para el cierre de la última vela.",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/velas/alinear.ts", "extracto": "const cierreUltima = Date.parse(ultima.ts_utc) + duracionFuente" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "construir.test.ts › C2 (caso n = 12)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

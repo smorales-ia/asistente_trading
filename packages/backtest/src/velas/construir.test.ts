@@ -96,14 +96,23 @@ const sha = (ruta: string): string => createHash('sha256').update(readFileSync(r
 
 // XAUUSD 1h: desde el domingo 2024-01-14T22:00Z, 72 horas (sesiones del lunes 15, martes 16 y miércoles 17)
 const XAU_1H: Serie = { fuente: 'dukascopy', simbolo: 'XAUUSD', tf: '1h', desde: '2024-01-14T22:00:00Z', n: 72, paso: H, base: 2050 }
-const BTC_4H: Serie = { fuente: 'binance', simbolo: 'BTCUSDT', tf: '4h', desde: '2024-01-01T00:00:00Z', n: 12, paso: 4 * H, base: 42000 }
-const BTC_1D: Serie = { fuente: 'binance', simbolo: 'BTCUSDT', tf: '1d', desde: '2024-01-01T00:00:00Z', n: 5, paso: 24 * H, base: 42000 }
+// Empalme de btcusdt (SC-24): Bitstamp hasta 2017-08-16 y Binance desde 2017-08-17
+const BTC_BS: Serie = { fuente: 'bitstamp', simbolo: 'BTCUSD', tf: '4h', desde: '2017-08-15T00:00:00Z', n: 24, paso: 4 * H, base: 4000 }
+const BTC_4H: Serie = { fuente: 'binance', simbolo: 'BTCUSDT', tf: '4h', desde: '2017-08-17T04:00:00Z', n: 11, paso: 4 * H, base: 4300 }
+const BTC_1D: Serie = { fuente: 'binance', simbolo: 'BTCUSDT', tf: '1d', desde: '2017-08-17T00:00:00Z', n: 2, paso: 24 * H, base: 4300 }
+const SESION_BTC = '    session_close_utc: {invierno: "00:00", verano: "00:00"}'
+const filasNum = (raiz: string, nombre: string): (string | number)[][] =>
+  readFileSync(join(raiz, 'data', 'velas', nombre), 'utf8')
+    .split('\n')
+    .filter((l) => l !== '')
+    .slice(1)
+    .map((l) => l.split(',').map((v, i) => (i === 0 ? v : Number(v))))
 
 describe('construir · orden velas', () => {
   it('C10 · archivos de velas canónicos y reproducibles', async () => {
     const raiz = mkdtempSync(join(tmpdir(), 'velas-'))
-    sembrar(raiz, [XAU_1H, BTC_4H, BTC_1D])
-    const yaml = config({ xauusd: SESION_XAU, btcusdt: '    session_close_utc: null' })
+    sembrar(raiz, [XAU_1H, BTC_BS, BTC_4H, BTC_1D])
+    const yaml = config({ xauusd: SESION_XAU, btcusdt: SESION_BTC })
 
     const r = await correr(raiz, yaml)
     expect(r.codigo).toBe(0)
@@ -126,6 +135,70 @@ describe('construir · orden velas', () => {
     expect(r2.codigo).toBe(0)
     const despues = velasEscritas(raiz).map((n) => sha(join(raiz, 'data', 'velas', n)))
     expect(despues).toEqual(antes)
+  })
+
+  it('C1 · btcusdt 4h: Bitstamp hasta 2017-08-16 y Binance desde 2017-08-17', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'velas-'))
+    sembrar(raiz, [BTC_BS, BTC_4H, BTC_1D])
+    const r = await correr(raiz, config({ btcusdt: SESION_BTC }))
+    expect(r.codigo).toBe(0)
+    const f = filasNum(raiz, 'btcusdt_4h.csv')
+    expect(f).toHaveLength(23)
+    expect(f.slice(0, 12).map((x) => x[0])).toEqual(Array.from({ length: 12 }, (_, i) => iso(Date.parse('2017-08-15T00:00:00Z') + i * 4 * H)))
+    expect(f.slice(0, 12).map((x) => x[1])).toEqual(Array.from({ length: 12 }, (_, i) => 4000 + i))
+    expect(f.slice(12).map((x) => x[0])).toEqual(Array.from({ length: 11 }, (_, i) => iso(Date.parse('2017-08-17T04:00:00Z') + i * 4 * H)))
+    expect(f.slice(12).map((x) => x[1])).toEqual(Array.from({ length: 11 }, (_, i) => 4300 + i))
+    const bs = filasNum(raiz, 'btcusdt_4h.csv').slice(0, 12)
+    const fuente = readFileSync(join(raiz, 'data', 'raw', 'bitstamp', 'BTCUSD', '4h', '2017-08.csv'), 'utf8')
+      .split('\n').filter((l) => l !== '').slice(1, 13).map((l) => l.split(',').map((v, i) => (i === 0 ? v : Number(v))))
+    expect(bs).toEqual(fuente)
+    expect(f.some((x) => x[0] === '2017-08-17T00:00:00Z')).toBe(false)
+    expect(f.some((x) => (x[1] as number) >= 4012 && (x[1] as number) <= 4023)).toBe(false)
+  })
+
+  it('C2 · btcusdt diario: Bitstamp 4h re-muestreado hasta 2017-08-16 y Binance 1d desde 2017-08-17', async () => {
+    const esperado = [
+      ['2017-08-15T00:00:00Z', 4000, 4007.5, 3998.5, 4005.5, 70],
+      ['2017-08-16T00:00:00Z', 4006, 4013.5, 4004.5, 4011.5, 71],
+      ['2017-08-17T00:00:00Z', 4300, 4302.5, 4298.5, 4300.5, 10],
+      ['2017-08-18T00:00:00Z', 4301, 4303.5, 4299.5, 4301.5, 11],
+    ]
+    for (const n of [24, 12]) {
+      const raiz = mkdtempSync(join(tmpdir(), 'velas-'))
+      sembrar(raiz, [{ ...BTC_BS, n }, BTC_4H, BTC_1D])
+      const r = await correr(raiz, config({ btcusdt: SESION_BTC }))
+      expect(r.codigo, String(n)).toBe(0)
+      expect(filasNum(raiz, 'btcusdt_1d.csv'), String(n)).toEqual(esperado)
+    }
+  })
+
+  it('C3 · falta un tramo del empalme y la orden falla', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'velas-'))
+    sembrar(raiz, [BTC_4H, BTC_1D])
+    const r = await correr(raiz, config({ btcusdt: SESION_BTC }))
+    expect(r.codigo).not.toBe(0)
+    expect(texto(r)).toContain('btcusdt')
+    expect(texto(r)).toContain('bitstamp')
+    expect(velasEscritas(raiz)).toEqual([])
+
+    const raiz2 = mkdtempSync(join(tmpdir(), 'velas-'))
+    sembrar(raiz2, [BTC_BS])
+    const r2 = await correr(raiz2, config({ btcusdt: SESION_BTC }))
+    expect(r2.codigo).not.toBe(0)
+    expect(texto(r2)).toContain('btcusdt')
+    expect(texto(r2)).toContain('binance')
+    expect(velasEscritas(raiz2)).toEqual([])
+  })
+
+  it('C4 · cierre pendiente: btcusdt sin diario y con 4h', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'velas-'))
+    sembrar(raiz, [BTC_BS, BTC_4H, BTC_1D])
+    const r = await correr(raiz, config({ btcusdt: '    session_close_utc: null' }))
+    expect(r.codigo).toBe(0)
+    expect(velasEscritas(raiz)).toEqual(['btcusdt_4h.csv'])
+    expect(filasNum(raiz, 'btcusdt_4h.csv')).toHaveLength(23)
+    expect(texto(r)).toContain('btcusdt')
+    expect(texto(r)).toContain('session_close_utc')
   })
 
   it('C11 · cierre de sesión ausente o mal formado hace fallar la orden', async () => {

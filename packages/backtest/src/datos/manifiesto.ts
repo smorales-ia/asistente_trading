@@ -1,10 +1,15 @@
-// `data/manifest.json` (RF-03 · RNF-08): arreglo con una entrada por archivo de `data/raw/`, ordenado por `path`.
+// `data/manifest.json` (RF-03 · RNF-08): arreglo con una entrada por archivo de `data/raw/`, ordenado por `path`. Los
+// archivos del mes de la costura de BTC (Bitstamp hasta 2017-08-16, Binance desde 2017-08-17, issue #32) llevan además
+// la clave `costura` (constante `COSTURA_BTC` de `velas/origen.ts`, la misma que usa el empalme de las velas).
 // Disposición de la caché (RF-03 S3): `data/raw/<fuente>/<símbolo sin caracteres fuera de [A-Za-z0-9_-]>/<tf>/<AAAA-MM>.csv`.
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { COSTURA_BTC, ORIGEN } from '../velas/origen.ts'
 
 export const RUTA_MANIFIESTO = 'data/manifest.json'
+
+export type Costura = { -readonly [K in keyof typeof COSTURA_BTC]: (typeof COSTURA_BTC)[K] }
 
 export interface EntradaManifiesto {
   path: string
@@ -14,6 +19,8 @@ export interface EntradaManifiesto {
   first_ts: string
   last_ts: string
   sha256: string
+  /** Solo en los archivos del mes de la costura de BTC (issue #32): la pone `textoManifiesto`. */
+  costura?: Costura
 }
 
 /** Nombre de carpeta del símbolo (`^GSPC` → `GSPC`). */
@@ -47,7 +54,22 @@ export function leerManifiesto(raiz: string): EntradaManifiesto[] | null {
 const ordenar = (entradas: readonly EntradaManifiesto[]): EntradaManifiesto[] =>
   [...entradas].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 
-/** Texto canónico del manifiesto: claves en orden fijo, entradas por `path`, 2 espacios y salto final. */
+/** Archivos que contienen la costura de BTC: el mes de cada lado en cada serie de los empalmes de `ORIGEN`. */
+function rutasCostura(): Set<string> {
+  const rutas = new Set<string>()
+  for (const o of Object.values(ORIGEN[COSTURA_BTC.activo] ?? {})) {
+    if (o?.modo !== 'empalme') continue
+    rutas.add(rutaMes(o.antes.fuente, o.antes.simbolo, o.antes.timeframe, COSTURA_BTC.bitstamp_hasta.slice(0, 7)))
+    rutas.add(rutaMes(o.despues.fuente, o.despues.simbolo, o.despues.timeframe, COSTURA_BTC.binance_desde.slice(0, 7)))
+  }
+  return rutas
+}
+const RUTAS_COSTURA = rutasCostura()
+
+/**
+ * Texto canónico del manifiesto: claves en orden fijo (las 7 de RF-03 y, solo en los archivos de la costura de BTC,
+ * `costura` al final), entradas por `path`, 2 espacios y salto final.
+ */
 export function textoManifiesto(entradas: readonly EntradaManifiesto[]): string {
   const limpias = ordenar(entradas).map((e) => ({
     path: e.path,
@@ -57,6 +79,7 @@ export function textoManifiesto(entradas: readonly EntradaManifiesto[]): string 
     first_ts: e.first_ts,
     last_ts: e.last_ts,
     sha256: e.sha256,
+    ...(RUTAS_COSTURA.has(e.path) ? { costura: { ...COSTURA_BTC } } : {}),
   }))
   return JSON.stringify(limpias, null, 2) + '\n'
 }

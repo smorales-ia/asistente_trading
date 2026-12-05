@@ -55,6 +55,31 @@ describe('verificar-datos', () => {
     expect(texto(r)).toContain(RUTAS[2] as string)
   })
 
+  it('C8 · un manifiesto con costura sigue verificando', async () => {
+    const rutas = ['data/raw/bitstamp/BTCUSD/4h/2017-08.csv', 'data/raw/binance/BTCUSDT/4h/2017-08.csv', 'data/raw/binance/BTCUSDT/1d/2017-08.csv']
+    const raiz = mkdtempSync(join(tmpdir(), 'verificar-'))
+    const entradas = rutas.map((path, i) => {
+      const contenido = `ts_utc,open,high,low,close,volume\n2017-08-0${i + 1}T00:00:00Z,1,2,0.5,1.5,10\n`
+      mkdirSync(dirname(join(raiz, path)), { recursive: true })
+      writeFileSync(join(raiz, path), contenido)
+      return {
+        path,
+        source_url: `https://ejemplo.invalid/${i}`,
+        downloaded_at_utc: '2026-11-26T20:00:00Z',
+        rows: 1,
+        first_ts: '2017-08-01T00:00:00Z',
+        last_ts: '2017-08-01T00:00:00Z',
+        sha256: createHash('sha256').update(contenido).digest('hex'),
+        ...(i === 0 ? { costura: { activo: 'btcusdt', bitstamp_hasta: '2017-08-16', binance_desde: '2017-08-17', ajuste_precio: false } } : {}),
+      }
+    })
+    mkdirSync(join(raiz, 'data'), { recursive: true })
+    writeFileSync(join(raiz, 'data', 'manifest.json'), JSON.stringify(entradas, null, 2) + '\n')
+    const r = await verificarDatos({ raiz })
+    expect(r.codigo).toBe(0)
+    expect(texto(r)).toContain('3 archivos calzan con data/manifest.json')
+  })
+
   it('C19 · sin manifiesto no hay verificación', async () => {
     const raiz = mkdtempSync(join(tmpdir(), 'verificar-'))
     const r = await verificarDatos({ raiz })
