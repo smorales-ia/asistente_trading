@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 29,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T12:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-10 · RN-05 · RN-26 · §7.1 · D-11", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 · §5.1 · §5.3–§5.4 · §7.1 · §15 D-11", "util": "si" },
+      { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "seccion": "l. 77, 139, 209, 260", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/plan.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/correr.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/correr.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/rendimiento.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/elecciones.ts", "seccion": "l. 140–224", "util": "parcial" },
+      { "ruta": "packages/backtest/src/velas/origen.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-26 y RF-18 siguen diciendo base = 30 corridas / 30 filas; la decisión de Sergio (índices solo 1d) deja 24. Falta integrar SE-06 en la Spec.",
+      "sintoma": "La Spec pide 4h de ^GSPC y ^NDX (RN-26: 3 × 5 × 2 = 30) pero §7.1, RF-03 y D-11 solo dan diario para los índices.",
+      "causa_raiz": "Contradicción interna de la Spec: un bloque exige un dato que ninguna fuente declarada provee.",
+      "solucion": "La spec de #29 sigue la decisión del issue (pregunta 2 = A) y deja el texto de la Spec para SE-06.",
+      "firma": "spec/rn-26-base-sin-4h-indices",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-26", "RF-18", "RF-10", "D-11"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 466, "extracto": "| base | 3 estrategias × 5 activos × 2 timeframes = 30 |" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 280, "extracto": "Una corrida `base` en `dev` termina en verde y deja 30 filas nuevas en `backtests`" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 622, "extracto": "^GSPC, ^NDX, ^GDAXI diario | Yahoo (v1.1.0, D-11)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "El issue y RESPUESTAS (SC-04, SE-06) dicen «base = 26 corridas»; con 3 estrategias y 8 combinaciones con datos son 24.",
+      "sintoma": "26 no es múltiplo de 3 estrategias; quitar spx-4h y ndx-4h de 30 deja 24.",
+      "causa_raiz": "Error de cuenta en el documento del panel, copiado al issue.",
+      "solucion": "La spec usa 24 (sale de la regla, no de la cifra) y lo deja como P1 no bloqueante.",
+      "prevencion": "Al citar una cifra derivada de un documento de planes, recalcularla desde la regla antes de llevarla a un criterio.",
+      "firma": "spec/cifra-derivada-sin-recalcular",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-26"],
+      "evidencia": [
+        { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "linea": 209, "extracto": "plan.ts arma solo las combinaciones con datos (índices solo 1d; base = 26 corridas)" },
+        { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "linea": 260, "extracto": "base = combinaciones con datos: índices solo en diario (26)" },
+        { "ruta": "packages/backtest/src/matriz/plan.ts", "linea": 224, "extracto": "return ESTRATEGIAS.flatMap((e) => todasDiseno(params).map(...))" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "plan.test.ts › «C1 · plan base sin 4h de índices: 24 corridas»",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Quitar una combinación del plan base afecta también a gestion y veto (comparten todasDiseno); el issue solo nombraba base.",
+      "sintoma": "Si solo se recorta base, gestion falla igual en la validación previa por spx_4h.csv y la corrida automática no llega a la Puerta 1.",
+      "causa_raiz": "base, gestion y veto arman sus combinaciones con la misma función de plan.ts.",
+      "solucion": "La spec incluye gestion y veto en el SÍ (C2, C4).",
+      "prevencion": "Medir la premisa en el código (FA-48): buscar todos los usos de la función que se cambia.",
+      "firma": "metodo/premisa-usos-compartidos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/matriz/plan.ts", "linea": 121, "extracto": "const todasDiseno = (params: Yaml): Combinacion[] => ACTIVOS_DISENO.flatMap((a) => TIMEFRAMES.map(...))" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "plan.test.ts › «C2 · gestion y veto agrupan solo las 8 combinaciones con datos»",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

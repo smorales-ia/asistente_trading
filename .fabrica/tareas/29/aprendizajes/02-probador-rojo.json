@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 29,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T13:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/29/01-spec.md", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/plan.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/correr.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/rendimiento.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/origen.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "En un clon nuevo faltaba node_modules: vitest falló por 'Cannot find package yaml', no por el comportamiento; se instaló antes de medir el rojo.",
+      "sintoma": "Cannot find package 'yaml' imported from correr.test.ts",
+      "causa_raiz": "Dependencias sin instalar en la nube.",
+      "solucion": "pnpm install --frozen-lockfile y repetir.",
+      "firma": "nube/instalar-dependencias-antes-de-vitest",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "pnpm --filter backtest exec vitest run src/matriz/plan.test.ts src/matriz/correr.test.ts src/matriz/rendimiento.test.ts", "extracto": "Error: Cannot find package 'yaml' imported from .../correr.test.ts; tras instalar: Tests 7 failed | 11 passed (18)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "decision_tomada",
+      "resumen": "C5 pasa antes de construir (la validación ya frena por cualquier CSV faltante); queda como guarda de regresión y C3 es el rojo que obliga el cambio.",
+      "firma": "tests/guarda-que-ya-pasa-en-rojo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10"],
+      "evidencia": [
+        { "comando": "pnpm --filter backtest exec vitest run src/matriz/correr.test.ts", "extracto": "C3, C4, C17 fallan (código 1, esperado 0); C5 y C13 pasan" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

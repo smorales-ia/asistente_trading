@@ -3,6 +3,7 @@
 // (C31: ninguna fecha escrita aquí). No lee archivos: lo que depende de `results/` (variante elegida, veto, vivas) y de
 // `data/velas/` (rango de los no vistos) llega en `ctx`. Lanza `Error` si `params` no trae lo que el bloque necesita.
 import type { Estrategia, Timeframe } from 'radar-core'
+import { ORIGEN } from '../velas/origen.ts'
 
 export type Yaml = Record<string, unknown>
 
@@ -118,8 +119,11 @@ function combinacionDiseno(params: Yaml, activo: string, timeframe: Timeframe): 
   return { activo, timeframe, fecha_inicio, fecha_fin }
 }
 
+/** Las combinaciones de diseño: solo las que `velas` construye (`ORIGEN`); spx y ndx, solo en diario (Spec §7.1 · D-11 · #29). */
 const todasDiseno = (params: Yaml): Combinacion[] =>
-  ACTIVOS_DISENO.flatMap((a) => TIMEFRAMES.map((tf) => combinacionDiseno(params, a, tf)))
+  ACTIVOS_DISENO.flatMap((a) =>
+    TIMEFRAMES.filter((tf) => ORIGEN[a]?.[tf] !== undefined).map((tf) => combinacionDiseno(params, a, tf)),
+  )
 
 function una(
   bloque: string,

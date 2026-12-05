@@ -1,0 +1,76 @@
+{
+  "version": 3,
+  "issue": 29,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T03:09:28Z",
+  "paso": "revision-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Escala de severidad · §Candado · §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · C1–C7 · §6 Riesgo de datos y Seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/04-gate.json", "seccion": "sha d804ef1 · 9 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/29/issue.md", "seccion": "sin adjuntos; decisión pregunta 2 = A", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · plataformas.datos · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/origen.ts", "seccion": "ORIGEN: tabla estática sin I/O ni red", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/correr.ts", "seccion": "l. 173–176: conexionDesdeEntorno solo en el bloque prueba", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Para descartar una escritura a la base desde los tests de la CLI del backtest basta leer dónde se construye la conexión: solo el bloque prueba la arma, y los tests inyectan fetch y env.",
+      "sintoma": "C3, C4, C5 y C17 corren ejecutarCorrer con los bloques base y gestion; la spec §6 afirma «la tarea no escribe en ninguna base». Había que comprobarlo en el código y no en el informe (FA-111).",
+      "causa_raiz": "ejecutarCorrer recibe env y fetch por parámetro (correr.ts l. 36–37) y solo llama conexionDesdeEntorno(o.env, o.fetch) cuando bloque === 'prueba' (l. 173–176); base y gestion nunca tocan la red. Los tests pasan fetch simulado (fetchNunca / vi.fn()) y un env con valores de prueba obvios o vacío, y escriben solo en mkdtempSync(tmpdir()).",
+      "solucion": "Veredicto aprobado sin hallazgos: ninguna ruta a iapro-dev, iapro-qa ni prd desde el diff; sin secretos en las líneas agregadas (grep de bearer, api-key, token, secret, refs de Supabase, .env: 0 en código); sin cambios en .claude/, .github/ ni hooks; sin adjuntos ni datos de un caso real.",
+      "prevencion": "Cuando un test ejecute el despachador real de la CLI del backtest, verificar en correr.ts qué bloques construyen conexión y que el caso inyecta fetch y env: así la revisión mide la barrera en vez de confiar en la frase «sin red» de la spec.",
+      "firma": "tests/cli-backtest-conexion-solo-en-prueba",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/matriz/correr.ts", "linea": 175, "extracto": "if (bloque === 'prueba') { const c = conexionDesdeEntorno(o.env, o.fetch)" },
+        { "ruta": "packages/backtest/src/matriz/correr.test.ts", "linea": 270, "extracto": "ejecutarCorrer({ argv: ['--bloque', 'base'], raiz: r, env: ENV, fetch: fetchFalso as unknown as typeof fetch, simular })" },
+        { "ruta": "packages/backtest/src/matriz/rendimiento.test.ts", "linea": 79, "extracto": "ejecutarCorrer({ argv: ['--bloque', 'base'], raiz: r, env: {}, fetch: fetchFalso as unknown as typeof fetch })" },
+        { "comando": "git diff origin/dev...HEAD | grep -E '^\\+' | grep -iE 'bearer|x-api-key|api[_-]?key|token|secret|webhook|supabase\\.co|NEXT_PUBLIC|service_role|\\.env'", "extracto": "solo 2 líneas de 01-spec.md que dicen «sin secretos»; ninguna en código ni tests" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n conexionDesdeEntorno packages/backtest/src/matriz/correr.ts debe seguir mostrando una sola llamada, dentro del if de 'prueba'.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Filtrar las combinaciones del plan con la tabla estática ORIGEN (código) y no mirando data/velas/ en disco mantiene la validación previa como guarda: un CSV que falta de verdad sigue frenando el bloque.",
+      "sintoma": "El pedido decía «el 4h de índices queda sin datos y no hace caer el bloque»; una lectura literal habría llevado a omitir del plan lo que no esté en disco, escondiendo datos faltantes de una combinación que sí los tiene.",
+      "causa_raiz": "La spec lo prohibió en §3 NO y lo fijó con C5 (borrar xauusd_4h.csv o spx_1d.csv sigue dando código ≠ 0); el constructor usó ORIGEN[a]?.[tf] de velas/origen.ts (plan.ts l. 122–126), una tabla pura sin I/O, así que el plan es determinista (C17 mismos bytes) y no depende del estado del disco.",
+      "prevencion": "Cuando un pedido diga «lo que no tenga datos no debe hacer caer el proceso», exigir que la regla de omisión sea una tabla declarada en código y que un criterio pruebe que la falta de un dato declarado sigue frenando.",
+      "firma": "metodo/omision-declarada-no-por-estado-del-disco",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10", "RN-26", "D-11"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/matriz/plan.ts", "linea": 125, "extracto": "TIMEFRAMES.filter((tf) => ORIGEN[a]?.[tf] !== undefined).map((tf) => combinacionDiseno(params, a, tf))" },
+        { "ruta": "packages/backtest/src/matriz/correr.test.ts", "linea": 291, "extracto": "it('C5 · falta una vela con datos: el bloque no corre'" },
+        { "ruta": ".fabrica/tareas/29/01-spec.md", "linea": 56, "extracto": "Una regla de «combinaciones con datos» que lea data/velas/ al vuelo y omita lo que falte: escondería datos que faltan de verdad (lo prohíbe C5)." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'readdirSync\\|existsSync\\|readFileSync' packages/backtest/src/matriz/plan.ts debe seguir sin resultados (plan.ts no lee archivos).",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

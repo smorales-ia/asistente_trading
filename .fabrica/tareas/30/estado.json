@@ -1,0 +1,79 @@
+{
+  "id": "30",
+  "titulo": "[pedido] Backtest: relanzar la corrida automática sin volver a firmar (SC-01 y SC-02)",
+  "rama": "fabrica/30-relanzar-corrida-sin-firmar",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "medio",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-05T03:00:36.448Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T03:01:46.722Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-05T03:05:42.951Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T03:07:03.655Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T03:08:54.193Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T03:16:07.917Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-05T03:19:55.970Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T03:20:38.828Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "medio",
+      "fecha": "2026-12-05T03:21:40.832Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-05T03:32:28.853Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/37",
+      "fecha": "2026-12-05T03:33:45.135Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    }
+  ],
+  "issue_huella": "5f6ad92cef45632f"
+}

@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 29,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T03:02:00Z",
+  "paso": "construccion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/29/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/contexto.md", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/plan.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/origen.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En vez de fijar en plan.ts una lista de pares con datos, el plan de diseño filtra por ORIGEN de velas/origen.ts: una sola fuente de qué velas existen y C6 queda garantizado por construcción.",
+      "firma": "reutilizar/fuente-unica-de-combinaciones-construibles",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "pnpm --filter backtest exec vitest run src/matriz", "extracto": "Test Files 8 passed (8) · Tests 37 passed (37)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de vitest y typecheck se comprobó node_modules (test -d node_modules || pnpm install --frozen-lockfile); ya estaba instalado por el probador-rojo.",
+      "firma": "nube/instalar-dependencias-antes-de-vitest",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-138"],
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "packages/backtest typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

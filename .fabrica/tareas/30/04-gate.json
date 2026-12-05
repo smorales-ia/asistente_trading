@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "2b7d0f119aeb8841caceb4cc46629cd8944c28b0",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "3 paquetes con typecheck (dashboard, radar-core, backtest) sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "3 paquetes con lint sin errores ni avisos listados" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 131/131 (25 archivos); dashboard 63/63 (20); backtest 209/209 (46)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "929 pasan, 0 fallan, 24 saltan de 953 (336 s)" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; avisos de tamaño en .claude/agents/*.md y .claude/hooks/CLAUDE.md (no bloquean)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "118 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "2/2 pruebas pasan, 0 fallan" },
+    { "nombre": "build", "ok": true, "resumen": "next build compila (Turbopack) y genera las rutas del dashboard sin error" }
+  ],
+  "fecha": "2026-12-05T03:20:00Z"
+}
