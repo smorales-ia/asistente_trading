@@ -22,13 +22,22 @@ describe('origen · de dónde sale cada vela', () => {
       eurusd: { '4h': remuestreo('EURUSD'), '1d': remuestreo('EURUSD') },
       usdjpy: { '4h': remuestreo('USDJPY'), '1d': remuestreo('USDJPY') },
       xagusd: { '4h': remuestreo('XAGUSD'), '1d': remuestreo('XAGUSD') },
-      btcusdt: { '4h': copia('binance', 'BTCUSDT', '4h'), '1d': copia('binance', 'BTCUSDT', '1d') },
+      btcusdt: ORIGEN.btcusdt,
       ethusdt: { '4h': copia('binance', 'ETHUSDT', '4h'), '1d': copia('binance', 'ETHUSDT', '1d') },
     })
     expect(ORIGEN.spx).not.toHaveProperty('4h')
     expect(ORIGEN.ndx).not.toHaveProperty('4h')
     const texto = JSON.stringify(ORIGEN)
-    expect(texto).not.toContain('bitstamp')
     expect(texto).not.toContain('fred')
+  })
+
+  it('C5 · btcusdt declara los dos tramos del empalme', () => {
+    const btc = JSON.stringify(ORIGEN.btcusdt)
+    for (const t of ['bitstamp', 'BTCUSD', 'binance', 'BTCUSDT', '2017-08-17']) expect(btc).toContain(t)
+    const otros = { ...ORIGEN } as Record<string, unknown>
+    delete otros.btcusdt
+    expect(JSON.stringify(otros)).not.toContain('bitstamp')
+    expect(JSON.stringify(ORIGEN)).not.toContain('fred')
+    expect(ORIGEN.ethusdt).toEqual({ '4h': copia('binance', 'ETHUSDT', '4h'), '1d': copia('binance', 'ETHUSDT', '1d') })
   })
 })

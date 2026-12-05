@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 32,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-05T03:19:00Z",
+  "paso": "gate",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": "factory.config.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "leccion",
+      "resumen": "El candado de probador-gate solo deja escribir logs de comando en la carpeta de la tarea si el nombre empieza con 04-; los logs de pasos del gate van al scratchpad.",
+      "firma": "candado/log-fuera-de-04",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm run typecheck > .fabrica/tareas/32/.gate-typecheck.log 2>&1", "extracto": "Bloqueado por el candado de probador-gate (.claude/hooks/candado.mjs): «.fabrica/tareas/32/.gate-typecheck.log» está fuera de lo que probador-gate puede escribir" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

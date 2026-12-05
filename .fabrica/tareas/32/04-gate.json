@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "3bf36d5a77e03d6f81f2420f538339ed8c05be2f",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: 3 proyectos sin errores (apps/dashboard, radar-core, backtest)." },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: sin errores." },
+    { "nombre": "test", "ok": true, "resumen": "Vitest: radar-core 131/131, dashboard 63/63, backtest 210/210 (46 archivos); 0 fallos." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 953 pruebas, 929 ok, 0 fallos, 24 omitidas (skip); exit 0." },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: Check sin errores." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (42), todos de tamaño de agentes/reglas (no bloquean)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 7fb5f4cd8cbed0e4); 118 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test: 2/2 pruebas ok (RT-13)." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build (gate-paso): next build de apps/dashboard terminó con Done; sin variables de gate.entorno." }
+  ],
+  "fecha": "2026-12-05T03:18:58Z"
+}

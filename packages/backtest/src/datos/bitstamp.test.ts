@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -59,5 +60,36 @@ describe('bitstamp · descarga', () => {
     const m = JSON.parse(readFileSync(ruta, 'utf8')) as { path: string; rows: number }[]
     expect(m.length).toBeGreaterThanOrEqual(1)
     expect(m.reduce((s, e) => s + e.rows, 0)).toBe(1200)
+  })
+
+  it('C7 · la descarga de Bitstamp anota la costura', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'bitstamp-'))
+    const a0 = Date.UTC(2017, 7, 1) / 1000
+    const f = vi.fn(async (url: string | URL | Request, _init?: RequestInit) => {
+      const u = new URL(String(url))
+      const start = Number(u.searchParams.get('start'))
+      const limit = Number(u.searchParams.get('limit'))
+      const desde = Math.max(0, Math.ceil((start - a0) / PASO))
+      const ohlc = Array.from({ length: Math.max(0, Math.min(limit, 186 - desde)) }, (_, j) => {
+        const k = desde + j
+        return { timestamp: String(a0 + k * PASO), open: `${4000 + k}`, high: `${4002 + k}`, low: `${3998 + k}`, close: `${4001 + k}`, volume: '10' }
+      })
+      return new Response(JSON.stringify({ data: { pair: 'BTC/USD', ohlc } }), { status: 200 })
+    })
+    await descargar('bitstamp', {
+      raiz,
+      desde: '2017-08',
+      hasta: '2017-08',
+      simbolo: 'BTCUSD',
+      timeframe: '4h',
+      fetch: f as unknown as typeof fetch,
+      sleep: async () => {},
+      ahora: () => new Date('2026-11-26T20:00:00Z'),
+    })
+    const m = JSON.parse(readFileSync(join(raiz, 'data', 'manifest.json'), 'utf8')) as Record<string, unknown>[]
+    const e = m.find((x) => x.path === 'data/raw/bitstamp/BTCUSD/4h/2017-08.csv') as Record<string, unknown>
+    expect(e).toBeDefined()
+    expect(e.costura).toEqual({ activo: 'btcusdt', bitstamp_hasta: '2017-08-16', binance_desde: '2017-08-17', ajuste_precio: false })
+    expect(e.sha256).toBe(createHash('sha256').update(readFileSync(join(raiz, String(e.path)))).digest('hex'))
   })
 })

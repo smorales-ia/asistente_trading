@@ -1,0 +1,79 @@
+{
+  "id": "32",
+  "titulo": "[pedido] Backtest: empalme de BTC Bitstamp hasta 2017-08-16 y Binance desde 2017-08-17 (SC-24)",
+  "rama": "fabrica/32-empalme-btc-bitstamp-binance",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "medio",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-05T03:00:44.295Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T03:01:44.348Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-05T03:07:19.456Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T03:08:58.375Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T03:12:38.880Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T03:19:20.987Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-05T03:22:12.716Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T03:23:00.220Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "medio",
+      "fecha": "2026-12-05T03:24:31.403Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-05T03:29:20.360Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/36",
+      "fecha": "2026-12-05T03:30:30.231Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    }
+  ],
+  "issue_huella": "cf95c654bcab33f5"
+}
