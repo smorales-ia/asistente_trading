@@ -2,7 +2,7 @@
   "id": "29",
   "titulo": "[pedido] Backtest: S&P y Nasdaq solo en diario, sin hacer caer el bloque base (SC-04)",
   "rama": "fabrica/29-sp-nasdaq-solo-diario",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "medio",
   "bloqueo": null,
@@ -66,6 +66,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2026-12-05T03:18:38.857Z",
+      "sesion": "cse_019NUuk7WZ2D6NQtWSNGXpWC"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/35",
+      "fecha": "2026-12-05T03:20:54.655Z",
       "sesion": "cse_019NUuk7WZ2D6NQtWSNGXpWC"
     }
   ],
