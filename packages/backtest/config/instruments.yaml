@@ -1,8 +1,10 @@
 # Instrumentos del backtest (RF-02 · RN-25 · Spec §6.2 · §7.1). La tabla `activos` es su espejo (`pnpm backtest subir`,
 # RF-12); el clúster de cada activo sale de params.yaml (portafolio.clusters). Congelados con canonical_hash en prereg.md.
-# Lo que la Spec no da va en null con «# pendiente» y en «## Pendientes» de prereg.md: inventarlo sería decidir producto.
-# Unidades: costo_por_operacion = medio spread + slippage, valor alto del rango de RN-15 · tasas en % anual (RN-16) ·
-# stop_tope_pct en % del precio (RN-07) · session_close_utc = hora UTC del cierre de la vela diaria, por temporada (RN-19).
+# Lo que la Spec no da lo propuso el panel de expertos el 28-nov-2026 («# propuesta panel 28-nov-2026 · <fuente>»), con
+# su fuente en «## Respuestas del panel (28-nov-2026)» de prereg.md. Un null que queda es una decisión escrita («sin tope»).
+# Unidades: costo_por_operacion = medio spread + slippage por lado, valor alto del rango de RN-15 · tasas en % anual
+# (RN-16; positivo paga, negativo recibe) · stop_tope_pct en % del precio (RN-07) · session_close_utc = hora UTC del
+# cierre de la vela diaria, por temporada (RN-19) · valor_por_paso = USD por 1,0 de precio por paso (RN-03).
 
 activos:
   spx:
@@ -16,14 +18,14 @@ activos:
     costo_por_operacion: {valor: 1, unidad: pt}                  # RN-15: 0,5–1 pt, valor alto
     tasa_largo: 6.39                            # RN-16: SOFR 3,89 % + 2,5 %
     tasa_corto: -1.39                           # RN-16: recibe
-    tasa_revisada_el: null                      # RN-17 · pendiente
-    tasa_fuente: null                           # RN-17 · pendiente
+    tasa_revisada_el: "2026-11-28"              # propuesta panel 28-nov-2026 · RN-17
+    tasa_fuente: "Spec RN-16 (SOFR + 2,5 %); SOFR 3,95 % al 2026-11-25 en markets.newyorkfed.org"   # propuesta panel 28-nov-2026 · RN-17
     stop_tope_pct: 2.5                          # RN-07
     paso: 0.01                                  # RN-03: 0,01 USD/pt
     paso_unidad: "USD/pt"                       # RN-03
-    valor_por_paso: null                        # RN-03 · pendiente
-    minimo_nocional: null                       # RN-03 · pendiente
-    margen_pct: null                            # RN-03 · pendiente
+    valor_por_paso: 0.01                        # propuesta panel 28-nov-2026 · RN-03 · OANDA: 1 unidad = 1 USD/pt
+    minimo_nocional: 0                          # propuesta panel 28-nov-2026 · RN-03 · OANDA no fija mínimo nocional (el mínimo es 1 paso)
+    margen_pct: 5                               # propuesta panel 28-nov-2026 · RN-03 · OANDA retail índices mayores 20:1 (el más exigente)
 
   ndx:
     nombre: "Nasdaq 100"
@@ -36,14 +38,14 @@ activos:
     costo_por_operacion: {valor: 3, unidad: pt}                  # RN-15: 1,5–3 pt, valor alto
     tasa_largo: 6.39                            # RN-16: SOFR 3,89 % + 2,5 %
     tasa_corto: -1.39                           # RN-16: recibe
-    tasa_revisada_el: null                      # RN-17 · pendiente
-    tasa_fuente: null                           # RN-17 · pendiente
+    tasa_revisada_el: "2026-11-28"              # propuesta panel 28-nov-2026 · RN-17
+    tasa_fuente: "Spec RN-16 (SOFR + 2,5 %); SOFR 3,95 % al 2026-11-25 en markets.newyorkfed.org"   # propuesta panel 28-nov-2026 · RN-17
     stop_tope_pct: 2.5                          # RN-07
     paso: 0.01                                  # RN-03: 0,01 USD/pt
     paso_unidad: "USD/pt"                       # RN-03
-    valor_por_paso: null                        # RN-03 · pendiente
-    minimo_nocional: null                       # RN-03 · pendiente
-    margen_pct: null                            # RN-03 · pendiente
+    valor_por_paso: 0.01                        # propuesta panel 28-nov-2026 · RN-03 · OANDA: 1 unidad = 1 USD/pt
+    minimo_nocional: 0                          # propuesta panel 28-nov-2026 · RN-03 · OANDA no fija mínimo nocional (el mínimo es 1 paso)
+    margen_pct: 5                               # propuesta panel 28-nov-2026 · RN-03 · OANDA retail índices mayores 20:1 (el más exigente)
 
   xauusd:
     nombre: "Oro (XAU/USD)"
@@ -55,15 +57,15 @@ activos:
     session_close_utc: {invierno: "22:00", verano: "21:00"}      # RN-19: 17:00 NY de OANDA
     costo_por_operacion: {valor: 0.5, unidad: usd}               # RN-15: 0,3–0,5 USD, valor alto
     tasa_largo: 6                               # RN-16: 6 % hasta confirmar
-    tasa_corto: null                            # RN-16 no la da · pendiente
-    tasa_revisada_el: null                      # RN-17 · pendiente
-    tasa_fuente: null                           # RN-17 · pendiente
+    tasa_corto: 1.0                             # propuesta panel 28-nov-2026 · RN-16 · D-07: el corto paga el admin fee de 1 % de OANDA y no cuenta abono
+    tasa_revisada_el: "2026-11-28"              # propuesta panel 28-nov-2026 · RN-17
+    tasa_fuente: "Spec RN-16 (largo); corto: admin fee 1 % de oanda.com/uk-en/trading/financing-costs"   # propuesta panel 28-nov-2026 · RN-17
     stop_tope_pct: 2.5                          # RN-07
     paso: 0.1                                   # RN-03: 0,1 oz
     paso_unidad: "oz"                           # RN-03
-    valor_por_paso: null                        # RN-03 · pendiente
-    minimo_nocional: null                       # RN-03 · pendiente
-    margen_pct: null                            # RN-03 · pendiente
+    valor_por_paso: 0.1                         # propuesta panel 28-nov-2026 · RN-03 · 1 unidad = 1 oz; paso 0,1 oz
+    minimo_nocional: 0                          # propuesta panel 28-nov-2026 · RN-03 · OANDA no fija mínimo nocional (el mínimo es 1 paso)
+    margen_pct: 5                               # propuesta panel 28-nov-2026 · RN-03 · OANDA retail oro 20:1 (el más exigente)
 
   eurusd:
     nombre: "EUR/USD"
@@ -77,14 +79,14 @@ activos:
     costo_por_operacion: {valor: 1.4, unidad: pips}              # RN-15: 1,0–1,4 pips, valor alto
     tasa_largo: 2.9                             # RN-16
     tasa_corto: -0.9                            # RN-16
-    tasa_revisada_el: null                      # RN-17 · pendiente
-    tasa_fuente: null                           # RN-17 · pendiente
+    tasa_revisada_el: "2026-11-28"              # propuesta panel 28-nov-2026 · RN-17
+    tasa_fuente: "Spec RN-16"                   # propuesta panel 28-nov-2026 · RN-17
     stop_tope_pct: 1.2                          # RN-07
     paso: 0.01                                  # RN-03 y D-02: 0,01 lote mientras
     paso_unidad: "lote"                         # D-02
-    valor_por_paso: null                        # RN-03 · pendiente
-    minimo_nocional: null                       # RN-03 · pendiente
-    margen_pct: null                            # RN-03 · pendiente
+    valor_por_paso: 1000                        # propuesta panel 28-nov-2026 · RN-03 · D-02: 0,01 lote = 1.000 EUR → 1.000 USD por 1,0 de precio
+    minimo_nocional: 0                          # propuesta panel 28-nov-2026 · RN-03 · OANDA no fija mínimo nocional (el mínimo es 1 paso)
+    margen_pct: 3.33                            # propuesta panel 28-nov-2026 · RN-03 · OANDA retail pares mayores 30:1 (el más exigente)
 
   btcusdt:
     nombre: "Bitcoin (spot, solo largos)"
@@ -95,17 +97,18 @@ activos:
       - {fuente: binance, simbolo: BTCUSDT, timeframe: 4h}       # RF-03 · Spec §7.1
       - {fuente: binance, simbolo: BTCUSDT, timeframe: 1d}       # RF-03 · Spec §7.1
       - {fuente: bitstamp, simbolo: BTCUSD, timeframe: 4h}       # RF-03 · Spec §7.1: 2011–2017
-    session_close_utc: null                     # RN-19 no lo da para cripto · pendiente
+    session_close_utc: {invierno: "00:00", verano: "00:00"}      # propuesta panel 28-nov-2026 · RN-19: la vela diaria de Binance y TradingView cierra 00:00 UTC
     costo_por_operacion: {valor: 0.15, unidad: pct}              # RN-15: 0,1 % + 0,05 %
     tasa_largo: 0                               # RN-16: spot 0
     tasa_corto: 0                               # RN-16: spot 0
-    tasa_revisada_el: null                      # RN-17 · pendiente
-    tasa_fuente: null                           # RN-17 · pendiente
-    stop_tope_pct: null                         # RN-07 no lo da para BTC · pendiente
-    paso: null                                  # RN-03 no lo da para BTC · pendiente
-    valor_por_paso: null                        # RN-03 · pendiente
-    minimo_nocional: null                       # RN-03 · pendiente
-    margen_pct: null                            # RN-03 · pendiente
+    tasa_revisada_el: "2026-11-28"              # propuesta panel 28-nov-2026 · RN-17
+    tasa_fuente: "Spec RN-16 · spot en Binance, sin financiación"   # propuesta panel 28-nov-2026 · RN-17
+    stop_tope_pct: null                         # propuesta panel 28-nov-2026 · RN-07 no da tope a cripto spot: sin tope (RN-03 ya acota el tamaño)
+    paso: 0.00001                               # propuesta panel 28-nov-2026 · RN-03 · Binance BTCUSDT stepSize 0,00001
+    paso_unidad: "BTC"                          # propuesta panel 28-nov-2026 · RN-03
+    valor_por_paso: 0.00001                     # propuesta panel 28-nov-2026 · RN-03 · 0,00001 BTC por paso
+    minimo_nocional: 5                          # propuesta panel 28-nov-2026 · RN-03 · Binance minNotional 5 USDT
+    margen_pct: 100                             # propuesta panel 28-nov-2026 · RN-03 · RT-11: spot sin apalancamiento, se paga el nocional entero
 
   dax:
     nombre: "DAX"
@@ -115,72 +118,76 @@ activos:
     fuente_datos:
       - {fuente: yahoo, simbolo: "^GDAXI", timeframe: 1d}        # RF-03 · Spec §7.1
       - {fuente: dukascopy, simbolo: DAX, timeframe: 1h}         # RF-03 · Spec §7.1
-    session_close_utc: null                     # RN-19 no lo da para DAX · pendiente
-    costo_por_operacion: null                   # RN-15 no lo da · pendiente
-    tasa_largo: null                            # RN-16 no la da · pendiente
-    tasa_corto: null                            # RN-16 no la da · pendiente
-    tasa_revisada_el: null                      # RN-17 · pendiente
-    tasa_fuente: null                           # RN-17 · pendiente
-    stop_tope_pct: null                         # RN-07 no lo da · pendiente
-    paso: null                                  # RN-03 no lo da · pendiente
-    valor_por_paso: null                        # RN-03 · pendiente
-    minimo_nocional: null                       # RN-03 · pendiente
-    margen_pct: null                            # RN-03 · pendiente
+    session_close_utc: {invierno: "22:00", verano: "21:00"}      # propuesta panel 28-nov-2026 · RN-19 · D-03: 17:00 NY; el DE40 de OANDA cierra 21:59 Frankfurt, dentro de ese día
+    costo_por_operacion: {valor: 2.5, unidad: pt}                # propuesta panel 28-nov-2026 · RN-15: spread OANDA desde 1,2 pt, ×2 como el S&P
+    tasa_largo: 4.95                            # propuesta panel 28-nov-2026 · RN-16: €STR 2,445 % + 2,5 % (fórmula OANDA)
+    tasa_corto: 0.1                             # propuesta panel 28-nov-2026 · RN-16: €STR − 2,5 % = −0,055 → paga; redondeado hacia arriba
+    tasa_revisada_el: "2026-11-28"              # propuesta panel 28-nov-2026 · RN-17
+    tasa_fuente: "oanda.com/bvi-en/cfds/financing-costs (€STR ± 2,5 %); €STR 2,445 % al 2026-11-26 (BCE)"   # propuesta panel 28-nov-2026 · RN-17
+    stop_tope_pct: 2.5                          # propuesta panel 28-nov-2026 · RN-07: índice
+    paso: 0.01                                  # propuesta panel 28-nov-2026 · RN-03: 0,01 EUR/pt, como los índices US
+    paso_unidad: "EUR/pt"                       # propuesta panel 28-nov-2026 · RN-03
+    valor_por_paso: 0.011                       # propuesta panel 28-nov-2026 · RN-03: 0,01 EUR × 1,10 USD/EUR (EUR/USD nov-2026)
+    minimo_nocional: 0                          # propuesta panel 28-nov-2026 · RN-03 · OANDA no fija mínimo nocional (el mínimo es 1 paso)
+    margen_pct: 5                               # propuesta panel 28-nov-2026 · RN-03 · OANDA retail índices mayores 20:1 (el más exigente)
 
   usdjpy:
     nombre: "USD/JPY"
     clase: forex                                # RN-24: no visto, forex
     no_visto: true                              # RN-24
-    permite_corto: true                         # RN-14 no lo nombra: supuesto (CFD como EUR/USD), pendiente de confirmar
+    permite_corto: true                         # RN-14: forex CFD como EUR/USD (confirmado por el panel 28-nov-2026)
     fuente_datos:
       - {fuente: dukascopy, simbolo: USDJPY, timeframe: 1h}      # RF-03 · Spec §7.1
     session_close_utc: {invierno: "22:00", verano: "21:00"}      # RN-19: 17:00 NY de OANDA
-    costo_por_operacion: null                   # RN-15 no lo da · pendiente
-    tasa_largo: null                            # RN-16 no la da · pendiente
-    tasa_corto: null                            # RN-16 no la da · pendiente
-    tasa_revisada_el: null                      # RN-17 · pendiente
-    tasa_fuente: null                           # RN-17 · pendiente
-    stop_tope_pct: null                         # RN-07 no lo da · pendiente
-    paso: null                                  # RN-03 no lo da · pendiente
-    valor_por_paso: null                        # RN-03 · pendiente
-    minimo_nocional: null                       # RN-03 · pendiente
-    margen_pct: null                            # RN-03 · pendiente
+    costo_por_operacion: {valor: 0.016, unidad: pt}              # propuesta panel 28-nov-2026 · RN-15: 1,6 pips JPY = 0,016 en precio (pips del motor son de 0,0001)
+    tasa_largo: -1.5                            # propuesta panel 28-nov-2026 · RN-16: recibe (SOFR 3,95 − BoJ 1,25 − admin 1 %), redondeado a menos abono
+    tasa_corto: 4.0                             # propuesta panel 28-nov-2026 · RN-16: paga (diferencial 2,7 + admin 1 %), redondeado a más cargo
+    tasa_revisada_el: "2026-11-28"              # propuesta panel 28-nov-2026 · RN-17
+    tasa_fuente: "oanda.com/bvi-en/cfds/financing-costs (swap ± admin 1 %); SOFR 3,95 % y BoJ 1,25 % (nov-2026)"   # propuesta panel 28-nov-2026 · RN-17
+    stop_tope_pct: 1.2                          # propuesta panel 28-nov-2026 · RN-07: forex, como EUR/USD
+    paso: 0.01                                  # propuesta panel 28-nov-2026 · RN-03 · D-02: 0,01 lote, como EUR/USD
+    paso_unidad: "lote"                         # propuesta panel 28-nov-2026 · D-02
+    valor_por_paso: 6.4                         # propuesta panel 28-nov-2026 · RN-03: 1.000 JPY ÷ 156 JPY/USD (USD/JPY nov-2026)
+    minimo_nocional: 0                          # propuesta panel 28-nov-2026 · RN-03 · OANDA no fija mínimo nocional (el mínimo es 1 paso)
+    margen_pct: 3.33                            # propuesta panel 28-nov-2026 · RN-03 · OANDA retail pares mayores 30:1 (el más exigente)
 
   ethusdt:
     nombre: "Ether (spot, solo largos)"
     clase: cripto                               # RN-24: no visto, spot (RT-11: cripto nunca en CFD)
     no_visto: true                              # RN-24
-    permite_corto: false                        # RN-14 no lo nombra: supuesto (spot como BTC), pendiente de confirmar
+    permite_corto: false                        # RN-14: spot como BTC, RT-11 (confirmado por el panel 28-nov-2026)
     fuente_datos:
       - {fuente: binance, simbolo: ETHUSDT, timeframe: 4h}       # RF-03 · Spec §7.1
       - {fuente: binance, simbolo: ETHUSDT, timeframe: 1d}       # RF-03 · Spec §7.1
-    session_close_utc: null                     # RN-19 no lo da para cripto · pendiente
-    costo_por_operacion: null                   # RN-15 no lo da · pendiente
-    tasa_largo: null                            # RN-16 no la da · pendiente
-    tasa_corto: null                            # RN-16 no la da · pendiente
-    tasa_revisada_el: null                      # RN-17 · pendiente
-    tasa_fuente: null                           # RN-17 · pendiente
-    stop_tope_pct: null                         # RN-07 no lo da · pendiente
-    paso: null                                  # RN-03 no lo da · pendiente
-    valor_por_paso: null                        # RN-03 · pendiente
-    minimo_nocional: null                       # RN-03 · pendiente
-    margen_pct: null                            # RN-03 · pendiente
+    session_close_utc: {invierno: "00:00", verano: "00:00"}      # propuesta panel 28-nov-2026 · RN-19: la vela diaria de Binance y TradingView cierra 00:00 UTC
+    costo_por_operacion: {valor: 0.15, unidad: pct}              # propuesta panel 28-nov-2026 · RN-15: como BTC (comisión spot 0,1 % + 0,05 %)
+    tasa_largo: 0                               # propuesta panel 28-nov-2026 · RN-16: spot 0
+    tasa_corto: 0                               # propuesta panel 28-nov-2026 · RN-16: spot 0
+    tasa_revisada_el: "2026-11-28"              # propuesta panel 28-nov-2026 · RN-17
+    tasa_fuente: "Spec RN-16 · spot en Binance, sin financiación"   # propuesta panel 28-nov-2026 · RN-17
+    stop_tope_pct: null                         # propuesta panel 28-nov-2026 · RN-07 no da tope a cripto spot: sin tope (RN-03 ya acota el tamaño)
+    paso: 0.0001                                # propuesta panel 28-nov-2026 · RN-03 · Binance ETHUSDT stepSize 0,0001
+    paso_unidad: "ETH"                          # propuesta panel 28-nov-2026 · RN-03
+    valor_por_paso: 0.0001                      # propuesta panel 28-nov-2026 · RN-03 · 0,0001 ETH por paso
+    minimo_nocional: 5                          # propuesta panel 28-nov-2026 · RN-03 · Binance minNotional 5 USDT
+    margen_pct: 100                             # propuesta panel 28-nov-2026 · RN-03 · RT-11: spot sin apalancamiento, se paga el nocional entero
 
   xagusd:
     nombre: "Plata (XAG/USD)"
     clase: plata                                # RN-24: no visto, plata
     no_visto: true                              # RN-24
-    permite_corto: true                         # RN-14 no lo nombra: supuesto (CFD como el oro), pendiente de confirmar
+    permite_corto: true                         # RN-14: metal CFD como el oro (confirmado por el panel 28-nov-2026)
     fuente_datos:
       - {fuente: dukascopy, simbolo: XAGUSD, timeframe: 1h}      # RF-03 · Spec §7.1
     session_close_utc: {invierno: "22:00", verano: "21:00"}      # RN-19: 17:00 NY de OANDA
-    costo_por_operacion: null                   # RN-15 no lo da · pendiente
-    tasa_largo: null                            # RN-16 no la da · pendiente
-    tasa_corto: null                            # RN-16 no la da · pendiente
-    tasa_revisada_el: null                      # RN-17 · pendiente
-    tasa_fuente: null                           # RN-17 · pendiente
-    stop_tope_pct: null                         # RN-07 no lo da · pendiente
-    paso: null                                  # RN-03 no lo da · pendiente
-    valor_por_paso: null                        # RN-03 · pendiente
-    minimo_nocional: null                       # RN-03 · pendiente
-    margen_pct: null                            # RN-03 · pendiente
+    costo_por_operacion: {valor: 0.05, unidad: usd}              # propuesta panel 28-nov-2026 · RN-15: 2 × spread típico de 0,025 USD, como el oro
+    tasa_largo: 6                               # propuesta panel 28-nov-2026 · RN-16: como el oro (OANDA trata igual oro y plata)
+    tasa_corto: 1.0                             # propuesta panel 28-nov-2026 · RN-16: como el oro, paga el admin fee de 1 %
+    tasa_revisada_el: "2026-11-28"              # propuesta panel 28-nov-2026 · RN-17
+    tasa_fuente: "oanda.com/uk-en/trading/financing-costs (oro y plata: admin fee 1 %); como el oro de la Spec RN-16"   # propuesta panel 28-nov-2026 · RN-17
+    stop_tope_pct: 2.5                          # propuesta panel 28-nov-2026 · RN-07: metal, como el oro
+    paso: 1                                     # propuesta panel 28-nov-2026 · RN-03: 1 oz, el mínimo de OANDA en plata
+    paso_unidad: "oz"                           # propuesta panel 28-nov-2026 · RN-03
+    valor_por_paso: 1                           # propuesta panel 28-nov-2026 · RN-03: 1 oz por paso
+    minimo_nocional: 0                          # propuesta panel 28-nov-2026 · RN-03 · OANDA no fija mínimo nocional (el mínimo es 1 paso)
+    margen_pct: 10                              # propuesta panel 28-nov-2026 · RN-03 · OANDA retail materias primas no mayores 10:1 (el más exigente)

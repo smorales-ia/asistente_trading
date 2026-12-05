@@ -6,7 +6,7 @@ del hash; lo calcula y lo escribe `pnpm backtest prereg` (RF-02). Si cambia cual
 el hash. La firma es el merge del PR de la Tanda 1 a `dev`: el workflow de la corrida llama `firmar_preregistro()` antes
 de cualquier bloque (RF-18), y la firma no se repite.
 
-canonical_hash: ff28e291408668c74a7b3957fc9c47934ec3e4802ef2b17735b09f2e90d46687
+canonical_hash: b38febbdf307b9428392735b22c854e715a6c92e27c544761af14dfea2ceca20
 
 ## Reglas
 
@@ -44,7 +44,9 @@ Son los únicos grados de libertad, declarados de antemano. Se eligen en el dise
 - **Gestión (RN-09):** `sin_be`, `be_1r`, `be_1_5r`, `trailing_2atr_tras_1r`; se elige la mejor en el agregado
   in-sample por estrategia.
 - **Veto macro (RN-13):** con y sin veto (24 h antes de FOMC, CPI y NFP); si empeora el PF, se quita.
-- **Robustez (RN-28, RN-31):** 6 variantes ±20 % de los parámetros; pasa o no pasa, nunca se adopta una variante.
+- **Robustez (RN-28, RN-31):** las 6 variantes ±20 % de `params.robustez.variantes` (stop a 1,2 y 1,8 ATR; ATR de 12 y
+  16 velas; objetivo a 2,4R; filtro «sin tendencia» de E3 a 1,2 ATR), iguales para las tres estrategias; pasa o no pasa,
+  nunca se adopta una variante.
 
 ## Criterios
 
@@ -59,50 +61,70 @@ Resultado base del backtest: 0 o 1 estrategias aprueban. Resultado esperado a 6 
 con 30–60 operaciones, estadísticamente indistinguible de cero. El éxito a 6 meses se mide por proceso (adherencia,
 coincidencia con el backtest, horas invertidas), no por resultado (Spec §1.4).
 
-## Pendientes
+## Respuestas del panel (28-nov-2026)
 
-Valores que la Spec no da (quedan en `null` en los yaml) o que son un supuesto. Si el PR se mergea así, quedan
-firmados así: complétalos o confírmalos antes del merge.
+Lo que la Spec no daba (antes `null`) o era un supuesto lo respondió un panel de expertos: trader de swing y riesgo,
+especialista en CFD de OANDA y datos de mercado, y arquitecto del backtest. Usaron la Spec y páginas públicas de OANDA,
+del NY Fed, del BCE y de Binance, leídas el 28-nov-2026. Ninguna regla de trading (RN) cambia. El porqué de cada valor y
+qué pasa si está mal están en `docs/_planes/RESPUESTAS_TANDA1-20261128.md`.
 
-**Supuestos (no son null):**
-- `instruments.activos.usdjpy.permite_corto`: `true` (RN-14 no lo nombra; CFD como EUR/USD, igual que la semilla de la base).
-- `instruments.activos.xagusd.permite_corto`: `true` (RN-14 no lo nombra; CFD como el oro, igual que la semilla).
-- `instruments.activos.ethusdt.permite_corto`: `false` (RN-14 no lo nombra; spot como BTC, RT-11).
-- `params.gestion.variantes`: se usa el nombre de RN-09 `trailing_2atr_tras_1r` (RF-06 lo abrevia `trailing_2atr`).
+**Supuestos confirmados (no eran null):**
+- `instruments.activos.usdjpy.permite_corto`: `true` (forex CFD como EUR/USD; RN-14).
+- `instruments.activos.xagusd.permite_corto`: `true` (metal CFD como el oro; RN-14).
+- `instruments.activos.ethusdt.permite_corto`: `false` (spot como BTC; RN-14, RT-11).
+- `params.gestion.variantes`: el nombre de RN-09, `trailing_2atr_tras_1r` (RF-06 lo abrevia `trailing_2atr`).
 
-**Escalera (RN-02 no dice qué riesgo aplica con drawdown entre 8 % y 10 %):**
-- `params.riesgo.escalera.3.riesgo_pct`
+**Escalera (RN-02):** `params.riesgo.escalera.3.riesgo_pct` = `0.5`, con `sin_entradas_resto_mes: true`. El tramo
+6–8 % rige hasta el umbral de revisión del 10 %; es lo que ya hace el motor. Fuente: Spec RN-02.
 
-**Fecha y fuente de las tasas (RN-17), en los 9 activos:**
-- `instruments.activos.spx.tasa_revisada_el`, `instruments.activos.spx.tasa_fuente`
-- `instruments.activos.ndx.tasa_revisada_el`, `instruments.activos.ndx.tasa_fuente`
-- `instruments.activos.xauusd.tasa_revisada_el`, `instruments.activos.xauusd.tasa_fuente`
-- `instruments.activos.eurusd.tasa_revisada_el`, `instruments.activos.eurusd.tasa_fuente`
-- `instruments.activos.btcusdt.tasa_revisada_el`, `instruments.activos.btcusdt.tasa_fuente`
-- `instruments.activos.dax.tasa_revisada_el`, `instruments.activos.dax.tasa_fuente`
-- `instruments.activos.usdjpy.tasa_revisada_el`, `instruments.activos.usdjpy.tasa_fuente`
-- `instruments.activos.ethusdt.tasa_revisada_el`, `instruments.activos.ethusdt.tasa_fuente`
-- `instruments.activos.xagusd.tasa_revisada_el`, `instruments.activos.xagusd.tasa_fuente`
+**Robustez (RN-26, RN-28, RN-31):** `params.robustez.variantes` = `stop.atr_mult` 1,2 y 1,8; `stop.atr_periodo` 12 y
+16; `objetivo.r` 2,4; `e3.sin_tendencia_atr` 1,2. La lista es una sola para las tres estrategias, así que se eligieron
+parámetros que el motor sí lee y que mueven a las tres (cuatro variantes) o a la que más se juega en ellos (las dos
+últimas): cada estrategia enfrenta cinco variantes reales. Fuente: criterio del panel sobre RN-31 y `matriz/plan.ts`.
 
-**Valor por paso, nocional mínimo y margen del broker (RN-03), en los 9 activos:**
-- `instruments.activos.spx.valor_por_paso`, `instruments.activos.spx.minimo_nocional`, `instruments.activos.spx.margen_pct`
-- `instruments.activos.ndx.valor_por_paso`, `instruments.activos.ndx.minimo_nocional`, `instruments.activos.ndx.margen_pct`
-- `instruments.activos.xauusd.valor_por_paso`, `instruments.activos.xauusd.minimo_nocional`, `instruments.activos.xauusd.margen_pct`
-- `instruments.activos.eurusd.valor_por_paso`, `instruments.activos.eurusd.minimo_nocional`, `instruments.activos.eurusd.margen_pct`
-- `instruments.activos.btcusdt.valor_por_paso`, `instruments.activos.btcusdt.minimo_nocional`, `instruments.activos.btcusdt.margen_pct`
-- `instruments.activos.dax.valor_por_paso`, `instruments.activos.dax.minimo_nocional`, `instruments.activos.dax.margen_pct`
-- `instruments.activos.usdjpy.valor_por_paso`, `instruments.activos.usdjpy.minimo_nocional`, `instruments.activos.usdjpy.margen_pct`
-- `instruments.activos.ethusdt.valor_por_paso`, `instruments.activos.ethusdt.minimo_nocional`, `instruments.activos.ethusdt.margen_pct`
-- `instruments.activos.xagusd.valor_por_paso`, `instruments.activos.xagusd.minimo_nocional`, `instruments.activos.xagusd.margen_pct`
+**Tasas (RN-16, RN-17):** `tasa_revisada_el` = `"2026-11-28"` en los 9 activos; `tasa_fuente` en cada activo.
 
-**Oro:**
-- `instruments.activos.xauusd.tasa_corto` (RN-16 solo da el largo)
+| Activo | Largo | Corto | Fuente |
+|---|---|---|---|
+| spx, ndx | 6,39 | −1,39 | Spec RN-16 (sin cambio; SOFR vigente 3,95 %, NY Fed 2026-11-25) |
+| xauusd | 6 | 1,0 (paga) | largo Spec RN-16; corto: admin fee 1 % de OANDA, sin contar abono |
+| eurusd | 2,9 | −0,9 | Spec RN-16 |
+| btcusdt, ethusdt | 0 | 0 | Spec RN-16: spot sin financiación |
+| dax | 4,95 | 0,1 (paga) | OANDA índices: €STR ± 2,5 %; €STR 2,445 % (BCE, 2026-11-26) |
+| usdjpy | −1,5 (recibe) | 4,0 (paga) | OANDA forex: swap ± 1 %; SOFR 3,95 % − BoJ 1,25 % |
+| xagusd | 6 | 1,0 (paga) | como el oro: OANDA trata igual oro y plata (admin fee 1 %) |
 
-**BTC (RN-03 y RN-07 no dan paso ni tope de stop; RN-19 no da el cierre de sesión de cripto):**
-- `instruments.activos.btcusdt.paso`, `instruments.activos.btcusdt.stop_tope_pct`, `instruments.activos.btcusdt.session_close_utc`
+**Tamaño (RN-03):** `valor_por_paso` en USD por 1,0 de precio por paso; `margen_pct` es el margen retail de OANDA, el
+más exigente publicado (el de la cuenta BVI es menor); `minimo_nocional` = 0 en OANDA, que fija mínimos en unidades.
 
-**Activos no vistos (la Spec no da costos, tasas, paso ni tope de stop; tampoco el cierre de sesión de DAX y ETH):**
-- `instruments.activos.dax.session_close_utc`, `instruments.activos.dax.costo_por_operacion`, `instruments.activos.dax.tasa_largo`, `instruments.activos.dax.tasa_corto`, `instruments.activos.dax.stop_tope_pct`, `instruments.activos.dax.paso`
-- `instruments.activos.usdjpy.costo_por_operacion`, `instruments.activos.usdjpy.tasa_largo`, `instruments.activos.usdjpy.tasa_corto`, `instruments.activos.usdjpy.stop_tope_pct`, `instruments.activos.usdjpy.paso`
-- `instruments.activos.ethusdt.session_close_utc`, `instruments.activos.ethusdt.costo_por_operacion`, `instruments.activos.ethusdt.tasa_largo`, `instruments.activos.ethusdt.tasa_corto`, `instruments.activos.ethusdt.stop_tope_pct`, `instruments.activos.ethusdt.paso`
-- `instruments.activos.xagusd.costo_por_operacion`, `instruments.activos.xagusd.tasa_largo`, `instruments.activos.xagusd.tasa_corto`, `instruments.activos.xagusd.stop_tope_pct`, `instruments.activos.xagusd.paso`
+| Activo | Paso | Valor por paso | Mínimo nocional | Margen % | Fuente |
+|---|---|---|---|---|---|
+| spx, ndx | 0,01 USD/pt | 0,01 | 0 | 5 | OANDA: 1 unidad = 1 USD/pt; retail 20:1 |
+| xauusd | 0,1 oz | 0,1 | 0 | 5 | OANDA: 1 unidad = 1 oz; retail 20:1 |
+| eurusd | 0,01 lote | 1000 | 0 | 3,33 | D-02: 0,01 lote = 1.000 EUR; retail 30:1 |
+| btcusdt | 0,00001 BTC | 0,00001 | 5 | 100 | Binance stepSize y minNotional; spot sin apalancamiento |
+| dax | 0,01 EUR/pt | 0,011 | 0 | 5 | 0,01 EUR × 1,10 USD/EUR; retail 20:1 |
+| usdjpy | 0,01 lote | 6,4 | 0 | 3,33 | 1.000 JPY ÷ 156 JPY/USD; retail 30:1 |
+| ethusdt | 0,0001 ETH | 0,0001 | 5 | 100 | Binance stepSize y minNotional; spot sin apalancamiento |
+| xagusd | 1 oz | 1 | 0 | 10 | OANDA: mínimo 1 oz en plata; retail 10:1 |
+
+**Costos, topes de stop y cierre de sesión (RN-07, RN-15, RN-19):**
+
+| Activo | Costo por lado | Tope de stop | Cierre diario UTC (invierno / verano) |
+|---|---|---|---|
+| dax | 2,5 pt (spread OANDA desde 1,2 pt, ×2 como el S&P) | 2,5 % (índice) | 22:00 / 21:00 (17:00 NY, D-03) |
+| usdjpy | 0,016 en precio = 1,6 pips JPY | 1,2 % (forex) | sin cambio |
+| ethusdt | 0,15 % (como BTC) | sin tope | 00:00 / 00:00 (vela de Binance) |
+| xagusd | 0,05 USD (2 × spread típico) | 2,5 % (metal, como el oro) | sin cambio |
+| btcusdt | sin cambio | sin tope | 00:00 / 00:00 (vela de Binance) |
+
+`instruments.activos.btcusdt.stop_tope_pct` y `instruments.activos.ethusdt.stop_tope_pct` quedan en `null` a propósito:
+`null` = sin tope. RN-07 no da tope a cripto spot y el tamaño ya lo acota RN-03. El costo del USD/JPY va en unidades de
+precio porque el motor convierte los pips con 0,0001, que es el pip del EUR/USD y no el de los pares con yen.
+
+**Fuentes leídas el 2026-11-28:** oanda.com/bvi-en/cfds/financing-costs · help.oanda.com/bvi/en/faqs/financing-costs.htm
+· oanda.com/uk-en/trading/financing-costs · help.oanda.com/bvi/en/faqs/margin-rules-bvi.htm ·
+oanda.com/uk-en/trading/spreads-margin · help.oanda.com/bvi/en/faqs/minimum-trade-size.htm ·
+help.oanda.com/au/en/faqs/minimum-trade-size.htm · oanda.com/bvi-en/cfds/hours-of-operation ·
+oanda.com/uk-en/trading/our-pricing · markets.newyorkfed.org (SOFR) · ecb.europa.eu (€STR) · api.binance.com
+(exchangeInfo BTCUSDT y ETHUSDT).
