@@ -1,5 +1,6 @@
 // Cliente HTTP de las descargas (RF-03): `fetch` y `sleep` inyectables (los tests nunca salen a la red, DE-12),
-// reintentos con espera creciente ante error de red, 429 o 5xx; cualquier otro 4xx no se reintenta.
+// reintentos con espera creciente ante error de red, 429 o 5xx; cualquier otro 4xx no se reintenta. Una fuente puede
+// pasar sus propios reintentos (`OpcionReintentos`, #46); sin ellos, los de siempre.
 // Sigue las redirecciones (opción por defecto de `fetch`): FRED las usa (Spec §7.1).
 
 /** Intentos totales por URL (el primero más los reintentos). */
@@ -17,13 +18,40 @@ export interface Red {
   sleep: Dormir
 }
 
+/**
+ * Reintentos a medida de una fuente (#46, Yahoo ante 429): `intentos` totales; espera antes del reintento k =
+ * `esperaBaseMs × 2^(k−1)`; si la respuesta trae `Retry-After` con un entero de segundos, la espera es
+ * `min(max(calendario, Retry-After), esperaMaxMs)` (nunca acorta el calendario). Un `Retry-After` con fecha se ignora.
+ */
+export interface OpcionReintentos {
+  intentos: number
+  esperaBaseMs: number
+  esperaMaxMs: number
+}
+
 const reintentable = (status: number): boolean => status === 429 || status >= 500
 
-/** Pide `url` hasta `MAX_INTENTOS` veces. Devuelve la respuesta 2xx o rechaza con el status (o el error de red). */
-export async function pedirConReintentos(url: string, red: Red, init?: RequestInit): Promise<Response> {
+/** `Retry-After` en ms si es un entero de segundos; si no (falta o es una fecha HTTP), `null`. */
+function retryAfterMs(r: Response): number | null {
+  const v = r.headers.get('Retry-After')?.trim()
+  return v !== undefined && /^\d+$/.test(v) ? Number(v) * 1000 : null
+}
+
+/**
+ * Pide `url` hasta `MAX_INTENTOS` veces (o `reintentos.intentos`). Devuelve la respuesta 2xx o rechaza con el status
+ * (o el error de red). Sin `reintentos`, esperas de 1, 2 y 4 s y `Retry-After` ignorado.
+ */
+export async function pedirConReintentos(url: string, red: Red, init?: RequestInit, reintentos?: OpcionReintentos): Promise<Response> {
+  const intentos = reintentos?.intentos ?? MAX_INTENTOS
+  const base = reintentos?.esperaBaseMs ?? ESPERA_BASE_MS
   let ultimo = ''
-  for (let intento = 1; intento <= MAX_INTENTOS; intento++) {
-    if (intento > 1) await red.sleep(ESPERA_BASE_MS * 2 ** (intento - 2))
+  let pide: number | null = null
+  for (let intento = 1; intento <= intentos; intento++) {
+    if (intento > 1) {
+      const calendario = base * 2 ** (intento - 2)
+      await red.sleep(reintentos && pide !== null ? Math.min(Math.max(calendario, pide), reintentos.esperaMaxMs) : calendario)
+    }
+    pide = null
     let r: Response
     try {
       r = await red.fetch(url, init)
@@ -34,6 +62,7 @@ export async function pedirConReintentos(url: string, red: Red, init?: RequestIn
     if (r.ok) return r
     ultimo = `HTTP ${r.status}`
     if (!reintentable(r.status)) throw new Error(`GET ${url}: ${ultimo}`)
+    pide = retryAfterMs(r)
   }
-  throw new Error(`GET ${url}: ${ultimo} tras ${MAX_INTENTOS} intentos`)
+  throw new Error(`GET ${url}: ${ultimo} tras ${intentos} intentos`)
 }

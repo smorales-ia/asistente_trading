@@ -2,7 +2,7 @@
   "id": "46",
   "titulo": "[pedido] Backtest: Yahoo en un pedido por serie y esperas largas ante 429 (corrida del 5-dic)",
   "rama": "fabrica/46-yahoo-pedido-por-serie",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -30,6 +30,12 @@
       "etapa": "pruebas",
       "resultado": "rojo",
       "fecha": "2026-12-05T12:04:16.694Z",
+      "sesion": "cse_019NUuk7smU8tSqWWrokFZF8"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T12:06:25.202Z",
       "sesion": "cse_019NUuk7smU8tSqWWrokFZF8"
     }
   ],

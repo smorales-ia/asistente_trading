@@ -1,14 +1,20 @@
-// Yahoo, gráfico v8 (Spec §7.1 · D-11): `^GSPC`, `^NDX`, `^GDAXI` diarios, un pedido por mes.
+// Yahoo, gráfico v8 (Spec §7.1 · D-11): `^GSPC`, `^NDX`, `^GDAXI` diarios, un pedido por serie (#46): del primer mes
+// pendiente al último; la respuesta se parte por mes al guardar y solo se guardan los meses pendientes (la caché por
+// mes de `data/raw/` no cambia). Ante 429 espera mucho más que las otras fuentes (`REINTENTOS_YAHOO`).
 // Una vela con algún precio `null` no se guarda (no se inventan precios, RF-03 S9); el volumen `null` va como 0.
 import { isoUtc, type Vela } from './csv.ts'
 import { finMes, inicioMes, ordenarUnicas, type Descargador } from './fuentes.ts'
-import { pedirConReintentos, USER_AGENT } from './http.ts'
+import { pedirConReintentos, USER_AGENT, type OpcionReintentos } from './http.ts'
 
 const BASE = 'https://query1.finance.yahoo.com/v8/finance/chart/'
 
-export function urlYahoo(simbolo: string, timeframe: string, mes: string): string {
-  const p1 = inicioMes(mes) / 1000
-  const p2 = finMes(mes) / 1000
+/** Reintentos de Yahoo (#46): 6 intentos con esperas de 15, 30, 60, 120 y 240 s; `Retry-After` hasta 300 s. */
+export const REINTENTOS_YAHOO: OpcionReintentos = { intentos: 6, esperaBaseMs: 15000, esperaMaxMs: 300000 }
+
+/** URL v8 de `desde` a `hasta` (meses AAAA-MM, ambos incluidos; sin `hasta`, solo `desde`). */
+export function urlYahoo(simbolo: string, timeframe: string, desde: string, hasta: string = desde): string {
+  const p1 = inicioMes(desde) / 1000
+  const p2 = finMes(hasta) / 1000
   return `${BASE}${encodeURIComponent(simbolo)}?period1=${p1}&period2=${p2}&interval=${timeframe}`
 }
 
@@ -48,10 +54,16 @@ export function velasYahoo(cuerpo: RespuestaV8, mes: string, url: string): Vela[
 }
 
 export const descargarYahoo: Descargador = async (entrada, meses, _hasta, ctx) => {
-  for (const mes of meses ?? []) {
-    const url = urlYahoo(entrada.simbolo, entrada.timeframe, mes)
-    const r = await pedirConReintentos(url, ctx.red, { headers: { 'User-Agent': USER_AGENT } })
-    const velas = velasYahoo((await r.json()) as RespuestaV8, mes, url)
+  const pendientes = [...(meses ?? [])].sort()
+  const primero = pendientes[0]
+  const ultimo = pendientes[pendientes.length - 1]
+  if (primero === undefined || ultimo === undefined) return
+  const url = urlYahoo(entrada.simbolo, entrada.timeframe, primero, ultimo)
+  const r = await pedirConReintentos(url, ctx.red, { headers: { 'User-Agent': USER_AGENT } }, REINTENTOS_YAHOO)
+  const cuerpo = (await r.json()) as RespuestaV8
+  // solo los meses pendientes: los ya cubiertos que caen dentro del rango no se reescriben
+  for (const mes of pendientes) {
+    const velas = velasYahoo(cuerpo, mes, url)
     if (velas.length > 0) ctx.guardar(mes, { source_url: url, tipo: 'velas', velas })
   }
 }
