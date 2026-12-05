@@ -95,13 +95,15 @@ export const PAUSA_ESQUEMA_MS = 30_000
 /**
  * Espera a que el esquema del backtest esté en la base: `supabase-deploy.yml` aplica las migraciones del mismo merge en
  * paralelo (RF-18 S2). Un 404 de una tabla es «todavía no está»: pausa y otra ronda (hasta 20). Otro código, error.
+ * Pide `select=*`, no una columna: `criterios` no tiene `id` (su clave es `version`) y PostgREST responde 400 a una
+ * columna que no existe (corrida del 5-dic-2026).
  */
 export async function esperarEsquema(c: Cliente, sleep: (ms: number) => Promise<void>): Promise<void> {
   for (let ronda = 1; ronda <= RONDAS_ESQUEMA; ronda++) {
     let falta = false
     for (const tabla of TABLAS_ESQUEMA) {
       const que = `revisar la tabla ${tabla}`
-      const r = await llamar(c, `/rest/v1/${tabla}?select=id&limit=1`, que, { extra: { Accept: 'application/json' } })
+      const r = await llamar(c, `/rest/v1/${tabla}?select=*&limit=1`, que, { extra: { Accept: 'application/json' } })
       if (r.status === 404) {
         falta = true
         break

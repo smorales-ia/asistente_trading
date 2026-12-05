@@ -20,7 +20,7 @@ const PREREG_ID = '00000000-0000-4000-8000-000000000001'
 const FILA_FIRMADA = { id: PREREG_ID, firmado_en: '2026-11-27T02:00:00Z' }
 const FILA_SIN_FIRMAR = { id: PREREG_ID, firmado_en: null }
 const AHORA = new Date('2026-11-27T03:00:00Z')
-const ESQUEMA = /\/rest\/v1\/(combinaciones|preregistros|criterios|backtests)\?select=id&limit=1$/
+const ESQUEMA = /\/rest\/v1\/(combinaciones|preregistros|criterios|backtests)\?select=\*&limit=1$/
 
 interface Llamada {
   n: number
@@ -147,7 +147,7 @@ describe('corrida firmar', () => {
     let rondas = 0
     const { r, sleep } = await correr(POR_QUIEN, {
       responder: (l) => {
-        if (l.metodo === 'GET' && l.url === `${URL_BASE}/rest/v1/combinaciones?select=id&limit=1`) return json(++rondas <= 2 ? 404 : 200, [])
+        if (l.metodo === 'GET' && l.url === `${URL_BASE}/rest/v1/combinaciones?select=*&limit=1`) return json(++rondas <= 2 ? 404 : 200, [])
         return undefined
       },
     })
@@ -155,13 +155,13 @@ describe('corrida firmar', () => {
     expect(sleep).toHaveBeenCalledTimes(2)
     expect(sleep.mock.calls.map((c) => (c as unknown[])[0])).toEqual([30000, 30000])
     for (const t of ['preregistros', 'criterios', 'backtests']) {
-      expect(llamadas.some((l) => l.url === `${URL_BASE}/rest/v1/${t}?select=id&limit=1`), t).toBe(true)
+      expect(llamadas.some((l) => l.url === `${URL_BASE}/rest/v1/${t}?select=*&limit=1`), t).toBe(true)
     }
 
     // 404 en las 20 rondas: se rinde, sin escribir nada
     llamadas = []
     const nada = await correr(POR_QUIEN, {
-      responder: (l) => (l.metodo === 'GET' && l.url === `${URL_BASE}/rest/v1/combinaciones?select=id&limit=1` ? json(404, []) : undefined),
+      responder: (l) => (l.metodo === 'GET' && l.url === `${URL_BASE}/rest/v1/combinaciones?select=*&limit=1` ? json(404, []) : undefined),
     })
     expect(nada.r.codigo).toBe(1)
     expect(nada.r.stderr).toContain('el esquema del backtest no está en la base')
