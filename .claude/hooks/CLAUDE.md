@@ -10,7 +10,7 @@
   Desde ADR-060 (OK de Sergio 5-nov-2026) bloquea también lanzar otro `claude` (o `@anthropic-ai/claude-code`, o las
   banderas `--dangerously-skip-permissions` y `--setting-sources`), `set` solo y nombrar la credencial del motor de respaldo.
 - Desde AA13 el guardia lee `factory.config.json` de `refs/remotes/origin/<integración>` (dos lecturas con
-  `git cat-file`), nunca del árbol de trabajo; sin config legible bloquea todo salvo `git fetch origin`, y
+  `git cat-file`, hasta `TOPE_GIT_MS` = 15 s cada una: 3 s no alcanzaba en Windows), nunca del árbol de trabajo; sin config legible bloquea todo salvo `git fetch origin`, y
   bloquea falsificar esa copia local ([ADR-039](../../docs/brain/decisiones/ADR-039-manifiesto-y-guardia-con-config-remota.md)). Sin humano, `remoto-al-dia.mjs`
   (SessionStart, OK de Sergio 3-nov-2026) hace ese fetch y `set-head --auto` al abrir la sesión; nunca bloquea ([ADR-052](../../docs/brain/decisiones/ADR-052-remoto-al-dia-al-arrancar.md)).
   Un cambio en un archivo de esta carpeta exige regenerar `.fabrica/manifiesto.json` (RO-150).

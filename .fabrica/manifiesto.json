@@ -1,6 +1,6 @@
 {
   "_leeme": "Archivos de la Software Factory y su huella (DF-039). Se regenera con: node scripts/fabrica/manifiesto.mjs generar. A mano solo se edita «deriva» (lo del proyecto que vive en una carpeta de la factory: ruta → motivo) y las claves de «parciales» (los JSON del proyecto donde solo esas claves son de la factory); generar los conserva.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "archivos": {
     ".claude/agents/aprobador.md": "sha256-M8di1WvWygE5+H0DUoly0wVKunnFtbNTi+31x6wcAPM=",
     ".claude/agents/auditor-ciego.md": "sha256-L2l2MrqnXyGiR38sfKb+iCywijjzr1m2qkwPuuF5DQA=",
@@ -19,7 +19,7 @@
     ".claude/agents/revisor-seguridad.md": "sha256-9ExBdYF2jYnC4vKvtX/QV+4GCncH1XaRt5NK1CZvCs0=",
     ".claude/agents/revisor-ui.md": "sha256-AixSCbig5HWmKD86iqtqkNgUOONV0eBzxfPkVEMF9lY=",
     ".claude/agents/revisor-ux.md": "sha256-oOTcWGNQiWnrm6y3mcesuNNTOuMlfrRVS2mryz3FzSo=",
-    ".claude/hooks/CLAUDE.md": "sha256-domWGz3zq3Ammd/v9YMu2fEctq/mUNyUaB/wn/aG3Ns=",
+    ".claude/hooks/CLAUDE.md": "sha256-F6xIxlFq12cZieW7h2MbzdvB4JDSmFiu09Enw800bow=",
     ".claude/hooks/candado.check.mjs": "sha256-cgVaTH5n26QFFz1ueHJk88tvYC34uGnoK8ppku3xjq0=",
     ".claude/hooks/candado.mjs": "sha256-4/1upsyP2uz8izMiePjfQBHXq5wjUxpFginJo2nvUQI=",
     ".claude/hooks/ceguera.check.mjs": "sha256-gVvqPYsvdfGxTkxZPqVet7AEzgPqvTWwZEoddqBrY6w=",
@@ -31,8 +31,8 @@
     ".claude/hooks/deps-nube.check.mjs": "sha256-FIkdSm+0Jtw8I98K74JkA5kr5dJYJLnXrpi8KKmqdZU=",
     ".claude/hooks/deps-nube.mjs": "sha256-8bKr3Y0ETghbwK2t8YrLiJbwcGKDrQlmYaWcaOt9Mzw=",
     ".claude/hooks/doppler-env.mjs": "sha256-Br/Rp9FT47aPFT5ZbP7pJCywposoLekAPfKALH5qyrU=",
-    ".claude/hooks/guardia-comandos.check.mjs": "sha256-aTL3lSXOyFVEhbJMYiYZTeu2VRkHq9Y39tuqJXyURTU=",
-    ".claude/hooks/guardia-comandos.mjs": "sha256-1HlbPs1lJRyeQIurmD15/TqJZGfDGqXkYxnYGEaaKXA=",
+    ".claude/hooks/guardia-comandos.check.mjs": "sha256-/UqTxOgeaP/sVXIYDPqRXNfOZXPuOg24PlK7IrmYtfE=",
+    ".claude/hooks/guardia-comandos.mjs": "sha256-s3QfAxtLW0PZeA91aP7Cdrmjtny7Za+vdIwqO13S6Sk=",
     ".claude/hooks/llave-pruebas.mjs": "sha256-uyOxTcsdafKRsWtbORiZ005adf6XP48REJmf2rUFbcA=",
     ".claude/hooks/llave.check.mjs": "sha256-gT1l2g19B5jNP5cCFuqwFwqWAs4VAradgmYBNDkjD5M=",
     ".claude/hooks/llave.mjs": "sha256-ol5y7mY66k0/syl/l8C19kxT6CjgHk3hYxWXsQP826U=",
@@ -87,7 +87,7 @@
     ".fabrica/brain/decisiones/DF-036-quien-lee-los-adjuntos.md": "sha256-yi25KQpyGspHMDJm7CT0D98zkCk/mvHzmkYbUnPLWSM=",
     ".fabrica/brain/decisiones/DF-037-avisos-y-freno.md": "sha256-g4JqipCh4iZ5A9QOkkUYdBg8bp0VOlYGAZo/vHns8tQ=",
     ".fabrica/brain/decisiones/DF-038-robot-de-capturas.md": "sha256-hpmTJDnLQuDtwzvX0kjw3i4eZC8/ztW9qduk+tLI54Q=",
-    ".fabrica/brain/decisiones/DF-039-manifiesto-y-guardia-con-config-remota.md": "sha256-0Y+Q3FtO1WE5RHQ9KjqGGcydnkZKpGjSTYR/xzGnxng=",
+    ".fabrica/brain/decisiones/DF-039-manifiesto-y-guardia-con-config-remota.md": "sha256-hwhX278zVdlQUn04bSZ4r0tK1Jb2eBg68O78RsqnvZ8=",
     ".fabrica/brain/decisiones/DF-040-documento-con-varios-pedidos.md": "sha256-89c0HQUWfkDl1ao0F/e3+SOg9QDKtdWzGDRrirc/iQE=",
     ".fabrica/brain/decisiones/DF-041-modo-tanda.md": "sha256-rsAlhrGlsVREBy9WgM9ad/6wonp9RTiHjlwQYYcSsu0=",
     ".fabrica/brain/decisiones/DF-042-tandas-reanudacion-y-reserva.md": "sha256-bz9NzQ3MfRHkTuVtAOR20PvsWVSl9OmlGQYysyH+0Qw=",
@@ -240,8 +240,8 @@
     "scripts/fabrica/config-fuente.check.mjs": "sha256-Iau0mDmOCgF/QfQO7hELEKMmB2Zjv/LMEoanpYojTVk=",
     "scripts/fabrica/config.check.mjs": "sha256-n66LXCZ3Tu2NJ7uISGjNHcuLyO9wRRTxCJXTV8KdjdM=",
     "scripts/fabrica/config.mjs": "sha256-GbYDN+U2yKAYBICNnmR7joRdiEwiTWMm95ERHZoypGQ=",
-    "scripts/fabrica/crear-issues.check.mjs": "sha256-343NgqAcuxSNkWIoXMoO6S3IPf/F2Gbxv6K/Cdi9Nvo=",
-    "scripts/fabrica/crear-issues.mjs": "sha256-s2A0lUbCPqXZFYvTVNDWVm6PDPWhYJwhnEBumKvfHq8=",
+    "scripts/fabrica/crear-issues.check.mjs": "sha256-rixcAmO536bYc+ynGrGL/48pCivQso8zhZpMas9G87Y=",
+    "scripts/fabrica/crear-issues.mjs": "sha256-2dTZlp/mXovocfKCP2TGdhQbdk5mU+Uzj+JYwuQWr2E=",
     "scripts/fabrica/cuenta.check.mjs": "sha256-F9udocIDGqUJbqC4i/4Ot9ho1gecl9qX9rUfP92bej8=",
     "scripts/fabrica/cuenta.mjs": "sha256-JaGdWLYngk1+lr7kf9kLNT3Oajf/eTPYC7EkUQVgp9U=",
     "scripts/fabrica/disparo.check.mjs": "sha256-KZ52adV42w3FdtSxDVWBQdszSyC8riOVrcxajW9PltU=",
@@ -285,7 +285,7 @@
     "scripts/fabrica/probar-fuente.mjs": "sha256-qnnlRIK7Nc24vu0qTqsAEtNU6fzzBUC08Gjay0XP1C4=",
     "scripts/fabrica/proyecto-minimo.check.mjs": "sha256-3xI65qe6dcpls6SpUu/tMUeQ8nU9mm6bhlk8tJ50D0M=",
     "scripts/fabrica/proyecto-minimo.mjs": "sha256-rc1vJ6R2vknCWOk3RjMeW+e//Aq3zw7A+xSdUdesKu4=",
-    "scripts/fabrica/recoger.check.mjs": "sha256-xSZj0bvQJyaFFQqbjznfALcBYhQsCfz2o+peWhkXoiQ=",
+    "scripts/fabrica/recoger.check.mjs": "sha256-3MeFzT7G92QmvLJZ6Rk+OKtqz9+5JX0HG8u3KHz8QIM=",
     "scripts/fabrica/recoger.mjs": "sha256-jXbYTjqfEHzFfcdQITu84SMiM9ToBAYIyd8BPWtMDi4=",
     "scripts/fabrica/recolectar-senales.check.mjs": "sha256-LC3TiWAuXR8Ll0nztJwA9sD2S0G9E5aoRtKuN7KST60=",
     "scripts/fabrica/recolectar-senales.mjs": "sha256-l0oHoDJd9UcYON4b1qEBmAKWinX1hpY86smpjbM+ceY=",
@@ -319,6 +319,7 @@
     }
   },
   "deriva": {
-    ".github/workflows/supabase-deploy.yml": "despliegue del esquema de Supabase del producto a dev, qa y prd (Spec RF-39 · ADR-001): no es de la fábrica y no viaja"
+    ".github/workflows/supabase-deploy.yml": "despliegue del esquema de Supabase del producto a dev, qa y prd (Spec RF-39 · ADR-001): no es de la fábrica y no viaja",
+    ".github/workflows/supabase-test.yml": "pgTAP de supabase/tests contra la base local en el runner, en cada PR que toca supabase/** (RNF-04): no es de la fábrica y no viaja"
   }
 }
