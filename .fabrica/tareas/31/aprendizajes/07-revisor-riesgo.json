@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 31,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T12:30:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/06-aprobacion.json", "seccion": "descartes", "util": "parcial" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md", "seccion": "RN-12 · RN-37 · RF-07 · historial 1.2.0", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La regla de proyecto packages/radar-core/src/motor/** (medio, excepto tests) clasificó bien un cambio de regla de trading en el motor compartido; el juicio no tuvo que subirlo.",
+      "firma": "factory/riesgo-motor-compartido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-12", "RF-07"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "nivel medio · simular.ts y vetos.ts por packages/radar-core/src/motor/** · lineas 13 · lineas_tests 112" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Ya la aplica riesgo.mjs con riesgo.reglas_proyecto de factory.config.json.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "leccion",
+      "resumen": "Un cambio de regla del motor puede dejar el pre-registro (packages/backtest/config/prereg.md) diciendo otra cosa hasta que entre su PR manual; conviene que el PR lo marque como pendiente antes de la corrida.",
+      "sintoma": "prereg.md l. 30 dice «sin entradas nuevas en índices y oro el viernes»; el código de #31 frena llenados en índices, oro y plata mirando la vela de llenado.",
+      "causa_raiz": "La fábrica no escribe packages/backtest/config/** (riesgo alto); el texto lo cambia el PR #38 a mano.",
+      "prevencion": "Un check que, para cada clase en bloqueaViernes, busque su nombre en la línea «Fin de semana (RN-12)» de prereg.md y avise si falta.",
+      "firma": "spec/prereg-desalineado-con-motor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-12", "RN-37"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/31/01-spec.md", "linea": 142, "extracto": "Hasta que entre el PR #38, la línea «Fin de semana (RN-12)» de prereg.md dirá una cosa y el código otra" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Script de producto que lea las clases de bloqueaViernes en packages/radar-core/src/motor/vetos.ts y verifique que cada una aparece en la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md; aviso (no error) mientras el PR manual no entre.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
