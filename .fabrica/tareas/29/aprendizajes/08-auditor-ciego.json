@@ -1,0 +1,71 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 29,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T03:20:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carpeta de una tarea · §Carril · §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/01-spec.md", "seccion": "§3 Alcance · §5 Criterios · §6 S1–S4", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila «El backtest packages/backtest»", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "FA-138 · node_modules en la nube", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "no" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RN-26 · RF-10 · RF-18 · D-11 · §7.1 · §5.4", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§5.3–§5.4 (l. 453–480) · §7.1 (l. 618–633) · RF-10/RF-18 (l. 272–280) · D-11 (l. 1045)", "util": "si" },
+      { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "seccion": "RF-04 · P3 · RF-10 · P5 · SC-04 · SE-06", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Qué mira cada agente · auditor", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Tests y gate · auditor", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/origen.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/correr.ts", "seccion": "validar (l. 78–113)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "leccion",
+      "resumen": "La Spec (RN-26, RF-18) sigue diciendo «30» cuando el código ya arma 24 corridas; el bump SE-06 queda pendiente y su borrador dice «26».",
+      "sintoma": "Spec l. 466 «3 estrategias × 5 activos × 2 timeframes = 30» y l. 280 «30 filas nuevas» frente a plan.ts que da 24; RESPUESTAS_TANDA1 l. 260 (SE-06) propone «(26)».",
+      "causa_raiz": "La decisión de producto (índices solo en diario) se tomó en el issue y la tarea no puede tocar docs/_md/; el borrador SE-06 arrastró el error de cuenta del issue (26 en vez de 3 × 8 = 24).",
+      "solucion": "Una tarea de Spec con bump de versión y pnpm spec:mapa que cambie RN-26 y RF-18 a «combinaciones con datos: índices solo en diario (24)».",
+      "prevencion": "Cuando una respuesta del responsable contradice una cifra de la Spec, abrir en el mismo cierre la tarea de Spec (SE-xx) con la cifra ya recalculada por la regla, no copiada del issue.",
+      "firma": "spec/cifra-desactualizada-por-decision",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-26", "RF-18", "D-11"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 466, "extracto": "| base | 3 estrategias × 5 activos × 2 timeframes = 30 | Parámetros base, diseño 2005–2018 |" },
+        { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "linea": 260, "extracto": "SE-06 · Según la pregunta 2: A) §5.4 RN-26 «base = combinaciones con datos: índices solo en diario (26)»" },
+        { "ruta": "packages/backtest/src/matriz/plan.ts", "linea": 125 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "destino_ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep '= 30' en §5.4 de la Spec y comparar con planDeBloque('base').length en plan.test.ts; un test de brain podría cruzar la cifra de RN-26 con la del plan.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Correr vitest con --reporter=verbose confirmó que el test de rendimiento con motor real (C7) corrió de verdad (5061 ms) y no quedó excluido.",
+      "sintoma": "La salida resumida (8 archivos, 37 tests, 5,47 s) no distingue si un test lento se ejecutó o se saltó.",
+      "solucion": "Pedir el reporter verbose y leer la fila del test con su duración antes de dar un Cn por OK.",
+      "prevencion": "Un Cn de rendimiento se da por OK solo con la fila del test y su tiempo medido, no con el total de la suite.",
+      "firma": "tests/verificar-test-lento-con-verbose",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "pnpm --filter backtest exec vitest run src/matriz --reporter=verbose", "extracto": "✓ src/matriz/rendimiento.test.ts > rendimiento de la matriz > C7 · bloque base del tamaño real sin 4h de índices en < 120 s 5061ms" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
