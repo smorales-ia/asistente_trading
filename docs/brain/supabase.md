@@ -49,6 +49,9 @@ Database y Migrations (lectura/escritura); vence el **1-nov-2027** (anotar su re
 
 Pruebas locales (cuando haya Docker): `pnpm supabase start` · `pnpm supabase db reset` (migraciones + semilla) ·
 `pnpm supabase test db` (pgTAP). Nunca `db push` ni `db reset --linked` desde una sesión.
+**En el CI** los corre `.github/workflows/supabase-test.yml` (job `pgtap`): en cada PR hacia `dev`, `qa` o `main` que toca
+`supabase/**` levanta la base local en el runner (Docker), aplica migraciones y semilla y corre `supabase test db`; sin
+secretos ni proyecto remoto, y si `supabase/tests/` está vacío avisa y queda en verde (28-nov-2026).
 
 ## Panel de Supabase: lo que hay que revisar una vez (pendiente de verificar en vivo)
 
