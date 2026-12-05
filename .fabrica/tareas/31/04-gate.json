@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "35a033c47a811ff778c7f07a33b0e7ffe1149f3a",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "exit 0 · apps/dashboard y packages/backtest sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0 · sin errores (3 de 4 proyectos del workspace)" },
+    { "nombre": "test", "ok": true, "resumen": "exit 0 · radar-core 135/135 (25 archivos); dashboard 63/63 (20); backtest 221/221 (46)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "exit 0 · 929 pass, 0 fail" },
+    { "nombre": "deno:check", "ok": true, "resumen": "exit 0 · deno check packages/radar-core/src/mod.ts" },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0 · errores 0; 42 avisos (excepcion-nucleo y tamano en .claude/hooks/CLAUDE.md, no bloquean)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "exit 0 · 118 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "exit 0 · 2 pruebas ok" },
+    { "nombre": "build", "ok": true, "resumen": "exit 0 · next build de apps/dashboard completo (sin variables de gate.entorno)" }
+  ],
+  "fecha": "2026-12-05T12:00:00Z"
+}
