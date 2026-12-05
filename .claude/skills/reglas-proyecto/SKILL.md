@@ -66,7 +66,8 @@ permita doble envío es bloqueante.
 
 ## Qué mira cada agente aquí
 - **recepción:** Interfaz = IF-01 · IF-02 · transversal (núcleo `radar-core`, fábrica, brain, CI); el scope sale de ahí.
-  Un pedido que toque §1.5, una RN o un parámetro pre-registrado (`packages/backtest/config/**`) se frena con la causa.
+  Un pedido que toque §1.5, una RN o un parámetro pre-registrado (`packages/backtest/config/**`) se frena con la causa;
+  una RN o un parámetro pasan solo si la Spec ya trae el cambio y el issue trae el OK escrito de Sergio (`CLAUDE.md`).
 - **redactor · probador:** camino de error con el mensaje canónico; Regla D si hay mutación; una RF por tarea; los
   tests nunca usan la red (fixtures congelados en `packages/`, DE-12).
 - **revisor-ux:** mensaje canónico, Regla D completa, semáforo con texto, hora de Chile y UTC donde la Spec lo pide
