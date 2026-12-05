@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/manifiesto.ts",
+      "linea": 7,
+      "detalle": "El módulo de datos importa `velas/origen.ts` (COSTURA_BTC, ORIGEN) y calcula RUTAS_COSTURA al cargar el módulo. Funciona y evita dos copias de la fecha, pero crea una dependencia datos -> velas que antes no existía.",
+      "sugerencia": "Opcional: mover COSTURA_BTC a un módulo neutro (por ejemplo `datos/costura.ts`) que importen origen.ts y manifiesto.ts."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/velas/alinear.ts",
+      "linea": 40,
+      "detalle": "La rama nueva de re-muestreo 4h -> 1d (timeframeFuente) y su error por combinación no soportada solo se cubren por C2 a través de ejecutarVelas, sin test directo de función. La spec lo deja opcional.",
+      "sugerencia": "En una tarea posterior, añadir a alinear.test.ts un caso 4h -> 1d y uno de combinación no soportada."
+    }
+  ]
+}

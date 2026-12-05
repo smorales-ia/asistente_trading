@@ -6,6 +6,8 @@
 //   Open = el de la primera, high y low = máximo y mínimo, close = el de la última, volumen = suma; `ts_utc` = apertura
 //   de la sesión o de la ventana. Sin velas de origen no hay vela; una vela cuyo cierre queda después del cierre de la
 //   última vela de origen (a medio formar) no se emite (Spec §5.8: solo velas cerradas).
+//   - remuestreo 4h → 1d (tramo Bitstamp de btcusdt, issue #32): igual que desde 1h, con velas de origen de 4 horas;
+//     la última vela 4h de origen cierra 4 horas después de su apertura, así que el último día completo sí se emite.
 import { isoUtc, type Vela } from '../datos/csv.ts'
 import { ordenarUnicas } from '../datos/fuentes.ts'
 import { cierreSesionUtc, type SesionUtc } from './horario.ts'
@@ -16,6 +18,8 @@ export interface OpcionesAlinear {
   timeframe: Timeframe
   /** Obligatorio para el re-muestreo. */
   sessionCloseUtc?: SesionUtc
+  /** Timeframe de las velas de origen del re-muestreo: `1h` (por defecto) o `4h` (solo para armar el diario). */
+  timeframeFuente?: string
 }
 
 const HORA = 3_600_000
@@ -33,6 +37,10 @@ export function alinearVelas(velas: readonly Vela[], opciones: OpcionesAlinear):
   if (opciones.modo === 'copia') return ordenadas
   const sesion = opciones.sessionCloseUtc
   if (!sesion) throw new Error('alinearVelas: el re-muestreo necesita session_close_utc')
+  const fuente = opciones.timeframeFuente ?? '1h'
+  if (fuente !== '1h' && !(fuente === '4h' && opciones.timeframe === '1d'))
+    throw new Error(`alinearVelas: no se re-muestrea de ${fuente} a ${opciones.timeframe}`)
+  const duracionFuente = fuente === '4h' ? CUATRO_HORAS : HORA
 
   const cierres = new Map<string, number>()
   const cierre = (fecha: string): number => {
@@ -79,6 +87,6 @@ export function alinearVelas(velas: readonly Vela[], opciones: OpcionesAlinear):
 
   const ultima = ordenadas[ordenadas.length - 1]
   if (!ultima) return []
-  const cierreUltima = Date.parse(ultima.ts_utc) + HORA
+  const cierreUltima = Date.parse(ultima.ts_utc) + duracionFuente
   return [...grupos.values()].filter((g) => g.fin <= cierreUltima).map((g) => g.vela)
 }

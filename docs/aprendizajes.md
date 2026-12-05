@@ -49,3 +49,66 @@ mismo mensaje y descarta el stderr (las mediciones dieron 0,12–0,15 s, sin fal
 ese repo) y van por el buzón (firmas `factory/ceguera-exclude-dir-backtick` y
 `factory/guardia-config-remota-intermitente`). Mientras tanto, validar cada `01-spec` con `criteriosCiegos()` desde el
 PC y mandar los comandos de a uno si el guardia empieza a fallar.
+
+### 2026-12-05 — Tanda 1 (#7): specs que no se cruzan, tests imposibles del probador y candados que frenan lo inocente
+**Contexto:** barrido ligero de la tarea #7 (Tanda: Radar A · backtest completo con su consola, IF-01; cerrada el
+28-nov-2026). Números de `recolectar-senales.mjs tarea 7`: 1943 min (1166 en la fase «solo specs»), gate 12 verdes y
+3 rojos, 6 «otra vuelta» del aprobador en 9 bloques, 1 retoma, 3 esperas, 3 agentes relanzados, auditoría PASA.
+108 capturas válidas y 8 inválidas (se saltaron).
+**Inconveniente:** (1) las specs hermanas se escribieron en paralelo y chocaron: alcance sin dueño (INT-1), tipos y
+esquemas desalineados, una constante de dominio repetida entre bloques (bloque 8 volvió una vez); (2) los bloques 3, 4
+y 5 perdieron la vuelta 1 por tests del probador que no podían pasar (`toBeCloseTo(NaN)`, `beforeEach` que devuelve el
+espía, helpers mal tipados con `noUncheckedIndexedAccess`); (3) el candado del probador no deja escribir pgTAP ni
+fixtures JSON, y el candado y el guardia frenaron comandos de solo lectura (carpetas temporales, logs, `grep` con
+«env», «claude» o rutas de la fábrica); (4) los pgTAP quedaron NO VERIFICABLE en la nube (sin Docker);
+(5) `test -d node_modules` no instaló los paquetes nuevos del workspace (fuga de FA-138) y dos ediciones salieron por
+`python3` y `sed -i` en vez de Edit (fugas de FA-135); (6) `dukascopy-node` trae `wafMode` automático (abre un
+navegador y guarda tokens fuera del repo): 1 vuelta del aprobador.
+**Causa raíz:** la fase «solo specs» no tiene pasada de cruce entre hermanas; el probador no corre `typecheck` ni sus
+propios tests; los candados leen texto del comando como orden o ruta; no había job de pgTAP en el CI.
+**Solución aplicada:** las specs se corrigieron en la rama (27-nov-2026); el constructor arregló los tests con
+diagnóstico medido; los pgTAP se midieron en un Postgres de usar y tirar; `wafMode: 'off'`; `pnpm install
+--frozen-lockfile` antes del gate. El 28-nov-2026 entró `.github/workflows/supabase-test.yml` (PR #19), que corre
+los pgTAP en cada PR que toca `supabase/**`.
+**Prevención futura:** las lecciones de la fábrica y de las plataformas viajan por el buzón
+(`.fabrica/aprendizajes/para-la-fabrica.json`, 24 pedidos nuevos: `tanda/specs-paralelas-sin-cruce`,
+`factory/probador-entrega-tests-imposibles`, `factory/candado-probador-pgtap-y-fixtures`,
+`factory/candado-falsos-positivos`, `factory/guardia-texto-leido-como-orden`, `entorno/node-modules-parcial-monorepo`,
+`supabase/pgtap-sin-docker-ni-ci`, entre otras). Lo del proyecto queda en el libro mayor: `reutilizacion/constante-dos-fuentes`
+(fuga de FA-125) y `spec/huecos-tanda-1` (80 huecos de la Spec que eran decisión de Sergio, casi todos ya respondidos).
+
+### 2026-12-05 — #29 (SC-04): la Spec quedó con una cifra vieja y el probador midió el rojo sin dependencias
+**Contexto:** barrido ligero de la tarea #29 (S&P y Nasdaq solo en diario, sin hacer caer el bloque base; cerrada el
+5-dic-2026). `recolectar-senales.mjs tarea 29`: 1 vuelta, gate verde a la primera, 0 hallazgos, riesgo medio por
+juicio, 2 bloqueos del guardia, 11 capturas válidas.
+**Inconveniente:** (1) RN-26 y RF-18 de la Spec siguen diciendo «base = 30 corridas» y el borrador de respuestas dice
+26, pero con la decisión de Sergio el código arma 24; (2) el probador corrió Vitest en un clon sin `node_modules` y el
+primer rojo fue «Cannot find package 'yaml'», no el comportamiento (fuga de FA-138); (3) el guardia cortó el `gh api`
+del PR por el ampersand de «S&P» en el título; (4) `riesgo.mjs` dio «bajo» al plan de la matriz y el juicio lo subió a
+medio.
+**Causa raíz:** (1) la decisión SC-04 no se llevó todavía a la Spec; (2) la nube arranca sin dependencias; (3) el
+guardia lee el `&` como separador de comandos; (4) `riesgo.reglas_proyecto` no nombra `packages/backtest/src/matriz/`.
+**Solución aplicada:** el plan filtra con la tabla `ORIGEN` (una sola fuente de qué velas existen); `pnpm install
+--frozen-lockfile` antes de medir; título del PR sin ampersand; riesgo medio por juicio.
+**Prevención futura:** pregunta a Sergio por la cifra (issue pedido `spec/rn-26-base-sin-4h-indices`); el riesgo del
+plan y de la fuente del workflow va en el issue pedido `factory/riesgo-workflow-fuera-de-github`; el guardia y FA-138
+ya están en el buzón (`factory/guardia-texto-leido-como-orden`, `entorno/node-modules-parcial-monorepo`).
+
+### 2026-12-05 — #30 (SC-01 y SC-02): condiciones de Actions con pasos saltados y permisos que no dependen del evento
+**Contexto:** barrido ligero de la tarea #30 (relanzar la corrida automática sin volver a firmar; cerrada el
+5-dic-2026). `recolectar-senales.mjs tarea 30`: 1 vuelta, gate verde a la primera, 2 hallazgos bajos, riesgo medio
+por juicio, 11 capturas válidas.
+**Inconveniente:** (1) en GitHub Actions un paso saltado deja sus `outputs` vacíos, y la condición del paso siguiente
+tenía que cubrir el disparo que lo salta; (2) los `permissions` de un job no se pueden condicionar por evento: al abrir
+el job a un disparo a mano, ese camino hereda el permiso de escritura; (3) `riesgo.mjs` dio «bajo» a la fuente del
+workflow en `packages/backtest/ci/` (segunda vez, ya pasó en #7); (4) RF-18 de la Spec no nombra el modo
+«automatica» ni el artefacto de eventos, y con ese modo el campo «bloque» sigue obligatorio aunque se ignora.
+**Causa raíz:** semántica de contextos de Actions (`inputs` vacío fuera de `workflow_dispatch`, `||` que corta); la
+fábrica no escribe `.github/` y la copia fuente vive en un paquete que `riesgo.reglas_proyecto` no nombra; SC-01 y
+SC-02 no están todavía en la Spec.
+**Solución aplicada:** condiciones del workflow que cubren push y relanzar, con el test C25 que prohíbe `${{` dentro de
+`run:`; artefacto revisado por contenido (fechas macro públicas) y por quién lo ve (repo privado).
+**Prevención futura:** issues pedidos `factory/riesgo-workflow-fuera-de-github` (dos reglas «medio» en
+`factory.config.json`) y `spec/rf18-relanzar-automatica` (pregunta a Sergio); las lecciones de Actions y de la
+fábrica van por el buzón (`ci/outputs-de-paso-saltado`, `factory/permisos-job-por-evento`,
+`factory/regresion-verde-desde-el-inicio`, `factory/brain-check-avisos-previos`).

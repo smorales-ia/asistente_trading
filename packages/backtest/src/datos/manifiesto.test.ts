@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { descargar } from './descargar.ts'
+import { actualizarManifiesto } from './manifiesto.ts'
 
 // RF-03 · C9. Contrato de la API: ver yahoo.test.ts (descargar). El manifiesto se produce con una descarga de
 // Yahoo y luego otra de FRED (en ese orden, para que el orden por `path` no sea el de llegada).
@@ -55,5 +56,38 @@ describe('manifiesto · forma', () => {
     expect(rutas.some((r) => r.startsWith('data/raw/fred/'))).toBe(true)
     expect(rutas.some((r) => r.startsWith('data/raw/yahoo/'))).toBe(true)
     expect(rutas).toEqual([...rutas].sort())
+  })
+
+  it('C6 · la costura de BTC queda en el manifiesto', () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'manifiesto-'))
+    const entrada = (path: string) => ({
+      path,
+      source_url: 'https://ejemplo.invalid/x',
+      downloaded_at_utc: '2026-11-26T20:00:00Z',
+      rows: 1,
+      first_ts: '2017-08-01T00:00:00Z',
+      last_ts: '2017-08-01T00:00:00Z',
+      sha256: 'a'.repeat(64),
+    })
+    actualizarManifiesto(raiz, [
+      entrada('data/raw/bitstamp/BTCUSD/4h/2017-08.csv'),
+      entrada('data/raw/binance/BTCUSDT/4h/2017-08.csv'),
+      entrada('data/raw/binance/BTCUSDT/1d/2017-08.csv'),
+      entrada('data/raw/binance/BTCUSDT/4h/2017-09.csv'),
+    ])
+    const m = JSON.parse(readFileSync(join(raiz, 'data', 'manifest.json'), 'utf8')) as Record<string, unknown>[]
+    expect(m).toHaveLength(4)
+    const costura = { activo: 'btcusdt', bitstamp_hasta: '2017-08-16', binance_desde: '2017-08-17', ajuste_precio: false }
+    const conCostura = m.filter((e) => String(e.path).endsWith('2017-08.csv'))
+    expect(conCostura).toHaveLength(3)
+    for (const e of conCostura) {
+      const claves = Object.keys(e)
+      expect(claves).toHaveLength(8)
+      expect(claves[7]).toBe('costura')
+      expect(e.costura).toEqual(costura)
+      expect(Object.keys(e.costura as object)).toEqual(['activo', 'bitstamp_hasta', 'binance_desde', 'ajuste_precio'])
+    }
+    const sin = m.find((e) => String(e.path).endsWith('2017-09.csv')) as Record<string, unknown>
+    expect(Object.keys(sin)).toEqual(['path', 'source_url', 'downloaded_at_utc', 'rows', 'first_ts', 'last_ts', 'sha256'])
   })
 })

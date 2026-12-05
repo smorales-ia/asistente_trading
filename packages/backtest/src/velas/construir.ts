@@ -1,20 +1,22 @@
 // `pnpm backtest velas` (RF-04): arma `data/velas/<activo>_<tf>.csv` de cada activo de `instruments.yaml` desde lo que
 // dejó `descargar` en `data/raw/` (tabla de `origen.ts`, cierre de sesión de RN-19) y después actualiza los eventos
 // macro de `events/`. Antes de escribir una sola vela revisa todo:
-//   - un activo que se re-muestrea con `session_close_utc: null` (pendiente declarado) queda sin esas velas, con aviso;
+//   - un activo que se re-muestrea con `session_close_utc: null` (pendiente declarado) queda sin esas velas, con aviso
+//     (también el diario de btcusdt, cuyo tramo Bitstamp se re-muestrea);
+//   - un empalme (btcusdt, issue #32) junta sus dos tramos en la costura; si falta uno de los dos, la orden falla;
 //   - una clave `session_close_utc` ausente o mal formada, un activo sin tabla de origen o sin datos de origen hacen
 //     fallar la orden sin escribir nada.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CARPETA_CONFIG, leerConfiguracion } from '../config.ts'
-import { escribirVelas } from '../datos/csv.ts'
+import { escribirVelas, type Vela } from '../datos/csv.ts'
 import type { Dormir } from '../datos/http.ts'
 import { leerCrudo } from '../datos/leer.ts'
 import type { Resultado } from '../prereg.ts'
 import { EVENTOS, type OpcionesEventos } from '../eventos/eventos.ts'
 import { alinearVelas } from './alinear.ts'
 import { FORMA_HORA, type SesionUtc } from './horario.ts'
-import { ORIGEN, type Timeframe } from './origen.ts'
+import { ORIGEN, type Origen, type Timeframe } from './origen.ts'
 
 export interface OpcionesVelas {
   raiz: string
@@ -63,7 +65,8 @@ export async function ejecutarVelas(o: OpcionesVelas): Promise<Resultado> {
     for (const tf of TIMEFRAMES) {
       const origen = tabla[tf]
       if (!origen) continue
-      if (origen.modo === 'remuestreo') {
+      const tramos = origen.modo === 'empalme' ? [origen.antes, origen.despues] : [origen]
+      if (tramos.some((t) => t.modo === 'remuestreo')) {
         if (typeof sesion === 'string') {
           errores.push(`${id}: ${sesion}`)
           continue
@@ -73,13 +76,27 @@ export async function ejecutarVelas(o: OpcionesVelas): Promise<Resultado> {
           continue
         }
       }
-      try {
-        const crudo = await leerCrudo(o.raiz, origen)
+      const sesionValida = sesion !== null && typeof sesion !== 'string' ? sesion : undefined
+      /** Velas de un tramo, solo las que abren dentro de `dentro` (antes o desde la costura de un empalme). */
+      const armar = async (t: Origen, dentro: (ms: number) => boolean): Promise<Vela[]> => {
+        const crudo = (await leerCrudo(o.raiz, t)).filter((v) => dentro(Date.parse(v.ts_utc)))
         const velas = alinearVelas(crudo, {
-          modo: origen.modo,
+          modo: t.modo,
           timeframe: tf,
-          ...(origen.modo === 'remuestreo' && sesion !== null && typeof sesion !== 'string' ? { sessionCloseUtc: sesion } : {}),
+          ...(t.modo === 'remuestreo' && sesionValida ? { sessionCloseUtc: sesionValida, timeframeFuente: t.timeframe } : {}),
         })
+        return velas.filter((v) => dentro(Date.parse(v.ts_utc)))
+      }
+      try {
+        let velas: Vela[]
+        if (origen.modo === 'empalme') {
+          // Empalme (issue #32): cada tramo se copia o re-muestrea por su lado y se juntan sin tocar precios ni
+          // rellenar el hueco que quede en la costura.
+          const costura = Date.parse(origen.costura)
+          const antes = await armar(origen.antes, (ms) => ms < costura)
+          const despues = await armar(origen.despues, (ms) => ms >= costura)
+          velas = [...antes, ...despues]
+        } else velas = await armar(origen, () => true)
         salidas.push({ archivo: `${id}_${tf}.csv`, texto: escribirVelas(velas) })
       } catch (e) {
         errores.push(`${id} ${tf}: ${(e as Error).message}`)

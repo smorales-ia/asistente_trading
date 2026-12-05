@@ -52,6 +52,8 @@ Pruebas locales (cuando haya Docker): `pnpm supabase start` · `pnpm supabase db
 **En el CI** los corre `.github/workflows/supabase-test.yml` (job `pgtap`): en cada PR hacia `dev`, `qa` o `main` que toca
 `supabase/**` levanta la base local en el runner (Docker), aplica migraciones y semilla y corre `supabase test db`; sin
 secretos ni proyecto remoto, y si `supabase/tests/` está vacío avisa y queda en verde (28-nov-2026).
+**En la nube de la fábrica no hay Docker:** ahí un pgTAP queda NO VERIFICABLE en la sesión y lo mide `supabase-test.yml`
+en el PR (verificado 2026-12-05 · nube · tarea #7).
 
 ## Panel de Supabase: lo que hay que revisar una vez (pendiente de verificar en vivo)
 
