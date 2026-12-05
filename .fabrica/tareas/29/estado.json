@@ -2,7 +2,7 @@
   "id": "29",
   "titulo": "[pedido] Backtest: S&P y Nasdaq solo en diario, sin hacer caer el bloque base (SC-04)",
   "rama": "fabrica/29-sp-nasdaq-solo-diario",
-  "etapa": "spec",
+  "etapa": "pruebas",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -19,6 +19,13 @@
       "resultado": "ok",
       "fecha": "2026-12-05T02:54:00.890Z",
       "sesion": "cse_019NUuk7WZ2D6NQtWSNGXpWC"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-05T02:58:44.887Z",
+      "sesion": "cse_019NUuk7WZ2D6NQtWSNGXpWC"
     }
-  ]
+  ],
+  "issue_huella": "372e17482e694230"
 }
