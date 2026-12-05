@@ -1,46 +1,52 @@
-BLOQUEADO: parámetro pre-registrado — el pedido toca `packages/backtest/config/prereg.md` (línea «Fin de semana (RN-12)» y su `canonical_hash`, riesgo alto); la skill `reglas-proyecto` §Qué mira cada agente lo frena con causa. Hay OK escrito de Sergio en el issue (5-dic-2026) y la decisión de producto ya está tomada (pregunta 1 = A en `docs/_planes/RESPUESTAS_TANDA1-20261128.md`; RF-07 y RN-37 de la Spec v1.2.0). Falta que `<responsable>` confirme que ese OK basta para liberar el cambio de pre-registro: CLAUDE.md lo permite con tarea y OK de Sergio, la skill no tiene esa excepción y, según la regla de la fábrica, gana la skill.
+# Recepción · #31 · Viernes en índices, oro y plata (SC-15 y SC-16)
 
-# Recepción · tarea 31 (issue #31)
-
-## Interfaz y tipo
-- **Interfaz:** IF-01 Consola de Backtest (RF-07 está en la Spec §3.3).
-- **Tipo:** `fix` (la regla del backtest pasa a ser la de la Spec; cambia resultados).
-- **Scope:** `backtest` (`interfaces[].scope` de IF-01). El núcleo `packages/radar-core` es transversal; el commit lo toca igual, pero el scope sale de la interfaz.
+- **Interfaz:** IF-01 Consola de Backtest (el motor `packages/radar-core` lo usa el backtest; la regla es de IF-01 por §3.3).
+- **Tipo:** fix · **Scope:** backtest
+- **Spec:** `docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md`, versión 1.2.0 (ya trae la regla; no hace falta esperar a otro PR).
 
 ## Requisitos
-| Requisito | Dónde (Spec v1.2.0) | Mapa (línea · nº de líneas / §) |
-|---|---|---|
-| RF-07 · veto del viernes en índices, oro y plata; señal del jueves no se coloca; la del viernes se coloca para el lunes | §3.3 | `270 (§3.3)` |
-| RF-02 · `canonical_hash` del pre-registro (`pnpm backtest prereg`) | §3.3 | `265 (§3.3)` |
-| RN-12 · fin de semana: sin llenados viernes en índices, oro y plata | §5.1 | `398 (§5.1)` |
-| RN-37 · validación del fin de semana: la del viernes vale hasta el cierre del lunes (domingo 20:00–21:00) | §5.7 | `530 (§5.7)` |
 
-Sin ⚠ en estas filas del mapa. Clase `plata` ya existe en `Clase` (`tipos.ts:9`); lo que falta es que el freno la incluya (RF-07 · P4 de la tabla de decisiones de la Tanda 1, SC-16).
+| Requisito | Sección | Mapa (línea · nº de líneas) |
+|---|---|---|
+| RF-07 · veto macro y fin de semana: en índices, oro y plata ningún llenado el viernes; la señal del jueves no se coloca; la del viernes se coloca para el lunes | §3.3 | 270 (§3.3, §3.3 mide 26 líneas desde 257) |
+| RN-12 · fin de semana: sin llenados viernes en índices, oro y plata; riesgo abierto CFD ≤ 2 % | §5.1 | 398 (§5.1, 24 líneas desde 383) |
+| RN-37 · validación del fin de semana: la del viernes se coloca domingo 20:00–21:00 y vale hasta el cierre del lunes | §5.7 | 530 (§5.7, 15 líneas desde 523) |
+| RN-04 · posiciones y clústeres (contexto del riesgo abierto, no cambia) | §5.1 | 390 |
+
+Sin ⚠ en el mapa para estas filas. Las RN-12 y RN-37 aparecen también en §13 (filas 962 y 987 del mapa).
+Los IDs que el pedido nombra («SC-15», «SC-16») son del plan de respuestas, no de la Spec: la Spec los expresa como RF-07 y RN-37.
 
 ## Archivos probables
+
 | Ruta | Estado | Por qué |
 |---|---|---|
-| `packages/radar-core/src/motor/vetos.ts` | existe | `bloqueaViernes` (l. 23-24) solo mira `indice` y `oro`; añadir `plata` (SC-16). Comentario de l. 22 también. |
-| `packages/radar-core/src/motor/vetos.test.ts` | existe | l. 37 espera `plata` → `false` en viernes: pasa a `true`; l. 50-53 cubren `plata` en CFD. |
-| `packages/radar-core/src/motor/simular.ts` | existe | l. 284 veta la **señal** del viernes (`decidir`): quitar ese veto (SC-15). l. 242 ya rechaza el **llenado** del viernes (`llenar`, vela de llenado): se queda. |
-| `packages/radar-core/src/motor/simular.test.ts`, `casos.test.ts`, `fixtures/casos/e1.json`…`e3.json` | existen | casos con viernes: revisar y ajustar a «la del viernes se coloca y se llena el lunes». Fixtures congelados, sin red. |
-| `packages/backtest/config/prereg.md` | existe | l. 30 «Fin de semana (RN-12)» se alinea con RN-12 (incluye plata); l. 9 `canonical_hash` se recalcula. Riesgo alto. |
-| `packages/backtest/src/prereg.ts` y `prereg.test.ts` | existen | generan/verifican el hash (RF-02). Solo si hace falta cambiar el cálculo; el pedido no lo pide. |
-
-No hay archivos nuevos. Ningún `*.check.mjs`, `.claude/**` ni `.github/**` entra en el alcance: no hay bloqueo de candado.
+| `packages/radar-core/src/motor/vetos.ts` | existe | `bloqueaViernes` (l. 22-25) solo mira `indice` y `oro`; hay que incluir `plata` (SC-16). Hoy recibe la fecha de cierre de una vela; la regla nueva mira la vela de llenado (SC-15). |
+| `packages/radar-core/src/motor/simular.ts` | existe | l. 284 (en `decidir`) veta la **señal** del viernes: se quita ese veto (SC-15). l. 242 (en `llenar`) ya rechaza el llenado del viernes: se queda y pasa a ser el freno real. La orden de la señal del viernes debe poder esperar al lunes (vence el cierre del lunes). |
+| `packages/radar-core/src/motor/tipos.ts` | existe | la clase `plata` ya está en `Clase`; solo se verifica. |
+| `packages/radar-core/src/motor/vetos.test.ts` | existe | prueba de `bloqueaViernes` con `plata` y de la nueva regla. |
+| `packages/radar-core/src/motor/simular.test.ts` · `vetos-simular.test.ts` | existen | caso: señal del jueves no se coloca; señal del viernes se llena el lunes y no el viernes; plata igual que oro. |
+| `packages/backtest/config/prereg.md` | existe, **fuera de alcance** | el pedido dice que no se toca: la línea «Fin de semana (RN-12)» y su `canonical_hash` los cambia PR #38, hecho a mano con el OK de Sergio del 5-dic-2026. No se escribe aquí. |
 
 ## Riesgo previsible
-- **Alto:** `packages/backtest/config/**` (pre-registro, INDICE y skill `stack-app`). La tarea queda en revisión humana por esto.
-- **Medio:** `packages/radar-core/src/motor/simular.ts` cambia una regla de la señal (sin contrato de riesgo propio, pero toca el motor que se opera; revisor-codigo atento a la vela de llenado).
-- Ninguna ruta de la factory ni llave de tanda en el issue (cabecera sin «Llave de tanda»).
 
-## Pedidos hermanos
-Ninguno. El issue menciona «se firma al entrar el PR #20» (firma del pre-registro, dato del issue, no un pedido) y la Spec v1.2.0 ya trae RF-07/RN-37 (no hace falta el PR #34 para leerlas). No hay alcance dejado a otro pedido.
+- Ruta de producto (`packages/radar-core/**`), no está en la lista de riesgo alto de `.claude/` ni de la fábrica. Cambia resultados del backtest (motor de simulación), así que el juicio de riesgo puede subirlo a medio.
+- No toca ninguna ruta del candado (`.claude/`, `.github/`, `*.check.mjs`, `FIJAS`) ni `packages/backtest/config/**`.
+- Tras el cambio y antes del PR #38, el texto del pre-registro dirá una cosa y el código otra: hay que dejarlo escrito en el PR.
 
-## Dudas (para el redactor, no bloquean la recepción salvo la de arriba)
-1. **«La señal del jueves no se coloca» (RF-07, RN-37):** `decidir` (simular.ts) no conoce aún la vela de llenado; la orden del jueves se colocaría y el llenado del viernes se rechazaría en `llenar`. ¿Cómo se traduce «no se coloca» sin cambiar la vela de llenado? Lo decide la spec.
-2. **Validez «hasta el cierre del lunes» (RN-37):** la Spec no dice si el cierre es el de la vela diaria o el de la sesión de NY. Lo fija la spec, con la hora de Chile y UTC que pide RNF-07 si aplica.
-3. **Pregunta 1 de `RESPUESTAS_TANDA1-20261128.md`:** el issue dice «pregunta 1 = A» y el archivo lo deja en A si no hay respuesta (líneas 278-282). Es la misma decisión que el bloqueo de arriba: solo confirmar.
+## Pedidos hermanos (DF-063)
 
-## Adjuntos
-No hay `<T>/adjuntos/`. No aplica.
+| # o «sin número» | qué se le deja | cita |
+|---|---|---|
+| #38 | la línea «Fin de semana (RN-12)» de `packages/backtest/config/prereg.md` y su `canonical_hash` | issue #31, «Límites» |
+| #20 | la firma del pre-registro («se firma al entrar el PR #20»): dato del issue, no un pedido de esta tarea | issue #31, «Para qué» |
+| #34 | la Spec v1.2.0 ya en `dev` (integró las decisiones del 5-dic-2026) | issue #31, «Qué se necesita» |
+
+Ninguno de ellos deja alcance de esta tarea sin dueño: la parte del pre-registro tiene número (#38) y su OK.
+
+## Dudas
+
+1. **«La señal del jueves no se coloca» sin cambiar la vela de llenado (RF-07, RN-37):** `decidir` decide la señal sin saber la vela de llenado. Cómo se traduce al código (p. ej. decidir la señal del jueves como no colocable porque su llenado caería en viernes) lo decide el redactor con la Spec; no es una decisión de producto, la Spec ya la fija.
+2. **«Hasta el cierre del lunes» (RN-37):** la Spec no dice si es el cierre de la vela diaria o el de la sesión de NY. El redactor fija el criterio y, si aplica, anota la hora de Chile y UTC (RNF-07).
+3. **Efecto sobre el pre-registro:** hasta que llegue #38, la regla del código y la línea de `prereg.md` difieren. No bloquea esta tarea; se avisa para que `<responsable>` lo tenga presente antes de la primera corrida.
+
+No hay decisión de producto abierta: la regla ya está en la Spec v1.2.0 (RF-07, RN-12, RN-37) y el pedido no pide cambiarla.

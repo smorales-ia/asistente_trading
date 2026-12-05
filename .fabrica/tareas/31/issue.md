@@ -6,7 +6,7 @@
 
 - **Etiquetas:** fabrica, pedido
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2026-12-05T03:59:38Z
+- **Recibido:** 2026-12-05T04:00:38Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 

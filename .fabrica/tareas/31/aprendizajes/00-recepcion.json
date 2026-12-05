@@ -7,15 +7,16 @@
   "issue": 31,
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carpeta de una tarea, §Candado", "util": "si" },
-      { "ruta": "CLAUDE.md", "seccion": "Cosas que no debe hacer", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carpeta de una tarea, §Candado, §Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cosas que Claude Code NO debe hacer", "util": "si" },
       { "ruta": ".fabrica/tareas/31/issue.md", "util": "si" },
-      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques", "util": "parcial" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques", "util": "si" },
       { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md", "seccion": "RF-07 l.270, RN-12 l.398, RN-37 l.530 (por Grep del mapa)", "util": "si" },
-      { "ruta": "packages/backtest/config/prereg.md", "seccion": "l.4-9 y l.30", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-07, RN-04, RN-12, RN-37, §3.3, §5.1, §5.7", "util": "si" },
       { "ruta": "packages/radar-core/src/motor/vetos.ts", "seccion": "bloqueaViernes", "util": "si" },
       { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "llenar l.242 · decidir l.284", "util": "si" },
-      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+      { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "util": "no" },
+      { "ruta": "packages/backtest/config/prereg.md", "seccion": "solo para confirmar que está fuera de alcance", "util": "parcial" }
     ],
     "no_encontrado": [
       {
