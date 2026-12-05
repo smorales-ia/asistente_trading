@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T13:00:00Z",
+  "paso": "pruebas",
+  "issue": 30,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/30/01-spec.md", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/orquestar.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/ci/backtest-corrida.yml", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Cuando la spec dice que el código ya hace lo pedido, sus criterios de regresión pasan en verde desde el inicio.",
+      "sintoma": "C6 y C7 de orquestar.test.ts pasan antes de construir (21/21), mientras los 6 casos del workflow fallan.",
+      "causa_raiz": "La spec prohíbe tocar .ts de producción; esos criterios solo fijan un comportamiento existente.",
+      "solucion": "Se documentan en 02-pruebas.md como regresión, con gemelo de presencia para que no sean vacíos.",
+      "prevencion": "Avisar al director que un rojo parcial es esperado cuando la spec marca el código como ya correcto.",
+      "firma": "factory/regresion-verde-desde-el-inicio",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/orquestar.test.ts", "extracto": "Tests  21 passed (21)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
