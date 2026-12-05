@@ -2,15 +2,15 @@
   "id": "31",
   "titulo": "[pedido] Viernes en índices, oro y plata: la señal del viernes se coloca para el lunes (SC-15 y SC-16)",
   "rama": "fabrica/31-viernes-indices-oro-plata",
-  "etapa": "bloqueada",
+  "etapa": "recepcion",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": {
-    "etapa": "recepcion",
-    "motivo": "recepcion: decisión de producto — la regla del viernes (SC-15/SC-16) cambia RN-12 y RF-07 de la Spec (§3.3 y §5.1) y prereg.md (config/**), y la Spec no tiene la decisión integrada ni bump de versión",
-    "fecha": "2026-12-05T03:02:24.202Z"
+  "bloqueo": null,
+  "espera": {
+    "motivo": "relevo de sesión · desbloqueada: Spec v1.2.0 (PR #34) integra las decisiones de Sergio del 5-dic-2026 (viernes opción A y plata en el freno); el issue ahora incluye la línea de fin de semana de prereg.md y su hash",
+    "desde": "2026-12-05T03:37:43.499Z",
+    "ultima": "2026-12-05T03:37:43.499Z"
   },
-  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -23,6 +23,22 @@
       "resultado": "BLOQUEADO: recepcion: decisión de producto — la regla del viernes (SC-15/SC-16) cambia RN-12 y RF-07 de la Spec (§3.3 y §5.1) y prereg.md (config/**), y la Spec no tiene la decisión integrada ni bump de versión",
       "fecha": "2026-12-05T03:02:24.202Z",
       "sesion": "cse_019NUukACTRXjuZ5Ua3Kiehw"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "desbloqueada: Spec v1.2.0 (PR #34) integra las decisiones de Sergio del 5-dic-2026 (viernes opción A y plata en el freno); el issue ahora incluye la línea de fin de semana de prereg.md y su hash",
+      "fecha": "2026-12-05T03:37:43.499Z"
+    }
+  ],
+  "desbloqueos": [
+    {
+      "fecha": "2026-12-05T03:37:43.499Z",
+      "arreglo": "Spec v1.2.0 (PR #34) integra las decisiones de Sergio del 5-dic-2026 (viernes opción A y plata en el freno); el issue ahora incluye la línea de fin de semana de prereg.md y su hash",
+      "bloqueo": {
+        "etapa": "recepcion",
+        "motivo": "recepcion: decisión de producto — la regla del viernes (SC-15/SC-16) cambia RN-12 y RF-07 de la Spec (§3.3 y §5.1) y prereg.md (config/**), y la Spec no tiene la decisión integrada ni bump de versión",
+        "fecha": "2026-12-05T03:02:24.202Z"
+      }
     }
   ]
 }
