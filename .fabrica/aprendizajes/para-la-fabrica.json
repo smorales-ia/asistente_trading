@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "pedidos": [
+    {
+      "firma": "supabase/cli3-db-push-remote",
+      "alcance": "plataforma:supabase",
+      "resumen": "Con la CLI de Supabase 3.x, «supabase db push» apunta a la base local por defecto aunque el proyecto esté enlazado: para el proyecto remoto hay que pasar --remote.",
+      "sintoma": "El job desplegar falló al conectarse a la base local (127.0.0.1:54322) y la CLI pidió pasar --remote para el proyecto enlazado.",
+      "causa_raiz": "La CLI 3.0 cambió el destino por defecto de db push de la base enlazada a la local.",
+      "prevencion": "Fijar la versión de la CLI y revisar sus notas de cambio al subirla; la ficha supabase de la fábrica debería decir que en CI se usa db push --include-all --remote.",
+      "evidencia": [
+        {
+          "ruta": ".github/workflows/supabase-deploy.yml",
+          "linea": 104
+        },
+        {
+          "ruta": "docs/brain/supabase.md",
+          "linea": 39
+        }
+      ],
+      "tarea": "2026-11-26-supabase-cli3-remote",
+      "version_fabrica": "1.1.0"
+    },
+    {
+      "firma": "supabase/cli3-yes-en-ci",
+      "alcance": "plataforma:supabase",
+      "resumen": "Con la CLI de Supabase 3.x, todo cambio en un proyecto remoto pide confirmación; en CI (sin terminal) hay que pasar --yes, si no termina en 1 sin cambiar nada.",
+      "sintoma": "La CLI pidió confirmar la aplicación de las migraciones, no pudo preguntar porque la salida no es una terminal y terminó en 1 sin cambiar nada.",
+      "causa_raiz": "La CLI 3.0 pide confirmar los cambios en proyectos remotos y no toma esa confirmación de supabase/.env.",
+      "prevencion": "Leer las notas de cambio de la CLI al subir de versión mayor; la ficha supabase de la fábrica debería traer los comandos de CI de la 3.x (db push y functions deploy con --yes).",
+      "evidencia": [
+        {
+          "ruta": ".github/workflows/supabase-deploy.yml",
+          "linea": 104
+        },
+        {
+          "ruta": ".github/workflows/supabase-deploy.yml",
+          "linea": 115
+        },
+        {
+          "ruta": "docs/brain/supabase.md",
+          "linea": 39
+        }
+      ],
+      "tarea": "2026-11-26-supabase-cli3-remote",
+      "version_fabrica": "1.1.0"
+    },
+    {
+      "firma": "factory/ceguera-exclude-dir-backtick",
+      "alcance": "factory",
+      "resumen": "La regex EXCLUYE_FABRICA de ceguera.mjs no admite el backtick tras «.fabrica»: un criterio con --exclude-dir=.fabrica pegado a la comilla de cierre queda como ciego.",
+      "sintoma": "La spec de la tanda quedó BLOQUEADA por FA-137 aunque el comando del criterio excluía .fabrica; al reescribir la prosa, el chequeo pasó a acusar «nombra la carpeta».",
+      "causa_raiz": "El lookahead final de EXCLUYE_FABRICA no incluye el backtick, y el criterio se escribe en Markdown con el comando entre backticks.",
+      "prevencion": "Admitir el backtick en el lookahead de EXCLUYE_FABRICA (hook núcleo). Mientras tanto, validar cada 01-spec con criteriosCiegos() desde el PC antes de que la lea el auditor.",
+      "evidencia": [
+        {
+          "ruta": ".claude/hooks/ceguera.mjs",
+          "linea": 131
+        },
+        {
+          "ruta": "docs/brain/fabrica.md",
+          "linea": 80
+        }
+      ],
+      "tarea": "2026-11-27-fa137-exclude-dir",
+      "version_fabrica": "1.1.0"
+    },
+    {
+      "firma": "factory/guardia-config-remota-intermitente",
+      "alcance": "factory",
+      "resumen": "El guardia de comandos bloquea a ratos con «no encuentro factory.config.json en refs/remotes/origin/HEAD» aunque la config esté; repetir el comando basta.",
+      "sintoma": "Unas 8 veces en una hora, en un worktree del PC con otras dos sesiones haciendo git en el mismo repo, un comando salió bloqueado con ese motivo; repetido, pasó.",
+      "causa_raiz": "No confirmada: leerConfigRemota() convierte cualquier fallo de git cat-file (tope de 3 s, git ocupado) en ese mensaje y descarta el stderr.",
+      "prevencion": "Distinguir ref sin archivo de fallo de git, mostrar el stderr y reintentar una vez antes de bloquear. Mientras tanto, mandar los comandos de a uno y repetir el bloqueado.",
+      "evidencia": [
+        {
+          "ruta": "docs/brain/fabrica.md",
+          "linea": 90
+        }
+      ],
+      "tarea": "2026-11-27-fa137-exclude-dir",
+      "version_fabrica": "1.1.0"
+    }
+  ]
+}
