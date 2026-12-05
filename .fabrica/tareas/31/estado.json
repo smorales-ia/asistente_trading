@@ -2,15 +2,15 @@
   "id": "31",
   "titulo": "[pedido] Viernes en índices, oro y plata: la señal del viernes se coloca para el lunes (SC-15 y SC-16)",
   "rama": "fabrica/31-viernes-indices-oro-plata",
-  "etapa": "bloqueada",
+  "etapa": "recepcion",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": {
-    "etapa": "recepcion",
-    "motivo": "recepcion: parámetro pre-registrado — el pedido cambia la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md y su canonical_hash; la skill reglas-proyecto no trae la excepción «con tarea y OK de Sergio» que sí da CLAUDE.md, y si chocan gana la skill",
-    "fecha": "2026-12-05T03:54:53.934Z"
+  "bloqueo": null,
+  "espera": {
+    "motivo": "relevo de sesión · desbloqueada: El cambio de prereg.md y su hash sale del alcance: va en el PR #38 (a mano, OK de Sergio); la tarea solo toca radar-core, sin config/**",
+    "desde": "2026-12-05T03:59:39.202Z",
+    "ultima": "2026-12-05T03:59:39.202Z"
   },
-  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -57,6 +57,11 @@
       "resultado": "BLOQUEADO: recepcion: parámetro pre-registrado — el pedido cambia la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md y su canonical_hash; la skill reglas-proyecto no trae la excepción «con tarea y OK de Sergio» que sí da CLAUDE.md, y si chocan gana la skill",
       "fecha": "2026-12-05T03:54:53.934Z",
       "sesion": "cse_019NUukA7eSjuZJf3ZktDb5U"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "desbloqueada: El cambio de prereg.md y su hash sale del alcance: va en el PR #38 (a mano, OK de Sergio); la tarea solo toca radar-core, sin config/**",
+      "fecha": "2026-12-05T03:59:39.202Z"
     }
   ],
   "desbloqueos": [
@@ -76,6 +81,15 @@
         "etapa": "recepcion",
         "motivo": "recepcion: decisión de producto — falta el OK explícito de Sergio para cambiar la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md (parámetro pre-registrado) y recalcular su canonical_hash; la Spec v1.2.0 ya trae la regla (RF-07, RN-37)",
         "fecha": "2026-12-05T03:40:13.508Z"
+      }
+    },
+    {
+      "fecha": "2026-12-05T03:59:39.202Z",
+      "arreglo": "El cambio de prereg.md y su hash sale del alcance: va en el PR #38 (a mano, OK de Sergio); la tarea solo toca radar-core, sin config/**",
+      "bloqueo": {
+        "etapa": "recepcion",
+        "motivo": "recepcion: parámetro pre-registrado — el pedido cambia la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md y su canonical_hash; la skill reglas-proyecto no trae la excepción «con tarea y OK de Sergio» que sí da CLAUDE.md, y si chocan gana la skill",
+        "fecha": "2026-12-05T03:54:53.934Z"
       }
     }
   ]
