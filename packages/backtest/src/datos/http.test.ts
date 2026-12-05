@@ -43,3 +43,63 @@ describe('http · reintentos', () => {
     expect(sleep).not.toHaveBeenCalled()
   })
 })
+
+// #46 · cuarto parámetro: reintentos con espera larga y Retry-After.
+const OPCION = { intentos: 6, esperaBaseMs: 15000, esperaMaxMs: 300000 }
+const con429 = (retryAfter?: string): Response =>
+  new Response(null, { status: 429, headers: retryAfter === undefined ? {} : { 'Retry-After': retryAfter } })
+
+describe('#46 · http · reintentos con opción', () => {
+  it('C6 · 429 seguido: 6 intentos con 15 a 240 s', async () => {
+    const f = vi.fn(async () => con429())
+    const sleep = vi.fn(async (_ms: number) => {})
+    await expect(
+      pedirConReintentos(URL_PRUEBA, { fetch: f as unknown as typeof fetch, sleep }, undefined, OPCION),
+    ).rejects.toThrow(/429.*tras 6 intentos/)
+    expect(f).toHaveBeenCalledTimes(6)
+    expect(sleep.mock.calls.map((c) => c[0])).toEqual([15000, 30000, 60000, 120000, 240000])
+  })
+
+  it('C7 · Retry-After en segundos', async () => {
+    const f = vi.fn().mockResolvedValueOnce(con429('90')).mockResolvedValueOnce(respuesta(200))
+    const sleep = vi.fn(async (_ms: number) => {})
+    const r = await pedirConReintentos(URL_PRUEBA, { fetch: f as unknown as typeof fetch, sleep }, undefined, OPCION)
+    expect(r.status).toBe(200)
+    expect(sleep).toHaveBeenCalledTimes(1)
+    expect(sleep).toHaveBeenCalledWith(90000)
+  })
+
+  it('C8 · Retry-After bajo el calendario, sobre el tope o con fecha', async () => {
+    const casos: [string, number][] = [
+      ['5', 15000],
+      ['100000', 300000],
+      ['Wed, 21 Oct 2026 07:28:00 GMT', 15000],
+    ]
+    for (const [cabecera, esperado] of casos) {
+      const f = vi.fn().mockResolvedValueOnce(con429(cabecera)).mockResolvedValueOnce(respuesta(200))
+      const sleep = vi.fn(async (_ms: number) => {})
+      await pedirConReintentos(URL_PRUEBA, { fetch: f as unknown as typeof fetch, sleep }, undefined, OPCION)
+      expect(sleep).toHaveBeenCalledTimes(1)
+      expect(sleep).toHaveBeenCalledWith(esperado)
+    }
+  })
+
+  it('C9 · sin la opción, las esperas de siempre', async () => {
+    const f = vi.fn(async () => con429('90'))
+    const sleep = vi.fn(async (_ms: number) => {})
+    await expect(pedirConReintentos(URL_PRUEBA, { fetch: f as unknown as typeof fetch, sleep })).rejects.toThrow(/tras 4 intentos/)
+    expect(MAX_INTENTOS).toBe(4)
+    expect(f).toHaveBeenCalledTimes(MAX_INTENTOS)
+    expect(sleep.mock.calls.map((c) => c[0])).toEqual([1000, 2000, 4000])
+  })
+
+  it('C10 · con la opción, un 404 no se reintenta', async () => {
+    const f = vi.fn(async () => respuesta(404))
+    const sleep = vi.fn(async (_ms: number) => {})
+    await expect(
+      pedirConReintentos(URL_PRUEBA, { fetch: f as unknown as typeof fetch, sleep }, undefined, OPCION),
+    ).rejects.toThrow(/404/)
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(sleep).not.toHaveBeenCalled()
+  })
+})

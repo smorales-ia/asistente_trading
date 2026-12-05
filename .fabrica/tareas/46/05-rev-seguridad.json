@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/yahoo.ts",
+      "linea": 63,
+      "detalle": "Con un pedido por serie, una respuesta 200 de Yahoo con `chart.result[0].timestamp` vacío o recortado (sin `error`) ya no afecta a un mes: `velasYahoo` devuelve 0 velas para cada mes pendiente (líneas 65-67), no se llama `guardar` y `descargar.ts` líneas 153-160 anota todos esos meses de una vez en `data/meses-sin-datos.json`, que `cubiertos()` (línea 71) trata como hechos: no se vuelven a pedir. Es una marca irreversible por código sobre muchos meses a partir de un solo cuerpo. Alcance acotado: el archivo está fuera de git (`.gitignore` línea 16: `packages/backtest/data/*`, solo se salva `manifest.json`) y `corrida/datos-mercado.ts` sube al bucket solo el manifiesto y `data/raw/`, así que en Actions no persiste entre corridas; en el PC sí, y se corrige borrando el archivo a mano.",
+      "sugerencia": "Opcional (sin cambiar RF-03): en `descargarYahoo`, si el cuerpo trae 0 timestamps para un rango que pidió al menos un mes, rechazar con un error («respuesta de Yahoo vacía para <desde>…<hasta>») en vez de dejar que los meses pasen a `meses-sin-datos.json`; así un vacío puntual de Yahoo se reintenta en la próxima corrida en lugar de quedar marcado."
+    }
+  ]
+}
