@@ -668,6 +668,26 @@
       ],
       "tarea": 31,
       "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "spec/locador-verifica-describe",
+      "alcance": "factory",
+      "resumen": "El «Verifica» de un criterio fijó el nombre del describe; el probador reutilizó otro describe del archivo y el caso no aparece bajo el locador de la spec, aunque corre y pasa.",
+      "sintoma": "Al buscar el caso por el locador de la spec no aparece bajo ese describe; sí corre y pasa con otro padre.",
+      "causa_raiz": "La spec fijó el nombre del describe antes de que el probador decidiera reutilizar el describe existente del archivo (comparte el servidor falso y el rango).",
+      "prevencion": "En el «Verifica» de una spec, fijar solo el nombre del it (con el #issue delante) y no el describe cuando el caso va en un archivo que ya tiene un describe que reutilizar.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/46/aprendizajes/08-auditor-ciego.json",
+          "linea": 24
+        },
+        {
+          "ruta": "packages/backtest/src/datos/descargar.test.ts",
+          "linea": 206
+        }
+      ],
+      "tarea": 46,
+      "version_fabrica": "1.1.1"
     }
   ]
 }

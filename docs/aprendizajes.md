@@ -155,3 +155,24 @@ frena por la vela de llenado (`motor/simular.ts`, `decidir`) y `motor/vetos.ts` 
 pedidos `spec/viernes-validez-4h`, `spec/viernes-feriados` (preguntas a Sergio) y `spec/prereg-desalineado-con-motor`
 (aviso automático); al buzón `secretos/grep-falso-positivo-ce2`. Para la Tanda 2 queda `spec/viernes-sin-vela-siguiente`:
 en vivo no hay vela siguiente y el radar debe pasarle a `radar-core` la próxima sesión (RN-37 «calendario»).
+
+### 2026-12-05 — #46 (RF-03): Yahoo en un pedido por serie y esperas largas ante 429
+**Contexto:** barrido ligero de la tarea #46 (la corrida del 5-dic chocó con el límite de Yahoo; ahora se pide la serie
+entera y se espera más ante un 429; cerrada el 5-dic-2026). `recolectar-senales.mjs tarea 46`: 1 vuelta, gate verde a
+la primera, 2 hallazgos bajos, riesgo bajo, auditoría PASA, 11 capturas válidas, 19 ítems, 2 lecturas sin encontrar;
+34 min, de ellos 11 en auditoría y 7 en el gate.
+**Inconveniente:** (1) con un solo pedido por serie, una respuesta vacía de Yahoo anota de una vez todos los meses del
+rango en `data/meses-sin-datos.json` (`descargar.ts`, línea 155) y no se vuelven a pedir; (2) las esperas largas
+pueden sumar unos 75 min dentro del job de 240 min de la corrida (`backtest-corrida.yml`, línea 61); (3) el servidor
+falso de los tests viejos daba velas por mes y hubo que darlas por rango; (4) el «Verifica» de C12 nombraba un
+describe que el test no usa; (5) otra vez faltaban las dependencias del dashboard en la nube (FA-138 aplicada, sin fuga).
+**Causa raíz:** la marca de «mes vacío» vive en el llamador y supone un pedido por mes; el cambio de granularidad no la
+tocó porque `descargar.ts` estaba fuera del alcance. La spec fijó el describe antes de que el probador eligiera dónde
+poner el caso.
+**Solución aplicada:** `http.ts` respeta `Retry-After` solo con tope de 300 s (C8 y C9); Yahoo reutiliza el patrón de
+FRED (FA-125) sin tocar `descargar.ts`; la marca resultó reversible (fuera de git, `.gitignore` línea 16);
+`pnpm install --frozen-lockfile` dejó el gate en verde.
+**Prevención futura:** issue pedido `tests/lote-vacio-marca-irreversible` (que una respuesta vacía de la serie entera
+sea error, con su test); al buzón `spec/locador-verifica-describe`. Quedan para el carril reglas, cuando el PR
+«Aprendizajes · reglas» baje de 10 propuestas, cómo nombrar los casos de un fix en un test ajeno (`reglas/tests.md`) y
+si `meses-sin-datos.json` persiste entre corridas (índice y batería).
