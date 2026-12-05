@@ -2,7 +2,7 @@
   "id": "32",
   "titulo": "[pedido] Backtest: empalme de BTC Bitstamp hasta 2017-08-16 y Binance desde 2017-08-17 (SC-24)",
   "rama": "fabrica/32-empalme-btc-bitstamp-binance",
-  "etapa": "aprobacion",
+  "etapa": "riesgo",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -48,6 +48,12 @@
       "etapa": "revision",
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-05T03:22:12.716Z",
+      "sesion": "cse_019NUuk77dsggGavXurwNUeA"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T03:23:00.220Z",
       "sesion": "cse_019NUuk77dsggGavXurwNUeA"
     }
   ],
