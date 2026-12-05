@@ -6,7 +6,7 @@ del hash; lo calcula y lo escribe `pnpm backtest prereg` (RF-02). Si cambia cual
 el hash. La firma es el merge del PR de la Tanda 1 a `dev`: el workflow de la corrida llama `firmar_preregistro()` antes
 de cualquier bloque (RF-18), y la firma no se repite.
 
-canonical_hash: b38febbdf307b9428392735b22c854e715a6c92e27c544761af14dfea2ceca20
+canonical_hash: c063dcc704c03ac95da61799d937d6a2c3743c81a1811eec2cd1bd61b96daf35
 
 ## Reglas
 
@@ -27,8 +27,9 @@ Las reglas exactas son las de la Spec §5 con los valores de `params.yaml`; aqu�
   2R (E3: media de Bollinger, exigiendo ≥ 1,0R).
 - **Salidas (RN-10, RN-11):** día 15 sin +1R → cerrar; día 25 → cerrar siempre; cierre diario contra la EMA50 → cerrar
   (E1 y E2).
-- **Fin de semana (RN-12):** sin entradas nuevas en índices y oro el viernes; riesgo abierto en CFD cruzando el fin de
-  semana ≤ 2 %.
+- **Fin de semana (RN-12, RN-37):** sin llenados nuevos en índices, oro y plata el viernes: la señal del jueves no se
+  coloca y la del viernes se coloca el domingo 20:00–21:00, con validez hasta el cierre del lunes; riesgo abierto en CFD
+  cruzando el fin de semana ≤ 2 %.
 - **Dirección (RN-14):** largos y cortos en índices, oro y EUR/USD; BTC solo largos (spot).
 - **Costos y financiación (RN-15, RN-16):** el valor alto del rango de costos y las tasas de `instruments.yaml`.
 - **Indicadores (RN-18):** semilla Pine (EMA y RMA sembradas con la SMA; desviación poblacional en Bollinger).
