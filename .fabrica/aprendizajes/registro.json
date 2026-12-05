@@ -1,11 +1,16 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-11-17",
+  "actualizado": "2026-11-28",
   "tareas_procesadas": [],
-  "sesiones_procesadas": [],
+  "sesiones_procesadas": [
+    "2026-11-26-supabase-cli3-remote",
+    "2026-11-27-fa137-exclude-dir"
+  ],
   "barrido": {
-    "version_fabrica": "1.1.0"
+    "version_fabrica": "1.1.0",
+    "ultimo": "2026-11-28",
+    "ultimo_completo": "2026-11-28"
   },
   "firmas": {
     "fabrica/ro-03": {
@@ -421,10 +426,203 @@
       "respondida": "2026-11-25",
       "version_respuesta": "1.1.0",
       "nota": "Sembrada el 17-nov-2026 como copia de la RO-150 de if-ejecutiva; desde la fábrica 1.1.0 la regla vive en su cerebro como FA-150 (dos cerebros)."
+    },
+    "supabase/cli3-db-push-remote": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "ultima_cita": "2026-11-26",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        ".github/workflows"
+      ],
+      "enviada": "2026-11-26",
+      "destino_actual": "enviada a la fábrica (buzón FB-08) · dato en docs/brain/supabase.md:39",
+      "ocurrencias": [
+        {
+          "issue": "2026-11-26-supabase-cli3-remote",
+          "sesion": "2026-11-26-supabase-cli3-remote",
+          "fecha": "2026-11-26",
+          "fuga": false
+        }
+      ]
+    },
+    "supabase/cli3-yes-en-ci": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "ultima_cita": "2026-11-26",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        ".github/workflows"
+      ],
+      "enviada": "2026-11-26",
+      "destino_actual": "enviada a la fábrica (buzón FB-08) · dato en docs/brain/supabase.md:39",
+      "ocurrencias": [
+        {
+          "issue": "2026-11-26-supabase-cli3-remote",
+          "sesion": "2026-11-26-supabase-cli3-remote",
+          "fecha": "2026-11-26",
+          "fuga": false
+        }
+      ]
+    },
+    "factory/ceguera-exclude-dir-backtick": {
+      "alcance": "factory",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "ultima_cita": "2026-11-27",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        ".claude/hooks"
+      ],
+      "enviada": "2026-11-28",
+      "destino_actual": "enviada a la fábrica (buzón FB-08) · dato en docs/brain/fabrica.md:80",
+      "ocurrencias": [
+        {
+          "issue": "2026-11-27-fa137-exclude-dir",
+          "sesion": "2026-11-27-fa137-exclude-dir",
+          "fecha": "2026-11-27",
+          "fuga": false
+        }
+      ]
+    },
+    "factory/guardia-config-remota-intermitente": {
+      "alcance": "factory",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "ultima_cita": "2026-11-27",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        ".claude/hooks"
+      ],
+      "enviada": "2026-11-28",
+      "destino_actual": "enviada a la fábrica (buzón FB-08) · dato en docs/brain/fabrica.md:90",
+      "ocurrencias": [
+        {
+          "issue": "2026-11-27-fa137-exclude-dir",
+          "sesion": "2026-11-27-fa137-exclude-dir",
+          "fecha": "2026-11-27",
+          "fuga": false
+        }
+      ]
     }
   },
   "lapidas": {},
-  "salud": {},
+  "salud": {
+    "fecha": "2026-11-28",
+    "ventana_tareas": 0,
+    "vueltas_promedio_aprobador": null,
+    "vueltas_extra_promedio": null,
+    "gates_rojos_por_tarea": null,
+    "auditorias_falla": 0,
+    "fugas_30d": 0,
+    "no_encontrado_por_tarea": null,
+    "firmas_sin_canonizar": 0,
+    "bateria_ciega": {
+      "puntaje": 0.765,
+      "factory": 0.6,
+      "proyecto": 0.833,
+      "fecha": "2026-11-28"
+    },
+    "fugas": 0,
+    "fabrica": {
+      "enviadas": 4,
+      "respondidas": 23,
+      "fugas_fa": 0
+    },
+    "anterior": {
+      "fecha": "2026-11-27",
+      "ventana_tareas": 0,
+      "vueltas_promedio_aprobador": null,
+      "vueltas_extra_promedio": null,
+      "gates_rojos_por_tarea": null,
+      "auditorias_falla": 0,
+      "fugas_30d": 0,
+      "no_encontrado_por_tarea": null,
+      "firmas_sin_canonizar": 0,
+      "bateria_ciega": {
+        "puntaje": 0.765,
+        "factory": 0.8,
+        "proyecto": 0.75,
+        "fecha": "2026-11-27"
+      },
+      "fugas": 0,
+      "fabrica": {
+        "enviadas": 2,
+        "respondidas": 23,
+        "fugas_fa": 0
+      }
+    },
+    "flechas": {
+      "vueltas_extra_promedio": "·",
+      "gates_rojos_por_tarea": "·",
+      "fugas_30d": "=",
+      "no_encontrado_por_tarea": "·",
+      "bateria_ciega": "="
+    },
+    "historial": [
+      {},
+      {
+        "fecha": "2026-11-26",
+        "ventana_tareas": 0,
+        "vueltas_promedio_aprobador": null,
+        "vueltas_extra_promedio": null,
+        "gates_rojos_por_tarea": null,
+        "auditorias_falla": 0,
+        "fugas_30d": 0,
+        "no_encontrado_por_tarea": null,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.765,
+          "factory": 0.8,
+          "proyecto": 0.75,
+          "fecha": "2026-11-26"
+        },
+        "fugas": 0,
+        "fabrica": {
+          "enviadas": 2,
+          "respondidas": 23,
+          "fugas_fa": 0
+        }
+      },
+      {
+        "fecha": "2026-11-27",
+        "ventana_tareas": 0,
+        "vueltas_promedio_aprobador": null,
+        "vueltas_extra_promedio": null,
+        "gates_rojos_por_tarea": null,
+        "auditorias_falla": 0,
+        "fugas_30d": 0,
+        "no_encontrado_por_tarea": null,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.765,
+          "factory": 0.8,
+          "proyecto": 0.75,
+          "fecha": "2026-11-27"
+        },
+        "fugas": 0,
+        "fabrica": {
+          "enviadas": 2,
+          "respondidas": 23,
+          "fugas_fa": 0
+        }
+      }
+    ]
+  },
   "vencimientos": {
     "cuentas-y-accesos": 90,
     "entorno-maquina": 30,

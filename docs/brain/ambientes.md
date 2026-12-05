@@ -39,12 +39,12 @@ Las usa solo `.github/workflows/supabase-deploy.yml` (y el disparo de la fábric
 rotar, se pega en los dos. Settings → Environments → New environment; «Deployment branches and tags» → «Selected
 branches and tags» con la rama indicada. **Nunca como secretos del repo** (los vería un PR).
 
-| Environment | Rama permitida | Environment secrets | Estado (17-nov-2026) |
+| Environment | Rama permitida | Environment secrets | Estado (26-nov-2026) |
 |---|---|---|---|
-| `dev` | `dev` | `SUPABASE_ACCESS_TOKEN` (= Doppler dev) · `SUPABASE_DB_PASSWORD` (= Doppler dev) · `SUPABASE_PROJECT_REF` = `vhqszrayahmkgaeofhvr` | pendiente: lo crea Sergio ([supabase](supabase.md) §Lo que hace Sergio) |
-| `qa` | `qa` | `SUPABASE_ACCESS_TOKEN` (el mismo token; también alcanza qa) · `SUPABASE_DB_PASSWORD` (= Doppler qa) · `SUPABASE_PROJECT_REF` = `dhlwmeqvybuzncdsmpxd` | pendiente |
-| `produccion` | `main` | vacío hasta crear prd | pendiente (crearlo vacío) |
-| `fabrica` | `main` | `FABRICA_FIRE_URL` · `FABRICA_FIRE_TOKEN` (rutina «Fábrica» de claude.ai/code; [rutinas-fabrica](rutinas-fabrica.md)) · después `FABRICA_ADJUNTOS_PAT` | pendiente |
+| `dev` | `dev` | `SUPABASE_ACCESS_TOKEN` (= Doppler dev) · `SUPABASE_DB_PASSWORD` (= Doppler dev) · `SUPABASE_PROJECT_REF` = `vhqszrayahmkgaeofhvr` · `SUPABASE_SECRET_KEY` (clave `backtest-corrida`, para la corrida del backtest) | listo: los creó Claude el 25-nov-2026 y Sergio pegó los valores el 26-nov-2026 ([visita-1](visita-1.md)) |
+| `qa` | `qa` | `SUPABASE_ACCESS_TOKEN` (el mismo token; también alcanza qa) · `SUPABASE_DB_PASSWORD` (= Doppler qa) · `SUPABASE_PROJECT_REF` = `dhlwmeqvybuzncdsmpxd` | listo (26-nov-2026) |
+| `produccion` | `main` | vacío hasta crear prd | creado vacío el 25-nov-2026 |
+| `fabrica` | `main` | `FABRICA_FIRE_URL` · `FABRICA_FIRE_TOKEN` (rutina «Fábrica» de claude.ai/code; [rutinas-fabrica](rutinas-fabrica.md)) · después `FABRICA_ADJUNTOS_PAT` | creado el 25-nov-2026; **vacío a propósito**: las rutinas no tienen disparo por API y el Reanudador toma los issues ([rutinas-fabrica](rutinas-fabrica.md) §Identificadores) |
 
 ## Reglas
 

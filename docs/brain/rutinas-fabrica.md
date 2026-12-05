@@ -95,10 +95,29 @@ nada que hacer, termina diciendo «nada que hacer». Nunca subas a dev, qa ni ma
 Creadas el 26-nov-2026 por Claude desde el PC, por la API de rutinas, con la cuenta de la fábrica (la misma de
 Embudo y SASS). Sergio dio acceso a la app de Claude en GitHub a este repo.
 
+Cómo se crean y qué no se puede hacer por API (aprendido el 26 y 27-nov-2026):
+- Las crea Claude desde Claude Code en el PC con la herramienta de rutinas (`RemoteTrigger`), copiando el molde de otra
+  rutina de la misma cuenta; antes, la app de Claude en GitHub tiene que tener acceso al repo (Sergio lo da en
+  github.com → Settings → Installations → Claude). Sin ese acceso la creación falla.
+- El «Add API trigger» de una «Fábrica» lo genera Sergio en claude.ai (la URL y el token se ven una sola vez) y lo pega en
+  el environment `fabrica`; mientras esté vacío, el Reanudador toma los issues en su vuelta siguiente.
+- Una rutina **no se borra por API**: solo desde https://claude.ai/code/routines. Cambiar el horario o encenderla sí se
+  puede (acción `update`).
+- Nunca dos Reanudadores encendidos a la vez (DF-062): Sergio enciende el de la cuenta que manda y pausa el otro. La
+  etiqueta `fabrica-cuenta-pro` del repo (botón `fabrica-cuenta`, DF-092) decide a qué «Fábrica» llama el disparo.
+
 | Rutina | ID | Disparo | Ambiente |
 |---|---|---|---|
 | Fábrica · Radar | `trig_01U7a488UUWW3j2y3UGDziSp` | sin disparo por API (ver abajo) | `env_011111111111111111111117` (el ambiente por defecto de la cuenta) |
 | Reanudador · Radar | `trig_01HHP3sDyqaA1eFpU6hfJoKz` | `52 * * * *` UTC; **en pausa** hasta que la fábrica llegue a `main` | el mismo |
+
+**Cuenta gemela (DF-062).** El 27-nov-2026 Claude replicó las dos rutinas, con el mismo texto, modelo y sin conectores,
+en la otra cuenta de Sergio (la misma donde viven las gemelas de Embudo), con su ambiente por defecto:
+
+| Rutina (gemela) | ID | Disparo | Ambiente |
+|---|---|---|---|
+| Fábrica · Radar | `trig_01B3SZiSqxt5PJVYYfeagufU` | sin disparo por API (se agrega con «Add API trigger» y va al environment `fabrica` como `FABRICA_FIRE_URL_PRO` y `FABRICA_FIRE_TOKEN_PRO`, o sin sufijo, según qué cuenta mande) | `env_01EAN97CmryoDi47qx6tzQjH` (el ambiente por defecto de esa cuenta) |
+| Reanudador · Radar | `trig_019sEKcjep6CSopu3NBNtSvi` | `52 * * * *` UTC; **encendido** desde el 27-nov-2026 por pedido de Sergio (nunca dos Reanudadores encendidos: el de la otra cuenta queda en pausa) | el mismo |
 
 **Desvíos frente a lo de arriba (decididos el 26-nov-2026 para pedirle menos a Sergio):**
 - **Sin ambiente `radar` ni `DOPPLER_TOKEN`.** La Tanda 1 no necesita secretos en la nube: trabaja con fixtures y
