@@ -2,7 +2,7 @@
   "id": "30",
   "titulo": "[pedido] Backtest: relanzar la corrida automática sin volver a firmar (SC-01 y SC-02)",
   "rama": "fabrica/30-relanzar-corrida-sin-firmar",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "medio",
   "bloqueo": null,
@@ -66,6 +66,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2026-12-05T03:32:28.853Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/37",
+      "fecha": "2026-12-05T03:33:45.135Z",
       "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
     }
   ],
