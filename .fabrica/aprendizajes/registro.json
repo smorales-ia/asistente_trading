@@ -2,7 +2,9 @@
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
   "actualizado": "2026-12-05",
-  "tareas_procesadas": [],
+  "tareas_procesadas": [
+    7
+  ],
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
     "2026-11-27-fa137-exclude-dir"
@@ -128,10 +130,19 @@
       "destino_actual": "FA-48 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": null,
+      "ultima_cita": "2026-11-28",
       "guarda": null,
-      "alias": [],
-      "ocurrencias": [],
+      "alias": [
+        "factory/vuelta-medir-antes-de-tocar",
+        "metodo/medir-la-premisa"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
       "fugas": 0,
       "carpetas": [],
       "fa": "FA-48",
@@ -182,10 +193,21 @@
       "destino_actual": "FA-111 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": null,
+      "ultima_cita": "2026-11-28",
       "guarda": null,
-      "alias": [],
-      "ocurrencias": [],
+      "alias": [
+        "factory/borrador-pgtap-del-probador-copiado-por-constructor",
+        "metodo/contrastar-informe-con-disco",
+        "metodo/diff-de-la-vuelta-antes-de-rehacer",
+        "metodo/vuelta-recomprobar-contra-sha-revisado"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
       "fugas": 0,
       "carpetas": [],
       "fa": "FA-111",
@@ -200,11 +222,19 @@
       "destino_actual": "FA-125 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": null,
+      "ultima_cita": "2026-11-28",
       "guarda": null,
-      "alias": [],
-      "ocurrencias": [],
-      "fugas": 0,
+      "alias": [
+        "metodo/reutilizar-antes-de-crear"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": true
+        }
+      ],
+      "fugas": 1,
       "carpetas": [],
       "fa": "FA-125",
       "respondida": "2026-11-25",
@@ -272,11 +302,22 @@
       "destino_actual": "FA-135 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-11-17",
+      "ultima_cita": "2026-11-28",
       "guarda": null,
-      "alias": [],
-      "ocurrencias": [],
-      "fugas": 0,
+      "alias": [
+        "comandos/escribir-con-write-edit",
+        "comandos/escribir-con-write-o-edit",
+        "factory/escribir-solo-con-write-edit",
+        "factory/escritura-con-write-edit"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": true
+        }
+      ],
+      "fugas": 1,
       "carpetas": [],
       "fa": "FA-135",
       "respondida": "2026-11-25",
@@ -290,10 +331,18 @@
       "destino_actual": "FA-137 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": null,
+      "ultima_cita": "2026-11-28",
       "guarda": null,
-      "alias": [],
-      "ocurrencias": [],
+      "alias": [
+        "factory/ceguera-y-dependencias-del-auditor"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
       "fugas": 0,
       "carpetas": [],
       "fa": "FA-137",
@@ -308,11 +357,17 @@
       "destino_actual": "FA-138 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": null,
+      "ultima_cita": "2026-11-28",
       "guarda": null,
       "alias": [],
-      "ocurrencias": [],
-      "fugas": 0,
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": true
+        }
+      ],
+      "fugas": 1,
       "carpetas": [],
       "fa": "FA-138",
       "respondida": "2026-11-25",
@@ -344,7 +399,7 @@
       "destino_actual": "FA-141 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": null,
+      "ultima_cita": "2026-11-28",
       "guarda": null,
       "alias": [],
       "ocurrencias": [],
@@ -478,9 +533,15 @@
       "critica": false,
       "escalon": "enviada",
       "origen": "sesion",
-      "ultima_cita": "2026-11-27",
+      "ultima_cita": "2026-11-28",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "factory/exclude-fabrica-posicion",
+        "factory/grep-criterio-excluir-fabrica",
+        "spec/grep-recursivo-carpeta-inexistente",
+        "spec/grep-recursivo-sin-excluir-fabrica",
+        "validador/fa137-exclude-fabrica-contradictorio"
+      ],
       "fugas": 0,
       "carpetas": [
         ".claude/hooks"
@@ -492,6 +553,11 @@
           "issue": "2026-11-27-fa137-exclude-dir",
           "sesion": "2026-11-27-fa137-exclude-dir",
           "fecha": "2026-11-27",
+          "fuga": false
+        },
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
           "fuga": false
         }
       ]
@@ -518,6 +584,2244 @@
           "fuga": false
         }
       ]
+    },
+    "spec/huecos-tanda-1": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "spec/activos-espejo-columnas-sin-forma",
+        "spec/backtests-activo-agrupado",
+        "spec/backtests-codigo-y-version-de-parametros",
+        "spec/backtests-corridas-agrupadas-identidad",
+        "spec/backtests-tabla-bloque",
+        "spec/btc-empalme-bitstamp-binance",
+        "spec/btc-prueba-solapada",
+        "spec/clasificacion-por-fila-vs-agregado",
+        "spec/cluster-una-columna-rn04",
+        "spec/clusteres-y-direccion-usd",
+        "spec/color-descartada-if01",
+        "spec/corrida-manual-sin-bloques-previos",
+        "spec/costos-por-lado-y-objetivo-gap",
+        "spec/criterios-uno-a-uno-sin-dato",
+        "spec/dax-sin-cierre-de-sesion",
+        "spec/decidir-combinacion-columnas-sin-origen",
+        "spec/decision-informe-vs-combinaciones",
+        "spec/e3-atr-diario-en-4h",
+        "spec/e3-objetivo-media-fija-o-movil",
+        "spec/entrada-e2-e3-sin-tramo",
+        "spec/escalera-hueco-8-10",
+        "spec/escalera-tramo-8-10",
+        "spec/estrategias-activa-sin-escritor",
+        "spec/eventos-macro-fuera-de-la-nube",
+        "spec/exit-reason-e3-15-velas",
+        "spec/exit-reason-veto-sin-regla",
+        "spec/exit-reason-vs-7-5",
+        "spec/expectativa-larga-cfd",
+        "spec/fecha-fomc-dos-dias",
+        "spec/fin-de-semana-2pct-como",
+        "spec/financiacion-plata",
+        "spec/firma-firmar-preregistro",
+        "spec/fixtures-equivalencia-quien-los-genera",
+        "spec/fixtures-equivalencia-seleccion-20-operaciones",
+        "spec/fixtures-reales-fuera-de-la-nube",
+        "spec/fixtures-reales-sin-dueno",
+        "spec/fixtures-series-que-activos",
+        "spec/fixtures-warmup-que-comparacion",
+        "spec/gestion-en-4h",
+        "spec/if01-rotulos-preregistro-datos",
+        "spec/indices-sin-fuente-4h",
+        "spec/informe-bucket-storage",
+        "spec/informe-y-decision-misma-evaluacion",
+        "spec/manifest-en-git-sin-escritor",
+        "spec/manifiesto-en-git-sin-dueno",
+        "spec/manifiesto-real-sin-dueno",
+        "spec/matriz-vivas-y-elecciones",
+        "spec/metricas-usd-o-r-y-nulos",
+        "spec/montecarlo-generador-y-percentil",
+        "spec/next-env-dts-ignorado",
+        "spec/no-vistos-sin-cluster",
+        "spec/nombre-variante-trailing",
+        "spec/pantalla-entrar-sin-rf",
+        "spec/params-hash-vigente-y-summary-csv",
+        "spec/permite-corto-no-vistos",
+        "spec/prereg-con-null-se-firma",
+        "spec/preregistro-valores-faltantes",
+        "spec/rango-descarga-por-defecto",
+        "spec/rango-tamano-vs-escalera",
+        "spec/reintento-tras-firma",
+        "spec/rn27-retorno-por-anio-sin-dueno",
+        "spec/rn28-activos-pf-por-timeframe",
+        "spec/rn29-expectativa-diseno-referencia",
+        "spec/rn30-decision-por-combinacion-fuentes",
+        "spec/rn30-tamano-ejecutable-sin-medida",
+        "spec/robustez-variantes-sin-definir",
+        "spec/salida-tiempo-e3",
+        "spec/semilla-ema-manual-vs-rn18",
+        "spec/sesgo-filtro-sin-regla",
+        "spec/tanda7-informe-y-combinaciones-dos-evaluaciones",
+        "spec/tope-stop-y-sesion-cripto",
+        "spec/trades-csv-sin-usd-ni-tramo",
+        "spec/trailing-y-be-sin-detalle",
+        "spec/tstat-desvio",
+        "spec/variante-trailing-dos-nombres",
+        "spec/veto-macro-sin-hora",
+        "spec/viernes-rn12-rf07-rn37"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Huecos y datos dispares de la Spec que los redactores de la Tanda 1 marcaron como decisión de producto. La mayoría se respondió en la misma tanda (issue #27, pre-registro del 28-nov-2026, y Spec 1.2.0) o volvió como pedido (SC-04 #29, SC-01/02 #30, SC-15/16 #31, SC-24 #32). El barrido ligero no las comprobó una por una: queda para el completo.",
+      "escalon": "captura",
+      "destino_actual": "captura · huecos de la Spec en la Tanda 1 (decisiones de Sergio)"
+    },
+    "tanda/specs-paralelas-sin-cruce": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "factory/flecha-a-hermana-sin-requisito",
+        "factory/int1-citas-viejas-tras-reescritura",
+        "factory/specs-hermanas-contrato-storage-sin-cruce",
+        "factory/tanda-contrato-contra-orden-de-secuencia",
+        "factory/tanda-contratos-entre-specs-hermanas",
+        "factory/tanda-duplicado-entre-specs-del-bloque",
+        "factory/tanda-funciones-compartidas-sin-nombre",
+        "factory/tanda-no-apunta-a-hermana-sin-spec",
+        "factory/tanda-revisar-specs-contra-hermanas",
+        "factory/tanda-specs-mismo-bloque-solapadas",
+        "factory/tanda-specs-paralelas-base-compartida",
+        "proyecto/spec-criterios-contradictorios",
+        "proyecto/tanda1-traspasos-sin-dueno-datos",
+        "spec/contrato-entre-bloques-de-tanda",
+        "spec/criterios-contradictorios-entre-rf",
+        "spec/eventos-macro-sin-cargador",
+        "spec/punteros-hermanas-a-rf15",
+        "spec/tanda-alinear-hermanas-del-bloque",
+        "spec/tanda-compositor-lee-lo-que-le-dejan",
+        "spec/tanda-esquema-compartido-entre-bloques",
+        "spec/tanda-releer-hermanas-al-rehacer",
+        "spec/tanda-tipos-compartidos-desalineados",
+        "tanda/cruce-de-formatos-entre-specs"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "ui/sesion-en-layout-no-protege-paginas": {
+      "alcance": "plataforma:nextjs",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "ui/next-layout-auth-paralelo"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "entorno/deno-en-el-gate": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/referencia-a-mano-en-la-spec": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/respuestas-grabadas-sin-red": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/fila-carpeta-en-archivos-a-tocar": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "spec/paridad-runtimes-archivo-congelado": {
+      "alcance": "plataforma:deno",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "spec/params-yaml-periodos-e2-e3": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/fixture-calentamiento-corre-indices": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "brain/semilla-no-llega-a-dev": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "brain/supabase-md-sincronizacion-y-buckets": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/redactor-sin-terminal": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "factory/redactor-sin-terminal-ni-edit",
+        "factory/redactor-sin-terminal-para-verificar"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "spec/formato-numeros-consola-if01": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/verifica-grep-c-cuenta-lineas": {
+      "alcance": "plataforma:grep",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "factory/llave-no-abre-workflow-de-producto": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "factory/workflow-run-solo-rama-por-defecto": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "spec/api-sin-nombrar": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "spec/contrato-api-en-el-test"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "factory/candado-probador-pgtap-y-fixtures": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "candado/pgtap-y-fixture-fuera-del-probador",
+        "factory/candado-fixtures-probador",
+        "factory/candado-pgtap-probador",
+        "factory/candado-probador-fixtures-json",
+        "factory/pendiente-sobre-test-del-candado",
+        "tests/fixture-del-constructor"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/probador-entrega-tests-imposibles": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "factory/probador-entrega-aserciones-imposibles",
+        "factory/probador-sin-typecheck-de-sus-tests",
+        "factory/test-mal-con-diagnostico-medido",
+        "factory/tipo-ensanchado-por-dobles-de-test",
+        "pruebas/test-mal-escrito-rompe-gate",
+        "tests/aserciones-sobre-nan",
+        "tests/desestructurar-arreglo-unchecked",
+        "tests/estadistica-cifras",
+        "tests/probador-tipos-y-tolerancias-de-literales",
+        "tests/tobecloseto-con-nan-en-calentamiento",
+        "tests/tobecloseto-nan",
+        "tests/typecheck-vela",
+        "tests/vi-fn-sin-tipo-construible",
+        "tests/vitest-beforeeach-devuelve-funcion",
+        "tests/vitest-beforeeach-devuelve-teardown"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "spec/grep-prohibido-calza-en-su-test": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "spec/grep-prohibido-calza-en-su-propio-test",
+        "test/literal-prohibido-en-test",
+        "tests/prohibir-literal-sin-nombrarlo",
+        "tests/texto-prohibido-en-comentarios"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/candado-falsos-positivos": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "comandos/candado-cp-comodin",
+        "comandos/candado-texto-como-ruta",
+        "comandos/log-fuera-de-tarea",
+        "factory/candado-carpeta-temporal",
+        "factory/candado-comando-compuesto-script-fabrica",
+        "factory/candado-scratchpad",
+        "factory/comandos-log-fuera-del-repo",
+        "factory/verifica-del-auditor-vs-hooks"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "entorno/node-strip-types-workspace": {
+      "alcance": "plataforma:node",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "entorno/deno-por-npm": {
+      "alcance": "plataforma:deno",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "tests/radar-core-web-crypto": {
+      "alcance": "plataforma:typescript",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "supabase/pgtap-sin-docker-ni-ci": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "entorno/pgtap-sin-docker",
+        "nube/pgtap-sin-docker-en-gate",
+        "pruebas/pgtap-sin-ci",
+        "supabase/pgtap-sin-docker",
+        "tests/pgtap-sin-correr-en-gate",
+        "tests/pgtap-sin-docker",
+        "tests/pgtap-sin-docker-en-nube",
+        "tests/pgtap-sin-job-en-ci"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Del lado del proyecto ya lo cubre .github/workflows/supabase-test.yml (PR #19, 28-nov-2026): los pgTAP corren en cada PR que toca supabase/**. Lo que viaja a la fábrica es la vía para medirlos en la nube sin Docker.",
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "comandos/dependencia-exacta": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/cache-mes-vacio": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/fed-mes-doble": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/candado-tests-y-ce1": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "dependencia/defaults-ocultos": {
+      "alcance": "plataforma:dukascopy-node",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "metodo/dependencia-defaults-ocultos",
+        "plataforma/dukascopy-node-waf",
+        "secretos/dependencia-nueva-transitivas-y-defaults"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "tests/fixture-de-fecha-cruza-otra-regla": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "metodo/floor-con-coma-flotante": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/candado-tests-reportar-no-rodear": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "tests/casos-construidos-afines": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "entorno/node-modules-parcial-monorepo": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "entorno/dependencias-incompletas-nube"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/candado-tests-etapa2": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "metodo/edit-borra-salto-de-linea": {
+      "alcance": "plataforma:claude-code",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "metodo/grep-de-prohibicion-incluye-comentarios": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "plataforma/next-prerender-pagina-de-error": {
+      "alcance": "plataforma:nextjs",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "proyecto/regex-disabled-y-variantes-tailwind": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "tests/tipos-fetch-sin-dom": {
+      "alcance": "plataforma:typescript",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "metodo/verificacion-literal-del-pendiente": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "metodo/buscar-quien-usa-el-dato": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/rpc-service-role-sin-es-dueno": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/escritura-antes-de-validar": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "metodo/cache-de-meses-vacios": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "metodo/cache-sin-validar": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "metodo/cast-never-y-lectura-repetida": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "motor/relectura-del-tramo-del-llenado": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "reutilizacion/constante-dos-fuentes": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "datos/catalogo-dos-fuentes",
+        "proyecto/constantes-dos-fuentes-params",
+        "proyecto/tipo-duplicado-operacion-cerrada",
+        "reutilizacion/lectura-results-duplicada",
+        "tanda/constante-de-dominio-duplicada-entre-bloques"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "FA-125 existía y el bloque 8 de la tanda volvió una vez por una constante duplicada (06-aprobador-bloque8-vuelta1).",
+      "escalon": "bitacora",
+      "destino_actual": "bitácora 2026-12-05 (tarea #7) · fuga de FA-125"
+    },
+    "proyecto/catch-vacio-eventos-sin-veto": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "datos/tipos-a-mano": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "secretos/cli-sin-clave-en-salida": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "supabase/host-destino-en-salida": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "supabase/rpc-solo-service-role": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "tests/mock-fetch-env-vacio": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "tests/bomba-de-red-global": {
+      "alcance": "plataforma:vitest",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "api/ruta-de-indice-externo-sin-validar": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "api/descompresion-sin-tope": {
+      "alcance": "plataforma:node",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "metodo/revision-vuelta-2-acotar-y-remedir": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "metodo/sugerencia-con-dos-destinatarios": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "secretos/verificar-opcion-en-tipos-de-la-libreria": {
+      "alcance": "plataforma:node",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "secretos/ruta-desde-configuracion-sin-acotar": {
+      "alcance": "plataforma:node",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "spec/identificador-que-es-ruta-se-valida"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "metodo/primera-revision-en-vuelta-2": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "tests/pureza-radar-core-grep": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "secretos/bearer-con-variable-no-es-secreto": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "entorno/deno-run-sin-permisos-es-lectura": {
+      "alcance": "plataforma:deno",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/guardia-texto-leido-como-orden": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [
+        "comandos/grep-con-nombres-de-rutas-de-la-fabrica",
+        "comandos/guardia-claude-en-patron-grep",
+        "comandos/guardia-env-en-patron-grep",
+        "comandos/guardia-nombre-carpeta-fabrica-en-grep"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "secretos/cli-escritura-irreversible-orden-y-mensajes": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "api/filtro-postgrest-valor-codificado": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "secretos/bucket-privado-politica-y-pgtap": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "secretos/lectura-sin-sesion-segunda-capa-grants": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "api/magic-link-redirect-desde-origin": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "ui/csv-inyeccion-de-formula": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "secretos/tabla-solo-por-rpc-revocar-service-role": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "git/diff-de-bloque-en-tanda": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "secretos/env-del-job-vs-env-del-paso": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/archivo-preparado-fuera-de-su-ruta": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "metodo/hallazgos-bajos-persisten-entre-vueltas": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "metodo/diff-del-bloque-en-una-tanda": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "tests/despachador-real-sin-borrar-variables": {
+      "alcance": "plataforma:vitest",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "ui/componentes-nativos-sin-base-ui": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "ui/bloque-sin-pantalla": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "ui/menu-sin-pantalla-activa": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "ui/not-found-en-ingles": {
+      "alcance": "plataforma:nextjs",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "ui/texto-de-issue-generado": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "ui/menu-sin-pantalla-actual": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/aprobacion-primera-vuelta": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/captura-confianza-numerica": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "factory/probador-rojo-solo-test-mal": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "revision/caso-borde-con-vela-imposible": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/prefijo-probador-rojo-cierra-sin-tocar-codigo": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/motivos-dependientes-un-solo-motivo": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/bloque-listo-vuelta1-solo-bajas": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/medias-fuera-de-alcance-en-tanda": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/bloque-listo-media-reiterada-sin-hecho-nuevo": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "tanda/bajas-como-deuda-bloque8": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/bloque-listo-pendiente-unico-atendido": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/riesgo-reglas-ancladas-a-raiz": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/riesgo-workflow-fuera-de-github": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Dos tareas (#7 y #30) con el mismo juicio: riesgo.mjs dice «bajo» a la fuente del workflow de la corrida (packages/backtest/ci/**); en #29 lo mismo con el plan de la matriz. Se arregla en riesgo.reglas_proyecto de factory.config.json (no está en el manifiesto), con el botón de Sergio.",
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)"
+    },
+    "scripts/tabla-tanda-ruta-relativa": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "tanda/llave-con-borrador-cierre": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-11-28",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
     }
   },
   "lapidas": {},

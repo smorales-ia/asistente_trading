@@ -49,3 +49,30 @@ mismo mensaje y descarta el stderr (las mediciones dieron 0,12–0,15 s, sin fal
 ese repo) y van por el buzón (firmas `factory/ceguera-exclude-dir-backtick` y
 `factory/guardia-config-remota-intermitente`). Mientras tanto, validar cada `01-spec` con `criteriosCiegos()` desde el
 PC y mandar los comandos de a uno si el guardia empieza a fallar.
+
+### 2026-12-05 — Tanda 1 (#7): specs que no se cruzan, tests imposibles del probador y candados que frenan lo inocente
+**Contexto:** barrido ligero de la tarea #7 (Tanda: Radar A · backtest completo con su consola, IF-01; cerrada el
+28-nov-2026). Números de `recolectar-senales.mjs tarea 7`: 1943 min (1166 en la fase «solo specs»), gate 12 verdes y
+3 rojos, 6 «otra vuelta» del aprobador en 9 bloques, 1 retoma, 3 esperas, 3 agentes relanzados, auditoría PASA.
+108 capturas válidas y 8 inválidas (se saltaron).
+**Inconveniente:** (1) las specs hermanas se escribieron en paralelo y chocaron: alcance sin dueño (INT-1), tipos y
+esquemas desalineados, una constante de dominio repetida entre bloques (bloque 8 volvió una vez); (2) los bloques 3, 4
+y 5 perdieron la vuelta 1 por tests del probador que no podían pasar (`toBeCloseTo(NaN)`, `beforeEach` que devuelve el
+espía, helpers mal tipados con `noUncheckedIndexedAccess`); (3) el candado del probador no deja escribir pgTAP ni
+fixtures JSON, y el candado y el guardia frenaron comandos de solo lectura (carpetas temporales, logs, `grep` con
+«env», «claude» o rutas de la fábrica); (4) los pgTAP quedaron NO VERIFICABLE en la nube (sin Docker);
+(5) `test -d node_modules` no instaló los paquetes nuevos del workspace (fuga de FA-138) y dos ediciones salieron por
+`python3` y `sed -i` en vez de Edit (fugas de FA-135); (6) `dukascopy-node` trae `wafMode` automático (abre un
+navegador y guarda tokens fuera del repo): 1 vuelta del aprobador.
+**Causa raíz:** la fase «solo specs» no tiene pasada de cruce entre hermanas; el probador no corre `typecheck` ni sus
+propios tests; los candados leen texto del comando como orden o ruta; no había job de pgTAP en el CI.
+**Solución aplicada:** las specs se corrigieron en la rama (27-nov-2026); el constructor arregló los tests con
+diagnóstico medido; los pgTAP se midieron en un Postgres de usar y tirar; `wafMode: 'off'`; `pnpm install
+--frozen-lockfile` antes del gate. El 28-nov-2026 entró `.github/workflows/supabase-test.yml` (PR #19), que corre
+los pgTAP en cada PR que toca `supabase/**`.
+**Prevención futura:** las lecciones de la fábrica y de las plataformas viajan por el buzón
+(`.fabrica/aprendizajes/para-la-fabrica.json`, 24 pedidos nuevos: `tanda/specs-paralelas-sin-cruce`,
+`factory/probador-entrega-tests-imposibles`, `factory/candado-probador-pgtap-y-fixtures`,
+`factory/candado-falsos-positivos`, `factory/guardia-texto-leido-como-orden`, `entorno/node-modules-parcial-monorepo`,
+`supabase/pgtap-sin-docker-ni-ci`, entre otras). Lo del proyecto queda en el libro mayor: `reutilizacion/constante-dos-fuentes`
+(fuga de FA-125) y `spec/huecos-tanda-1` (80 huecos de la Spec que eran decisión de Sergio, casi todos ya respondidos).
