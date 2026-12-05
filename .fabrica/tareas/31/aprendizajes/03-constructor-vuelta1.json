@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "issue": 31,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T04:12:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "FA-138", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: con node_modules en la raíz pero sin los de apps/dashboard, pnpm typecheck fallaba; pnpm install --frozen-lockfile lo dejó en verde (no era un rojo del cambio).",
+      "firma": "entorno/node-modules-incompletos",
+      "alcance": "plataforma:pnpm",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "dashboard typecheck: next typegen && tsc --noEmit -p . · spawn ENOENT · Local package.json exists, but node_modules missing" },
+        { "comando": "pnpm install --frozen-lockfile && pnpm typecheck", "extracto": "packages/radar-core typecheck: Done · apps/dashboard typecheck: Done · packages/backtest typecheck: Done" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/comandos.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Cambiar el chequeo «test -d node_modules» por «pnpm install --frozen-lockfile» siempre en la nube (es idempotente y rápido).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: se midió el código antes de construir (vetos.ts sin plata; decidir vetaba por la vela de señal), y el cambio quedó en 2 archivos y 13 líneas.",
+      "firma": "metodo/premisa-medida",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-07", "RN-12", "RN-37"],
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/simular.ts", "extracto": "const llenado = a.velas[i + 1]; if (llenado !== undefined && bloqueaViernes(ins.clase, llenado.tiempoCierreUtc)) return rechazar(ins.id, t, 'viernes')" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "La captura 02-probador-rojo.json de #31 no cumple el schema: evidencia es un texto (debe ser lista de objetos) y destino_sugerido «proyecto» no está en el enum.",
+      "firma": "factory/captura-fuera-de-schema",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/31/aprendizajes/02-probador-rojo.json", "extracto": "\"evidencia\": \"pnpm typecheck: ...\" · \"destino_sugerido\": \"proyecto\"" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Validar cada captura de aprendizajes/ contra .fabrica/aprendizajes.schema.json al avanzar la etapa en estado.mjs.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
