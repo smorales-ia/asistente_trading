@@ -80,3 +80,24 @@ marca aquí.
 4. Mergear el PR de la Fase 0 a `dev` → Actions → `supabase-deploy` → el run debe decir «aplicado en iapro-dev». Si dice
    «sin secretos», pegar los del paso 1 y «Re-run jobs».
 5. Panel de Supabase: iniciar sesión en el navegador de la app y recorrer con Claude la tabla de arriba.
+
+## Despertador (para que dev y qa no se pausen)
+
+Decisión: [ADR-003](decisiones/ADR-003-despertador-supabase-n8n.md). El workflow `RD-despertador`
+(`n8n/workflows/pruebas/RD-despertador.json`) corre en la instancia de pruebas del n8n de la fábrica a las 09:00 y
+21:00 de Chile y pide `GET /storage/v1/bucket` a `iapro-dev` y a `iapro-qa` con la clave publicable de cada uno.
+Una ejecución en verde = ese proyecto recibió una consulta real. Estado: **encendido y probado** (verificado
+2026-11-28 · pantalla · cuentas-y-accesos): claves pegadas por Sergio y una ejecución manual en verde por proyecto.
+
+Cómo se carga (una vez; Claude marca cada botón en el navegador de la app):
+1. n8n de pruebas → **Overview → Create → Credential** → «Header Auth» → nombre `RD-supabase-dev-publica`,
+   *Name* = `apikey`, *Value* = la clave publicable de dev (Doppler `iapro` → `dev` → `SUPABASE_PUBLISHABLE_KEY`,
+   Ctrl+A / Ctrl+C; la pega Sergio) → **Save**. Lo mismo con `RD-supabase-qa-publica` y la de `qa`.
+2. **Create → Workflow** → pegar el JSON del repo en el lienzo (Ctrl+V) → **Save** → abrir cada nodo «Despertar …» y
+   confirmar que muestra su credencial.
+3. **Execute workflow** en cada disparo: los dos nodos deben quedar en verde con `[]` (o la lista de buckets).
+4. Interruptor **Inactive → Active** arriba a la derecha.
+
+Si una ejecución queda en rojo: el proyecto puede estar pausado (reanudarlo en el panel de Supabase, botón «Restore»)
+o la clave cambió (volver a pegarla en la credencial). Cuando exista `radar-n8n-pruebas` (Tanda 2), se carga allá y
+aquí se apaga.

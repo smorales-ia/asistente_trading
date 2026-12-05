@@ -6,7 +6,7 @@ import { test } from 'node:test'
 
 import { ARCHIVO_LLAVE, huella } from '../../.claude/hooks/llave.mjs'
 import { configFactory } from './config.mjs'
-import { codigoSalida, issuesDeLlave, resumen, resumenLlave } from './crear-issues.mjs'
+import { codigoSalida, issuesDeLlave, principal, resumen, resumenLlave } from './crear-issues.mjs'
 import { BOT_DE_ACTIONS } from './llave.mjs'
 
 const AHORA = new Date('2026-03-01T10:00:00Z')
@@ -188,4 +188,25 @@ test('simular: dice qué crearía y no escribe; sin token o sin repo no hace nad
   // El resumen del run junta los pedidos del bibliotecario y la llave.
   const junto = resumen({ pedidos: 0, creados: [], duplicados: 0, omitidos_por_tope: 0, invalidos: [], esperando_clic: [], dudas: null, errores: [], llave: r })
   assert.match(junto, /## Llave de tanda/)
+})
+
+// smorales-ia/fabrica#10 · un proyecto nuevo todavía no tiene libro mayor: «nada que crear», no una corrida en rojo.
+test('sin libro mayor: nada que crear, sin errores y sin llamar a GitHub; un libro ilegible sí es error', async () => {
+  const sinArchivo = () => { throw Object.assign(new Error("ENOENT: no such file or directory, open 'registro.json'"), { code: 'ENOENT' }) }
+  const gh = githubFalso()
+  const r = await principal({ fetchFn: gh.fetchFn, env: { ...ENV, REGISTRO: 'datos-dev/.fabrica/aprendizajes/registro.json' }, ahora: AHORA, leer: sinArchivo })
+  assert.equal(r.sin_libro, true)
+  assert.deepEqual(r.errores, [])
+  assert.deepEqual(gh.pedidos, [], 'sin libro no hay nada que buscar en GitHub')
+  assert.equal(codigoSalida({ ...r, llave: { errores: [] } }), 0)
+  assert.match(resumen({ ...r, llave: null }), /todavía no tiene libro mayor/)
+
+  const roto = await principal({ fetchFn: gh.fetchFn, env: { ...ENV, REGISTRO: 'registro.json' }, ahora: AHORA, leer: () => '{ esto no es json' })
+  assert.equal(roto.sin_libro, undefined)
+  assert.match(roto.errores.join('\n'), /no pude leer el libro mayor/)
+  assert.equal(codigoSalida({ ...roto, llave: { errores: [] } }), 1)
+
+  const sinRuta = await principal({ fetchFn: gh.fetchFn, env: { ...ENV, REGISTRO: '' }, ahora: AHORA, leer: sinArchivo })
+  assert.match(sinRuta.errores.join('\n'), /falta REGISTRO/)
+  assert.deepEqual(gh.pedidos, [])
 })

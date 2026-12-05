@@ -16,7 +16,7 @@ import { after, test } from 'node:test'
 import { POR_DEFECTO } from '../../scripts/fabrica/config.mjs'
 import { tmpLimpio } from '../../scripts/fabrica/tmp-limpio.mjs'
 import {
-  ErrorConfigGuardia, configDeGuardia, decidir, ejecutorGit, esRecuperacion, evaluar as evaluarCon, herramientasDeGuardia, leerConfigRemota,
+  ErrorConfigGuardia, TOPE_GIT_MS, configDeGuardia, decidir, ejecutorGit, esRecuperacion, evaluar as evaluarCon, herramientasDeGuardia, leerConfigRemota,
 } from './guardia-comandos.mjs'
 
 const CONFIG = POR_DEFECTO
@@ -511,6 +511,23 @@ test('AA13 · leerConfigRemota: dos saltos por ref completa (HEAD del remoto →
   falla({ [blob('HEAD')]: '{"repo":{"rama_integracion":"x y"}}' }, /rama de integración válida/)
   falla({ [blob('HEAD')]: JSON.stringify(principal) }, /no encuentro factory\.config\.json en refs\/remotes\/origin\/dev/)
   falla({ [blob('HEAD')]: JSON.stringify(principal), [blob('dev')]: '{malo' }, /ilegible/)
+})
+
+test('DF-039 · git lento: cada lectura espera hasta 15 s y, si git no responde a tiempo, la guardia bloquea igual', () => {
+  assert.ok(TOPE_GIT_MS >= 15_000, '3 s no alcanzaba en Windows: el tope por llamada a git es de al menos 15 s')
+  // Un «git» que contesta tarde: Node con «-C <raiz>» (una condición inofensiva para Node) y un script con espera.
+  const conRetraso = (tope, ms) => {
+    const exe = ejecutorGit(tmpdir(), [process.execPath], tope)
+    return () => exe(['-e', `setTimeout(() => process.stdout.write(${JSON.stringify(JSON.stringify(POR_DEFECTO))}), ${ms})`])
+  }
+  const aTiempo = conRetraso(10_000, 300)
+  assert.equal(leerConfigRemota(aTiempo).repo.rama_integracion, POR_DEFECTO.repo.rama_integracion, 'lento pero dentro del tope: lee la config')
+  assert.equal(decidir('pnpm build', { cargarConfig: () => leerConfigRemota(aTiempo) }), null)
+  assert.notEqual(decidir(d('gi~t push origin main'), { cargarConfig: () => leerConfigRemota(aTiempo) }), null)
+
+  const colgado = conRetraso(100, 5_000)
+  assert.throws(() => leerConfigRemota(colgado), (e) => e instanceof ErrorConfigGuardia && /no encuentro factory\.config\.json/.test(e.message))
+  for (const cmd of ['pnpm build', 'ls']) assert.notEqual(decidir(cmd, { cargarConfig: () => leerConfigRemota(colgado) }), null, `git colgado bloquea «${cmd}»`)
 })
 
 const gitReal = (() => {

@@ -1,0 +1,85 @@
+{
+  "name": "RD-despertador",
+  "nodes": [
+    {
+      "id": "6f1c2a4e-0d3b-4c8e-9a51-1b7e2f3d4a01",
+      "name": "Cada día 09:00 y 21:00 · dev",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "cronExpression", "expression": "0 9,21 * * *" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6f1c2a4e-0d3b-4c8e-9a51-1b7e2f3d4a02",
+      "name": "Despertar iapro-dev",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "GET",
+        "url": "https://vhqszrayahmkgaeofhvr.supabase.co/storage/v1/bucket",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 30000 }
+      },
+      "credentials": {
+        "httpHeaderAuth": { "name": "RD-supabase-dev-publica" }
+      }
+    },
+    {
+      "id": "6f1c2a4e-0d3b-4c8e-9a51-1b7e2f3d4a03",
+      "name": "Cada día 09:00 y 21:00 · qa",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 220],
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "cronExpression", "expression": "0 9,21 * * *" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6f1c2a4e-0d3b-4c8e-9a51-1b7e2f3d4a04",
+      "name": "Despertar iapro-qa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 220],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "GET",
+        "url": "https://dhlwmeqvybuzncdsmpxd.supabase.co/storage/v1/bucket",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 30000 }
+      },
+      "credentials": {
+        "httpHeaderAuth": { "name": "RD-supabase-qa-publica" }
+      }
+    }
+  ],
+  "connections": {
+    "Cada día 09:00 y 21:00 · dev": {
+      "main": [[{ "node": "Despertar iapro-dev", "type": "main", "index": 0 }]]
+    },
+    "Cada día 09:00 y 21:00 · qa": {
+      "main": [[{ "node": "Despertar iapro-qa", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Santiago"
+  }
+}
