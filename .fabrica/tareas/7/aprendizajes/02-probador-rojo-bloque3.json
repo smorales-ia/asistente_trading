@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T20:30:00Z",
+  "paso": "pruebas",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "packages/backtest/config/instruments.yaml", "seccion": "unidades de tasa y margen", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Firma de simular() y de los módulos de RF-05 (fills, costos, tamaño, escalera, portafolio)", "donde_busco": [".fabrica/tareas/7/01-spec.md", ".fabrica/tareas/7/01-spec-RF-09.md"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-01",
+      "tipo": "leccion",
+      "resumen": "RF-05 C25 y RF-06 C17 se contradicen sobre en qué índice de swapAcumuladoPrecio cae el primer día de financiación; el probador fijó la de RF-06 C17 y dejó C25 tolerante",
+      "firma": "spec/criterios-contradictorios-entre-rf",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -n \"swapAcumuladoPrecio\\[0\\]\\|un día de financiación\" .fabrica/tareas/7/01-spec.md", "extracto": "RF-05 C25: swapAcumuladoPrecio[0] 0,8753424; RF-06 C17: stop 100,3 = 100 + 0,2 + 0,1 (un día) al cierre de la vela 2024-03-05 (índice 1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-02",
+      "tipo": "leccion",
+      "resumen": "Un bloque con módulos sin firma en la spec obliga a fijar la API en los tests; se documentó en 02-pruebas.md y los tests de simulación comparten un contrato único",
+      "firma": "spec/api-sin-nombrar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/radar-core/src/motor packages/backtest/src/eventos/cargar.test.ts", "extracto": "Test Files 13 failed (13); Cannot find module './fills.ts' / './simular.ts' / './cargar.ts'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T02:00:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes, §Regla D", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "notFound() sin app/not-found.tsx deja el 404 por defecto de Next en inglés.",
+      "firma": "ui/not-found-en-ingles",
+      "alcance": "plataforma:nextjs",
+      "fuga": false,
+      "evidencia": [{ "ruta": "apps/dashboard/app/backtest/corridas/[codigo]/page.tsx", "linea": 288 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": 0.8
+    }
+  ]
+}

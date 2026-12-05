@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 32,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T03:40:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/32/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/06-aprobacion.json", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/fuentes.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Un cambio en la tabla de origen de las velas (de qué fuente sale cada activo) cuenta como riesgo del proyecto, igual que packages/backtest/config/**?",
+        "donde_busco": [".claude/skills/plataforma-datos/SKILL.md", ".claude/skills/stack-app/SKILL.md", ".claude/skills/reglas-proyecto/SKILL.md", ".claude/skills/fabrica/referencia.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Subí de bajo a medio: la tarea cambia de qué fuente salen las velas de btcusdt, o sea el dato que entra al backtest de BTC, y el script no lo ve porque packages/backtest/src/** no figura en el contrato.",
+      "sintoma": "riesgo.mjs da bajo sin motivos para un cambio que altera el resultado de la corrida de BTC (RN-24, Puerta 1).",
+      "causa_raiz": "riesgo.reglas_proyecto marca packages/backtest/config/** (parámetros pre-registrados) pero no la tabla de origen de las velas (packages/backtest/src/velas/origen.ts), que también decide qué datos se backtestean.",
+      "solucion": "Juicio: nivel medio (sigue entrando solo a dev).",
+      "prevencion": "Sumar a riesgo.reglas_proyecto la ruta packages/backtest/src/velas/origen.ts como medio.",
+      "firma": "factory/riesgo-origen-de-datos-backtest",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-24", "RF-04"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{ \"nivel\": \"bajo\", \"auto_merge\": true, \"motivos\": [], \"lineas\": 111 }" },
+        { "ruta": "packages/backtest/src/velas/origen.ts", "linea": 53 }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Nueva fila en riesgo.reglas_proyecto de la config de la fábrica: { \"nivel\": \"medio\", \"patron\": \"packages/backtest/src/velas/origen.ts\", \"motivo\": \"cambia de qué fuente salen las velas del backtest\", \"excepto_tests\": true }",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T20:20:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Archivos de la vuelta 2, Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-codigo.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 2 listo en la vuelta 2: el arreglo de wafMode es de 4 líneas, el gate lo probó y la afirmación que falta en el test C4 queda como deuda baja para INT-1, sin relanzar al probador.",
+      "sintoma": "El constructor propuso en «Tests que creo mal» que el probador agregue expect(wafMode).toBe('off'); el revisor de seguridad lo dejó como baja.",
+      "causa_raiz": "El test de C4 no está mal (C4 se cumple); solo no fija una opción que la spec no pedía. Un [probador-rojo] es para un test que contradice la Spec, no para endurecer.",
+      "solucion": "listo con la aserción en deuda_baja, dirigida al bloque INT-1.",
+      "prevencion": "Usar [probador-rojo] solo cuando el test está mal frente a la Spec; el endurecimiento de tests va a deuda o al bloque de integración.",
+      "firma": "factory/probador-rojo-solo-test-mal",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/dukascopy.ts", "linea": 65 },
+        { "ruta": "packages/backtest/src/datos/dukascopy.test.ts", "linea": 59 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"wafMode: 'off'\" packages/backtest/src/datos/dukascopy.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

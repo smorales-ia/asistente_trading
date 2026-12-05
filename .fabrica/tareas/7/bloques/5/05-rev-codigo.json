@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/matriz/correr.ts",
+      "linea": 42,
+      "detalle": "El tipo de `simular` admite `new (...args: never[]) => unknown` solo para que typecheckeen los dobles `vi.fn()` de la etapa 2; ensucia la API pública de `OpcionesCorrer` y obliga al cast de la línea 210.",
+      "sugerencia": "Dejar el tipo como `FnSimular` y, si el typecheck de los tests lo exige, resolverlo en una etapa 2 posterior con un doble tipado (`vi.fn<FnSimular>()`); mientras tanto, mantener el comentario como está."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/matriz/corrida.ts",
+      "linea": 140,
+      "detalle": "`opcionesVetosCorrida` traga cualquier error de `cargarEventosMacro` con `catch` vacío cuando el veto está apagado; si un `events/*.csv` está corrupto, la corrida sin veto sigue sin avisar (la validación previa solo mira los eventos si alguna corrida lleva veto).",
+      "sugerencia": "Capturar solo el caso de archivo ausente (el mensaje de `cargarEventosMacro`) y relanzar el resto, o comentar explícitamente por qué un CSV ilegible es inocuo sin veto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/matriz/corrida.ts",
+      "linea": 187,
+      "detalle": "`capitalAntes` recorre todas las operaciones cerradas por cada operación (O(n²)); hoy cabe en el tiempo del gate (8,4 s) pero crece con la matriz real.",
+      "sugerencia": "Ordenar `cerradas` una vez y acumular el capital con un puntero que avanza mientras `salida <= llenado`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/matriz/correr.ts",
+      "linea": 55,
+      "detalle": "`clasificarCore` castea `criterios as unknown as Criterios` y `fila as FilaClasificable`; `FnClasificar` en elecciones.ts redeclara una forma paralela al tipo de radar-core.",
+      "sugerencia": "Derivar `FnClasificar` de `typeof clasificarBacktest` o validar `criteria.yaml` contra `Criterios` al leerlo, para eliminar el doble cast."
+    }
+  ]
+}

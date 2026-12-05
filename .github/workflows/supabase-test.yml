@@ -1,0 +1,93 @@
+# supabase-test · corre los pgTAP de `supabase/tests/` contra una base LOCAL en el runner (Spec §6 · RNF-04 · skill
+# plataforma-datos). Es del PRODUCTO, no de la fábrica (no está en .fabrica/manifiesto.json).
+#
+# Por qué existe: la nube de la fábrica no tiene Docker, así que los pgTAP que acompañan a cada migración nunca
+# corrían. Aquí el runner levanta la base local de Supabase (`supabase/config.toml`, CLI 3.2.0 fijada en package.json),
+# aplica las migraciones y la semilla, y corre `supabase test db` (pg_prove dentro de Docker).
+#   - PR hacia dev, qa o main que toca supabase/** o este archivo → job `pgtap`.
+#   - workflow_dispatch → lo mismo, a mano.
+# Nunca toca un proyecto remoto: sin `--remote`, sin `link`, sin `db push`, sin secretos (`secrets.*` no aparece).
+# iapro-dev, iapro-qa y prd no se enteran. Si `supabase/tests/` no tiene archivos, avisa y termina en verde.
+# Los pasos usan `pnpm supabase` (script de package.json): una sola fuente para la versión de la CLI.
+# Datos del evento solo por `env:`; nada se interpola dentro de `run:`. Nunca pull_request_target.
+
+name: supabase-test
+
+on:
+  pull_request:
+    branches: [dev, qa, main]
+    paths: ['supabase/**', '.github/workflows/supabase-test.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Otro push al mismo PR cancela la corrida vieja.
+  group: supabase-test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pgtap:
+    name: pgtap
+    # Imagen fija (igual que el resto del repo); trae Docker, que la base local necesita.
+    runs-on: ubuntu-24.04
+    # Bajar las imágenes de Supabase la primera vez tarda unos minutos.
+    timeout-minutes: 25
+    steps:
+      - name: Traer el código
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+
+      - name: Instalar pnpm (versión de packageManager)
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4 (por SHA)
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA)
+        with:
+          node-version-file: .nvmrc
+
+      - name: ¿Hay tests pgTAP?
+        id: tests
+        run: |
+          set -euo pipefail
+          cuantos=$(find supabase/tests -maxdepth 1 -type f \( -name '*.sql' -o -name '*.pg' \) 2>/dev/null | wc -l)
+          echo "Archivos de prueba en supabase/tests: $cuantos"
+          if [ "$cuantos" -eq 0 ]; then
+            echo "::notice::supabase-test: supabase/tests/ no tiene archivos pgTAP todavía; nada que correr."
+            echo "hay=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "hay=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Solo los servicios que los pgTAP necesitan (Postgres, Auth, PostgREST, Storage); el resto se excluye para
+      # no bajar imágenes de más. Al arrancar por primera vez ya aplica migraciones y semilla.
+      - name: Levantar la base local de Supabase (Docker)
+        if: ${{ steps.tests.outputs.hay == '1' }}
+        run: pnpm supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+      - name: Aplicar migraciones y semilla desde cero (db reset, local)
+        if: ${{ steps.tests.outputs.hay == '1' }}
+        run: pnpm supabase db reset
+
+      - name: Correr los pgTAP (supabase test db, local)
+        if: ${{ steps.tests.outputs.hay == '1' }}
+        run: |
+          set -euo pipefail
+          pnpm supabase test db
+          {
+            echo "### supabase-test · pgTAP en la base local"
+            echo
+            echo "Migraciones aplicadas:"
+            echo
+            ls supabase/migrations | sed 's/^/- /'
+            echo
+            echo "Pruebas corridas:"
+            echo
+            ls supabase/tests | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apagar la base local
+        if: ${{ always() && steps.tests.outputs.hay == '1' }}
+        run: pnpm supabase stop --no-backup

@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 32,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T03:30:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/05-rev-seguridad.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Gate probado en 3bf36d5; los commits posteriores de la rama solo tocan .fabrica/tareas/32, así que el gate sigue valiendo para el código.",
+      "firma": "factory/gate-sha-vigente",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff 3bf36d5 HEAD --stat -- packages", "extracto": "(sin salida: ningún archivo de packages/ cambió después del sha del gate)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff <sha de 04-gate.json> HEAD --stat ':(exclude).fabrica'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Listo en vuelta 1: C1 a C9 con su test y visibles en el diff; las 2 bajas del revisor de código (dependencia datos -> velas, sin test directo 4h -> 1d en alinear) quedan como deuda.",
+      "firma": "factory/bajas-como-deuda",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/manifiesto.ts", "linea": 7 },
+        { "ruta": "packages/backtest/src/velas/alinear.ts", "linea": 40 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

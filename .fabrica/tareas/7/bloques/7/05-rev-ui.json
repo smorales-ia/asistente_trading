@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/ui/button.tsx",
+      "linea": 1,
+      "detalle": "Los componentes de components/ui son elementos HTML nativos con clases, no shadcn sobre @base-ui/react como fija stack-app. No hay Radix ni asChild, así que no rompe lo innegociable; la spec (S10) lo permite mientras ningún componente necesite un primitivo con comportamiento. Vuelta 2: sin cambios de pantalla (solo combinaciones.ts y dos tests); se mantiene.",
+      "sugerencia": "Cuando llegue un diálogo, menú o select con comportamiento, usar @base-ui/react (render prop + nativeButton) y no reescribir a mano."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/backtest/page.tsx",
+      "linea": 83,
+      "detalle": "El <select> de los filtros va con clases sueltas dentro de la pantalla: no hay componente Select reutilizable y no tiene estilo de foco como Input y Button (focus-visible:outline-acento).",
+      "sugerencia": "Extraer un Select a components/ui con el mismo foco y estado deshabilitado que Input."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/ui/input.tsx",
+      "linea": 9,
+      "detalle": "Input no define estado hover (Button sí). Es una diferencia menor de consistencia.",
+      "sugerencia": "Agregar hover:border-neutral-400 si se quiere igualar a Button."
+    }
+  ]
+}

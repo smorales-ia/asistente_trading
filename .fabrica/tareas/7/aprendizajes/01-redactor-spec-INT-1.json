@@ -1,0 +1,100 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T15:30:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.2-§3.4 (242-297)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "seccion": "§4, C2, C8-C10, C16, C17, S1, S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "seccion": "C12-C15, S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-15.md", "seccion": "§5 convenciones, C1-C31", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "seccion": "§2-§5", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-17.md", "seccion": "§3 NO, §4, §5, S1-S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "seccion": "§2-§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "C7-C21", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-03.md", "seccion": "§4, C1, C9", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "seccion": "§4, C1, C2", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "seccion": "§4, C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-13.md", "seccion": "§2, C14-C19", "util": "si" },
+      { "ruta": "supabase/migrations/0001_base.sql", "seccion": "es_dueno, es_lector", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-int1-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "Alcance sin dueño entre specs hermanas (lectura de data/manifest.json en datos-mercado entre RF-17 y RF-18); resuelto el 27-nov-2026 reescribiendo las dos specs.",
+      "firma": "factory/specs-hermanas-contrato-storage-sin-cruce",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "linea": 37, "extracto": "Migración del bucket privado datos-mercado con una política select en storage.objects para authenticated, acotada a ... data/manifest.json y es_lector()" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 254, "extracto": "| Datos | /backtest/datos | data/manifest.json: por archivo, fuente, filas ..." }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-17", "RF-18"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs en la fase specs: cruzar las líneas «→ RF-xx» de cada spec de la tanda con el SÍ de la RF destino",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-int1-02",
+      "tipo": "leccion",
+      "resumen": "Al reescribirse RF-12 y RF-11, INT-1 quedó con citas viejas (RF-12 C13-C15) y un cambio a subir.ts que RF-12 ya absorbió (C2 c, C9): la spec de integración se rehace al final.",
+      "sintoma": "INT-1 pedía modificar subir.ts y citaba RF-12 C13 como esquema, pero RF-12 ya acepta equity.svg y traduce agrupado a null, y el esquema de backtests pasó a RF-11 C12.",
+      "causa_raiz": "La spec de integración se escribió antes de que se reescribieran sus hermanas en la misma fase specs; nadie la recontrastó.",
+      "solucion": "Rehacer INT-1 contra las specs vigentes: subir.ts sale de §4, C8 queda como prueba de unión pura y las citas apuntan a RF-11 C12, RF-12 C9, C16 y C17.",
+      "prevencion": "Tras reescribir cualquier 01-spec-RF-xx de una tanda, el director relanza el redactor de INT-1, o estado.mjs avisa si una spec citada cambió después de 01-spec-INT-1.md.",
+      "firma": "factory/int1-citas-viejas-tras-reescritura",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "linea": 110, "extracto": "C9 · ... corrida agrupada con activo y timeframe nulos" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "linea": 44, "extracto": "Traducir agrupado de metrics.json a null al subir (→ INT-1 de esta tanda #7 · Spec §6.2 backtests)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-11", "RF-12"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs: si el commit de una 01-spec-RF-xx citada por 01-spec-INT-1.md es posterior al de INT-1, avisar antes de cerrar la fase specs",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-int1-03",
+      "tipo": "leccion",
+      "resumen": "En Next.js App Router el layout y la página se pintan en paralelo y el layout no se repinta al navegar: la sesión exigida solo en el layout no impide que la página lea; RLS es la segunda capa.",
+      "firma": "ui/next-layout-auth-paralelo",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "extracto": "C4 y §6 Riesgo de seguridad: el layout exige sesión; la página puede leer con sesión vencida; RLS como segunda capa" }
+      ],
+      "destino_sugerido": "bitacora",
+      "alcance": "plataforma:nextjs",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-int1-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice si la decisión por combinación (RF-16) y el informe (RF-13) deben salir de la misma evaluación; las specs las implementan por separado y podrían diferir.",
+      "firma": "spec/informe-y-decision-misma-evaluacion",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-13.md", "linea": 322, "extracto": "P1 (para RF-16 e INT-1) · ¿La decisión por combinación de RF-16 debe salir de la misma evaluación que el informe" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 275, "extracto": "RF-13 ... no contiene recomendaciones de operar: solo cifras y la decisión" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-13", "RF-16", "RN-30"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

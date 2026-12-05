@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/dukascopy.ts",
+      "linea": 34,
+      "detalle": "Vuelta 2: el pendiente del aprobador quedó resuelto (líneas 65-66: wafMode 'off' y wafTokenCache false, con comentario veraz; el diff de la vuelta solo toca ese archivo, 4 líneas, ningún test). Sigue abierta una baja de la vuelta 1: la versión de la librería se lee con readFileSync en cada llamada de idDukascopy y instrument/timeframe se fuerzan con `as never`.",
+      "sugerencia": "Leer la versión una sola vez (constante perezosa) y tipar INSTRUMENTOS y TIMEFRAMES con los tipos que exporta dukascopy-node para quitar los `as never`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/descargar.ts",
+      "linea": 153,
+      "detalle": "Los meses anotados como vacíos en data/meses-sin-datos.json no entran al manifiesto, así que un hueco transitorio de la fuente queda oculto (desvío declarado; C13 lo exige).",
+      "sugerencia": "Imprimir en stdout, al terminar una serie, los meses anotados vacíos fuera del primer tramo (aviso, no error)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/eventos/eventos.ts",
+      "linea": 49,
+      "detalle": "paginaEnCache guarda cualquier respuesta 2xx, incluida una página de error con 200, y la reutiliza en corridas siguientes.",
+      "sugerencia": "No cachear HTML que no produzca filas al leerla, o documentar que para refrescar hay que borrar data/raw/eventos/."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/manifiesto.ts",
+      "linea": 44,
+      "detalle": "leerManifiesto castea las entradas sin comprobar path y sha256; un manifiesto editado falla con un TypeError poco claro.",
+      "sugerencia": "Validar por entrada que path y sha256 sean strings (sha256 de 64 hex) y lanzar un Error con el índice."
+    }
+  ]
+}

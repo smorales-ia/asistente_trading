@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T04:00:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Archivos y Desvíos", "util": "si" },
+      { "ruta": "apps/dashboard/app/backtest/layout.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El pgTAP de integración no corre en ningún workflow ni con la CLI en la nube; se verificó solo en un Postgres con stubs.",
+      "firma": "pruebas/pgtap-sin-ci",
+      "alcance": "plataforma:supabase",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "ruta": "supabase/tests/integracion_backtest.test.sql", "linea": 1 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": 0.8
+    }
+  ]
+}

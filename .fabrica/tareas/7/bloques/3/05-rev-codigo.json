@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "packages/radar-core/src/motor/simular.ts",
+      "linea": 256,
+      "detalle": "Si la orden se llena en el tramo 3 (L→C), `Math.min(3, ll.tramo + 1)` vuelve a mirar el tramo 3 entero, que empieza en el mínimo L, un punto anterior al llenado. Para un largo con L <= stop, `resolverSalida` ve `stopEnA` y devuelve un stop falso al nivel del stop: el precio ya había pasado por ahí antes de llenarse y después sube hasta el nivel. Lo mismo, en espejo, en un corto. Contradice S2 (se miran solo los tramos posteriores al llenado) y mete una pérdida que no ocurrió. Es conservador, pero sesga R neto y la escalera, y el código se vuelve la base de lo que se opera (Spec §1.5 regla 2). Los tests de C7 no cubren este caso.",
+      "sugerencia": "En `llenar`, si `ll.tramo === 3` no llames a `resolverSalida` con tramo 3. Después de un llenado en L→C el stop no se puede tocar (queda detrás del nivel) y solo cabe el objetivo, con el cierre de la vela: si `direccion === 'largo' ? v.close >= objetivo : v.close <= objetivo`, salida `{ precio: objetivo, motivo: 'objetivo' }`; si no, `misma = null`. Agrega un caso nuevo en un archivo de test propio (no toques los del candado), p. ej. `packages/radar-core/src/motor/simular-tramo3.test.ts`: largo con L por debajo del stop, H por debajo del nivel, cierre sobre el nivel y debajo del objetivo, y espera que la posición siga abierta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/motor/escalera.ts",
+      "linea": 10,
+      "detalle": "Los límites de RN-02, RN-03 y RN-04 (ESCALONES_PCT, TOPES, RACHA, RANGO_EJECUTABLE, LIMITES_PORTAFOLIO) están fijos en radar-core y también en `params.yaml`, sin nada que compruebe que coinciden (FA-05, dos fuentes). La spec dejó la lectura de `params.yaml` fuera del bloque (RF-02), por eso no es media, y el constructor ya lo anotó.",
+      "sugerencia": "En RF-10 o INT-1, un test en `packages/backtest` que lea `params.yaml` y compare con las constantes exportadas de radar-core (están en `mod.ts`), o que `simular` las reciba por configuración."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/motor/simular.ts",
+      "linea": 278,
+      "detalle": "`a.velas.slice(0, i + 1)` en cada vela copia el historial entero: costo cuadrático con series largas (~7.000 velas por activo en la Tanda 1).",
+      "sugerencia": "Medirlo en RF-10 con la serie completa; si pesa, pasar a la función de señal una vista o el índice y el arreglo completo con la garantía de no leer más allá del índice."
+    }
+  ]
+}

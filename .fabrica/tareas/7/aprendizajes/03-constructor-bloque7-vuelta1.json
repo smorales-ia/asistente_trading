@@ -1,0 +1,124 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-28T01:30:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-15, RF-16 y RF-17", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "contratos de API · desviaciones · Candado", "util": "si" },
+      { "ruta": "packages/backtest/src/equivalencia/fixtures.ts", "seccion": "patrón de REST con cabeceras y errores sin cuerpo", "util": "si" },
+      { "ruta": "packages/backtest/src/config.ts", "seccion": "leerConfiguracion", "util": "si" },
+      { "ruta": "supabase/migrations/0003_preregistros.sql", "seccion": "RPC security definer y permisos", "util": "si" },
+      { "ruta": "supabase/tests/0005_backtests_storage.test.sql", "seccion": "disable trigger user en la transacción", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/aprendizajes/03-constructor-bloque6-vuelta1.json", "seccion": "candado y carpeta temporal", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "El candado bloqueó otra vez una carpeta temporal fuera del repo (el scratchpad, para un Postgres de usar y tirar): el pgTAP de 0006 quedó NO VERIFICABLE, como el de 0005",
+      "sintoma": "chmod 711 /tmp/claude-0/… && initdb … → «Bloqueado por el candado del constructor: «/tmp/claude-0» es una carpeta que contiene archivos bajo candado: nombra los archivos exactos»",
+      "causa_raiz": "El hook trata cualquier ruta de carpeta nombrada en el comando como posible contenedora de archivos bajo candado, aunque sea el scratchpad que el arnés da para temporales",
+      "solucion": "No se rodeó (FA-141): C14–C19 de RF-16 quedan NO VERIFICABLE en 03-construccion.md; se corrió supabase-validar.mjs",
+      "prevencion": "Que candado.mjs deje libre el scratchpad de la sesión (referencia §Candado por agente: «fuera del repo (temporales), libre»), o que la nube de la fábrica traiga pgTAP o Docker para el gate",
+      "firma": "factory/candado-carpeta-temporal",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "chmod 711 /tmp/claude-0 … && su postgres -c \"initdb …\"", "extracto": "es una carpeta que contiene archivos bajo candado: nombra los archivos exactos" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Next.js: una página que muestra un error cuando falta la configuración queda prerenderizada estática con ese error si el build corre sin variables; va `dynamic = 'force-dynamic'`",
+      "sintoma": "Sin variables de Supabase en el build, la página de error se habría generado una sola vez y servido siempre",
+      "causa_raiz": "Si el error salta antes de `cookies()`, Next no ve uso dinámico y prerenderiza la ruta",
+      "solucion": "`dynamic = 'force-dynamic'` en todas las páginas y Route Handlers de IF-01; `next build` lista todas como ƒ (dinámicas)",
+      "prevencion": "Revisar en la salida de `next build` que las páginas con datos salgan ƒ y no ○",
+      "firma": "plataforma/next-prerender-pagina-de-error",
+      "alcance": "plataforma:nextjs",
+      "evidencia": [
+        { "comando": "env -u SUPABASE_URL -u SUPABASE_PUBLISHABLE_KEY pnpm build", "extracto": "ƒ /backtest · ƒ /backtest/combinaciones · ƒ /backtest/datos · ƒ /backtest/preregistro" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "La regex /<button[^>]*disabled/ de un test calza también con la clase Tailwind `disabled:opacity-60`: el estilo de deshabilitado se agrega solo cuando el control lo está",
+      "sintoma": "C23 (b) falló: «expected true to be false» con el botón en reposo",
+      "causa_raiz": "Las variantes `disabled:` de Tailwind dejan el texto `disabled` dentro del atributo class",
+      "solucion": "Button e Input agregan `pointer-events-none opacity-60` (o `cursor-not-allowed`) solo con `props.disabled`",
+      "prevencion": "Al escribir componentes que se prueban con regex sobre el HTML, evitar variantes cuyo nombre es el mismo atributo que el test busca",
+      "firma": "proyecto/regex-disabled-y-variantes-tailwind",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/ui/button.tsx", "extracto": "props.disabled && 'pointer-events-none opacity-60'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Los greps de prohibición de la spec (decidir_combinacion, asChild) cubren también los comentarios: dos comentarios que nombraban la RPC o asChild hicieron fallar C22 y C27 y se redactaron de nuevo",
+      "firma": "metodo/grep-de-prohibicion-incluye-comentarios",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -nE \"use client|decidir_combinacion|…\" (los 3 archivos de RF-16)", "extracto": "sin salida (código 1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: aplicar.ts reutiliza leerConfiguracion, Resultado y el patrón REST de fixtures.ts; las páginas de IF-01 comparten servidor.ts, formato.ts y MENSAJE_ERROR",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/decision/aplicar.ts", "extracto": "import { leerConfiguracion } from '../config.ts'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-06",
+      "tipo": "leccion",
+      "resumen": "FA-135 incumplida una vez: un renombre se hizo con `sed -i` por la terminal en vez de Edit. El candado no lo frenó porque el archivo no estaba bajo candado. Queda anotado en 03",
+      "sintoma": "sed -i 's/^function Error() {/function PantallaError() {/' app/backtest/page.tsx",
+      "causa_raiz": "Atajo de terminal en un cambio mecánico de dos líneas",
+      "solucion": "Se declaró en Desvíos; el resto se escribió con Write y Edit",
+      "prevencion": "Hasta un renombre de una línea va con Edit (o con replace_all)",
+      "firma": "factory/escribir-solo-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/03-construccion.md", "extracto": "Un error de FA-135" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

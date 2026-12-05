@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T22:00:00Z",
+  "paso": "pruebas",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/casos.test.ts", "seccion": "contrato del fixture", "util": "si" },
+      { "ruta": "packages/backtest/src/config.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-01",
+      "tipo": "leccion",
+      "resumen": "La spec no fija los nombres de las series de reglasEk ni de hoja.json: el test debe documentar el contrato asumido.",
+      "firma": "spec/nombres-de-api-sin-fijar",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/radar-core/src/estadistica packages/radar-core/src/estrategias packages/backtest/src/estrategias.test.ts", "extracto": "11 archivos fallidos: Cannot find module './metricas.ts' / './e1.ts' ..." }
+      ],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-02",
+      "tipo": "error_gate",
+      "resumen": "El paquete backtest no resuelve 'radar-core' en este runner: su test falla antes del comportamiento.",
+      "firma": "entorno/workspace-sin-enlazar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/backtest/src/prereg.test.ts", "extracto": "Cannot find package 'radar-core' imported from packages/backtest/src/..." }
+      ],
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

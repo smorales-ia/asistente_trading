@@ -1,0 +1,223 @@
+// `pnpm backtest correr --bloque <bloque>` (RF-10 · RN-24 a RN-31 · Spec §3.3): arma el plan del bloque, lo valida antes
+// de simular nada, corre cada corrida con `radar-core` y deja `results/<run_id>/` y `results/summary.csv`.
+//   - Bloques: base, gestion, veto, sesgo, robustez, no_vistos, portafolio y prueba (RN-26). `guardian` es Fase 3.
+//   - `sesgo` no corre (S7): la Spec no dice cómo filtra el sesgo una señal; el filtro no se adopta.
+//   - Requisitos: veto ← gestion; robustez ← veto; no_vistos ← robustez; portafolio y prueba ← no_vistos (solo si hay
+//     combinaciones vivas: sin vivas no hay nada que correr y termina en 0).
+//   - `prueba` (S13): variables → pre-registro vigente firmado, sin correr y con el mismo hash → vivas, plan y validación →
+//     marca atómica de `oos_corrido` → simulación. Fuera de `prueba`, la orden no consulta la base.
+import { existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { clasificarBacktest } from 'radar-core'
+import type { ContextoClasificacion, Criterios, FilaClasificable, Timeframe, Vela } from 'radar-core'
+import { leerConfiguracion } from '../config.ts'
+import { cargarEventosMacro } from '../eventos/cargar.ts'
+import { hashPrereg, type Resultado } from '../prereg.ts'
+import { correrCorrida, type ResultadoCorrida } from './corrida.ts'
+import {
+  type FnClasificar,
+  varianteGestionElegida,
+  vetoElegido,
+  vivasTrasDiseno,
+  vivasTrasNoVistos,
+  vivasTrasRobustez,
+  type Vivas,
+} from './elecciones.ts'
+import { archivoVelas, rangoArchivo } from './entrada.ts'
+import { comprobarVigente, conexionDesdeEntorno, marcarOosCorrido, type ConexionBase } from './oos.ts'
+import { BLOQUES, type Bloque, type ContextoPlan, type CorridaPlan, planDeBloque, type Yaml } from './plan.ts'
+import { escribirCorrida } from './salida.ts'
+
+export interface OpcionesCorrer {
+  /** Lo que sigue a `correr` (`['--bloque', 'base']`). */
+  argv: readonly string[]
+  /** Raíz del paquete: `config/`, `data/velas/`, `events/` y `results/`. */
+  raiz: string
+  env: Readonly<Record<string, string | undefined>>
+  fetch: typeof fetch
+  /**
+   * Una corrida del plan; por defecto `correrCorrida` con las estrategias, el motor y las métricas de radar-core. El tipo
+   * admite también el doble sin tipar de un test (`ReturnType<typeof vi.fn>`, que Vitest declara además construible).
+   */
+  simular?: FnSimular | (new (...args: never[]) => unknown)
+  /** La clasificación de RF-11; por defecto `clasificarBacktest` de radar-core. */
+  clasificar?: FnClasificar
+}
+
+export type FnSimular = (corrida: CorridaPlan) => ResultadoCorrida | Promise<ResultadoCorrida>
+
+/** Campos de `instruments.yaml` que una corrida necesita no nulos (RF-05; `tasa_corto` solo si permite corto). */
+const CAMPOS_INSTRUMENTO = ['clase', 'valor_por_paso', 'margen_pct', 'costo_por_operacion', 'tasa_largo'] as const
+
+const fallo = (mensaje: string, codigo = 1): Resultado => ({ codigo, stdout: '', stderr: `correr: ${mensaje}\n` })
+const listo = (mensaje: string): Resultado => ({ codigo: 0, stdout: `correr: ${mensaje}\n`, stderr: '' })
+
+const clasificarCore: FnClasificar = (fila, criterios, contexto: ContextoClasificacion) =>
+  clasificarBacktest(fila as FilaClasificable, criterios as unknown as Criterios, contexto)
+
+function leerBloque(argv: readonly string[]): string | null {
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i] as string
+    if (a === '--bloque') return argv[i + 1] ?? null
+    if (a.startsWith('--bloque=')) return a.slice('--bloque='.length)
+  }
+  return null
+}
+
+const esBloque = (b: string | null): b is Bloque => b !== null && (BLOQUES as readonly string[]).includes(b)
+
+/** ¿Hay en `results/` alguna corrida del bloque? */
+function hayBloque(results: string, bloque: string): boolean {
+  if (!existsSync(results)) return false
+  return readdirSync(results).some((n) => n.startsWith(`${bloque}-`) && existsSync(join(results, n, 'metrics.json')))
+}
+
+const hayVivas = (v: Vivas): boolean => Object.values(v).some((x) => x.length > 0)
+
+/** Validación previa (C13, C29): archivos de velas, campos de los instrumentos y eventos del veto. */
+function validar(raiz: string, plan: readonly CorridaPlan[], instruments: Yaml, params: Yaml): string[] {
+  const problemas: string[] = []
+  const anotar = (p: string): void => {
+    if (!problemas.includes(p)) problemas.push(p)
+  }
+  const activos = (instruments['activos'] ?? {}) as Record<string, Yaml | null>
+  for (const c of plan)
+    for (const x of c.combinaciones) {
+      const pedir = (tf: Timeframe): void => {
+        if (!existsSync(join(raiz, archivoVelas(x.activo, tf)))) anotar(`falta ${archivoVelas(x.activo, tf)}`)
+      }
+      pedir(x.timeframe)
+      if (x.timeframe === '4h') pedir('1d')
+      const y = activos[x.activo]
+      if (y === null || y === undefined || typeof y !== 'object') {
+        anotar(`instruments.yaml: no existe el activo ${x.activo}`)
+        continue
+      }
+      const campos: string[] = [...CAMPOS_INSTRUMENTO]
+      if (y['permite_corto'] === true) campos.push('tasa_corto')
+      for (const k of campos) if (y[k] === null || y[k] === undefined) anotar(`instruments.yaml: ${x.activo}.${k} es nulo o falta`)
+    }
+  if (plan.some((c) => c.veto_macro)) {
+    const eventos = ((params['veto_macro'] ?? {}) as Yaml)['eventos']
+    if (!Array.isArray(eventos)) anotar('params.yaml: falta veto_macro.eventos')
+    else
+      for (const e of eventos as string[]) {
+        try {
+          cargarEventosMacro(join(raiz, 'events'), [e])
+        } catch (err) {
+          anotar(`events/${(err as Error).message}: sin fechas el veto macro no se puede probar (RN-13)`)
+        }
+      }
+  }
+  return problemas
+}
+
+/** Contexto del plan para los bloques que dependen de los anteriores; `null` + mensaje si falta un requisito. */
+type Preparacion = { ok: true; ctx: ContextoPlan } | { ok: false; resultado: Resultado }
+
+function preparar(bloque: Bloque, raiz: string, params: Yaml, criterios: Yaml, clasificar: FnClasificar): Preparacion {
+  const results = join(raiz, 'results')
+  const falta = (requisito: string): Preparacion => ({
+    ok: false,
+    resultado: fallo(`el bloque ${bloque} necesita el bloque ${requisito} en results/ y no está; corre antes \`correr --bloque ${requisito}\``),
+  })
+  const sinVivas = (tras: string): Preparacion => ({
+    ok: false,
+    resultado: listo(
+      `bloque ${bloque} sin correr: ninguna combinación viva tras ${tras}; no hay nada que simular${bloque === 'prueba' ? ' y no se marcó oos_corrido' : ''}`,
+    ),
+  })
+  if (bloque === 'base' || bloque === 'gestion' || bloque === 'sesgo') return { ok: true, ctx: {} }
+  if (!hayBloque(results, 'gestion')) return falta('gestion')
+  const variantesGestion = varianteGestionElegida(results, params)
+  if (bloque === 'veto') return { ok: true, ctx: { variantesGestion } }
+  if (!hayBloque(results, 'veto')) return falta('veto')
+  const deps = { results, params, criterios, clasificar }
+  const ctxBase = {
+    variantesGestion,
+    vetoElegido: vetoElegido(results),
+    variantesRobustez: ((criterios['robustez'] ?? {}) as Yaml)['variantes'] as number,
+  }
+  let vivas = vivasTrasDiseno(deps)
+  if (!hayVivas(vivas)) return sinVivas('el diseño')
+  if (bloque === 'robustez') return { ok: true, ctx: { ...ctxBase, vivas } }
+  if (!hayBloque(results, 'robustez')) return falta('robustez')
+  vivas = vivasTrasRobustez(deps, vivas)
+  if (!hayVivas(vivas)) return sinVivas('la robustez')
+  const rangoVelas = (activo: string, tf: Timeframe): readonly [string, string] => rangoArchivo(raiz, activo, tf)
+  if (bloque === 'no_vistos') return { ok: true, ctx: { ...ctxBase, vivas, rangoVelas } }
+  if (!hayBloque(results, 'no_vistos')) return falta('no_vistos')
+  vivas = vivasTrasNoVistos(deps, vivas)
+  if (!hayVivas(vivas)) return sinVivas('los no vistos')
+  return { ok: true, ctx: { ...ctxBase, vivas } }
+}
+
+export async function ejecutarCorrer(o: OpcionesCorrer): Promise<Resultado> {
+  const bloque = leerBloque(o.argv)
+  if (!esBloque(bloque))
+    return fallo(`--bloque debe ser uno de: ${BLOQUES.join(', ')} (recibí «${bloque ?? ''}»; guardian es de la Fase 3)`, 2)
+  if (bloque === 'sesgo')
+    return listo(
+      'bloque sesgo sin correr: sin regla de filtro en la Spec (D-01 da las fórmulas del sesgo, no cómo filtra una señal); el filtro de sesgo no se adopta (S7)',
+    )
+
+  let cfg: ReturnType<typeof leerConfiguracion>
+  try {
+    cfg = leerConfiguracion(join(o.raiz, 'config'))
+  } catch (e) {
+    return fallo(`no se pudo leer config/ (${(e as Error).message})`)
+  }
+  const { params, criteria: criterios, instruments } = cfg
+
+  // `prueba` (S13): primero las variables y el pre-registro vigente.
+  let conexion: ConexionBase | null = null
+  let preregistroId: string | null = null
+  if (bloque === 'prueba') {
+    const c = conexionDesdeEntorno(o.env, o.fetch)
+    if (!c.ok) return fallo(`prueba: ${c.mensaje}`)
+    conexion = c.valor
+    let hash: string
+    try {
+      hash = await hashPrereg(join(o.raiz, 'config'))
+    } catch (e) {
+      return fallo(`prueba: no se pudo calcular el hash del pre-registro (${(e as Error).message})`)
+    }
+    const v = await comprobarVigente(conexion, hash)
+    if (!v.ok) return fallo(`prueba: ${v.mensaje}; no se corrió nada`)
+    preregistroId = v.valor.id
+  }
+
+  let plan: CorridaPlan[]
+  try {
+    const p = preparar(bloque, o.raiz, params, criterios, o.clasificar ?? clasificarCore)
+    if (!p.ok) return p.resultado
+    plan = planDeBloque(bloque, params, p.ctx)
+  } catch (e) {
+    return fallo(`${(e as Error).message}; no se corrió nada`)
+  }
+
+  const problemas = validar(o.raiz, plan, instruments, params)
+  if (problemas.length)
+    return fallo(`bloque ${bloque}: no se corrió nada; falta lo siguiente:\n- ${problemas.join('\n- ')}`)
+
+  if (conexion !== null && preregistroId !== null) {
+    const m = await marcarOosCorrido(conexion, preregistroId)
+    if (!m.ok) return fallo(`prueba: ${m.mensaje}; no se corrió nada`)
+  }
+
+  const cache = new Map<string, Vela[]>()
+  const simular: FnSimular =
+    (o.simular as FnSimular | undefined) ?? ((c: CorridaPlan) => correrCorrida(c, { raiz: o.raiz, params, instruments, cache }))
+  mkdirSync(join(o.raiz, 'results'), { recursive: true })
+  let hechas = 0
+  try {
+    for (const corrida of plan) {
+      const resultado = await simular(corrida)
+      await escribirCorrida(o.raiz, corrida, resultado, params)
+      hechas++
+    }
+  } catch (e) {
+    return fallo(`bloque ${bloque}: falló la corrida ${plan[hechas]?.codigo ?? ''} (${(e as Error).message}); quedaron ${hechas} de ${plan.length}`)
+  }
+  return listo(`bloque ${bloque}: ${hechas} corridas en results/ y results/summary.csv al día`)
+}

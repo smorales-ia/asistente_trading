@@ -1,0 +1,187 @@
+# backtest-corrida · la corrida completa del backtest en GitHub Actions (Spec RF-18 · DE-12 · RF-02 · RN-25 · RN-26).
+#
+# Es del PRODUCTO (Spec §2.5). Este archivo vive en packages/backtest/ci/ porque la fábrica no escribe .github/: una
+# sesión con el OK de Sergio lo copia tal cual a .github/workflows/backtest-corrida.yml (el test
+# packages/backtest/src/corrida/workflow.test.ts exige que la copia sea idéntica).
+#   - push a dev (el merge de la Tanda 1) → job `automatica`, environment `dev` (Supabase iapro-dev):
+#       firma el pre-registro (firmado_por = quien mergeó) → empuja el tag prereg-AAAA-MM-DD sobre el commit del merge →
+#       datos (bucket datos-mercado o descarga) → velas → los 8 bloques → subir → informe → decidir → issue «Puerta 1».
+#       Si el pre-registro ya estaba firmado, termina tras la firma sin repetir nada (ya_firmado=1).
+#   - workflow_dispatch con modo=manual (por defecto) → job `manual`: repite un bloque (y sube sus corridas) en dev o,
+#       cuando exista, en produccion.
+#   - workflow_dispatch con modo=automatica → job `automatica` en dev (ignora bloque y ambiente): relanza la corrida
+#       completa sin volver a firmar ni empujar el tag (la firma es irreversible, RN-25), por ejemplo si la primera se cayó
+#       por un motivo técnico. El bloque prueba se sigue negando a correr dos veces (oos_corrido).
+#   - Los dos jobs guardan packages/backtest/events/*.csv como artefacto `events` para respaldarlos a mano (Spec §7.1).
+# Las migraciones del mismo merge las aplica supabase-deploy.yml en paralelo: `corrida firmar` espera el esquema.
+# Los secretos viven SOLO en los environments: SUPABASE_PROJECT_REF y SUPABASE_SECRET_KEY. Sin ellos la corrida sale en
+# 1 sin escribir nada. Todo dato del evento y todo secreto entra por `env:`; nada se interpola dentro de `run:`.
+# Sin disparadores de PR (solo push a dev y a mano). Las acciones van por SHA (las mismas de supabase-deploy.yml; upload-artifact, la de
+# capturas.yml).
+
+name: backtest-corrida
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      bloque:
+        description: Bloque de la matriz que se repite (RN-26)
+        type: choice
+        required: true
+        options: [base, gestion, veto, sesgo, robustez, no_vistos, portafolio, prueba]
+      ambiente:
+        description: Ambiente de Supabase (prd recién existe al pasar a producción)
+        type: choice
+        required: true
+        default: dev
+        options: [dev, prd]
+      modo:
+        description: manual repite un bloque; automatica relanza la corrida completa en dev sin volver a firmar
+        type: choice
+        required: true
+        default: manual
+        options: [manual, automatica]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Una corrida a la vez, sin cancelar a medias: la firma y el bloque prueba no se repiten (RN-25).
+  group: backtest-corrida
+  cancel-in-progress: false
+
+jobs:
+  automatica:
+    name: automatica
+    if: ${{ github.event_name == 'push' || inputs.modo == 'automatica' }}
+    runs-on: ubuntu-24.04
+    # La primera descarga de Dukascopy (~1.300 meses con pausa entre meses) más la matriz (RF-18 S7).
+    timeout-minutes: 240
+    environment: dev
+    permissions:
+      contents: write
+      issues: write
+    env:
+      SUPABASE_URL: https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+    steps:
+      - name: Traer el código
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+
+      - name: Instalar pnpm (versión de packageManager)
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4 (por SHA)
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Firmar el pre-registro (quien mergeó)
+        id: firma
+        if: ${{ github.event_name == 'push' }}
+        env:
+          FIRMADO_POR: ${{ github.actor }}
+        run: pnpm backtest corrida firmar --firmado-por "$FIRMADO_POR"
+
+      - name: Empujar el tag del pre-registro sobre el commit del merge
+        if: ${{ github.event_name == 'push' && steps.firma.outputs.ya_firmado == '0' }}
+        env:
+          TAG: ${{ steps.firma.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git tag "$TAG" "$GITHUB_SHA"
+          AUTORIZACION="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$AUTORIZACION"
+          # La credencial vale solo para este push (el checkout no la guarda en .git/config).
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTORIZACION"
+          git push origin "refs/tags/$TAG"
+
+      - name: Correr el backtest completo (datos, 8 bloques, subir, informe, decidir)
+        if: ${{ github.event_name == 'workflow_dispatch' || steps.firma.outputs.ya_firmado == '0' }}
+        env:
+          MENCION: ${{ github.repository_owner }}
+        run: pnpm backtest corrida automatica --mencion "$MENCION"
+
+      - name: Abrir el issue «Puerta 1»
+        if: ${{ github.event_name == 'workflow_dispatch' || steps.firma.outputs.ya_firmado == '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "Puerta 1" --body-file packages/backtest/results/puerta1.md --repo "$GITHUB_REPOSITORY"
+
+      - name: Guardar events/*.csv como artefacto (14 días, respaldo a mano)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (por SHA)
+        with:
+          name: events
+          path: packages/backtest/events/*.csv
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Guardar results/ como artefacto (14 días)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (por SHA)
+        with:
+          name: results
+          path: packages/backtest/results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  manual:
+    name: manual
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.modo == 'manual' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    # dev → dev · prd → produccion (solo admite la rama main, Spec §12.2).
+    environment: ${{ inputs.ambiente == 'prd' && 'produccion' || 'dev' }}
+    permissions:
+      contents: read
+    env:
+      SUPABASE_URL: https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+    steps:
+      - name: Traer el código
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+
+      - name: Instalar pnpm (versión de packageManager)
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4 (por SHA)
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Repetir un bloque y subir sus corridas
+        env:
+          BLOQUE: ${{ inputs.bloque }}
+        run: pnpm backtest corrida manual --bloque "$BLOQUE"
+
+      - name: Guardar events/*.csv como artefacto (14 días, respaldo a mano)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (por SHA)
+        with:
+          name: events
+          path: packages/backtest/events/*.csv
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Guardar results/ como artefacto (14 días)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (por SHA)
+        with:
+          name: results
+          path: packages/backtest/results/
+          retention-days: 14
+          if-no-files-found: ignore

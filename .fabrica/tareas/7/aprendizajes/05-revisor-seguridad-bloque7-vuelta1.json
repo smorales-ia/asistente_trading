@@ -1,0 +1,146 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-11-28T02:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea · §Candado · §Con llave", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Interfaz · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-15 §3, §4, C1–C4, C12–C13, C16, C18–C19, C21–C28, §6; RF-16 §3, §4, C9–C19, C22, C25, §6; RF-17 §3, C3, C7, C12, C16–C19, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Archivos · Desvíos · Notas para el PR (CSV sin neutralizar; páginas de RF-16/17 sin exigirSesion hasta INT-1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Desviaciones · Candado", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "seccion": "tanda.bloques[7].archivos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/bloques/6/05-rev-seguridad.json", "seccion": "formato del informe", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque6-vuelta1.json", "seccion": "guardia con «claude» en un patrón de grep; regla variables → lectura → validaciones → escritura", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables (SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY sin prefijo público) · Reglas", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "Qué vive dónde · panel (Auth magic link, enable_signup = false)", "util": "parcial" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila Dashboard apps/dashboard; no hay archivo de docs/brain/reglas/ para la capa de servidor", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo · plataformas.datos · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "supabase/migrations/0001_base.sql", "seccion": "es_lector() security definer con search_path '' y grants", "util": "si" },
+      { "ruta": "supabase/migrations/0003_preregistros.sql", "seccion": "grants: anon sin privilegios", "util": "si" },
+      { "ruta": "supabase/migrations/0004_backtests.sql", "seccion": "backtests_leer y grants", "util": "si" },
+      { "ruta": "supabase/migrations/0005_backtests_storage.sql", "seccion": "bucket privado y política select", "util": "si" },
+      { "ruta": "supabase/config.toml", "seccion": "enable_signup, additional_redirect_urls", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué dice el brain del proyecto sobre la capa de servidor del dashboard (Server Actions, Route Handlers, `proxy.ts`): qué cabeceras se confían, de dónde sale la URL de retorno del magic link, si hay un archivo de docs/brain/reglas/ para esa capa?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/", ".claude/skills/stack-app/SKILL.md §Pantalla y servidor", "docs/brain/ambientes.md"],
+        "respuesta_hallada_en": "No existe un archivo de reglas de la capa de servidor (docs/brain/reglas/ solo trae comandos.md y tests.md). La skill stack-app dice «No hay Route Handlers con lógica de negocio» y «Sesión: Supabase Auth con magic link», nada sobre la URL de retorno ni sobre cabeceras confiables; lo resolví leyendo acciones.ts, la spec RF-15 C21/S11 y supabase/config.toml:172."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Página que lee sin exigir sesión (la spec lo difiere a un layout): verificar con línea que anon no tiene privilegios y que la política es solo para authenticated en cada tabla y bucket.",
+      "sintoma": "Ninguno: combinaciones/page.tsx, preregistro/page.tsx y datos/page.tsx leen sin exigirSesion() (RF-16 §3 NO y RF-17 §3 NO lo mandan al layout de INT-1). Sin sesión el cliente es anon; 0006:65-66 y 0003:34 le revocan todo, y la política del bucket datos-mercado (RF-18) es to authenticated con es_lector(): la consulta falla y la pantalla muestra el mensaje canónico sin datos.",
+      "causa_raiz": "En una tanda las RF se construyen por bloques y la primera capa (sesión en el layout) llega en el bloque de integración; mientras tanto la única barrera es RLS + grants, que no basta mirar como «hay RLS»: hay que confirmar que anon no tiene privilegios (un `grant select to anon` heredado de default privileges dejaría la tabla legible).",
+      "solucion": "Hallazgo bajo con la nota para el aprobador y el auditor: el PR de la tanda no entra a dev sin el layout de INT-1 (su C4). No se piden cambios en las páginas: duplicar la comprobación que INT-1 centraliza sería deuda.",
+      "prevencion": "Agregar a la skill plataforma-datos §Qué mira cada agente, revisor-seguridad: «si una pantalla lee sin exigir sesión (por spec), comprobar en la migración de cada tabla y bucket que toca que anon no tiene privilegios (`revoke all … from anon`) y que la política es `to authenticated`; anotar que el bloque que agrega la sesión debe entrar en el mismo PR».",
+      "firma": "secretos/lectura-sin-sesion-segunda-capa-grants",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-16", "RF-17", "RF-15"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/app/backtest/combinaciones/page.tsx", "linea": 12, "extracto": "const lectura = await leerCombinaciones()" },
+        { "ruta": "supabase/migrations/0006_combinaciones.sql", "linea": 65, "extracto": "revoke all on table public.combinaciones, public.combinaciones_historial from anon, authenticated, service_role;\ngrant select on table public.combinaciones, public.combinaciones_historial to authenticated, service_role;" },
+        { "ruta": "supabase/migrations/0003_preregistros.sql", "linea": 34, "extracto": "revoke all on table public.preregistros from anon, authenticated;" },
+        { "ruta": ".fabrica/tareas/7/01-spec.md", "linea": 309, "extracto": "La redirección a `/entrar` sin sesión en `/backtest/combinaciones` y el menú de la consola (→ #7 INT-1 …). Aquí, sin sesión, RLS no devuelve filas" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Por cada `create table public.<t>` en supabase/migrations/**: grep de `revoke all on table public.<t>` con `anon` en la misma migración; el pgTAP de la tabla con `table_privs_are('public','<t>','anon', array[]::text[])` (0006_combinaciones.test.sql:85 ya lo hace).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "`emailRedirectTo` del magic link se arma desde la cabecera `origin` del cliente; mejor fijarlo por ambiente desde una variable de servidor o el Site URL de Supabase, con `origin` solo de respaldo.",
+      "sintoma": "acciones.ts:19-22 lee `(await headers()).get('origin')` y construye `new URL('/auth/confirmar', origen)`. Lo acotan la verificación Origin = Host de las Server Actions de Next.js y la lista de URL de redirección de Supabase Auth (S11), así que no es explotable hoy; es superficie innecesaria porque el destino es uno solo por ambiente.",
+      "causa_raiz": "La spec RF-15 C21 fijó el comportamiento con el `origin` de prueba (`https://radar.ejemplo.invalid/auth/confirmar`) y el brain no dice de dónde sale la URL pública de la app por ambiente (docs/brain/ambientes.md solo nombra SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY).",
+      "solucion": "Hallazgo bajo y opcional: variable de servidor `APP_URL` (Doppler dev/qa/prd y Vercel; nunca NEXT_PUBLIC_*) como fuente del destino, con `origin` de respaldo, o omitir `emailRedirectTo` y confiar en el Site URL del proyecto; ajustar C21 si se cambia.",
+      "prevencion": "Anotar en docs/brain/ambientes.md la variable pública de la app por ambiente (cuando Sergio cree el proyecto en Vercel, S11) y en la skill stack-app §Pantalla y servidor: «las URL de retorno de Auth salen de la configuración del ambiente, no de cabeceras de la petición».",
+      "firma": "api/magic-link-redirect-desde-origin",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-15"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/app/entrar/acciones.ts", "linea": 19, "extracto": "const origen = (await headers()).get('origin')\n    if (!origen) return error\n    const destino = new URL('/auth/confirmar', origen)" },
+        { "ruta": "apps/dashboard/app/entrar/acciones.ts", "linea": 26, "extracto": "options: { emailRedirectTo: destino.toString(), shouldCreateUser: false }," },
+        { "ruta": "supabase/config.toml", "linea": 172, "extracto": "additional_redirect_urls = [\"https://127.0.0.1:3000\"]" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/ambientes.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"headers()).get('origin')\" apps/dashboard --include=*.ts --exclude=*.test.ts → vacío una vez que el destino salga de la configuración del ambiente.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un Route Handler que exporta CSV para planilla debe neutralizar celdas que empiezan con =, +, @, tab o CR (inyección de fórmula); la lista «Inyección» del revisor-seguridad no lo nombra.",
+      "sintoma": "corridas.ts:90-97 (`campoCsv`) entrecomilla `\" , \\r \\n` pero no toca un texto que empiece con `=`; summary.csv/route.ts:28 lo sirve como `attachment`. Hoy no es explotable: `backtests` lo escribe solo el service role desde Actions con valores de configuración pre-registrada; el constructor lo anotó en 03-construccion.md §Notas.",
+      "causa_raiz": "Las reglas del revisor-seguridad listan «fórmulas o consultas de la base con texto del usuario sin escapar; rutas, HTML, comandos» pero no la exportación a CSV/planilla, que es la otra salida de texto que un cliente ejecuta.",
+      "solucion": "Hallazgo bajo con la sugerencia concreta (prefijo `'` o espacio en textos que empiezan con esos caracteres, nunca en números) y un caso de test con `motivo: [\"=HYPERLINK(...)\"]`.",
+      "prevencion": "Sumar a la lista «Inyección» del agente revisor-seguridad (y al checklist de la skill spec-factory para una RF que exporte CSV) la frase «CSV para planilla: celdas que empiezan con = + @ tab CR neutralizadas, con su test».",
+      "firma": "ui/csv-inyeccion-de-formula",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-15"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/lib/backtest/corridas.ts", "linea": 96, "extracto": "return /[\",\\r\\n]/.test(texto) ? `\"${texto.replace(/\"/g, '\"\"')}\"` : texto" },
+        { "ruta": "apps/dashboard/app/backtest/summary.csv/route.ts", "linea": 32, "extracto": "'Content-Disposition': 'attachment; filename=\"summary.csv\"'," },
+        { "ruta": ".fabrica/tareas/7/03-construccion.md", "linea": 86, "extracto": "`summary.csv` no neutraliza las celdas que empiezan con `=`, `+`, `-` o `@` (inyección en planillas). Todos los valores vienen de la base" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test co-ubicado: `csvSummary([{ codigo: '=1+1', … }])` debe dar una celda que no empiece con `=`; grep de `Content-Type.*text/csv` en app/**/route.ts para saber qué handlers exportan CSV.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Tabla «solo por RPC»: revocar también la escritura al service_role y conceder execute de la RPC solo a ese rol hace cumplible la regla incluso para quien tiene la clave secreta.",
+      "sintoma": "Ninguno: 0006_combinaciones.sql:65-66 revoca all a anon, authenticated y service_role y concede solo select; la RPC decidir_combinacion es security definer con search_path '' y execute solo para service_role (177-178); el pgTAP afirma los privilegios de las tres roles (C14, C15, C19). aplicar.ts escribe solo por `/rest/v1/rpc/decidir_combinacion` (C11 (f)).",
+      "causa_raiz": "La skill plataforma-datos dice «escribe solo el service role o una RPC security definer», que deja abierta la escritura directa con la clave secreta; la spec RF-16 pidió explícitamente «sin escritura para anon ni authenticated y select para service_role» y el constructor fue más allá revocando la escritura al service_role.",
+      "solucion": "Reconocerlo como el patrón esperado para `senales`, `posiciones`, `parametros`, `prompts` y `combinaciones` (Spec §6.2 «solo por RPC»): la tabla no acepta insert/update directo de ningún rol de la API; solo la RPC, que corre como dueña.",
+      "prevencion": "Ampliar la skill plataforma-datos §Cómo se escribe: «una tabla “solo por RPC” lleva `revoke all … from anon, authenticated, service_role` y `grant select … to authenticated, service_role`; la RPC security definer con search_path '' y `grant execute` solo al rol que la llama; el pgTAP afirma `table_privs_are` de los tres roles y `has_function_privilege`».",
+      "firma": "secretos/tabla-solo-por-rpc-revocar-service-role",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-16"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/migrations/0006_combinaciones.sql", "linea": 65, "extracto": "revoke all on table public.combinaciones, public.combinaciones_historial from anon, authenticated, service_role;" },
+        { "ruta": "supabase/migrations/0006_combinaciones.sql", "linea": 177, "extracto": "revoke all on function public.decidir_combinacion(text, text, text, text, text) from public, anon, authenticated;\ngrant execute on function public.decidir_combinacion(text, text, text, text, text) to service_role;" },
+        { "ruta": "supabase/tests/0006_combinaciones.test.sql", "linea": 85, "extracto": "select table_privs_are('public', 'combinaciones', 'anon', array[]::text[], …);\nselect table_privs_are('public', 'combinaciones', 'authenticated', array['SELECT'], …);" },
+        { "ruta": "packages/backtest/src/decision/aplicar.ts", "linea": 85, "extracto": "const r = await opciones.fetch(`${url}/rest/v1/rpc/decidir_combinacion`, {" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada tabla de estado de Spec §6.2 (senales, posiciones, parametros, prompts, combinaciones): grep en su migración de `from anon, authenticated, service_role` y en su pgTAP de `table_privs_are(... 'service_role', array['SELECT']` o equivalente.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

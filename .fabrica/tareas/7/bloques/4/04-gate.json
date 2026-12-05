@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "6baea77e8e092f069285e046c52d281158d4508a",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ok; package.json (+1) y pnpm-lock.yaml cambiaron frente a origin/dev, se reinstaló con el lockfile congelado" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck, 2 de 3 proyectos (radar-core y backtest): tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "gate-paso lint, 2 de 3 proyectos: sin errores" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 121/121 (24 archivos); backtest 61/61 (22 archivos); 0 fallos" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "951 pruebas: 927 pass, 0 fail" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: Check OK" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 31 avisos excepcion-nucleo y 11 de tamaño, ninguno bloquea" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 116 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test: 2 de 2 pasan" },
+    { "nombre": "build", "ok": true, "resumen": "gate-paso build: pnpm -r build, 2 de 3 proyectos, exit 0" }
+  ],
+  "fecha": "2026-11-27T22:34:51Z"
+}

@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk8dUmWUSmQbQg1jE4u",
+  "fecha": "2026-11-28T05:00:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 35,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [".claude/skills/fabrica/reanudador.md", ".claude/skills/fabrica/SKILL.md", ".claude/skills/fabrica/pr.md", ".claude/skills/fabrica/auditor-tanda.md"], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-integracion-01",
+      "tipo": "leccion",
+      "resumen": "tabla-tanda.mjs resuelve .fabrica/tareas/<N>/estado.json relativo al directorio actual: corrido desde la carpeta de la tarea falla con «no encontré estado.json». Correrlo siempre desde la raíz del repo.",
+      "firma": "scripts/tabla-tanda-ruta-relativa",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-043"],
+      "fuga": false,
+      "evidencia": [{ "comando": "cd .fabrica/tareas/7 && node ../../../scripts/fabrica/tabla-tanda.mjs 7", "extracto": "tabla-tanda: no encontré .fabrica/tareas/7/estado.json" }],
+      "destino_sugerido": "codigo",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-integracion-02",
+      "tipo": "leccion",
+      "resumen": "Una tanda con llave que se detuvo tras «solo specs» ya tiene borrador: el cierre es el PATCH del borrador con la etiqueta de revisión (pr.md §Con llave, «salvo que la tanda se haya detenido»), y aun así, si es la última tanda de la llave, lleva el commit que borra .fabrica/llave.json.",
+      "firma": "tanda/llave-con-borrador-cierre",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-107", "DF-043"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/llave.mjs juzgar origin/dev HEAD --rama fabrica/7-radar-a-backtest-completo", "extracto": "\"borra_llave\": true · la llave «radar-tanda1-20261125» no abre el auto-merge" }],
+      "destino_sugerido": "skill",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "media"
+    }
+  ]
+}

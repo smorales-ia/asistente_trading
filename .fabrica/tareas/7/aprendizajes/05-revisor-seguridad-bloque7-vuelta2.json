@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-11-28T02:15:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea (vueltas) · FA-172 · FA-111 · FA-141", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador (vuelta 2) · Notas para el PR", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "seccion": "sha dcc0bab · 10 pasos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "seccion": "informe de la vuelta 1: sha_revisado 56718ba y hallazgos bajos a recomprobar", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (probador-rojo C27 a · rev-codigo TIMEFRAMES_MATRIZ) y descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "seccion": "tanda.bloques: archivos de los bloques 1, 4 y 7", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-15 · C27 (línea 198) · RF-16 · C27 (537) · RF-17 · C17 (728)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · plataformas.datos · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance · firma · resumen ≤ 200", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Contra qué base compara el revisor el diff en la vuelta 2 de un bloque de tanda: el cierre del bloque anterior (todo el bloque), el sha que revisó en la vuelta 1 (solo lo nuevo) o `origin/dev...HEAD` (toda la tanda)?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Tanda", ".claude/skills/fabrica/referencia.md §El diff de la tarea", ".fabrica/brain/decisiones/DF-041-modo-tanda.md"],
+        "respuesta_hallada_en": "La referencia solo fija `origin/<integración>...HEAD` para la tarea entera. Lo resolví con los tres a la vez: lo nuevo desde el `sha_revisado` de mi informe anterior (3 archivos) leído entero, los barridos de todo el bloque desde el commit de cierre del bloque 6 (estado.json → bloques[6].commit) repetidos sobre HEAD, y el filtro de rutas prohibidas sobre `origin/dev...HEAD`."
+      },
+      {
+        "pregunta": "¿Con qué comando valida un agente su captura contra `.fabrica/aprendizajes.schema.json` antes de entregarla?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Carpeta de una tarea", ".fabrica/aprendizajes.schema.json", "scripts/fabrica/capturas.mjs"],
+        "respuesta_hallada_en": "No hay un comando documentado para el agente. `node scripts/fabrica/capturas.mjs validar <ruta>` lo bloquea el guardia de comandos (el script contiene una escritura a la API de GitHub); no lo reintenté (FA-141) y comprobé a mano con node los campos del schema (version 3, alcance, firma, id, resumen ≤ 200)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta 2, el revisor no hereda la vuelta 1: compara contra el `sha_revisado` que anotó, lee entero cada archivo nuevo y repite los barridos sobre HEAD en el mismo turno (FA-172).",
+      "sintoma": "Ninguno. El diff desde 56718ba era de 9 líneas, pero volví a correr sobre HEAD los greps de secretos, cliente, process.env, fetch, escrituras y lockfile, y recomprobé por línea los cuatro hallazgos bajos de la vuelta 1 antes de repetirlos; todo coincidió.",
+      "causa_raiz": "Un informe de vuelta anterior es orientación (FA-111): entre una vuelta y otra pasan commits de otros agentes (aquí 18bd22f del probador-rojo y dcc0bab del constructor) que pueden mover líneas o reabrir lo que estaba cerrado.",
+      "solucion": "Anotar `sha_revisado` y `sha_gate` en el informe de cada vuelta, y en la siguiente usar `git diff <sha_revisado>..HEAD` para lo nuevo más los barridos completos del bloque sobre HEAD; los hallazgos que se arrastran se marcan «sin cambios desde la vuelta K» solo tras recomprobar la línea.",
+      "prevencion": "Agregar al agente revisor-seguridad: «en una vuelta K > 1 lee `05-rev-seguridad.json` de la vuelta anterior, toma su `sha_revisado`, revisa entero lo que cambió desde ahí y repite los barridos del bloque sobre HEAD; nunca copies un hallazgo sin recomprobar su línea en este turno».",
+      "firma": "metodo/vuelta-recomprobar-contra-sha-revisado",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat 56718ba..HEAD -- ':(exclude).fabrica'", "extracto": "apps/dashboard/app/backtest/combinaciones/page.test.tsx | 5 +++--\napps/dashboard/app/backtest/preregistro/page.test.tsx | 4 +++-\napps/dashboard/lib/backtest/combinaciones.ts | 6 +++---\n3 files changed, 9 insertions(+), 6 deletions(-)" },
+        { "comando": "grep -rnE --exclude='*.test.*' 'SUPABASE_SECRET_KEY|service_role|NEXT_PUBLIC_|dangerouslySetInnerHTML' apps/dashboard", "extracto": "(código 1: vacío)" },
+        { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "linea": 7, "extracto": "\"sha_revisado\": \"d3fc59c\"" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En `05-rev-seguridad.json` de una vuelta K > 1, `sha_revisado` existe y es distinto al de `bloques/<k>/` o al de la vuelta anterior; `git diff <sha_anterior>..<sha_revisado> --stat` no está vacío o el informe dice por qué.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un test que prohíbe una cadena (Radix, `asChild`, un nombre de secreto) con el literal escrito hace fallar el grep recursivo de la spec que no excluye tests; el literal se arma por concatenación.",
+      "sintoma": "RF-15 · C27 (a) pide `grep -rnE … \"@radix-ui|asChild\" apps/dashboard` sin salida, y en la vuelta 1 calzaba solo en combinaciones/page.test.tsx:151-152 y preregistro/page.test.tsx:67, que escribían las palabras para prohibirlas. El probador-rojo las reescribió como `new RegExp([['@radix', '-ui'].join(''), ['as', 'Child'].join('')].join('|'))` y el grep quedó en código 1 sin perder la aserción.",
+      "causa_raiz": "Dos criterios se pisan: uno quiere que el árbol entero no contenga la palabra (grep sin excluir tests) y otro quiere un test que la prohíba (y la nombra). El mismo choque pasa con los barridos de secretos del revisor: una aserción `not.toMatch(/SUPABASE_SECRET_KEY|service_role/)` es un falso positivo de cualquier grep de secretos que no excluya tests.",
+      "solucion": "Partir el literal en el test (concatenación o `String.raw` en trozos) cuando la spec tenga un grep recursivo sin `--exclude=*.test.*`; el revisor, al barrer secretos, distingue una aserción que prohíbe la palabra de un uso real leyendo la línea.",
+      "prevencion": "En la skill spec-factory, cuando un criterio sea un grep recursivo que debe salir vacío: o excluye tests (`--exclude=*.test.ts --exclude=*.test.tsx`) o avisa que los tests que prohíban la palabra deben armarla por concatenación. El revisor-seguridad anota en «verificado» qué calces son aserciones de prohibición.",
+      "firma": "tests/prohibir-literal-sin-nombrarlo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-15", "RF-16", "RF-17"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/app/backtest/combinaciones/page.test.tsx", "linea": 31, "extracto": "const PROHIBIDOS_UI = new RegExp([['@radix', '-ui'].join(''), ['as', 'Child'].join(''), '#[0-9A-Fa-f]{6}\\\\b'].join('|'))" },
+        { "ruta": "apps/dashboard/app/backtest/preregistro/page.test.tsx", "linea": 66, "extracto": "const ui = new RegExp([['@radix', '-ui'].join(''), ['as', 'Child'].join('')].join('|'))" },
+        { "comando": "grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.fabrica \"@radix-ui|asChild\" apps/dashboard", "extracto": "(código 1: vacío)" },
+        { "ruta": ".fabrica/tareas/7/01-spec.md", "linea": 198, "extracto": "C27 · … `grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.fabrica \"@radix-ui|asChild\" apps/dashboard`; … `--exclude=*.test.ts --exclude=*.test.tsx … \"SUPABASE_SECRET_KEY|service_role|NEXT_PUBLIC_\"`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Por cada criterio de una spec con `grep -r` sin `--exclude=*.test.*`, correr ese grep: si calza solo en `*.test.*`, el test debe armar el literal por concatenación o la spec agregar la exclusión.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "En una tanda, `origin/<integración>...HEAD` trae archivos de bloques ya cerrados; una ruta de riesgo se atribuye al bloque actual solo tras mirar `estado.json → tanda.bloques[].archivos`.",
+      "sintoma": "El filtro de rutas prohibidas sobre `origin/dev...HEAD` devolvió `packages/backtest/config/{criteria,instruments,params}.yaml` y `prereg.md` (parámetros pre-registrados, riesgo alto). Son de los bloques 1 y 4 (ya cerrados y revisados): `git diff --name-only 95fe693..HEAD -- packages/backtest/config` está vacío.",
+      "causa_raiz": "La referencia fija un solo diff para toda la tarea; en una tanda la tarea es un PR con muchos bloques y el revisor de un bloque trabaja «solo ese bloque» (§Tanda), pero el filtro de seguridad sobre la rama entera no distingue bloques.",
+      "solucion": "Dos diffs con dos fines: `origin/dev...HEAD` para el filtro de rutas prohibidas de toda la rama (`.env*`, `.claude/`, `.github/`, llave, settings) y `<commit del bloque anterior>..HEAD` para el contenido del bloque; lo que aparezca solo en el primero se atribuye con `estado.json` y se anota como «de los bloques k», sin hallazgo.",
+      "prevencion": "Agregar a referencia.md §Tanda, para los revisores: «el diff del bloque es `<bloques[k-1].commit>..HEAD`; el filtro de rutas prohibidas va sobre `origin/<integración>...HEAD` y lo que salga de bloques cerrados se cita, no se vuelve a juzgar».",
+      "firma": "git/diff-de-bloque-en-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -E '^packages/backtest/config/'", "extracto": "packages/backtest/config/criteria.yaml\npackages/backtest/config/instruments.yaml\npackages/backtest/config/params.yaml\npackages/backtest/config/prereg.md" },
+        { "comando": "git diff --name-only 95fe693..HEAD -- packages/backtest/config", "extracto": "(vacío)" },
+        { "ruta": ".fabrica/tareas/7/estado.json", "extracto": "tanda.bloques[0].archivos incluye packages/backtest/config/criteria.yaml, instruments.yaml, params.yaml, prereg.md; bloques[3].archivos incluye params.yaml y prereg.md" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En un informe de revisor de un bloque k > 1, los archivos nombrados en «hallazgos» están en `git diff --name-only <bloques[k-1].commit>..HEAD`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

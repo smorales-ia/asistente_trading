@@ -143,10 +143,17 @@ export function rutasGit(env = process.env) {
   return out
 }
 
+/**
+ * Cuánto espera cada llamada a git (ms). 3 s no alcanzaba: en un PC Windows un `git cat-file` sano a veces tarda más
+ * (antivirus, disco, primer arranque) y la guardia bloqueaba todo por «no encuentro factory.config.json» (DF-039).
+ * Esperar más no afloja nada: si git falla o no responde a tiempo, la lectura lanza y la guardia bloquea igual.
+ */
+export const TOPE_GIT_MS = 15_000
+
 /** Ejecutor de git en `raiz`: prueba las rutas de rutasGit() hasta dar con una que exista. */
-export function ejecutorGit(raiz, rutas = rutasGit()) {
+export function ejecutorGit(raiz, rutas = rutasGit(), tope = TOPE_GIT_MS) {
   let elegido = null
-  const correr = (exe, args) => execFileSync(exe, ['-C', raiz, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 3000, windowsHide: true })
+  const correr = (exe, args) => execFileSync(exe, ['-C', raiz, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: tope, windowsHide: true })
   return (args) => {
     if (elegido) return correr(elegido, args)
     let ultimo = new Error('no encuentro git')

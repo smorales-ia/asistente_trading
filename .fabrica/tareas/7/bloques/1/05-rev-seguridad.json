@@ -1,0 +1,43 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "tarea": 7,
+  "bloque": "1/9",
+  "vuelta": 1,
+  "sha_revisado": "10c4468",
+  "resumen": "Sin secretos en código, tests, fixtures ni informes (barrido del diff completo con patrones sb_secret_/sb_publishable_/JWT/PAT/Bearer/x-api-key/webhook: vacío). Sin .env* agregado. Sin refs ni URLs de proyecto fijos. Los tests de prereg usan fetch simulado y env vacío, y escriben solo en una copia temporal; config.test solo lee. La migración 0003 tiene RLS activa, una sola política select (authenticated + es_lector()), revoke all a anon/authenticated, RPC security definer con search_path = '' y execute solo a service_role; supabase-validar.mjs OK. radar-core sin node:*/npm:*/jsr:*, sin process.*, sin dependencias. El diff no toca .claude/, .github/ ni hooks. Sin adjuntos en el pedido. Solo hallazgos bajos.",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/prereg.ts",
+      "linea": 86,
+      "detalle": "El modo que escribe a la base (sin --solo-archivo) toma SUPABASE_URL y SUPABASE_SECRET_KEY del entorno y hace GET/POST a `${url}/rest/v1/preregistros` (líneas 96, 100, 118) sin decir en su salida a qué proyecto escribió. DF-004 avisa que «un script mal apuntado escribe datos reales sin error»: hoy el riesgo real es nulo (el workflow de RF-18 corre solo con el environment dev; la nube no carga .env.local en process.env y la clave está vacía en Doppler dev), pero el log del workflow no deja rastro del destino. No es un secreto imprimir el host (el ref del proyecto es público, docs/brain/ambientes.md).",
+      "sugerencia": "Al registrar o al encontrar la fila vigente, agregar a stdout el host de SUPABASE_URL (solo `new URL(url).host`, nunca la clave), igual que supabase-deploy.yml dice «aplicado en iapro-dev». Mantiene el contrato C13–C17 (ningún test afirma la ausencia del host)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/prereg.ts",
+      "linea": 91,
+      "detalle": "Sin --solo-archivo, `escribirHash()` reescribe la línea del hash en prereg.md (línea 91) antes de consultar la fila vigente (línea 100). Si la base responde con otro hash (línea 114) o con error (104, 108), el mensaje dice «no se escribió nada» o falla, pero el archivo del árbol de trabajo ya cambió. En el workflow eso deja prereg.md modificado junto con un código de salida 1; no expone datos ni escribe a la base, por eso es baja.",
+      "sugerencia": "Mover la escritura del archivo después del GET (o decir en el mensaje que «no se escribió nada en la base»). Los tests C13–C17 no afirman el orden, salvo C13 (sin variables → archivo intacto), que sigue cumpliéndose."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0003_preregistros.sql",
+      "linea": 40,
+      "detalle": "`firmar_preregistro()` es security definer y no llama `es_dueno()` como pide la skill plataforma-datos para toda RPC que escribe. La validación del que llama es el grant: `revoke all … from public, anon, authenticated` y `grant execute … to service_role` (líneas 75–76), probado en C20 (42501). Es correcto para su uso (la llama el workflow con service role, sin sesión: `es_dueno()` dependería de auth.uid() y la rompería) y el desvío está anotado en el comentario de la migración (líneas 38–39) y en 03-construccion.md. Queda como constancia para el aprobador; no es un hueco: sin ese grant nadie la ejecuta.",
+      "sugerencia": "Ninguna acción en este bloque. Si una RF futura concede execute a authenticated (p. ej. una firma desde IF-01), ahí sí entra `es_dueno()` dentro de la función como segunda capa."
+    }
+  ],
+  "verificado": [
+    "git diff origin/dev...HEAD sin secretos ni datos personales (grep de patrones sobre las líneas agregadas, incluida .fabrica/tareas/7/): vacío",
+    "git diff --name-only: nada en .claude/, .github/, hooks ni *.check.mjs; sin .env*",
+    "packages/radar-core/src: sin node:/npm:/jsr:, sin process.*, sin require(); package.json sin dependencies",
+    "node scripts/producto/supabase-validar.mjs → OK (3 migraciones, RLS, sin secretos)",
+    "0003: RLS enable (l.28), política única select authenticated es_lector() (l.30–32), revoke anon/authenticated (l.34), RPC security definer search_path='' (l.44–45), execute solo service_role (l.75–76), referencias calificadas con public.",
+    "prereg.test.ts: env: {} en todos los casos, fetch simulado hacia https://ejemplo.invalid, escrituras solo en mkdtemp; C17 afirma que ni la clave ni el cuerpo salen",
+    "prereg.ts: la clave solo va en cabeceras (l.59–61); los mensajes llevan status, hashes y nombres de variables, nunca la clave ni el cuerpo (l.104, 108, 114, 123, 125)",
+    "fixtures/indicadores/*.json: velas sintéticas (origen: sintetica, semilla 1001–1005), sin datos reales",
+    "sin carpeta adjuntos/ ni 00-adjuntos.md en la tarea: FA-147 no aplica"
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T15:10:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos, EXCLUYE_FABRICA, revisarGit", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-17, §3.2, §8.2, RNF-07", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.2, RF-17, §8.2, RNF-07", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-15.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "seccion": "§4, C20-C28, S11-S13", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "prereg.md y canonical_hash", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué rótulos y textos de estado literales llevan las pantallas Pre-registro y Datos?",
+        "donde_busco": ["Spec §3.2", "Spec §8.2"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no da rótulos ni textos de estado de Pre-registro y Datos; la spec de RF-17 los fija como supuesto conservador (S4) y van a los pendientes del PR.",
+      "firma": "spec/if01-rotulos-preregistro-datos",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 717, "extracto": "| Pre-registro | Texto de `prereg.md` · hash · tag · fecha · estado del fuera de muestra | `preregistros` |" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-17"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "Spec §2.5 pone data/manifest.json «en git», pero la corrida de Actions no commitea y §8.2 lo lee desde Storage: nadie escribe el de git.",
+      "firma": "spec/manifest-en-git-sin-escritor",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 718, "extracto": "| Datos | Tabla del manifiesto | `data/manifest.json` (subido a Storage) | — |" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03", "RF-17", "RF-18"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Dos RF del mismo bloque (RF-16 lib/formato.ts y la versión previa de RF-17 hora-chile.ts) planearon cada una su formateador de hora de Chile; se leen los §4 hermanos antes.",
+      "firma": "factory/tanda-duplicado-entre-specs-del-bloque",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "linea": 90, "extracto": "| `apps/dashboard/lib/formato.ts` | crear (o modificar si RF-15 lo crea en el bloque) | número es-CL con hasta 2 decimales, «—» para nulo, fecha y hora de Chile |" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el estado avisa cuando dos specs de un mismo bloque crean archivos distintos con el mismo propósito en la columna Qué de §4",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "grep -c con alternancia (a|b|c) cuenta líneas, no nombres: «≥ 3» falla si dos nombres van en la misma línea; en Verifica se cuenta cada nombre aparte.",
+      "firma": "factory/verifica-grep-c-cuenta-lineas",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-17.md", "linea": 127, "extracto": "`grep -c \"crearClienteServidor\" apps/dashboard/app/backtest/preregistro/page.tsx` … dan ≥ 1 cada uno" }
+      ],
+      "destino_sugerido": "bitacora",
+      "alcance": "plataforma:grep",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

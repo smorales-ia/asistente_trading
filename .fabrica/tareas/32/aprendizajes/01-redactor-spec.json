@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "issue": 32,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T03:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-03, RF-04, RN-24, §3.3, §5.3, §7.1", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 RF-03/RF-04, §5.3 RN-24, §7.1", "util": "si" },
+      { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "seccion": "§2 fila RF-04 · P4, §3 SC-24, SE-11", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/tanda.md", "seccion": "RF-04 · P4", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/origen.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/construir.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/alinear.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/manifiesto.ts", "util": "si" },
+      { "ruta": "packages/backtest/config/instruments.yaml", "seccion": "btcusdt fuente_datos y session_close_utc", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde se arman las velas de btcusdt (lo que de verdad cambia con el empalme)",
+        "donde_busco": [".fabrica/tareas/32/00-recepcion.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "packages/backtest/src/velas/origen.ts y construir.ts (RF-04); la recepción listó solo datos/ y corrida/"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no registra la costura de BTC (fecha 2017-08-17, sin ajuste) ni la clave del manifiesto que la anota; entra por el issue #32 y falta una SE en §7.1 y RF-03.",
+      "firma": "spec/btc-empalme-bitstamp-binance",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03", "RN-24"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 626, "extracto": "BTCUSD 2011–2017 | Bitstamp | GET /api/v2/ohlc/btcusd/?step=14400…" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 265, "extracto": "data/manifest.json (path, source_url, downloaded_at_utc, rows, first_ts, last_ts, sha256)" },
+        { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "linea": 236, "extracto": "SC-24 · Empalme de BTC: Bitstamp BTCUSD hasta 2017-08-16 y Binance desde 2017-08-17, sin ajuste de precio, con la costura en el manifiesto." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-24 pone el diseño de BTC en 2017–2021 y la prueba desde 2019-01-01: los dos períodos se solapan para BTC (el plan lo deja como SE-11 opcional).",
+      "firma": "spec/rn24-btc-diseno-solapa-prueba",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-24"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 457, "extracto": "Diseño (in-sample): 2005-01-01 a 2018-12-31 (BTC 2017–2021) … Prueba (out-of-sample): 2019-01-01 a 2026-11-01" },
+        { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "linea": 268, "extracto": "SE-11 (opcional) · RN-24: «prueba de BTC 2022-01-01 a 2026-11-01»." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "La recepción listó los archivos de descarga, pero el empalme vive en la construcción de velas (velas/origen.ts y construir.ts): medir la premisa en el código encontró el sitio real.",
+      "firma": "metodo/medir-premisa-archivo-real",
+      "alcance": "factory",
+      "sintoma": "00-recepcion.md proponía fuentes.ts, bitstamp.ts, binance.ts, descargar.ts y corrida/datos-mercado.ts",
+      "causa_raiz": "el empalme es de RF-04 (velas), no de RF-03 (descarga); origen.ts dice «Nada sale de Bitstamp (sin empalme, RF-04 P4)»",
+      "solucion": "Grep de 'bitstamp' en packages/ antes de fijar la tabla de archivos",
+      "prevencion": "la recepción busca con Grep el ID o el término del pedido en el código (no solo por nombre de archivo) antes de listar archivos probables",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/velas/origen.ts", "linea": 7, "extracto": "Nada sale de Bitstamp (sin empalme, RF-04 P4) ni de FRED (no son velas)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

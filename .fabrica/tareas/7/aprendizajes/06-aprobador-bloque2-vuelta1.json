@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T20:05:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-03 §3 y §5, RF-04 §5", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Criterios → test, Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-codigo.json", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§7.1 fila Dukascopy, D-11", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 2 vuelve una vez: dukascopy-node 1.51.1 trae wafMode 'auto' por defecto y abre un Chromium headless ante el WAF; el descargador no lo apagaba.",
+      "sintoma": "rev-seguridad media en dukascopy.ts:53: getHistoricalRates sin wafMode ni wafTokenCache.",
+      "causa_raiz": "Una dependencia nueva con comportamiento por defecto que la spec no describe (navegador headless y token en el home); el constructor usó las opciones de reintento pero no revisó los defaults de la librería instalada.",
+      "solucion": "Pasar wafMode: 'off' y wafTokenCache: false; un WAF hace fallar la corrida y se usa el respaldo manual de §7.1, igual que Stooq en D-11.",
+      "prevencion": "Al agregar una dependencia que sale a la red, leer su config por defecto (defaultConfig en dist) y fijar explícitamente lo que lanza procesos o escribe fuera de data/.",
+      "firma": "metodo/dependencia-defaults-ocultos",
+      "alcance": "plataforma:dukascopy-node",
+      "reglas_relacionadas": ["RF-03", "D-11"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/dukascopy.ts", "linea": 53 },
+        { "comando": "grep -n wafMode node_modules/.pnpm/dukascopy-node@1.51.1/node_modules/dukascopy-node/dist/esm/chunk-C4M4JTYJ.js", "extracto": "1744:  wafMode: \"auto\", · 16139:    wafMode = \"auto\"," }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"wafMode: 'off'\" packages/backtest/src/datos/dukascopy.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "El test de C4 está en el candado: la afirmación de wafMode que sugirió el revisor no la puede agregar el constructor; el pendiente se verifica con grep y no gasta un relanzamiento del probador.",
+      "firma": "factory/pendiente-sobre-test-del-candado",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [{ "ruta": ".fabrica/tareas/7/02-pruebas.md", "linea": 83 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/estadistica/metricas.ts",
+      "linea": 100,
+      "detalle": "Math.max(...resultados) y Math.min(...anios) usan spread sobre un arreglo del tamaño de la corrida; con decenas de miles de operaciones puede desbordar la pila de argumentos. Hoy las corridas son pequeñas.",
+      "sugerencia": "Calcular el máximo con un reduce (resultados.reduce((m, r) => (r > m ? r : m), -Infinity)) para que no dependa del tamaño."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/estrategias/e1.ts",
+      "linea": 66,
+      "detalle": "reglasE1, reglasE3 y e1/e2 reciben parámetros `_timeframe` / `_velasDiarias` que no usan, solo para tener la misma firma que pide la spec.",
+      "sugerencia": "Dejar un comentario de una línea que diga que son parte del contrato común, o quitarlos de las funciones que no los necesitan cuando RF-10 fije cómo las llama."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/estadistica/tipos.ts",
+      "linea": 4,
+      "detalle": "OperacionCerrada repite a mano un subconjunto de `Operacion` de motor/tipos.ts (dos fuentes de los mismos campos, FA-05). La spec lo pidió así, pero nada comprueba que sigan alineados.",
+      "sugerencia": "Definir OperacionCerrada como Pick<Operacion, ...> importado del motor, o añadir un test de tipo que asigne una Operacion a OperacionCerrada."
+    }
+  ]
+}

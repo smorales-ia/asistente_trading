@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T23:25:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-10 C12 y C30", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/corrida.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/corrida.ts", "seccion": "valor() e indicadores", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque 5 vuelve por un test de la etapa 2 que compara la EMA200 con `toBeCloseTo` en una vela donde la serie todavía no tiene valor (NaN). Ninguna implementación lo puede pasar.",
+      "sintoma": "Gate rojo: backtest 94/95. corrida.test.ts:93 «expected null to be close to NaN, received difference is NaN».",
+      "causa_raiz": "El probador agregó a C12 una aserción de indicadores que la spec no pide ahí. La hizo sobre la primera operación (índice 154, menos de 200 velas de calentamiento). Además, en Vitest `toBeCloseTo` con un NaN esperado falla siempre.",
+      "solucion": "Relanzar el probador-rojo solo para ese test: `toBeNull()` para ema200 en la operación 0 (C30: null como celda vacía) y la comparación de la EMA200 sobre la operación 1.",
+      "prevencion": "Probador: antes de comparar un indicador en un índice, comprobar que el índice es mayor o igual que el período menos 1. Nunca usar `toBeCloseTo` con un esperado que pueda ser NaN.",
+      "firma": "tests/tobecloseto-con-nan-en-calentamiento",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["RF-10", "RN-18"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/matriz/corrida.test.ts", "linea": 93 },
+        { "comando": "pnpm exec vitest run src/matriz/corrida.test.ts (en packages/backtest)", "extracto": "AssertionError: expected null to be close to NaN, received difference is NaN, but expected 5e-10" },
+        { "comando": "node -e (conteo de días hábiles del 2004-06-01 al 2005-01-02)", "extracto": "indice 2005-01-03: 154" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en la etapa 2, que una búsqueda de `toBeCloseTo(` con un esperado que venga de una serie de indicador exija un índice mayor o igual que el período menos 1",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "En los bloques 3, 4 y 5 de la tanda, la vuelta 1 se perdió por tests del probador que no se pueden pasar o que no compilan. Las revisiones no corrieron porque el gate quedó rojo. Conviene que la etapa 2 corra sus aserciones contra un caso mínimo antes de entregar.",
+      "firma": "factory/probador-entrega-aserciones-imposibles",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [{ "ruta": ".fabrica/tareas/7/03-construccion.md" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

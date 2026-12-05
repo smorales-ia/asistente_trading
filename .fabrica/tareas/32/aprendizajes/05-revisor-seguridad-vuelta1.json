@@ -1,0 +1,121 @@
+{
+  "version": 3,
+  "issue": 32,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T03:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "Escala de severidad · Carpeta de una tarea",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "seccion": "Arquitectura de datos · Cosas que NO debe hacer",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/32/01-spec.md",
+        "seccion": "§3 Alcance · §4 Archivos · §6 Riesgos",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/32/03-construccion.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/32/04-gate.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/32/contexto.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md",
+        "util": "no"
+      },
+      {
+        "ruta": "docs/brain/ambientes.md",
+        "seccion": "Variables · Reglas",
+        "util": "si"
+      },
+      {
+        "ruta": "packages/backtest/src/corrida/datos-mercado.ts",
+        "seccion": "rutaSegura · pathsDelManifiesto",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Tarea de solo lib pura en packages/backtest: los tests escriben en mkdtempSync(tmpdir()) y el fetch simulado lanza; sin red, sin base, sin Storage (DE-12 · RT-08).",
+      "firma": "tests/sin-red-ni-base",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "packages/backtest/src/velas/construir.test.ts",
+          "linea": 83,
+          "extracto": "fetch: vi.fn(async () => { throw new Error('red prohibida en tests') })"
+        },
+        {
+          "ruta": "packages/backtest/src/datos/bitstamp.test.ts",
+          "linea": 68,
+          "extracto": "const f = vi.fn(async (url ...) => new Response(JSON.stringify({ data: { pair: 'BTC/USD', ohlc } })))"
+        },
+        {
+          "comando": "git diff origin/dev...HEAD | grep -n '^+' | grep -iE 'bearer|x-api-key|api[_-]?key|secret|token|webhook|service_role|supabase\\.co|NEXT_PUBLIC|process\\.env|\\.env'",
+          "extracto": "una sola línea: el texto «CE2 ninguna línea agregada con un secreto» de 01-spec.md; ningún valor"
+        }
+      ],
+      "reglas_relacionadas": [
+        "RF-03",
+        "RF-04"
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"fetch:\" packages/backtest/src/**/*.test.ts | grep -v 'vi.fn' debe salir vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "La clave nueva «costura» del manifiesto no amplía la superficie de la corrida: rutaSegura() solo valida «path» y las rutas de la costura salen de constantes de ORIGEN.",
+      "firma": "metodo/clave-nueva-manifiesto-sin-traversal",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "packages/backtest/src/datos/manifiesto.ts",
+          "linea": 58,
+          "extracto": "function rutasCostura(): Set<string> { ... rutaMes(o.antes.fuente, o.antes.simbolo, o.antes.timeframe, COSTURA_BTC.bitstamp_hasta.slice(0, 7)) ... }"
+        },
+        {
+          "ruta": "packages/backtest/src/corrida/datos-mercado.ts",
+          "linea": 26,
+          "extracto": "function rutaSegura(raiz: string, path: unknown): string | null { if (typeof path !== 'string' || !path.startsWith(PREFIJO_RAW) || isAbsolute(path) || path.includes('\\\\')) return null ..."
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "verificar-datos.test.ts › «C8 · un manifiesto con costura sigue verificando» y datos-mercado.test.ts siguen en verde con la clave extra",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

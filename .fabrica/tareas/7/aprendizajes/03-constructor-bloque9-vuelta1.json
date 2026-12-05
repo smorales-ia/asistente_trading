@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-28T03:00:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "§3 · §4 · §5", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Contrato · Candado · C5 y C7", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" },
+      { "ruta": "apps/dashboard/lib/supabase/servidor.ts", "seccion": "exigirSesion · crearClienteServidor", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/bloques/5/03-construccion.md", "seccion": "pgTAP en Postgres 16 con stubs", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Cómo se corre un pgTAP en la nube sin Docker?", "donde_busco": "docs/brain/reglas/comandos.md, docs/brain/supabase.md; solo lo encontré en un informe del bloque 5" }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el layout reutiliza crearClienteServidor, exigirSesion y MENSAJE_ERROR de RF-15 y el patrón de error de las páginas, sin una segunda copia del chequeo de sesión",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rn \"exigirSesion\" apps/dashboard/app apps/dashboard/lib", "extracto": "lib/supabase/servidor.ts:50:export async function exigirSesion(cliente?: ClienteServidor)" },
+        { "comando": "pnpm exec vitest run app/backtest/integracion.test.tsx lib/backtest/integracion-datos.test.ts", "extracto": "Test Files 2 passed (2) · Tests 7 passed (7)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-51: antes de cambiar el código de salida de la orden desconocida (2 → 1) se buscó quién dependía de él; nadie, solo el test de INT-1",
+      "firma": "metodo/buscar-quien-usa-el-dato",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rn \"orden desconocida\" packages scripts .github --include=*.ts --include=*.mjs --include=*.yml", "extracto": "packages/backtest/src/cli.ts:88 y packages/backtest/src/integracion.test.ts (más scripts de la fábrica ajenos)" },
+        { "comando": "pnpm exec vitest run (packages/backtest)", "extracto": "Test Files 46 passed (46) · Tests 202 passed (202)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Sin Docker, un pgTAP de Supabase se puede medir en el Postgres 16 del sistema con pgtap de apt y stubs de auth y storage; el CI tampoco corre pgTAP",
+      "sintoma": "pnpm supabase test db no corre en la nube (sin /var/run/docker.sock) y el pgTAP de INT-1 quedaba sin correr",
+      "solucion": "apt-get install postgresql-16-pgtap; stubs de roles, auth.users, auth.uid(), storage.buckets/objects con RLS y privilegios por defecto; aplicar 0001–0007 y seed.sql; psql < test.sql",
+      "prevencion": "Documentar el procedimiento en docs/brain/supabase.md o un script de la fábrica, y sumar un paso pgTAP al CI",
+      "firma": "tests/pgtap-sin-docker",
+      "alcance": "plataforma:supabase",
+      "evidencia": [
+        { "comando": "docker ps", "extracto": "failed to connect to the docker API at unix:///var/run/docker.sock" },
+        { "comando": "psql -q -At -d int1 < supabase/tests/integracion_backtest.test.sql", "extracto": "1..26 · ok: 26" },
+        { "comando": "grep -rn \"test db\\|pgtap\\|supabase start\" .github/workflows/*.yml", "extracto": "sin salida" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: el candado bloqueó un sed que nombraba el borrador del probador; la copia al pgTAP final se hizo con Write y se comprobó con diff",
+      "firma": "comandos/escribir-con-write-o-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "diff .fabrica/tareas/7/02-integracion_backtest.test.sql supabase/tests/integracion_backtest.test.sql", "extracto": "6,7c6,7 (solo el comentario de cabecera)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T22:40:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-08 y RF-09", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Contrato asumido · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/bloques/1/03-construccion.md", "seccion": "Desvíos (fixtures escritos por el generador)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "packages/radar-core/src/motor/tipos.ts", "seccion": "Vela · Senal", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/casos.test.ts", "seccion": "C29 · C30", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Se puede reescribir el OHLC de la vela de señal de un caso de RF-05 si su resultado no cambia, o hay que reemplazar el caso entero?", "donde_busco": [".fabrica/tareas/7/01-spec.md §3 SÍ (RF-09)", ".fabrica/tareas/7/01-spec-RF-05.md"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "Para que una estrategia dispare un nivel, stop y objetivo exactos en un caso, se arma un patrón y se lleva a la escala del caso con una transformación afín",
+      "sintoma": "15 casos de RF-05 con nivel, stop y objetivo fijos que ninguna estrategia disparaba con su vela de señal original, y C18 exige igualdad a 1e-6",
+      "causa_raiz": "Los casos de RF-05 se escribieron solo para el motor; nivel = máximo del tramo + 0,1 ATR y el stop dependen del ATR y de las EMA del calentamiento",
+      "solucion": "Patrón por estrategia en espacio propio (en espejo para cortos), señal calculada con la estrategia real y transformación precio → a·precio + b con a = R ÷ R'; en E3, bisección sobre la vela de confirmación para fijar (objetivo − nivel) ÷ R. Las reglas son invariantes a esa transformación (sin tope RN-07)",
+      "prevencion": "Al escribir casos construidos para el motor que otra RF debe disparar con la estrategia, generar las velas desde la estrategia, no a mano",
+      "firma": "tests/casos-construidos-afines",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/radar-core/src/estrategias/casos.test.ts packages/radar-core/src/motor/casos.test.ts", "extracto": "C18 (E1, E2, E3), C19, C29 y C30 en verde; diferencia máxima con el caso 1,47e-8" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un helper de test que desestructura number[] con noUncheckedIndexedAccess da number | undefined y rompe el typecheck aunque Vitest pase",
+      "sintoma": "22 errores TS2345 en e1/e2/e3.test.ts al pasar las velas del helper como readonly Vela[]; los tests corren verdes",
+      "causa_raiz": "noUncheckedIndexedAccess hace que [a, b] = number[] tipe cada elemento como number | undefined; Vitest no revisa tipos",
+      "solucion": "No se aflojó la API: se reporta en «Tests que creo mal» con la corrección (tuplas [number, number, number, number][] o `as number`)",
+      "prevencion": "El probador corre `pnpm typecheck` con stubs de la API antes de entregar: los errores que no son TS2307 son suyos",
+      "firma": "tests/desestructurar-arreglo-unchecked",
+      "alcance": "plataforma:typescript",
+      "evidencia": [
+        { "comando": "pnpm exec tsc --noEmit -p packages/radar-core", "extracto": "src/estrategias/e1.test.ts(51,…): error TS2345: … open: number | undefined … is not assignable to parameter of type 'readonly Vela[]'" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: faltaban deno y el enlace del workspace en node_modules; pnpm install --frozen-lockfile antes de vitest y deno",
+      "firma": "entorno/dependencias-incompletas-nube",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec deno --version", "extracto": "ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command \"deno\" not found (antes del install)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: los 2 tests con defecto (C2 de métricas, C7 de percentil) y el helper de velas no se tocaron; van a «Tests que creo mal»",
+      "firma": "factory/candado-tests-etapa2",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/03-construccion.md", "extracto": "Tests que creo mal: metricas.test.ts C2, percentil.test.ts C7, helper velas() de e1/e2/e3.test.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "leccion",
+      "resumen": "Un Edit que borra la línea final de un comentario puede pegar la línea siguiente al comentario y anular un import",
+      "sintoma": "Deno: ReferenceError calcularMetricas is not defined tras quitar una línea con Edit",
+      "causa_raiz": "old_string incluía el salto de línea previo y new_string vacío: el import quedó al final del comentario //",
+      "solucion": "Restaurar el salto de línea; correr el script otra vez después de cada Edit que borra líneas",
+      "prevencion": "Al borrar una línea con Edit, incluir en old_string su propio salto final, no el de la línea anterior",
+      "firma": "metodo/edit-borra-salto-de-linea",
+      "alcance": "plataforma:claude-code",
+      "evidencia": [
+        { "comando": "pnpm exec deno run scripts/producto/montecarlo-paridad.ts", "extracto": "error: Uncaught (in promise) ReferenceError: calcularMetricas is not defined" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-11-26T20:00:00Z",
+  "paso": "recepcion",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Reglas del proyecto y Cómo trabajar", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Candado", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF, secciones §3", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3 líneas 231-309", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-002-backtest-en-typescript.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/README.md", "util": "no" },
+      { "ruta": "factory.config.json", "seccion": "interfaces", "util": "si" },
+      { "ruta": "docs/CLAUDE.md", "util": "no" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué RO de docs/brain/reglas/ aplican a un backtest o a la base del backtest?",
+        "donde_busco": ["docs/brain/reglas/", "docs/brain/INDICE.md"]
+      },
+      {
+        "pregunta": "¿Dónde está la estructura actual de packages/ y pnpm-workspace.yaml?",
+        "donde_busco": ["packages/", "pnpm-workspace.yaml", "docs/brain/INDICE.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-01 pide 300 velas reales congeladas, que solo se bajan en Actions o el PC (RT-12).",
+      "firma": "spec/fixtures-reales-fuera-de-la-nube",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 263, "extracto": "RF-01 listo cuando: 300 velas reales por activo, congeladas en packages/radar-core/fixtures/indicadores/" }
+      ],
+      "destino_sugerido": "indice",
+      "alcance": "proyecto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-28T03:20:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "§3, §4, §5 C1-C16, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-ui.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El bloque 9 (INT-1) cierra en la vuelta 1. El gate está verde en a3f156a, que es el último commit de código. Los cuatro revisores aprobaron y solo dejaron observaciones bajas. Cada criterio de C1 a C16 tiene su test o su comando. El constructor no tocó los tests del probador, y el pgTAP es la copia exacta del borrador. C5 y C7 no se pueden verificar con la CLI porque no hay Docker (S5). El constructor los corrió en un Postgres 16 con stubs y pasaron 26 de 26.",
+      "sintoma": "La rama tenía un borrador de pgTAP en .fabrica/tareas/7/ porque el candado del probador no le deja escribir *.test.sql. Hubo que comprobar que la copia en supabase/tests/ fuera idéntica.",
+      "solucion": "Decisión listo, sin pendientes ni descartes. Quedan como deuda del PR: el layout pinta el Alert sin exigir sesión cuando falta la configuración; la sesión de RF-16 y RF-17 depende solo del layout (RLS es la segunda capa, S1) y el comentario de proxy.ts quedó viejo; C16 no hace stubEnv de las variables de Supabase; el menú no marca la pantalla actual (aria-current); y ningún workflow de CI corre los pgTAP.",
+      "firma": "factory/borrador-pgtap-del-probador-copiado-por-constructor",
+      "alcance": "factory",
+      "reglas_relacionadas": ["INT-1", "FA-111"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat 503fc94 a3f156a -- . ':(exclude).fabrica'", "extracto": "layout.tsx, navegacion-backtest.tsx, cli.ts (+1 −1), integracion_backtest.test.sql; ningún test de vitest" },
+        { "comando": "diff <(tail -n +8 .fabrica/tareas/7/02-integracion_backtest.test.sql) <(tail -n +8 supabase/tests/integracion_backtest.test.sql)", "extracto": "sin diferencias" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 7", "extracto": "CE1 OK · CE2 OK · CE3 OK" },
+        { "ruta": "packages/backtest/src/cli.ts", "linea": 89 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
