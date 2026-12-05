@@ -50,7 +50,7 @@ function escribirSerie(raiz: string, activo: string, tf: '1d' | '4h', desde: str
 
 describe('rendimiento de la matriz', () => {
   it(
-    'C23 · bloque base del tamaño real en < 120 s',
+    'C7 · bloque base del tamaño real sin 4h de índices en < 120 s',
     async () => {
       const r = mkdtempSync(join(tmpdir(), 'rendimiento-'))
       cpSync(CONFIG, join(r, 'config'), { recursive: true })
@@ -68,6 +68,7 @@ describe('rendimiento de la matriz', () => {
       let semilla = 1
       for (const a of ['spx', 'ndx', 'xauusd', 'eurusd']) {
         escribirSerie(r, a, '1d', '2004-01-01', '2018-12-31', false, semilla++)
+        if (a === 'spx' || a === 'ndx') continue // índices solo en diario (SC-04)
         escribirSerie(r, a, '4h', '2004-01-01', '2018-12-31', false, semilla++)
       }
       escribirSerie(r, 'btcusdt', '1d', '2016-01-01', '2021-12-31', true, semilla++)
@@ -79,7 +80,7 @@ describe('rendimiento de la matriz', () => {
       const ms = Date.now() - t0
       expect(res.codigo, res.stdout + res.stderr).toBe(0)
       expect(ms).toBeLessThan(120_000)
-      expect(readdirSync(join(r, 'results')).filter((c) => c.startsWith('base-'))).toHaveLength(30)
+      expect(readdirSync(join(r, 'results')).filter((c) => c.startsWith('base-'))).toHaveLength(24)
       expect(fetchFalso).not.toHaveBeenCalled()
     },
     240_000,
