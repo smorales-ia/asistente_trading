@@ -5,7 +5,7 @@
 > Si este mapa no calza con la Spec, el CI falla (`--check`): regenéralo en el mismo commit que cambia la Spec.
 
 - **Spec:** `docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md` · versión del cuerpo **1.2.0** · 1232 líneas
-- **sha256:** `9a706f4fc1e83b7a`
+- **sha256:** `1622f1b1ce28608f`
 - **Portada + historial de versiones:** líneas 1–14; nota metodológica y cambios entre versiones: 15–43.
   Es historia (43 líneas): no la leas para construir; usa la tabla de versiones si necesitas una.
 
@@ -193,7 +193,7 @@ repo/brain = extracción con Claude (SC07 en la Spec); `RF-09` de la Spec = acce
 | RN-34 | Veto macro: sin entradas si hay evento de alto impacto en la |  | 527 (§5.7) | 984 | §4.2 · §4.3 · §13 |  |
 | RN-35 | Clústeres: máximo 1 por clúster en la misma dirección; riesg |  | 528 (§5.7) | 985 | §13 |  |
 | RN-36 | Riesgo abierto con el stop actual + 1 % ≤ 3 %; máximo 3 posi |  | 529 (§5.7) | 986 | §13 |  |
-| RN-37 | Fin de semana: índices y oro no se llenan el viernes; riesgo |  | 530 (§5.7) | 987 | §3.3 · §5.1 · §13 | 2 |
+| RN-37 | Fin de semana: índices, oro y plata no se llenan el viernes; |  | 530 (§5.7) | 987 | §3.3 · §5.1 · §13 | 2 |
 | RN-38 | Tamaño ejecutable: riesgo real 0,7–1,1 % y margen ≤ 25 % del |  | 531 (§5.7) | 988 | §13 |  |
 | RN-39 | Escalón de riesgo de la semana (RN-02) y topes de 2 entradas |  | 532 (§5.7) | 989 → §5.7 | §4.2 ×2 · §4.3 · §13 |  |
 | RN-40 | Claude nunca decide: recibe solo el JSON numérico de una señ |  | 533 (§5.7) | 990 | §1.5 |  |
