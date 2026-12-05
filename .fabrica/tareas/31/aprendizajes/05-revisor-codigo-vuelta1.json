@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "issue": 31,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T13:00:00Z",
+  "paso": "revision-codigo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/31/01-spec.md", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

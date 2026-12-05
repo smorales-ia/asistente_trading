@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/motor/simular.ts",
+      "linea": 286,
+      "detalle": "El freno nuevo lee `a.velas[i + 1].tiempoCierreUtc` (solo la fecha, nunca precios; S2 de la spec lo cubre y RF-05 C30 lo prueba). Cuando no hay vela siguiente (última vela de la serie) el freno no aplica y la orden queda colocada en `e.orden` sin llenarse ni aparecer en `abiertas`. No es un riesgo de seguridad ni de datos: es una nota para la Tanda 2, donde el radar en vivo no tiene `i + 1` y la fecha de la vela de llenado debe salir del calendario de sesiones (RN-37), como la spec ya anota en S2.",
+      "sugerencia": "Nada que cambiar en esta tarea. Cuando se construya `detectar` (Tanda 2), que la fuente de la fecha de llenado sea el calendario de sesiones y que un test compare su resultado con el de `simular` para la misma señal (Spec §1.5 regla 2)."
+    }
+  ]
+}

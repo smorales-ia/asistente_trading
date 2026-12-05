@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 31,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T04:25:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/31/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "decidir", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Gate con sha del commit de código y commits posteriores solo en .fabrica/: el gate sigue vigente para el diff de producto.",
+      "firma": "factory/gate-sha-vigente",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat 35a033c HEAD", "extracto": "solo .fabrica/tareas/31/** (04-gate, 05-rev-*, aprendizajes, estado.json)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --stat <sha del gate> HEAD -- ':(exclude).fabrica' vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Un criterio que pasa en rojo (C5) es válido como regresión si la spec lo presenta así y otros Cn distinguen el código nuevo del viejo.",
+      "firma": "tests/criterio-regresion-pasa-en-rojo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/31/02-pruebas.md", "extracto": "C5 pasa hoy (a, b, c coinciden con el comportamiento previo; sirve de regresión)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

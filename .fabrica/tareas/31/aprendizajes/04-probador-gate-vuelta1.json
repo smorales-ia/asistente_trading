@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-05T12:00:00Z",
+  "paso": "gate",
+  "issue": 31,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".github/workflows/gate.yml", "util": "si" },
+      { "ruta": "factory.config.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/motor/vetos-simular.test.ts",
+      "linea": 80,
+      "detalle": "El título del caso RF-07 C9 sigue diciendo «índices y oro» aunque la regla ahora incluye plata. Es un test del candado de otra etapa, no se toca en código.",
+      "sugerencia": "Opcional: renombrar en una tarea futura de tests a «índices, oro y plata»."
+    }
+  ]
+}
