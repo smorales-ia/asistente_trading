@@ -29,6 +29,8 @@ cerebro, [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md) (FA-16,
 - Ramas: trabajo en `fabrica/<N>-<slug>` o `claude/<slug>` desde `dev`; PR a `dev`; nunca push a `dev`, `qa` ni
   `main` (ruleset y guardia). El merge lo pide Sergio o el auto-merge con gate verde.
 - Después de tocar `package.json`: `pnpm install --lockfile-only` y `pnpm install --frozen-lockfile`, donde se compile.
+- En la nube la sesión arranca sin `node_modules`: «vitest: not found» no es un rojo; antes de medir el gate,
+  `test -d node_modules || pnpm install --frozen-lockfile` (FA-138).
 - Mensajes de commit multilínea por archivo o con `-F -`; cada commit con el `Co-Authored-By` que pide la sesión.
 
 Numeración y forma de citar: [README](README.md).
