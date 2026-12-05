@@ -2,7 +2,7 @@
   "id": "46",
   "titulo": "[pedido] Backtest: Yahoo en un pedido por serie y esperas largas ante 429 (corrida del 5-dic)",
   "rama": "fabrica/46-yahoo-pedido-por-serie",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "bajo",
   "bloqueo": null,
@@ -66,6 +66,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2026-12-05T12:29:31.641Z",
+      "sesion": "cse_019NUuk7smU8tSqWWrokFZF8"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/47",
+      "fecha": "2026-12-05T12:30:40.236Z",
       "sesion": "cse_019NUuk7smU8tSqWWrokFZF8"
     }
   ],
