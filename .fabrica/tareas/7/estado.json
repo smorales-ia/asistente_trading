@@ -1,0 +1,1041 @@
+{
+  "id": "7",
+  "titulo": "Tanda: Radar A · backtest completo con su consola (IF-01)",
+  "rama": "fabrica/7-radar-a-backtest-completo",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-11-26T19:56:25.339Z",
+      "sesion": "cse_012gisQPCzAvVkMtRpn9m8Nt"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-11-26T19:58:37.681Z",
+      "sesion": "cse_012gisQPCzAvVkMtRpn9m8Nt"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "BLOQUEADO: spec: 2 rechazos seguidos de formato (FA-137) en RF-05, RF-08, RF-09, RF-15 y RF-17: el primer rechazo pidió excluir .fabrica (--exclude-dir=.fabrica) y el segundo rechaza que el criterio nombre .fabrica; RF-01, RF-02, RF-16 y RF-18 pasaron con el flag antes de la ruta. Además INT-1 quedó BLOQUEADA: alcance sin dueño (lectura de data/manifest.json en el bucket datos-mercado entre RF-17 y RF-18)",
+      "fecha": "2026-11-26T20:48:46.719Z",
+      "sesion": "cse_012gisQPCzAvVkMtRpn9m8Nt"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "desbloqueada: specs corregidas en la rama: FA-137 en RF-05, RF-08, RF-09, RF-15, RF-17 (flag --exclude-dir antes del patrón, prosa sin nombrar la carpeta) e INT-1 destrabada (RF-17 lee data/manifest.json y RF-18 crea la política select acotada al manifiesto; C27 reescrito)",
+      "fecha": "2026-11-27T14:34:06.959Z"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "reanudada",
+      "fecha": "2026-11-27T14:53:13.640Z",
+      "sesion": "cse_019NUukARZiVUJQb6Yja3hWy"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-11-27T15:24:41.807Z",
+      "sesion": "cse_019NUukARZiVUJQb6Yja3hWy"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (9 bloques)",
+      "fecha": "2026-11-27T15:24:57.394Z",
+      "sesion": "cse_019NUukARZiVUJQb6Yja3hWy"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/9 «cimientos: monorepo, radar-core, indicadores, config»: empieza",
+      "fecha": "2026-11-27T15:24:57.395Z",
+      "sesion": "cse_019NUukARZiVUJQb6Yja3hWy"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-11-27T15:27:55.351Z",
+      "sesion": "cse_019NUukARZiVUJQb6Yja3hWy"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "retomada",
+      "fecha": "2026-11-27T18:52:56.277Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-27T19:04:21.889Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-27T19:11:14.444Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-11-27T19:17:06.816Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-27T19:19:12.159Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 2/9 «datos: descargas, velas alineadas, eventos macro, manifiesto»: empieza",
+      "fecha": "2026-11-27T19:19:12.175Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-11-27T19:28:04.377Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-27T19:44:49.319Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-27T19:51:43.222Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-11-27T19:59:33.014Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-11-27T20:01:32.094Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-27T20:03:15.654Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-27T20:10:01.195Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-11-27T20:13:50.627Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-27T20:14:43.177Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 3/9 «motor: simulación, costos, tamaño, escalera, vetos»: empieza",
+      "fecha": "2026-11-27T20:14:43.191Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-11-27T20:27:38.617Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-27T20:48:18.738Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-11-27T20:55:07.287Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-11-27T20:55:15.312Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-11-27T20:57:18.245Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-27T20:59:21.251Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-27T21:06:08.034Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-11-27T21:11:21.578Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-27T21:13:12.142Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/9 «estrategias E1, E2, E3 y estadística»: empieza",
+      "fecha": "2026-11-27T21:13:12.155Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/9 «estrategias E1, E2, E3 y estadística»",
+      "fecha": "2026-11-27T21:13:19.396Z",
+      "sesion": "cse_019NUukAA4ZMiMHXFru9PTTg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-11-27T21:53:14.050Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-11-27T21:57:55.835Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-27T22:17:38.980Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-11-27T22:24:23.067Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-11-27T22:24:29.793Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-11-27T22:26:04.866Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-27T22:28:34.239Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-27T22:35:12.136Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-11-27T22:40:59.404Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-27T22:42:22.806Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 5/9 «matriz de corridas y clasificación»: empieza",
+      "fecha": "2026-11-27T22:42:22.820Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-11-27T22:53:10.031Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-27T23:14:46.060Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-11-27T23:21:31.858Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-11-27T23:21:31.991Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-11-27T23:22:46.408Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-27T23:24:45.464Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-27T23:31:43.962Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-11-27T23:38:16.932Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-27T23:39:37.703Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 6/9 «Supabase: esquema, Storage, subida, informe, fixtures»: empieza",
+      "fecha": "2026-11-27T23:39:37.723Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-11-27T23:47:19.329Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-27T23:57:28.434Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-28T00:03:52.737Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-11-28T00:09:53.649Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-28T00:11:14.943Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 7/9 «IF-01: corridas, detalle, combinaciones, pre-registro, datos»: empieza",
+      "fecha": "2026-11-28T00:11:14.959Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 7/9 «IF-01: corridas, detalle, combinaciones, pre-registro, datos»",
+      "fecha": "2026-11-28T00:11:21.954Z",
+      "sesion": "cse_019NUuk7SNVHVQaMWUcQUPGf"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-11-28T00:53:23.611Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-11-28T01:03:45.936Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-28T01:23:02.006Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-28T01:34:52.027Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 2 · bloqueante 0",
+      "fecha": "2026-11-28T01:43:30.787Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-11-28T01:46:16.307Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-28T01:48:45.287Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-28T01:55:45.394Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-11-28T02:03:25.202Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-28T02:04:23.897Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 8/9 «corrida en GitHub Actions»: empieza",
+      "fecha": "2026-11-28T02:04:23.911Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-11-28T02:08:52.715Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-28T02:17:04.270Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-28T02:23:30.279Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-11-28T02:32:01.823Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-11-28T02:33:37.374Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-28T02:34:59.470Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-28T02:42:06.494Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-11-28T02:46:18.437Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-28T02:47:14.498Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 9/9 «integración»: empieza",
+      "fecha": "2026-11-28T02:47:14.512Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-11-28T02:54:14.749Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-11-28T03:00:03.068Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-11-28T03:06:58.631Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-11-28T03:13:22.746Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-11-28T03:14:43.993Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "tanda: bloques terminados, empieza la integración",
+      "fecha": "2026-11-28T03:14:44.006Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "en espera: relevo de sesión: sigue la integración",
+      "fecha": "2026-11-28T03:14:50.914Z",
+      "sesion": "cse_019NUuk7qDRJ1zm4xeqRKroT"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "reanudada",
+      "fecha": "2026-11-28T03:53:22.460Z",
+      "sesion": "cse_019NUuk8dUmWUSmQbQg1jE4u"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-11-28T03:56:53.191Z",
+      "sesion": "cse_019NUuk8dUmWUSmQbQg1jE4u"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-11-28T04:16:29.286Z",
+      "sesion": "cse_019NUuk8dUmWUSmQbQg1jE4u"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/9",
+      "fecha": "2026-11-28T04:19:25.111Z",
+      "sesion": "cse_019NUuk8dUmWUSmQbQg1jE4u"
+    }
+  ],
+  "tanda": {
+    "fase": "cerrada",
+    "rfs": [
+      "RF-01",
+      "RF-02",
+      "RF-03",
+      "RF-04",
+      "RF-05",
+      "RF-06",
+      "RF-07",
+      "RF-08",
+      "RF-09",
+      "RF-10",
+      "RF-11",
+      "RF-12",
+      "RF-13",
+      "RF-14",
+      "RF-15",
+      "RF-16",
+      "RF-17",
+      "RF-18",
+      "INT-1"
+    ],
+    "bloque_actual": 9,
+    "bloques": [
+      {
+        "k": 1,
+        "nombre": "cimientos: monorepo, radar-core, indicadores, config",
+        "rfs": [
+          "RF-01",
+          "RF-02"
+        ],
+        "base": true,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "260dd2b755f05479942ed5869c8dd2c8526b21c4",
+        "archivos": [
+          "package.json",
+          "packages/backtest/config/criteria.yaml",
+          "packages/backtest/config/instruments.yaml",
+          "packages/backtest/config/params.yaml",
+          "packages/backtest/config/prereg.md",
+          "packages/backtest/package.json",
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/config.test.ts",
+          "packages/backtest/src/config.ts",
+          "packages/backtest/src/prereg.test.ts",
+          "packages/backtest/src/prereg.ts",
+          "packages/backtest/tsconfig.json",
+          "packages/radar-core/fixtures/indicadores/btcusd.json",
+          "packages/radar-core/fixtures/indicadores/eurusd.json",
+          "packages/radar-core/fixtures/indicadores/ndx.json",
+          "packages/radar-core/fixtures/indicadores/spx.json",
+          "packages/radar-core/fixtures/indicadores/xauusd.json",
+          "packages/radar-core/package.json",
+          "packages/radar-core/src/hash/canonical.test.ts",
+          "packages/radar-core/src/hash/canonical.ts",
+          "packages/radar-core/src/indicadores/indicadores.test.ts",
+          "packages/radar-core/src/indicadores/indicadores.ts",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/tsconfig.json",
+          "pnpm-lock.yaml",
+          "scripts/producto/referencia-indicadores.mjs",
+          "supabase/migrations/0003_preregistros.sql",
+          "supabase/tests/0003_preregistros.test.sql"
+        ]
+      },
+      {
+        "k": 2,
+        "nombre": "datos: descargas, velas alineadas, eventos macro, manifiesto",
+        "rfs": [
+          "RF-03",
+          "RF-04"
+        ],
+        "base": true,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "bf7f9e51384003a1ae1ae56894744e038731b5f6",
+        "archivos": [
+          "packages/backtest/events/cpi.csv",
+          "packages/backtest/events/fomc.csv",
+          "packages/backtest/events/nfp.csv",
+          "packages/backtest/package.json",
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/datos/__fixtures__/binance-btcusdt-4h-2024-01.csv",
+          "packages/backtest/src/datos/__fixtures__/bitstamp-btcusd-ohlc.json",
+          "packages/backtest/src/datos/__fixtures__/dukascopy-xauusd-h1.json",
+          "packages/backtest/src/datos/__fixtures__/eventos/bls-cpi.htm",
+          "packages/backtest/src/datos/__fixtures__/eventos/bls-empsit.htm",
+          "packages/backtest/src/datos/__fixtures__/eventos/fomccalendars.htm",
+          "packages/backtest/src/datos/__fixtures__/eventos/fomchistorical2008.htm",
+          "packages/backtest/src/datos/__fixtures__/fred-dgs10.csv",
+          "packages/backtest/src/datos/__fixtures__/yahoo-gspc-2024-01.json",
+          "packages/backtest/src/datos/binance.test.ts",
+          "packages/backtest/src/datos/binance.ts",
+          "packages/backtest/src/datos/bitstamp.test.ts",
+          "packages/backtest/src/datos/bitstamp.ts",
+          "packages/backtest/src/datos/csv.ts",
+          "packages/backtest/src/datos/descargar.test.ts",
+          "packages/backtest/src/datos/descargar.ts",
+          "packages/backtest/src/datos/dukascopy.test.ts",
+          "packages/backtest/src/datos/dukascopy.ts",
+          "packages/backtest/src/datos/fred.test.ts",
+          "packages/backtest/src/datos/fred.ts",
+          "packages/backtest/src/datos/fuentes.test.ts",
+          "packages/backtest/src/datos/fuentes.ts",
+          "packages/backtest/src/datos/http.test.ts",
+          "packages/backtest/src/datos/http.ts",
+          "packages/backtest/src/datos/leer.test.ts",
+          "packages/backtest/src/datos/leer.ts",
+          "packages/backtest/src/datos/manifiesto.test.ts",
+          "packages/backtest/src/datos/manifiesto.ts",
+          "packages/backtest/src/datos/verificar-datos.test.ts",
+          "packages/backtest/src/datos/verificar-datos.ts",
+          "packages/backtest/src/datos/yahoo.test.ts",
+          "packages/backtest/src/datos/yahoo.ts",
+          "packages/backtest/src/eventos/bls.test.ts",
+          "packages/backtest/src/eventos/bls.ts",
+          "packages/backtest/src/eventos/eventos.test.ts",
+          "packages/backtest/src/eventos/eventos.ts",
+          "packages/backtest/src/eventos/fed.test.ts",
+          "packages/backtest/src/eventos/fed.ts",
+          "packages/backtest/src/velas/alinear.test.ts",
+          "packages/backtest/src/velas/alinear.ts",
+          "packages/backtest/src/velas/construir.test.ts",
+          "packages/backtest/src/velas/construir.ts",
+          "packages/backtest/src/velas/horario.test.ts",
+          "packages/backtest/src/velas/horario.ts",
+          "packages/backtest/src/velas/origen.test.ts",
+          "packages/backtest/src/velas/origen.ts",
+          "pnpm-lock.yaml"
+        ]
+      },
+      {
+        "k": 3,
+        "nombre": "motor: simulación, costos, tamaño, escalera, vetos",
+        "rfs": [
+          "RF-05",
+          "RF-06",
+          "RF-07"
+        ],
+        "base": true,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "1a6c4452991fa30e5f89846e7d8df6c44f1741c2",
+        "archivos": [
+          "packages/backtest/src/eventos/cargar.test.ts",
+          "packages/backtest/src/eventos/cargar.ts",
+          "packages/radar-core/fixtures/casos/e1.json",
+          "packages/radar-core/fixtures/casos/e2.json",
+          "packages/radar-core/fixtures/casos/e3.json",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/src/motor/casos.test.ts",
+          "packages/radar-core/src/motor/costos.test.ts",
+          "packages/radar-core/src/motor/costos.ts",
+          "packages/radar-core/src/motor/escalera.test.ts",
+          "packages/radar-core/src/motor/escalera.ts",
+          "packages/radar-core/src/motor/fills.test.ts",
+          "packages/radar-core/src/motor/fills.ts",
+          "packages/radar-core/src/motor/financiacion.test.ts",
+          "packages/radar-core/src/motor/financiacion.ts",
+          "packages/radar-core/src/motor/gestion-simular.test.ts",
+          "packages/radar-core/src/motor/gestion.test.ts",
+          "packages/radar-core/src/motor/gestion.ts",
+          "packages/radar-core/src/motor/portafolio.test.ts",
+          "packages/radar-core/src/motor/portafolio.ts",
+          "packages/radar-core/src/motor/simular.test.ts",
+          "packages/radar-core/src/motor/simular.ts",
+          "packages/radar-core/src/motor/tamano.test.ts",
+          "packages/radar-core/src/motor/tamano.ts",
+          "packages/radar-core/src/motor/tipos.ts",
+          "packages/radar-core/src/motor/vetos-simular.test.ts",
+          "packages/radar-core/src/motor/vetos.test.ts",
+          "packages/radar-core/src/motor/vetos.ts"
+        ]
+      },
+      {
+        "k": 4,
+        "nombre": "estrategias E1, E2, E3 y estadística",
+        "rfs": [
+          "RF-08",
+          "RF-09"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "59a6115fe998d22d8cd6ec8360846377e9fe7545",
+        "archivos": [
+          "packages/backtest/config/params.yaml",
+          "packages/backtest/config/prereg.md",
+          "packages/backtest/src/estrategias.test.ts",
+          "packages/radar-core/fixtures/casos/e1.json",
+          "packages/radar-core/fixtures/casos/e2.json",
+          "packages/radar-core/fixtures/casos/e3.json",
+          "packages/radar-core/fixtures/estadistica/hoja.json",
+          "packages/radar-core/fixtures/estadistica/paridad.json",
+          "packages/radar-core/src/estadistica/azar.test.ts",
+          "packages/radar-core/src/estadistica/azar.ts",
+          "packages/radar-core/src/estadistica/hoja.test.ts",
+          "packages/radar-core/src/estadistica/metricas.test.ts",
+          "packages/radar-core/src/estadistica/metricas.ts",
+          "packages/radar-core/src/estadistica/montecarlo.test.ts",
+          "packages/radar-core/src/estadistica/montecarlo.ts",
+          "packages/radar-core/src/estadistica/percentil.test.ts",
+          "packages/radar-core/src/estadistica/percentil.ts",
+          "packages/radar-core/src/estadistica/tipos.ts",
+          "packages/radar-core/src/estrategias/casos.test.ts",
+          "packages/radar-core/src/estrategias/comun.test.ts",
+          "packages/radar-core/src/estrategias/comun.ts",
+          "packages/radar-core/src/estrategias/e1.test.ts",
+          "packages/radar-core/src/estrategias/e1.ts",
+          "packages/radar-core/src/estrategias/e2.test.ts",
+          "packages/radar-core/src/estrategias/e2.ts",
+          "packages/radar-core/src/estrategias/e3.test.ts",
+          "packages/radar-core/src/estrategias/e3.ts",
+          "packages/radar-core/src/estrategias/tipos.ts",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/src/motor/tipos.ts",
+          "scripts/producto/montecarlo-paridad.ts",
+          "scripts/producto/referencia-estadistica.mjs"
+        ]
+      },
+      {
+        "k": 5,
+        "nombre": "matriz de corridas y clasificación",
+        "rfs": [
+          "RF-10",
+          "RF-11"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "5649561c914fe6981117dcbf099637375f1fb89c",
+        "archivos": [
+          "packages/backtest/src/clasificacion-fixture.test.ts",
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/matriz/correr.test.ts",
+          "packages/backtest/src/matriz/correr.ts",
+          "packages/backtest/src/matriz/corrida.test.ts",
+          "packages/backtest/src/matriz/corrida.ts",
+          "packages/backtest/src/matriz/elecciones.test.ts",
+          "packages/backtest/src/matriz/elecciones.ts",
+          "packages/backtest/src/matriz/entrada.test.ts",
+          "packages/backtest/src/matriz/entrada.ts",
+          "packages/backtest/src/matriz/oos.test.ts",
+          "packages/backtest/src/matriz/oos.ts",
+          "packages/backtest/src/matriz/plan.test.ts",
+          "packages/backtest/src/matriz/plan.ts",
+          "packages/backtest/src/matriz/rendimiento.test.ts",
+          "packages/backtest/src/matriz/salida.test.ts",
+          "packages/backtest/src/matriz/salida.ts",
+          "packages/radar-core/fixtures/clasificacion/filas.json",
+          "packages/radar-core/src/clasificacion/clasificar.test.ts",
+          "packages/radar-core/src/clasificacion/clasificar.ts",
+          "packages/radar-core/src/mod.ts",
+          "supabase/migrations/0004_backtests.sql",
+          "supabase/tests/0004_backtests.test.sql"
+        ]
+      },
+      {
+        "k": 6,
+        "nombre": "Supabase: esquema, Storage, subida, informe, fixtures",
+        "rfs": [
+          "RF-12",
+          "RF-13",
+          "RF-14"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "95fe693b75eb8f9f9a54d11511f0a35533515430",
+        "archivos": [
+          "packages/backtest/src/__fixtures__/subir/run-prueba-001/equity.svg",
+          "packages/backtest/src/__fixtures__/subir/run-prueba-001/metrics.json",
+          "packages/backtest/src/__fixtures__/subir/run-prueba-001/params_hash.txt",
+          "packages/backtest/src/__fixtures__/subir/run-prueba-001/trades.csv",
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/equivalencia/comparar.test.ts",
+          "packages/backtest/src/equivalencia/comparar.ts",
+          "packages/backtest/src/equivalencia/fixtures.test.ts",
+          "packages/backtest/src/equivalencia/fixtures.ts",
+          "packages/backtest/src/informe/criterios.test.ts",
+          "packages/backtest/src/informe/criterios.ts",
+          "packages/backtest/src/informe/datos.test.ts",
+          "packages/backtest/src/informe/datos.ts",
+          "packages/backtest/src/informe/informe.test.ts",
+          "packages/backtest/src/informe/informe.ts",
+          "packages/backtest/src/informe/markdown.test.ts",
+          "packages/backtest/src/informe/markdown.ts",
+          "packages/backtest/src/matriz/elecciones.ts",
+          "packages/backtest/src/subir.test.ts",
+          "packages/backtest/src/subir.ts",
+          "supabase/migrations/0005_backtests_storage.sql",
+          "supabase/tests/0005_backtests_storage.test.sql"
+        ]
+      },
+      {
+        "k": 7,
+        "nombre": "IF-01: corridas, detalle, combinaciones, pre-registro, datos",
+        "rfs": [
+          "RF-15",
+          "RF-16",
+          "RF-17"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "602f3aace578f45801fef8e752ee0033658efba7",
+        "archivos": [
+          "apps/dashboard/app/auth/confirmar/route.test.ts",
+          "apps/dashboard/app/auth/confirmar/route.ts",
+          "apps/dashboard/app/backtest/combinaciones/page.test.tsx",
+          "apps/dashboard/app/backtest/combinaciones/page.tsx",
+          "apps/dashboard/app/backtest/corridas/[codigo]/page.test.tsx",
+          "apps/dashboard/app/backtest/corridas/[codigo]/page.tsx",
+          "apps/dashboard/app/backtest/datos/page.test.tsx",
+          "apps/dashboard/app/backtest/datos/page.tsx",
+          "apps/dashboard/app/backtest/page.test.tsx",
+          "apps/dashboard/app/backtest/page.tsx",
+          "apps/dashboard/app/backtest/preregistro/page.test.tsx",
+          "apps/dashboard/app/backtest/preregistro/page.tsx",
+          "apps/dashboard/app/backtest/summary.csv/route.test.ts",
+          "apps/dashboard/app/backtest/summary.csv/route.ts",
+          "apps/dashboard/app/entrar/acciones.test.ts",
+          "apps/dashboard/app/entrar/acciones.ts",
+          "apps/dashboard/app/entrar/formulario-entrar.test.tsx",
+          "apps/dashboard/app/entrar/formulario-entrar.tsx",
+          "apps/dashboard/app/entrar/page.tsx",
+          "apps/dashboard/app/globals.css",
+          "apps/dashboard/app/layout.tsx",
+          "apps/dashboard/components/backtest/datos-vista.test.tsx",
+          "apps/dashboard/components/backtest/datos-vista.tsx",
+          "apps/dashboard/components/backtest/preregistro-vista.test.tsx",
+          "apps/dashboard/components/backtest/preregistro-vista.tsx",
+          "apps/dashboard/components/backtest/semaforo-clasificacion.tsx",
+          "apps/dashboard/components/backtest/vista-combinaciones.tsx",
+          "apps/dashboard/components/ui/alert.tsx",
+          "apps/dashboard/components/ui/badge.tsx",
+          "apps/dashboard/components/ui/button.tsx",
+          "apps/dashboard/components/ui/card.tsx",
+          "apps/dashboard/components/ui/input.tsx",
+          "apps/dashboard/components/ui/sonner.tsx",
+          "apps/dashboard/components/ui/table.tsx",
+          "apps/dashboard/lib/backtest/combinaciones.test.ts",
+          "apps/dashboard/lib/backtest/combinaciones.ts",
+          "apps/dashboard/lib/backtest/corridas.test.ts",
+          "apps/dashboard/lib/backtest/corridas.ts",
+          "apps/dashboard/lib/backtest/manifiesto.test.ts",
+          "apps/dashboard/lib/backtest/manifiesto.ts",
+          "apps/dashboard/lib/backtest/preregistro.test.ts",
+          "apps/dashboard/lib/backtest/preregistro.ts",
+          "apps/dashboard/lib/formato.test.ts",
+          "apps/dashboard/lib/formato.ts",
+          "apps/dashboard/lib/supabase/servidor.test.ts",
+          "apps/dashboard/lib/supabase/servidor.ts",
+          "apps/dashboard/lib/utils.ts",
+          "apps/dashboard/next.config.ts",
+          "apps/dashboard/package.json",
+          "apps/dashboard/postcss.config.mjs",
+          "apps/dashboard/proxy.test.ts",
+          "apps/dashboard/proxy.ts",
+          "apps/dashboard/tsconfig.json",
+          "apps/dashboard/vitest.config.ts",
+          "packages/backtest/src/__fixtures__/decision/caso-activa.json",
+          "packages/backtest/src/__fixtures__/decision/esperado-filas-rf11.json",
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/decision/aplicar.test.ts",
+          "packages/backtest/src/decision/aplicar.ts",
+          "packages/backtest/src/decision/decidir.test.ts",
+          "packages/backtest/src/decision/decidir.ts",
+          "pnpm-lock.yaml",
+          "supabase/migrations/0006_combinaciones.sql",
+          "supabase/tests/0006_combinaciones.test.sql"
+        ]
+      },
+      {
+        "k": 8,
+        "nombre": "corrida en GitHub Actions",
+        "rfs": [
+          "RF-18"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "bc27291677554b1f7149a3a9bf2fc04c769ec312",
+        "archivos": [
+          "packages/backtest/ci/backtest-corrida.yml",
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/corrida/datos-mercado.test.ts",
+          "packages/backtest/src/corrida/datos-mercado.ts",
+          "packages/backtest/src/corrida/firmar.test.ts",
+          "packages/backtest/src/corrida/firmar.ts",
+          "packages/backtest/src/corrida/orquestar.test.ts",
+          "packages/backtest/src/corrida/orquestar.ts",
+          "packages/backtest/src/corrida/puerta1.test.ts",
+          "packages/backtest/src/corrida/puerta1.ts",
+          "packages/backtest/src/corrida/supabase.ts",
+          "packages/backtest/src/corrida/workflow.test.ts",
+          "supabase/migrations/0007_datos_mercado.sql",
+          "supabase/tests/0007_datos_mercado.test.sql"
+        ]
+      },
+      {
+        "k": 9,
+        "nombre": "integración",
+        "rfs": [
+          "INT-1"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "3c39c16e4f3fd8bdafc21c640a5ecca02e3957eb",
+        "archivos": [
+          "apps/dashboard/app/backtest/integracion.test.tsx",
+          "apps/dashboard/app/backtest/layout.tsx",
+          "apps/dashboard/components/backtest/navegacion-backtest.tsx",
+          "apps/dashboard/lib/backtest/integracion-datos.test.ts",
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/integracion.test.ts",
+          "supabase/tests/integracion_backtest.test.sql"
+        ]
+      }
+    ]
+  },
+  "desbloqueos": [
+    {
+      "fecha": "2026-11-27T14:34:06.959Z",
+      "arreglo": "specs corregidas en la rama: FA-137 en RF-05, RF-08, RF-09, RF-15, RF-17 (flag --exclude-dir antes del patrón, prosa sin nombrar la carpeta) e INT-1 destrabada (RF-17 lee data/manifest.json y RF-18 crea la política select acotada al manifiesto; C27 reescrito)",
+      "bloqueo": {
+        "etapa": "spec",
+        "motivo": "spec: 2 rechazos seguidos de formato (FA-137) en RF-05, RF-08, RF-09, RF-15 y RF-17: el primer rechazo pidió excluir .fabrica (--exclude-dir=.fabrica) y el segundo rechaza que el criterio nombre .fabrica; RF-01, RF-02, RF-16 y RF-18 pasaron con el flag antes de la ruta. Además INT-1 quedó BLOQUEADA: alcance sin dueño (lectura de data/manifest.json en el bucket datos-mercado entre RF-17 y RF-18)",
+        "fecha": "2026-11-26T20:48:46.719Z"
+      }
+    }
+  ],
+  "issue_huella": "af1df402f6e630aa"
+}

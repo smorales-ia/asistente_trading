@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/lib/backtest/combinaciones.ts",
+      "linea": 14,
+      "detalle": "Los tipos de fila (CorridaLeida, CombinacionLeida, etc.) siguen escritos a mano en vez de generados con pnpm supabase gen types. El aprobador lo descartó con razón escrita (sin base local en este entorno) y queda como deuda del PR.",
+      "sugerencia": "Reemplazar las interfaces por los tipos generados cuando haya base local o en el CI."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/backtest/combinaciones/page.tsx",
+      "linea": 12,
+      "detalle": "Las páginas combinaciones, preregistro y datos no llaman a exigirSesion(); dependen del layout de INT-1. RLS protege los datos.",
+      "sugerencia": "Verificar en INT-1 que el layout de /backtest llama a exigirSesion() y que el test lo cubre."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/tests/0006_combinaciones.test.sql",
+      "linea": 1,
+      "detalle": "El pgTAP de 0006 (RF-16 C14-C19) no se corrió aquí (sin Docker).",
+      "sugerencia": "Correr pnpm supabase test db en el CI o en la auditoría antes del merge."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/lib/backtest/corridas.ts",
+      "linea": 1,
+      "detalle": "csvSummary no neutraliza celdas que empiezan con =, +, - o @. Anotado como fuera de alcance; los valores vienen de la base.",
+      "sugerencia": "Dejarlo como pendiente del PR."
+    }
+  ]
+}

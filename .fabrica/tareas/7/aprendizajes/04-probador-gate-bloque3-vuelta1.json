@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-11-27T20:55:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Comandos, tests y dependencias", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "Datos del entorno", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-131, FA-138", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "El paso test del gate falla: 9 de 87 pruebas de radar-core (escalera y motor de simulación de la tarea 7).",
+      "sintoma": "pnpm run test (gate-paso.mjs) sale con ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL en packages/radar-core.",
+      "causa_raiz": "Pendiente de análisis del constructor: C15 espera capital 4850 con entrada permitida (recibe false) y gestion.ts:29 recibe una señal sin direccion en simular.test.ts.",
+      "firma": "tests/gate-test-rojo",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "packages/radar-core/src/motor/escalera.test.ts",
+          "linea": 38,
+          "comando": "pnpm run test",
+          "extracto": "AssertionError: capital 4850: expected false to be true // Object.is equality"
+        },
+        {
+          "ruta": "packages/radar-core/src/motor/gestion.ts",
+          "linea": 29,
+          "comando": "pnpm run test",
+          "extracto": "TypeError: Cannot read properties of undefined (reading 'direccion') at gestionarPosicion src/motor/gestion.ts:29:14"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm run test en la raíz (packages/radar-core)",
+      "severidad": "alta",
+      "confianza": "medida",
+      "costo": { "reintentos_gate": 0 }
+    }
+  ]
+}

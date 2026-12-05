@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "ef3c0c651da08f6e22634eb2e2839a357caa2228",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: package.json y pnpm-lock.yaml cambiaron frente a origin/dev; lockfile al día, 4 proyectos del workspace" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en packages/backtest, radar-core y apps/dashboard (tipos generados)" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores; gate-paso recorrió 3 de 4 proyectos del workspace" },
+    { "nombre": "test", "ok": true, "resumen": "383/383 tests en 88 archivos: backtest 196/196 (45 archivos), radar-core 131/131 (25), dashboard 56/56 (18)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 951 tests, 927 pass, 0 fail, 24 skipped" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: OK" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (42), van al resumen y no cuentan para el gate" },
+    { "nombre": "spec:check", "ok": true, "resumen": "116 archivos revisados · 0 errores · 0 avisos; mapa al día" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test: 2 pass, 0 fail" },
+    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard compiló sin errores; rutas estáticas y dinámicas generadas; sin variables de gate.entorno" }
+  ],
+  "fecha": "2026-11-28T02:40:00Z"
+}

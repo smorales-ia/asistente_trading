@@ -1,0 +1,98 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T23:58:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-12, RF-13 y RF-14", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "contratos de API · Candado · Cn sin test", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/elecciones.ts", "seccion": "vetoElegido · agrupar · pfPorCombinacion", "util": "si" },
+      { "ruta": "packages/backtest/src/prereg.ts", "seccion": "patrón de fetch con cabeceras y errores sin cuerpo", "util": "si" },
+      { "ruta": "packages/radar-core/src/clasificacion/clasificar.ts", "seccion": "formato del motivo", "util": "si" },
+      { "ruta": "supabase/migrations/0004_backtests.sql", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/aprendizajes/03-constructor-bloque5-vuelta1.json", "seccion": "pgTAP sin Docker", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "El candado del constructor bloquea cualquier comando que nombre una carpeta temporal nueva fuera del repo (initdb, chown) si la toma como carpeta con archivos bajo candado: el pgTAP sin Docker del bloque 5 no se pudo repetir",
+      "sintoma": "chown postgres /var/tmp/pgrf12 && initdb … → «Bloqueado por el candado del constructor: «/var/tmp/pgrf12» es una carpeta que contiene archivos bajo candado: nombra los archivos exactos»",
+      "causa_raiz": "El hook trata una ruta de carpeta como posible contenedora de archivos bajo candado aunque esté fuera del repo; el bloque 5 lo sufrió con rm -rf",
+      "solucion": "No se rodeó (FA-141): C16 y C17 quedan NO VERIFICABLE en el informe de construcción para el gate o el auditor",
+      "prevencion": "Revisar en candado.mjs si una carpeta temporal fuera del repo (/var/tmp, el scratchpad) debe quedar libre, como dice referencia §Candado por agente («fuera del repo (temporales), libre»)",
+      "firma": "factory/candado-carpeta-temporal",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "chown postgres /var/tmp/pgrf12 && su postgres -c \"initdb -D /var/tmp/pgrf12/data …\"", "extracto": "es una carpeta que contiene archivos bajo candado: nombra los archivos exactos" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: informe y fixtures reutilizan vetoElegido, agrupar, pfPorCombinacion, COLUMNAS_TRADES, archivoVelas, leerVelas, leerConfiguracion y los indicadores de radar-core; elecciones.ts no se tocó porque ya exportaba lo necesario",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/informe/informe.ts", "extracto": "import { agrupar as agruparMatriz, pfPorCombinacion as pfMatriz } from '../matriz/elecciones.ts'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Los greps de prohibición de la spec (combinaciones, decision.json, rest/v1, Date.now) cubren también los comentarios: se redactaron sin esas palabras y se midieron antes de cerrar",
+      "firma": "metodo/grep-de-prohibicion-incluye-comentarios",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -nE \"rest/v1|/rpc/|combinaciones|decision\\.json\" packages/backtest/src/informe/*.ts (los 4 de la spec)", "extracto": "sin salida (código 1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135 y FA-141: todo archivo con Write y Edit; un permiso negado por el candado no se reintentó por otra vía",
+      "firma": "factory/escribir-solo-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/03-construccion.md", "extracto": "pgTAP de 0005 sin correr … No lo reintenté por otra vía (FA-141)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: la premisa de RF-12 (a) se midió antes de construir: 0004 ya dejó timeframe nulo, así que el alter de 0005 es un no-op y se anotó",
+      "firma": "metodo/medir-la-premisa",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0004_backtests.sql", "extracto": "timeframe text check (timeframe in ('1d', '4h'))," }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T15:10:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-02, RN-04, RN-12, §3.3, §5.1, §6.2, §7.1", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3, §5.1, §6.2, §7.1", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/tanda.md", "seccion": "Preguntas para Sergio", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "seccion": "§3, S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "seccion": "S9, P7", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-07.md", "seccion": "§3 NO, P5", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-09.md", "seccion": "§3 SÍ y NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "seccion": "C5", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-03.md", "seccion": "C1", "util": "si" },
+      { "ruta": "supabase/seed.sql", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Cómo se hace una versión nueva del pre-registro después de firmado (valores pendientes)?", "donde_busco": ["Spec §5.3 RN-25", "Spec §6.2 preregistros", "Spec §6.4"] },
+      { "pregunta": "¿Cuál es el cierre de sesión (session_close_utc) de DAX, que se baja en 1h de Dukascopy?", "donde_busco": ["Spec §5.1 RN-19", "Spec §7.1", "Spec §15 D-03"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no da costos, tasas, pasos ni horario de los 4 no vistos ni valor_por_paso, margen y tasa_fuente de ningún activo; el merge firma el pre-registro con esos null.",
+      "firma": "spec/preregistro-valores-faltantes",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 400, "extracto": "RN-15 costos solo para S&P, Nasdaq, oro, EUR/USD y BTC" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 401, "extracto": "RN-16 tasas solo para índices, oro (largo), EUR/USD y BTC" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 577, "extracto": "preregistros: firmar_preregistro() rechaza una segunda firma" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-15", "RN-16", "RN-17", "RN-25", "RF-02"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "packages/backtest/src/config.test.ts › C8 (j) y C9",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Nombre de la variante de gestión: RN-09 dice trailing_2atr_tras_1r y RF-06 dice trailing_2atr.",
+      "firma": "spec/variante-trailing-dos-nombres",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 394, "extracto": "RN-09 {sin_be, be_1r, be_1_5r, trailing_2atr_tras_1r}" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 268, "extracto": "RF-06 {sin_be, be_1r, be_1_5r, trailing_2atr}" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-09", "RF-06"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-02 no define el riesgo con drawdown entre 8 % y 10 %.",
+      "firma": "spec/escalera-tramo-8-10",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 387, "extracto": "6–8 % → 0,5 % y sin entradas el resto del mes · ≥ 10 % → cero y revisión" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-02"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "§6.4 da firmar_preregistro(id) pero RF-02 exige guardar firmado_por (y RF-17 muestra el tag): la firma de §6.4 está incompleta.",
+      "firma": "spec/firma-firmar-preregistro",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 604, "extracto": "firmar_preregistro(id) → preregistros · Una sola firma" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 264, "extracto": "llama firmar_preregistro() con firmado_por = quien mergeó" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-02", "RF-17"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "dato_brain_falso",
+      "resumen": "§6.2 tiene una sola columna activos.cluster, pero RN-04 pone los largos de S&P, Nasdaq y BTC en dos clústeres (risk_on y anti_usd) y anti_usd depende de la dirección: la columna no puede representar RN-04.",
+      "firma": "spec/cluster-una-columna-rn04",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 389, "extracto": "risk_on = {S&P, Nasdaq, BTC}, anti_usd = {EUR/USD largo, oro largo, largos risk-on}" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 576, "extracto": "activos: … permite_corto, cluster, session_close_utc jsonb …" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-04"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "packages/backtest/src/config.test.ts › C5 (portafolio.clusters.risk_on y portafolio.anti_usd_largos)",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "DAX se baja en 1h de Dukascopy (§7.1) pero la Spec no da su session_close_utc; RF-04 hace fallar velas con un activo 1h sin cierre, así que la corrida real se detiene en dax.",
+      "firma": "spec/dax-sin-cierre-de-sesion",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 624, "extracto": "XAUUSD, EURUSD, USDJPY, XAGUSD, DAX 1h (2003+) · Dukascopy" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 404, "extracto": "La vela diaria cierra al cierre de sesión del símbolo (17:00 NY para OANDA)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-19", "RF-04", "D-03"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-14 no dice si USD/JPY y plata (no vistos) permiten cortos; se tomó true como en supabase/seed.sql y ETH false (spot).",
+      "firma": "spec/permite-corto-no-vistos",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 399, "extracto": "Largos y cortos en índices, oro y EUR/USD; BTC solo largos (spot)" },
+        { "ruta": "supabase/seed.sql", "linea": 19, "extracto": "('usdjpy', 'USD/JPY', true, true)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-14", "RT-11"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "packages/backtest/src/config.test.ts › C8 (b) y C10",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-08",
+      "tipo": "leccion",
+      "resumen": "En la pasada de cruce de la fase specs, tres hermanas (RF-04, RF-05, RF-07) dejaban a RF-02 formatos de instruments.yaml y params.yaml (fuente_datos, clústeres por dirección, clase) que la spec de RF-02 no tenía en su SÍ; y RF-12 C5 ya dependía de una clave de RF-02 (portafolio.clusters.<nombre>) que limita cómo se puede escribir anti_usd. Antes de reescribir una spec de tanda hay que grep «→ RF-xx» y el ID en las hermanas, no solo «→ #<T>».",
+      "firma": "tanda/cruce-de-formatos-entre-specs",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-07.md", "linea": 76, "extracto": "(→ #7 RF-02 · Spec §3.3), incluida una columna `clase` por activo (P5)" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "linea": 87, "extracto": "más `cluster` = `<nombre>` cuando el id aparece en `params.yaml` `portafolio.clusters.<nombre>`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-041", "DF-063"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+activo,timeframe,trade_id,side,signal_ts,r_net,params_hash
+spx,1d,t1,long,2010-01-04T00:00:00Z,1.5,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+spx,1d,t2,long,2010-02-04T00:00:00Z,-1,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+spx,1d,t3,short,2010-03-04T00:00:00Z,0.25,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

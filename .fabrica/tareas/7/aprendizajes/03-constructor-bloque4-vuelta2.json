@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T22:30:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Vuelta 2 · correcciones de tests", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "seccion": "pasos typecheck y test", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "vuelta 1 · Tests que creo mal", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: en la vuelta 2 se midió la premisa antes de tocar código; los tres pendientes eran de tests y el probador-rojo ya los había corregido, así que tests de la tarea (35/35) y typecheck (código 0) quedaron en verde sin cambiar el código de la vuelta 1",
+      "firma": "factory/vuelta-medir-antes-de-tocar",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show --stat HEAD", "extracto": "packages/radar-core/src/estrategias/e1.test.ts | 11 +++++-- ; packages/radar-core/src/estadistica/percentil.test.ts | 2 +-" },
+        { "comando": "pnpm exec vitest run packages/radar-core/src/estadistica packages/radar-core/src/estrategias packages/backtest/src/estrategias.test.ts", "extracto": "Test Files  11 passed (11) · Tests  35 passed (35)" },
+        { "comando": "pnpm typecheck", "extracto": "typecheck=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm exec vitest run <tests de 02-pruebas.md> y pnpm typecheck en verde sin diff de código en la vuelta",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: en la vuelta 1 los tres defectos de test (literal redondeado, permutación que no mueve el primero, helper sin tupla con noUncheckedIndexedAccess) se reportaron en «Tests que creo mal» en vez de aflojar el tipo Vela o el código; el aprobador los mandó al probador-rojo y el código quedó intacto",
+      "firma": "factory/candado-tests-reportar-no-rodear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "extracto": "[probador-rojo] packages/radar-core/src/estrategias/e1.test.ts:36, e2.test.ts:38 y e3.test.ts:40" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "El candado bloquea un comando compuesto que nombra scripts/fabrica/base-vigente.mjs junto a redirecciones (>/dev/null) por «escribe archivos»; corrido solo y sin redirección pasa. Correr los scripts de la factory en su propia llamada",
+      "firma": "factory/candado-comando-compuesto-script-fabrica",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/7/01-spec.md >/dev/null; …", "extracto": "Bloqueado por el candado del constructor: «scripts/fabrica/base-vigente.mjs» está bajo candado; ese comando escribe archivos y lo nombra" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

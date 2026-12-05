@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-28T02:25:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-18 §3 a §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "contrato de API y Cn sin test", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "entorno y comandos", "util": "parcial" },
+      { "ruta": "packages/backtest/src/prereg.ts", "seccion": "Resultado y patrón de errores sin cuerpo", "util": "si" },
+      { "ruta": "supabase/migrations/0005_backtests_storage.sql", "seccion": "patrón del bucket privado", "util": "si" },
+      { "ruta": ".github/workflows/supabase-deploy.yml", "seccion": "SHA de las acciones", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué SHA de actions/upload-artifact usar si gh api no responde en la sesión?",
+        "donde_busco": [".github/README.md", "docs/brain/reglas/comandos.md"],
+        "respuesta_hallada_en": ".github/workflows/capturas.yml:166"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el bucket datos-mercado copia el patrón de 0005 (bucket privado, política select con es_lector) y el cliente reutiliza Resultado de prereg.ts",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0005_backtests_storage.sql", "extracto": "create policy backtests_objetos_leer on storage.objects for select to authenticated using (bucket_id = 'backtests' and public.es_lector());" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: todos los archivos se escribieron con Write y Edit, también el workflow con secretos por env y el pgTAP",
+      "firma": "comandos/escribir-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "?? packages/backtest/ci/ · ?? supabase/migrations/0007_datos_mercado.sql · ?? supabase/tests/0007_datos_mercado.test.sql" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Un test que prohíbe una palabra en el texto del workflow (pull_request_target) también la prohíbe en los comentarios: el encabezado la nombraba",
+      "sintoma": "workflow.test.ts C22 en rojo con el yml ya escrito",
+      "causa_raiz": "el comentario del encabezado decía «Nunca pull_request_target», copiado del estilo de supabase-deploy.yml",
+      "solucion": "reescribir el comentario sin la palabra",
+      "prevencion": "antes de escribir un archivo validado por texto, buscar los not.toContain del test y aplicarlos también a los comentarios",
+      "firma": "tests/texto-prohibido-en-comentarios",
+      "alcance": "plataforma:github-actions",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "linea": 59, "extracto": "expect(texto).not.toContain('pull_request_target')" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "En el paquete backtest (types: node, sin DOM) no existe el tipo global BodyInit: usar NonNullable<RequestInit['body']>",
+      "sintoma": "tsc: Cannot find name 'BodyInit'",
+      "causa_raiz": "tsconfig del paquete con types [node] y sin lib dom",
+      "solucion": "NonNullable<RequestInit['body']>",
+      "firma": "tests/tipos-fetch-sin-dom",
+      "alcance": "plataforma:typescript",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "src/corrida/supabase.ts(46,12): error TS2304: Cannot find name 'BodyInit'." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Si la corrida automática falla después de la firma, un Re-run ve ya_firmado=1 y no repite nada: falta un camino para retomar informe, decidir y el issue",
+      "firma": "spec/reintento-tras-firma",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-02"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec.md", "extracto": "C4 · … ya_firmado=1 … una segunda entrada a dev no la repite" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

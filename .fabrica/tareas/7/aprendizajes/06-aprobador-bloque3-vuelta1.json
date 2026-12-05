@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T21:05:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "seccion": "§2, C15–C18", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Tests que creo mal, Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.test.ts", "seccion": "líneas 1–40", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/escalera.test.ts", "util": "si" },
+      { "ruta": "node_modules/.pnpm/@vitest+runner@4.1.10/node_modules/@vitest/runner/dist/chunk-artifact.js", "seccion": "getBeforeHookCleanupCallback", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§5.1 RN-02", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Bloque 3 vuelve por dos tests de la etapa 2 mal escritos: un beforeEach que devuelve el espía (Vitest lo llama como limpieza) y un C15 que choca con la regla semanal de RN-02.",
+      "sintoma": "Gate rojo: 9 de 87 tests; 8 de simular.test.ts con TypeError en gestion.ts:29 sin AssertionError y escalera.test.ts:38 «capital 4850: expected false to be true».",
+      "causa_raiz": "(1) `beforeEach(() => espia.mockClear())` devuelve una función; en Vitest 4 el valor función de un beforeEach es su limpieza y se llama sin argumentos. (2) El helper del test fecha la pérdida en la misma semana que la entrada evaluada, y RN-02 frena con la semana a −3 %.",
+      "solucion": "Relanzar el probador-rojo solo para esos dos tests: llaves en el beforeEach y cierre de conCapital en la semana anterior.",
+      "prevencion": "Probador: en hooks de Vitest usar siempre cuerpo con llaves; en un test de una regla, fijar las fechas para que no se crucen otras reglas de la misma RN (semana, mes, día).",
+      "firma": "tests/vitest-beforeeach-devuelve-funcion",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["RN-02", "RF-05"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/simular.test.ts", "linea": 17 },
+        { "ruta": "packages/radar-core/src/motor/escalera.test.ts", "linea": 19 },
+        { "comando": "sed -n 640,650p node_modules/.pnpm/@vitest+runner@4.1.10/node_modules/@vitest/runner/dist/chunk-artifact.js", "extracto": "function getBeforeHookCleanupCallback(hook, result, context) { if (typeof result === \"function\") {" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE \"beforeEach\\(\\(\\) => [a-zA-Z]\" -r packages --include=*.test.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "El constructor diagnosticó bien los dos tests sin tocarlos y dejó el arreglo medido; el aprobador lo confirmó en el runner de Vitest antes de mandarlo al probador.",
+      "firma": "factory/test-mal-con-diagnostico-medido",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [{ "ruta": ".fabrica/tareas/7/03-construccion.md", "linea": 54 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

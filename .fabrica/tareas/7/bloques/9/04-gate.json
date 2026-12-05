@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "a3f156a7baa82b75e8374208267892c2cbaea4a6",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día, 4 proyectos del workspace; package.json y pnpm-lock.yaml cambian en la rama (diff vs origin/dev)." },
+    { "nombre": "typecheck", "ok": true, "resumen": "apps/dashboard (next typegen + tsc), packages/radar-core y packages/backtest sin errores de tipos." },
+    { "nombre": "lint", "ok": true, "resumen": "3 de 4 proyectos del workspace; sin errores (salida vacía, código 0)." },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 131/131 (25 archivos) · dashboard 63/63 (20 archivos) · backtest 202/202 (46 archivos). 0 fallos." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 951 pruebas, 927 pasan, 0 fallan, 24 omitidas (sin contar como rojo)." },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: Check sin errores." },
+    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: ERRORES (0). Solo avisos que no cuentan: excepcion-nucleo de la llave y tamano en .claude/agents y hooks/CLAUDE.md." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 7fb5f4cd8cbed0e4); 116 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test portabilidad.check.mjs: 2/2 pasan (RT-13)." },
+    { "nombre": "build", "ok": true, "resumen": "next build apps/dashboard: compilado, TypeScript OK, rutas /backtest, /backtest/combinaciones, /backtest/corridas/[codigo], /backtest/datos, /backtest/preregistro, /backtest/summary.csv, /entrar, /auth/confirmar. Sin variables de Supabase." }
+  ],
+  "fecha": "2026-11-28T03:07:00Z"
+}

@@ -1,0 +1,106 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T20:55:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-05, RF-06 y RF-07", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Contrato de API · Conflicto entre specs", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§5.1 y §5.2 (RN-01…RN-23)", "util": "si" },
+      { "ruta": "packages/backtest/config/params.yaml", "seccion": "riesgo, topes, portafolio, veto_macro", "util": "parcial" },
+      { "ruta": "packages/backtest/src/eventos/eventos.ts", "seccion": "ENCABEZADO_EVENTOS", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Si una señal llega a un activo que ya tiene posición u orden abierta, ¿con qué motivo queda en el journal?", "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §5.1 RN-23", ".fabrica/tareas/7/01-spec.md"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "En Vitest 4 un beforeEach(() => espia.mockClear()) devuelve el mock y Vitest lo llama como limpieza sin argumentos: rompe 8 tests",
+      "sintoma": "Los 8 tests de simular.test.ts fallan con «Cannot read properties of undefined (reading 'direccion')» en gestionarPosicion, aunque todas sus aserciones pasan",
+      "causa_raiz": "mockClear() devuelve la propia función espía; un beforeEach que devuelve una función la registra como teardown y Vitest la invoca sin argumentos al terminar cada test",
+      "solucion": "Cuerpo con llaves: beforeEach(() => { espia.mockClear() }). Verificado en un test temporal (borrado)",
+      "prevencion": "En un beforeEach o afterEach con una sola llamada que devuelve algo (mockClear, mockReset, vi.fn), usar llaves",
+      "firma": "tests/vitest-beforeeach-devuelve-teardown",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/simular.test.ts", "linea": 17, "extracto": "beforeEach(() => espia.mockClear())" },
+        { "comando": "pnpm exec vitest run packages/radar-core/src/motor/simular.test.ts | grep -c AssertionError", "extracto": "0 (solo el TypeError del teardown)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "escalera.test C15 registra el cierre el lunes 10-mar y evalúa el miércoles 12-mar: la regla «semana a −3 %» (C18) choca con lo que C15 espera",
+      "sintoma": "C15 espera entrada permitida con DD 3 %, 4 % y 5 %, pero la pérdida está en la misma semana (−3 %, −4 %, −5 %) y RN-02 la frena con semana_menos_3",
+      "causa_raiz": "El helper conCapital del test fecha el cierre en la misma semana UTC que la evaluación",
+      "solucion": "Propuesto al aprobador: fechar el cierre de conCapital el viernes 2025-03-07; con eso todas las aserciones de C15 pasan (medido con un script en el scratchpad)",
+      "firma": "tests/fixture-de-fecha-cruza-otra-regla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-02"],
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/escalera.test.ts", "linea": 21, "extracto": "e.registrarCierre(c(T('2025-03-10'), capital - 5000, -1))" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: todo archivo del producto y los fixtures con Write o Edit; una sola edición de escalera.ts salió por python3 y se anota como fuga",
+      "firma": "factory/escritura-con-write-edit",
+      "alcance": "factory",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/escalera.ts", "extracto": "dos reemplazos (tipo MotivoEscalera y el límite lunes + 7) hechos con un heredoc de python3 en vez de Edit; contenido verificado con Grep" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: cargar.ts reutiliza ENCABEZADO_EVENTOS de eventos.ts y el tipo de configuración de radar-core en vez de copiarlos",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/eventos/cargar.ts", "extracto": "import { ENCABEZADO_EVENTOS } from './eventos.ts'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "leccion",
+      "resumen": "floor de pasos con precios de forex: 1,1 − 1,095 no es 0,005 exacto y floor(50 ÷ dist) da 9.999; se usa un floor con tolerancia relativa 1e-9",
+      "firma": "metodo/floor-con-coma-flotante",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-03"],
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/tamano.ts", "extracto": "Math.floor(x + EPS * Math.max(1, Math.abs(x)))" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

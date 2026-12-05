@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T15:30:00Z",
+  "paso": "pruebas",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Nombres de las funciones de prereg.ts y config.ts que los tests deben importar", "donde_busco": [".fabrica/tareas/7/01-spec-*.md"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-01",
+      "tipo": "leccion",
+      "resumen": "La spec de RF-02 no nombra la API de prereg.ts; el probador la fijó en 02-pruebas.md",
+      "firma": "spec/api-sin-nombrar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/radar-core packages/backtest", "extracto": "Test Files 4 failed (4); Cannot find module './indicadores.ts' / Cannot find package 'yaml'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

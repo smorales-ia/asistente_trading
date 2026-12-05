@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-11-28T00:03:33Z",
+  "paso": "gate",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Comandos, tests y dependencias", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "Datos del entorno", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos", "util": "parcial" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos del gate", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T02:00:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Archivos, Desvíos", "util": "si" },
+      { "ruta": "apps/dashboard/app/globals.css", "seccion": "@theme", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Componentes ui nativos en vez de @base-ui/react: permitido por la spec, sin Radix ni asChild; queda deuda para cuando haya primitivos con comportamiento.",
+      "firma": "ui/componentes-nativos-sin-base-ui",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [{ "ruta": "apps/dashboard/components/ui/button.tsx", "linea": 1 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": 0.7
+    }
+  ]
+}

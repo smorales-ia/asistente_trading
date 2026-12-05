@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-11-27T23:30:00Z",
+  "paso": "gate",
+  "vuelta": 2,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Carril de la tarea · Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar en este repo", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos desde gate.completo", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "datos del entorno", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-135, FA-138, FA-141)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "leccion",
+      "resumen": "El candado de probador-gate toma el texto de un comando (p. ej. console.log dentro de un node -e de solo lectura) por una ruta de escritura y lo bloquea.",
+      "sintoma": "El PreToolUse bloqueó un node -e de lectura de package.json porque el texto contenía console.log.",
+      "causa_raiz": "El candado busca nombres con forma de archivo en el texto del comando y no distingue un argumento de código de una ruta.",
+      "solucion": "Leer los archivos con la herramienta Read y no con node -e; los comandos de verificación van sin texto que parezca ruta.",
+      "prevencion": "Probar los comandos de lectura de un agente de gate con el candado antes de depender de ellos.",
+      "firma": "comandos/candado-texto-como-ruta",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-135"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node -e \"...console.log...\" (lectura de package.json y de scripts)",
+          "extracto": "Bloqueado por el candado de probador-gate (.claude/hooks/candado.mjs): «console.log» está fuera de lo que probador-gate puede escribir; ese comando escribe archivos y lo nombra (si solo querías leerlo, usa Read)."
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-gate-02",
+      "tipo": "leccion",
+      "resumen": "Un log de comando redirigido a la carpeta de la tarea también se bloquea: los logs del gate van al scratchpad, no a .fabrica/tareas/<id>/.",
+      "sintoma": "El comando de install con salida a .fabrica/tareas/7/install.log fue bloqueado por el candado.",
+      "causa_raiz": "El candado solo permite escribir 04-… y aprendizajes/04-probador-gate… dentro de la carpeta de la tarea; cualquier otro archivo ahí, aunque sea un log, queda fuera.",
+      "solucion": "Redirigir la salida de cada paso al directorio scratchpad de la sesión y leer el resumen desde ahí; el informe final va en 04-gate.json.",
+      "prevencion": "Usar el scratchpad para logs de pasos del gate desde el primer comando.",
+      "firma": "comandos/log-fuera-de-tarea",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-135"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "pnpm install --frozen-lockfile > .fabrica/tareas/7/install.log 2>&1",
+          "extracto": "Bloqueado por el candado de probador-gate (.claude/hooks/candado.mjs): «.fabrica/tareas/7/install.log» está fuera de lo que probador-gate puede escribir."
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

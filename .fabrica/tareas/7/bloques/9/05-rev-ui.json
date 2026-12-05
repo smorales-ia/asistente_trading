@@ -1,0 +1,13 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/backtest/navegacion-backtest.tsx",
+      "linea": 18,
+      "detalle": "El menú no marca la pantalla actual (sin aria-current ni estilo activo) y los enlaces no tienen estado de foco propio más allá del navegador.",
+      "sugerencia": "Mejora opcional: un componente de cliente con usePathname para aria-current y estilo activo, si Sergio lo pide."
+    }
+  ]
+}

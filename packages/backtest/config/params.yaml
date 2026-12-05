@@ -1,0 +1,118 @@
+# Parámetros pre-registrados del backtest (RF-02 · RN-25 · Spec §5). Congelados con canonical_hash en prereg.md:
+# cambiar un valor cambia el hash y exige un pre-registro nuevo. Porcentajes como número (1 = 1 %).
+# Nunca por activo (RF-09, RN-23): los mismos parámetros para los 5 activos y los 4 no vistos.
+# Lo que la Spec no da lo propuso el panel de expertos el 28-nov-2026 («# propuesta panel 28-nov-2026 · <fuente>»),
+# con su fuente en «## Respuestas del panel (28-nov-2026)» de prereg.md.
+
+capital:
+  base_usd: 5000                                # RN-01: capital cómodo
+  minimo_usd: 3000                              # RN-01: se repite la corrida base con 3.000
+
+riesgo:
+  por_operacion_pct: 1                          # RN-02
+  escalera:                                     # RN-02: riesgo por tramo de drawdown (DD en %)
+    - {dd_desde_pct: 0, dd_hasta_pct: 4, riesgo_pct: 1}                                 # RN-02
+    - {dd_desde_pct: 4, dd_hasta_pct: 6, riesgo_pct: 0.75}                              # RN-02
+    - {dd_desde_pct: 6, dd_hasta_pct: 8, riesgo_pct: 0.5, sin_entradas_resto_mes: true} # RN-02
+    - {dd_desde_pct: 8, dd_hasta_pct: 10, riesgo_pct: 0.5, sin_entradas_resto_mes: true} # propuesta panel 28-nov-2026 · RN-02: el tramo 6–8 % rige hasta el umbral de revisión (10 %)
+    - {dd_desde_pct: 10, riesgo_pct: 0, revision: true}                                 # RN-02: ≥ 10 % → cero y revisión
+  subir_escalon_operaciones_min: 5              # RN-02: operaciones cerradas en el escalón para subir
+  racha:
+    perdidas_reduccion: 3                       # RN-02: 3 pérdidas seguidas → riesgo reducido
+    riesgo_reducido_pct: 0.5                    # RN-02
+    ganancias_para_volver: 2                    # RN-02
+    perdidas_pausa: 5                           # RN-02: 5 pérdidas seguidas → pausa
+    pausa_dias: 7                               # RN-02: una semana
+  rango_ejecutable_pct: [0.7, 1.1]              # RN-03: riesgo real fuera de este rango → se salta
+  margen_max_capital_libre_pct: 25              # RN-03
+
+topes:
+  entradas_por_dia: 2                           # RN-02
+  entradas_por_semana: 4                        # RN-02
+  semana_perdida_max_pct: -3                    # RN-02: semana a −3 % → sin entradas
+
+portafolio:
+  max_posiciones: 3                             # RN-04
+  max_por_cluster: 1                            # RN-04: en la misma dirección
+  riesgo_abierto_max_pct: 3                     # RN-04: riesgo abierto + 1 % ≤ 3 %
+  riesgo_neto_usd_max_pct: 2                    # RN-04
+  margen_usado_max_pct: 30                      # RN-04
+  nocional_max_x: 3                             # RN-04
+  clusters:
+    risk_on: [spx, ndx, btcusdt]                # RN-04: ambas direcciones
+  anti_usd_largos: [eurusd, xauusd, spx, ndx, btcusdt]   # RN-04: anti_usd = solo los largos
+
+entrada:
+  offset_atr: 0.1                               # RN-06: buy-stop / sell-stop ± 0,1 ATR
+
+stop:
+  atr_periodo: 14                               # RN-07
+  atr_mult: 1.5                                 # RN-07
+
+objetivo:
+  r: 2                                          # RN-08
+  e3_min_r: 1                                   # RN-08: E3 exige ≥ 1,0R a la media de Bollinger
+
+gestion:
+  variantes: [sin_be, be_1r, be_1_5r, trailing_2atr_tras_1r]   # RN-09: variantes permitidas; se elige una por estrategia
+
+robustez:                                       # RN-26 · RN-28 · RN-31: 6 variantes a ≤ 20 % del valor base; pasa o no pasa, nunca se adopta
+  variantes:                                    # propuesta panel 28-nov-2026 · RF-10: la misma lista corre para E1, E2 y E3
+    - {ruta: stop.atr_mult, valor: 1.2}         # propuesta panel 28-nov-2026 · RN-07 −20 %: stop más corto (E1, E2, E3)
+    - {ruta: stop.atr_mult, valor: 1.8}         # propuesta panel 28-nov-2026 · RN-07 +20 %: stop más largo (E1, E2, E3)
+    - {ruta: stop.atr_periodo, valor: 12}       # propuesta panel 28-nov-2026 · RN-07 −14 %: ATR más nervioso en stops, filtros y trailing (E1, E2, E3)
+    - {ruta: stop.atr_periodo, valor: 16}       # propuesta panel 28-nov-2026 · RN-07 +14 %: ATR más lento (E1, E2, E3)
+    - {ruta: objetivo.r, valor: 2.4}            # propuesta panel 28-nov-2026 · RN-08 +20 %: objetivo más lejos, más salidas por tiempo y más financiación (E1, E2)
+    - {ruta: e3.sin_tendencia_atr, valor: 1.2}  # propuesta panel 28-nov-2026 · RN-22 +20 %: admite «rango» con algo de tendencia (E3)
+
+salidas:
+  dia_sin_1r: 15                                # RN-10: día 15 sin +1R → cerrar
+  dia_max: 25                                   # RN-10: día 25 → cerrar siempre
+
+fin_de_semana:
+  riesgo_max_pct: 2                             # RN-12: riesgo abierto en CFD cruzando el fin de semana
+
+veto_macro:
+  horas_previas: 24                             # RN-13
+  eventos: [fomc, cpi, nfp]                     # RN-13
+  variantes: [true, false]                      # RN-13: se prueba con y sin veto (bloque «veto»)
+
+e1:
+  ema: [20, 50, 200]                            # RN-20
+  rsi_periodo: 14                               # RN-20
+  rsi_largo: [40, 55]                           # RN-20
+  rsi_corto: [45, 60]                           # RN-20
+  tramo_max_velas: 5                            # RN-20
+  extension_atr: 1                              # RN-20
+
+e2:
+  ema_tendencia: 200                            # RN-21
+  ema_extension: 20                             # RN-21: |cierre − EMA20| ≤ 2 ATR
+  ruptura_velas:
+    1d: 20                                      # RN-21
+    4h: 120                                     # RN-21
+  expansion_atr: 1.2                            # RN-21
+  extension_atr: 2                              # RN-21
+  sesion_4h_utc: ["07:00", "21:00"]             # RN-21: vela de señal 4h entre 07:00 y 21:00 UTC; BTC sin filtro
+
+e3:
+  ema: [50, 200]                                # RN-22: EMA50 y EMA200 del filtro sin tendencia
+  rsi_periodo: 14                               # RN-22
+  bollinger:
+    periodo: 20                                 # RN-22
+    desvios: 2                                  # RN-22
+  rsi_sobreventa: 30                            # RN-22
+  rsi_sobrecompra: 70                           # RN-22
+  sin_tendencia_atr: 1.0                        # RN-22: |EMA50 − EMA200| < 1,0 × ATR
+  pendiente_ema50_velas: 10                     # RN-22
+  pendiente_ema50_atr: 0.5                      # RN-22
+  salida_velas: 15                              # RN-22
+
+periodos:
+  diseno: ["2005-01-01", "2018-12-31"]          # RN-24: in-sample
+  diseno_btc: ["2017-01-01", "2021-12-31"]      # RN-24
+  prueba: ["2019-01-01", "2026-11-01"]          # RN-24: fuera de muestra, una sola corrida
+
+estadistica:
+  semilla: 20261113                             # RF-08
+  remuestreos: 1000                             # RF-08: Monte Carlo

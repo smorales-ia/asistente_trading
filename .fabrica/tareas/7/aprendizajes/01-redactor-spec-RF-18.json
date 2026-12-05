@@ -1,0 +1,132 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T15:10:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda «Con llave», §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/issue.md", "seccion": "Cuerpo, Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "seccion": "historial (desbloqueo del 27-nov)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/tanda.md", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 RF-04..RF-18 (266-280), §7.1 (618-633)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "seccion": "§3 NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-14.md", "seccion": "§3 NO, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-17.md", "seccion": "§3 NO, P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "seccion": "§Qué la destrabó, P1, P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "seccion": "§3 NO, S10", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "seccion": "§3 NO, S5", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "seccion": "§3 NO, P4", "util": "si" },
+      { "ruta": "supabase/migrations", "seccion": "Glob: 0001, 0002", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Quién corre `pnpm backtest fixtures` con datos reales y commitea los fixtures antes de la Tanda 2?",
+        "donde_busco": ["Spec §3.3 RF-14 y RF-18", ".fabrica/tareas/7/01-spec-RF-14.md P1", ".fabrica/tareas/7/01-spec-INT-1.md P3"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "La Spec pide que la Tanda 1 cree .github/workflows/backtest-corrida.yml, pero la llave de la tanda no abre .github (ni rutas-fabrica ni ese archivo en RUTAS_ABIERTAS); la spec lo deja como copia en packages/backtest/ci/ y pendiente del PR.",
+      "firma": "factory/llave-no-abre-workflow-de-producto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 280, "extracto": "RF-18 · Corrida en GitHub Actions: .github/workflows/backtest-corrida.yml, que corre sola cuando el merge de la Tanda 1 entra a dev" },
+        { "ruta": ".fabrica/llave.json", "linea": 7, "extracto": "\"abre\": [\"arranque-sin-etiqueta\", \"sin-pausa-specs\", \"pr-listo\"]" },
+        { "ruta": ".claude/hooks/candado.mjs", "linea": 104, "extracto": "['.github/**', 'CI, workflows y auto-merge']" }
+      ],
+      "destino_sugerido": "adr",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-18"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs o recepcion: avisar en la fase specs si un archivo de «Archivos probables» cae en FIJAS y la llave no lo abre",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Con una corrida manual de un bloque que depende de otro (veto, robustez, no_vistos, portafolio, prueba), results/ del runner está vacío y RF-10 se niega; la Spec no dice si la corrida manual baja resultados anteriores.",
+      "firma": "spec/corrida-manual-sin-bloques-previos",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 280, "extracto": "y después a mano (workflow_dispatch con bloque y ambiente) ... Cada corrida descarga datos ..., corre el bloque, sube a Supabase" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10", "RF-18"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §2.5 dice que data/manifest.json va en git, pero la única descarga real es la de Actions, que no puede empujar a dev (PR obligatorio); nadie lo commitea. Queda en el bucket datos-mercado.",
+      "firma": "spec/manifiesto-en-git-sin-dueno",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 209, "extracto": "data/ (gitignored) · data/manifest.json (en git)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 631, "extracto": "para las corridas en Actions, en el bucket datos-mercado/ de Storage con el mismo manifiesto" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03", "RF-17", "RF-18"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Ninguna RF dice quién corre `pnpm backtest fixtures` con datos reales y commitea los fixtures antes de la Tanda 2: RF-14 lo deja a RF-18, pero la secuencia de RF-18 en la Spec no lo nombra. Queda fuera de RF-18 (S13) y como pendiente del PR.",
+      "firma": "spec/fixtures-reales-sin-dueno",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 280, "extracto": "La corrida automática hace, en orden: firma del pre-registro (RF-02); datos; bloques ...; subida a Supabase; informe (RF-13); decisión por combinación (RF-16); y abre un issue «Puerta 1»" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-14.md", "linea": 75, "extracto": "Llamar `pnpm backtest fixtures` desde `backtest-corrida.yml` o commitear los fixtures desde un workflow (→ RF-18 de esta" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-18"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Una spec hermana puede mandar con «→ #N RF-x» algo que la Spec de RF-x no pide (RF-04: subir velas y eventos; RF-14: correr fixtures). El destinatario no lo mete al SÍ (sería inventar requisito): lo deja en su NO con la cita de la Spec y la causa, y la pregunta sigue abierta donde nació.",
+      "firma": "factory/flecha-a-hermana-sin-requisito",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-04.md", "linea": 101, "extracto": "Subir velas o eventos a Supabase o a Storage (→ #7 RF-18 · Spec §3.3)" },
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "linea": 1, "extracto": "§4: con Grep `→ #<T>` en las demás specs ves lo que otros te dejan a ti, que tiene que estar en tu SÍ" }
+      ],
+      "destino_sugerido": "skill",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "Un workflow de producto que corre en push a dev en paralelo con supabase-deploy no puede usar workflow_run (solo rige desde la rama por defecto main): debe esperar el esquema con sondeo.",
+      "firma": "factory/workflow-run-solo-rama-por-defecto",
+      "evidencia": [
+        { "ruta": ".github/README.md", "linea": 43, "extracto": "Los workflows de issues, schedule y pull_request_target rigen recién cuando llegan a main." }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": ".github/README.md",
+      "alcance": "plataforma:github-actions",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "packages/backtest/src/corrida/firmar.test.ts › C3",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

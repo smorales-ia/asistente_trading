@@ -1,0 +1,41 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "apps/dashboard/app/backtest/corridas/[codigo]/page.tsx",
+      "linea": 288,
+      "detalle": "Vuelta 2: sigue sin app/not-found.tsx (Glob de apps/dashboard/app: solo auth, backtest, entrar, globals.css, layout.tsx). Un código inexistente muestra el 404 por defecto de Next en inglés y sin enlace de vuelta. El aprobador ya lo descartó en la vuelta 1 y lo dejó para INT-1 o una tarea aparte (03-construccion.md); lo reitero porque el defecto persiste.",
+      "sugerencia": "Crear app/not-found.tsx con «No encontramos la corrida», «El código no existe o ya no está disponible.» y el enlace «Volver a Corridas» a /backtest; si no entra aquí, que quede en los pendientes del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/backtest/vista-combinaciones.tsx",
+      "linea": 123,
+      "detalle": "Sin estrategias y con lectura correcta, la pantalla queda en blanco bajo el título (sin estado vacío). Sin cambio desde la vuelta 1.",
+      "sugerencia": "Mostrar «Todavía no hay estrategias para mostrar.» cuando vista.estrategias.length === 0."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/backtest/corridas/[codigo]/page.tsx",
+      "linea": 253,
+      "detalle": "Un CSV de operaciones con encabezado y cero filas pinta una tabla solo con encabezados, sin aviso.",
+      "sugerencia": "Mostrar «Esta corrida no tiene operaciones.» cuando filas.length === 0."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/entrar/formulario-entrar.tsx",
+      "linea": 37,
+      "detalle": "El texto de éxito inline no es región viva (sin role=\"status\"); un lector de pantalla no lo anuncia, solo el toast. Un correo mal escrito devuelve el mensaje canónico.",
+      "sugerencia": "Agregar role=\"status\" al <p> de «Te enviamos un enlace…». Para correo inválido: «Revisa que el correo esté bien escrito.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/backtest/page.tsx",
+      "linea": 96,
+      "detalle": "Los <select> de filtros no traen foco visible propio (Button e Input sí) y no hay estado de carga al filtrar.",
+      "sugerencia": "Agregar focus-visible:outline-2 focus-visible:outline-acento a los select; opcional app/backtest/loading.tsx con «Cargando…»."
+    }
+  ]
+}

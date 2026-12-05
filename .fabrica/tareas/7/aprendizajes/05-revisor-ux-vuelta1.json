@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T04:00:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Menú de navegación de servidor sin indicar la pantalla actual (aria-current); queda como mejora opcional.",
+      "firma": "ui/menu-sin-pantalla-actual",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [{ "ruta": "apps/dashboard/components/backtest/navegacion-backtest.tsx", "linea": 19 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": 0.7
+    }
+  ]
+}

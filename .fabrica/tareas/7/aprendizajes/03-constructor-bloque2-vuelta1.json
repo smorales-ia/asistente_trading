@@ -1,0 +1,85 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T19:50:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-03 y RF-04", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Contrato de API", "util": "si" },
+      { "ruta": "packages/backtest/src/config.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/prereg.ts", "seccion": "Resultado", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§7.1", "util": "si" },
+      { "ruta": "packages/backtest/node_modules/dukascopy-node/dist/index.d.ts", "seccion": "ConfigBase", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "URL exacta del archivo histórico de publicaciones del BLS (CPI y Employment Situation) que la Spec llama «archivo»", "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §7.1", ".fabrica/tareas/7/01-spec.md"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: los 9 fixtures (incluido el CSV de 186 klines) se escribieron con Write; node solo imprimió el contenido a la salida, nunca escribió al repo",
+      "firma": "factory/escritura-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/__fixtures__/binance-btcusdt-4h-2024-01.csv", "extracto": "contenido generado con node -e a stdout y pegado con Write" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Dependencia nueva solo la que la spec nombra (dukascopy-node 1.51.1 exacta) y package.json editado con Edit, luego pnpm install --lockfile-only y --frozen-lockfile",
+      "firma": "comandos/dependencia-exacta",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node -e \"...C22 de RF-03...\"", "extracto": "C22=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el node -e de RF-03 C22",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "decision_tomada",
+      "resumen": "Una caché solo por archivos del manifiesto no cumple «correr dos veces no vuelve a bajar» cuando la fuente entrega un mes vacío: se anota en data/meses-sin-datos.json (fuera de git y del manifiesto)",
+      "firma": "spec/cache-mes-vacio",
+      "alcance": "proyecto",
+      "sintoma": "C13 de RF-03: Bitstamp con rango 2024-01..2024-02 trae datos solo de enero; sin anotar febrero, la segunda corrida volvía a pedirlo",
+      "solucion": "descargar.ts anota los meses pedidos, ya terminados, que la fuente entregó vacíos y no los vuelve a pedir",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/descargar.ts", "extracto": "RUTA_SIN_DATOS = 'data/meses-sin-datos.json'" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "descargar.test.ts › C13",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Con el formato «April/May d1-d2» del Fed el último día es del segundo mes solo si el tramo da la vuelta (d2 < d1); tomar siempre el segundo mes fecha mal la reunión",
+      "firma": "spec/fed-mes-doble",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/eventos/fed.ts", "extracto": "const cruza = m[2] !== undefined && Number(m[2]) < Number(m[1])" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

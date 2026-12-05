@@ -1,0 +1,148 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T15:30:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md", "seccion": "§Requisitos de la tanda, Norma", "util": "parcial" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 RF-14 y RF-18, §3.4, §3.5", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-14.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "seccion": "§3, C14, C17, S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "seccion": "§3", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "seccion": "S12 params_hash", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "§4", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "seccion": "P3", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Quién corre pnpm backtest fixtures con datos reales y commitea los fixtures antes de la Tanda 2?",
+        "donde_busco": ["Spec §3.3 RF-14 y RF-18", "Spec §3.5", "Spec §16.4", "01-spec-RF-18.md §3", "01-spec-INT-1.md P3"]
+      },
+      {
+        "pregunta": "¿De qué corrida salen las 20 operaciones por estrategia aprobada y cuáles 20?",
+        "donde_busco": ["Spec §3.3 RF-14", "Spec §7.5", "Spec §10 RNF-01"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-18 no incluye pnpm backtest fixtures en la secuencia de la corrida automática ni dice quién commitea los fixtures; la spec de RF-18 tampoco lo toma y INT-1 lo deja abierto. La Tanda 2 los necesita en git (packages/radar-core/fixtures/<estrategia>/).",
+      "firma": "spec/fixtures-equivalencia-quien-los-genera",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 280, "extracto": "La corrida automática hace, en orden: firma del pre-registro (RF-02); datos; bloques ...; subida a Supabase; informe (RF-13); decisión por combinación (RF-16)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 304, "extracto": "Fixtures de 20 operaciones por estrategia aprobada: la Tanda 2 verifica contra ellos el Pine (RF-30) y detectar (RF-23)" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "linea": 33, "extracto": "corrida automatica --mencion <cuenta>: ... subir de cada corrida de results/; informe; decidir (RF-16); y escribe results/puerta1.md" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-18", "DE-12"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice de qué corrida ni qué 20 operaciones forman el fixture por estrategia aprobada; la spec toma las 20 más recientes de la corrida veto con la configuración elegida.",
+      "firma": "spec/fixtures-equivalencia-seleccion-20-operaciones",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 276, "extracto": "20 operaciones por estrategia aprobada y la serie completa de indicadores por activo y timeframe" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 665, "extracto": "{estrategia}_{activo}_{tf}_trades.csv (20 operaciones)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RNF-01"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "packages/backtest/src/equivalencia/fixtures.test.ts › C5",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«warmup=1 en las primeras 2.000 velas excluidas de la comparación» es ambiguo: la comparación CSV↔JSON del mismo dato no necesita warmup; parece pensado para la paridad con el Pine (RF-30).",
+      "firma": "spec/fixtures-warmup-que-comparacion",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 276, "extracto": "Si CSV y JSON difieren, manda el CSV y el test falla; warmup=1 en las primeras 2.000 velas excluidas de la comparación" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-30", "RN-18"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "packages/backtest/src/equivalencia/comparar.test.ts › C11 (c)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "combinaciones lista params_hash, variante_gestion y veto_macro, pero la firma de decidir_combinacion() de la Spec no los recibe. La spec de RF-16 lo resuelve con un supuesto (S7: los copia de la fila prueba) y deja las columnas nulables (C14); la Spec sigue sin decirlo, por eso RF-14 mantiene el chequeo de no nulos (C7 e).",
+      "firma": "spec/decidir-combinacion-columnas-sin-origen",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 580, "extracto": "combinaciones | id, estrategia_id, activo_id, timeframe, decision {activa, descartada}, motivo, params_hash, params jsonb, variante_gestion, veto_macro bool" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 605, "extracto": "decidir_combinacion(estrategia, activo, timeframe, decision, motivo)" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "linea": 335, "extracto": "params_hash, variante_gestion y veto_macro de la fila prueba (las dos últimas desde metrics, como las escribe RF-10)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-16", "RF-14", "RN-30"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "packages/backtest/src/equivalencia/fixtures.test.ts › C7 (e)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«La serie completa de indicadores por activo y timeframe» no dice si son todos los activos o solo los de combinaciones activas; todos (9 activos × 2 tf, 4h desde 2005) cargaría el repo con decenas de MB.",
+      "firma": "spec/fixtures-series-que-activos",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 276, "extracto": "la serie completa de indicadores por activo y timeframe, en CSV canónico" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "packages/backtest/src/equivalencia/fixtures.test.ts › C9",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "dato_brain_falso",
+      "resumen": "En una tanda, una línea del NO escrita cuando la spec hermana aún no existía (→ RF-18) quedó apuntando a algo que la spec de RF-18 después no tomó; nadie la revisa salvo que el redactor vuelva a correr. Se corrigió a «Fuera de la Spec» sin flecha. Convendría que el estado o INT-1 comprueben cada «→ #N RF-x» contra el SÍ de esa spec al cerrar la fase specs.",
+      "firma": "factory/tanda-no-apunta-a-hermana-sin-spec",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si #B no tiene spec aún, o lo excluye, o no existe el número, no lo mandas al NO" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "linea": 61, "extracto": "La spec de RF-18 aún no existe: queda para INT-1 confirmar que la toma" }
+      ],
+      "destino_sugerido": "regla_factory",
+      "alcance": "factory",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un check que, para cada «→ #<T> RF-x» de las specs de la tanda, busque el comportamiento en el §3 SÍ de 01-spec-RF-x.md",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "dato_brain_falso",
+      "resumen": "El redactor-spec solo tiene Write (sin Edit ni terminal): corregir dos líneas de una spec ya escrita obliga a reescribir el archivo entero, y los greps de Verifica no se pueden correr como pide la skill.",
+      "firma": "factory/redactor-sin-terminal-ni-edit",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo" }
+      ],
+      "destino_sugerido": "regla_factory",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
