@@ -3,13 +3,15 @@
   "issue": 31,
   "agente": "director",
   "modelo": "claude-opus-5-5",
-  "sesion": "cse_019NUukA7eSjuZJf3ZktDb5U",
-  "fecha": "2026-12-05T04:00:00Z",
-  "paso": "recepcion",
+  "sesion": "cse_019NUukArTRZ6vZUdMLtci78",
+  "fecha": "2026-12-05T08:10:00Z",
+  "paso": "pr",
   "operacion": {
-    "minutos": 6,
+    "minutos": 18,
     "relanzados": [],
-    "bloqueos_guardia": []
+    "bloqueos_guardia": [
+      { "motivo": "actualizar el PR borrador: la API de GitHub es solo lectura salvo crear PR; no se pudo reemplazar el título [BLOQUEADO] ni el cuerpo del borrador #33", "comando": "gh api (método de actualización) repos/smorales-ia/asistente_trading/pulls/33" }
+    ]
   },
   "lecturas": { "archivos": [], "no_encontrado": [] },
   "items": [
@@ -24,6 +26,23 @@
       "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 31 recepcion ok", "extracto": "00-recepcion.md declara BLOQUEADO: usa «bloquear» con su motivo" }],
       "destino_sugerido": "skill",
       "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Una tarea suelta bloqueada ya tiene su PR borrador [BLOQUEADO]; al desbloquearla y llegar a §5, el POST del PR falla con 422 («ya existe») y el guardia no deja actualizar título ni cuerpo (solo se prevé al cerrar una tanda). El PR #33 queda borrador, con título y cuerpo del bloqueo y la etiqueta de revisión: el auto-merge no corre aunque el riesgo sea medio. SKILL.md §5.2 y el guardia deberían cubrir la actualización del borrador de una tarea suelta desbloqueada (como §Tanda), o §Desbloqueo decir qué hace el director con ese borrador.",
+      "firma": "pr/borrador-de-bloqueo-tras-desbloqueo",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-108", "DF-008"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "gh api -X POST repos/smorales-ia/asistente_trading/pulls …", "extracto": "A pull request already exists for smorales-ia:fabrica/31-viernes-indices-oro-plata" },
+        { "comando": "gh api (actualización) repos/smorales-ia/asistente_trading/pulls/33 …", "extracto": "la API de GitHub es solo lectura aquí" }
+      ],
+      "destino_sugerido": "skill",
+      "verificable_con_codigo": true,
       "severidad": "media",
       "confianza": "medida"
     }

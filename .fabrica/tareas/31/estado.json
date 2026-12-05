@@ -2,7 +2,7 @@
   "id": "31",
   "titulo": "[pedido] Viernes en índices, oro y plata: la señal del viernes se coloca para el lunes (SC-15 y SC-16)",
   "rama": "fabrica/31-viernes-indices-oro-plata",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "medio",
   "bloqueo": null,
@@ -123,6 +123,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2026-12-05T07:58:15.504Z",
+      "sesion": "cse_019NUukArTRZ6vZUdMLtci78"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/33",
+      "fecha": "2026-12-05T08:00:08.508Z",
       "sesion": "cse_019NUukArTRZ6vZUdMLtci78"
     }
   ],
