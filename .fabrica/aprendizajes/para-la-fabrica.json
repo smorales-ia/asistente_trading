@@ -648,6 +648,26 @@
       ],
       "tarea": 30,
       "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "secretos/grep-falso-positivo-ce2",
+      "alcance": "factory",
+      "resumen": "El barrido de secretos por palabra pesca siempre la frase estándar de CE2 de la spec («ninguna línea agregada con un secreto»): falso positivo fijo en toda tarea.",
+      "sintoma": "Al grepear las líneas agregadas con palabras como secret|token|api-key, la única coincidencia fue el texto de los criterios estándar de 01-spec.md (línea 72), no un valor.",
+      "causa_raiz": "La plantilla de spec repite literalmente la palabra «secreto» en CE2; un barrido por palabra la encuentra siempre.",
+      "prevencion": "Que el agente revisor-seguridad traiga en su prompt el patrón de barrido por forma de valor (no por palabra), para que el informe no arrastre este falso positivo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/31/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 45
+        },
+        {
+          "ruta": ".fabrica/tareas/31/01-spec.md",
+          "linea": 72
+        }
+      ],
+      "tarea": 31,
+      "version_fabrica": "1.1.1"
     }
   ]
 }

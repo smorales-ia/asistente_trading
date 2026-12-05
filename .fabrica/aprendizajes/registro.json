@@ -6,6 +6,7 @@
     7,
     29,
     30,
+    31,
     32
   ],
   "sesiones_procesadas": [
@@ -139,6 +140,7 @@
         "factory/vuelta-medir-antes-de-tocar",
         "metodo/medir-la-premisa",
         "metodo/medir-premisa-archivo-real",
+        "metodo/premisa-medida",
         "metodo/premisa-medida-cambio-minimo",
         "metodo/premisa-usos-compartidos",
         "recepcion/archivos-probables-vs-spec"
@@ -161,6 +163,11 @@
         },
         {
           "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 31,
           "fecha": "2026-12-05",
           "fuga": false
         }
@@ -420,6 +427,11 @@
           "issue": 32,
           "fecha": "2026-12-05",
           "fuga": true
+        },
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
         }
       ],
       "fugas": 3,
@@ -1514,8 +1526,11 @@
       "guarda": null,
       "alias": [
         "entorno/dependencias-incompletas-nube",
+        "entorno/monorepo-dependencias-parciales",
         "entorno/node-modules-faltante",
-        "nube/instalar-dependencias-antes-de-vitest"
+        "entorno/node-modules-incompletos",
+        "nube/instalar-dependencias-antes-de-vitest",
+        "tests/typecheck-por-paquete"
       ],
       "ocurrencias": [
         {
@@ -1530,6 +1545,11 @@
         },
         {
           "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 31,
           "fecha": "2026-12-05",
           "fuga": false
         }
@@ -2133,13 +2153,20 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "tests/radar-core-puro"
+      ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
           "fuga": false
         }
       ],
@@ -2624,13 +2651,20 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "factory/captura-fuera-de-schema"
+      ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
           "fuga": false
         }
       ],
@@ -2949,10 +2983,17 @@
       "creada": "2026-12-05",
       "ultima_cita": "2026-12-05",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "tests/criterio-regresion-pasa-en-rojo"
+      ],
       "ocurrencias": [
         {
           "issue": 29,
+          "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 31,
           "fecha": "2026-12-05",
           "fuga": false
         }
@@ -2960,7 +3001,8 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "captura"
+      "destino_actual": "captura",
+      "nota": "Dos tareas (#29 y #31): un criterio que ya pasa antes de construir queda como guarda de regresión si otro criterio da el rojo que obliga el cambio. Decisión correcta las dos veces, sin costo; candidata a RO de tests en el próximo barrido si vuelve como inconveniente (el PR de reglas tiene hoy 10 propuestas)."
     },
     "metodo/omision-declarada-no-por-estado-del-disco": {
       "alcance": "proyecto",
@@ -3204,6 +3246,11 @@
           "issue": 32,
           "fecha": "2026-12-05",
           "fuga": false
+        },
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
         }
       ],
       "fugas": 0,
@@ -3445,18 +3492,204 @@
       "carpetas": [],
       "escalon": "captura",
       "destino_actual": "captura"
+    },
+    "spec/viernes-validez-4h": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "RN-37 (Spec 1.2.0, línea 530) deja la orden del viernes válida hasta el cierre del lunes; RN-06 (línea 392) la deja una vela. En 4h no se sabe cuál manda. Volvió de spec/viernes-rn12-rf07-rn37 (alias de spec/huecos-tanda-1).",
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)"
+    },
+    "spec/viernes-feriados": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "RF-07 (Spec 1.2.0, línea 270) dice «la señal del jueves no se coloca»; #31 implementó «el freno mira la vela de llenado» (issue #31, línea 18). Difieren si el viernes no hay sesión (feriado).",
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)"
+    },
+    "metodo/spec-reemplaza-tests-previos": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "secretos/grep-falso-positivo-ce2": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/riesgo-motor-compartido": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · regla aplicada (riesgo.reglas_proyecto de factory.config.json clasificó bien el motor compartido)"
+    },
+    "spec/prereg-desalineado-con-motor": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Dos capturas de #31 (revisor-riesgo-02 y auditor-ciego-03). El desfase de esa tarea ya se cerró: el PR #38 dejó packages/backtest/config/prereg.md línea 30 con índices, oro y plata. El pedido es el aviso automático para la próxima vez.",
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)"
+    },
+    "spec/viernes-sin-vela-siguiente": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "En vivo la serie termina en la vela de señal: simular.ts:286-287 no aplica el freno sin velas[i + 1]. No es una pregunta para Sergio (RN-37 ya nombra el calendario como fuente): la RF del radar que use radar-core debe pasarle la próxima sesión y tener un criterio para la señal del jueves.",
+      "escalon": "captura",
+      "destino_actual": "captura · para la spec de la Tanda 2 (RN-37 «calendario»)"
+    },
+    "reglas/prereg-ok-skill-vs-claude-md": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Costo alto: tres bloqueos de la recepción de #31 (60 min). CLAUDE.md permite tocar un parámetro pre-registrado con tarea y OK de Sergio; la línea de recepción de la skill reglas-proyecto lo frena sin excepción.",
+      "escalon": "bitacora",
+      "destino_actual": "bitácora 2026-12-05 (tarea #31) · propuesta [.claude] en el PR «Aprendizajes · reglas» (skill reglas-proyecto §Qué mira cada agente · recepción)"
+    },
+    "pr/borrador-de-bloqueo-tras-desbloqueo": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "El PR #33 quedó borrador con el título del bloqueo; se mergeó después. Si vuelve, pedirle al director síntoma, causa y prevención para enviarla.",
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
     }
   },
   "lapidas": {},
   "salud": {
     "fecha": "2026-12-05",
-    "ventana_tareas": 4,
+    "ventana_tareas": 5,
     "vueltas_promedio_aprobador": 1,
     "vueltas_extra_promedio": 0,
-    "gates_rojos_por_tarea": 0.75,
+    "gates_rojos_por_tarea": 0.6,
     "auditorias_falla": 0,
     "fugas_30d": 2,
-    "no_encontrado_por_tarea": 17,
+    "no_encontrado_por_tarea": 14.2,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.706,
@@ -3466,7 +3699,7 @@
     },
     "fugas": 5,
     "fabrica": {
-      "enviadas": 32,
+      "enviadas": 33,
       "respondidas": 23,
       "fugas_fa": 5
     },
@@ -3649,6 +3882,30 @@
       "firma": "factory/riesgo-origen-de-datos-backtest",
       "titulo": "Sube a riesgo medio la tabla que decide de qué fuente salen las velas del backtest",
       "cuerpo": "Qué pasó: en la tarea #32 el script de riesgo dio «bajo» (sin motivos) a un cambio en packages/backtest/src/velas/origen.ts, la tabla que decide de qué fuente salen las velas de cada activo, o sea qué datos entran al backtest. El revisor de riesgo lo subió a medio por juicio. Es el mismo patrón del pedido factory/riesgo-workflow-fuera-de-github, con otro archivo.\nEvidencia: .fabrica/tareas/32/aprendizajes/07-revisor-riesgo.json (revisor-riesgo-01): node scripts/fabrica/riesgo.mjs origin/dev HEAD dio nivel bajo, motivos vacíos.\nQué check y en qué archivo: una regla «medio» en riesgo.reglas_proyecto de factory.config.json para packages/backtest/src/velas/origen.ts (motivo: cambia de qué fuente salen las velas del backtest; excepto_tests: true). Ese archivo lo cambia solo Sergio.",
+      "pedido": "2026-12-05"
+    },
+    {
+      "clave": "spec/viernes-validez-4h",
+      "tipo": "decision-de-producto",
+      "firma": "spec/viernes-validez-4h",
+      "titulo": "En 4 horas, ¿la orden de una señal del viernes vale hasta el cierre del lunes o una sola vela?",
+      "cuerpo": "Qué pasó: en la tarea #31 (señal del viernes para el lunes) la Spec 1.2.0 dice en RN-37 (línea 530) que la orden del viernes «vale hasta el cierre del lunes», y en RN-06 (línea 392) que una orden vale hasta el próximo cierre, o sea una vela. En gráfico diario es lo mismo; en 4 horas no.\nEvidencia: .fabrica/tareas/31/aprendizajes/01-redactor-spec.json (redactor-spec-01).\nPregunta para ti: en 4 horas, ¿la orden del viernes vale hasta el cierre del lunes o solo una vela de 4 horas?\nQué check: pnpm spec:check y pnpm spec:mapa después del cambio de la Spec.",
+      "pedido": "2026-12-05"
+    },
+    {
+      "clave": "spec/viernes-feriados",
+      "tipo": "decision-de-producto",
+      "firma": "spec/viernes-feriados",
+      "titulo": "Si el viernes es feriado, ¿se coloca la señal del jueves en índices, oro y plata?",
+      "cuerpo": "Qué pasó: la Spec 1.2.0, RF-07 (línea 270), dice «la señal del jueves no se coloca». La tarea #31 lo construyó mirando el día en que se llenaría la orden: si el viernes no hay mercado (feriado), la señal del jueves se llenaría el lunes y hoy sí se coloca. La Spec, al pie de la letra, diría que no.\nEvidencia: .fabrica/tareas/31/aprendizajes/01-redactor-spec.json (redactor-spec-02); .fabrica/tareas/31/issue.md línea 18.\nPregunta para ti: si el viernes es feriado, ¿la señal del jueves se coloca para el lunes (como quedó) o no se coloca (como dice la Spec)?\nQué check: vetos-simular.test.ts, criterio C5 caso (a), y pnpm spec:check si cambia la Spec.",
+      "pedido": "2026-12-05"
+    },
+    {
+      "clave": "spec/prereg-desalineado-con-motor",
+      "tipo": "aprendizaje-a-codigo",
+      "firma": "spec/prereg-desalineado-con-motor",
+      "titulo": "Aviso si el freno del viernes del motor y el pre-registro nombran activos distintos",
+      "cuerpo": "Qué pasó: en la tarea #31 el motor empezó a frenar el viernes también la plata, mientras el pre-registro (packages/backtest/config/prereg.md, línea 30) todavía decía solo índices y oro; quedó parejo cuando entró el PR #38, hecho a mano.\nEvidencia: .fabrica/tareas/31/aprendizajes/07-revisor-riesgo.json (revisor-riesgo-02) y 08-auditor-ciego.json (auditor-ciego-03); .fabrica/tareas/31/01-spec.md línea 142.\nQué check y en qué archivo: un script de producto en scripts/producto/ que lea las clases de bloqueaViernes en packages/radar-core/src/motor/vetos.ts y compruebe que cada una aparece en la línea «Fin de semana (RN-12, RN-37)» de prereg.md; como aviso (no error) en el gate. No cambia prereg.md.",
       "pedido": "2026-12-05"
     }
   ]
