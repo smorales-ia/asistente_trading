@@ -1,4 +1,4 @@
-BLOQUEADO: decisión de producto — ¿confirmas el cambio de la línea «Fin de semana (RN-12)» de `packages/backtest/config/prereg.md` (pre-registro, riesgo alto) y el recálculo de su `canonical_hash`? El issue dice «pregunta 1 = A» y la Spec v1.2.0 ya trae RF-07 y RN-37 con esa regla; falta tu OK explícito para tocar un parámetro pre-registrado (CLAUDE.md «Cosas que no debe hacer», skill `reglas-proyecto` §Qué mira cada agente).
+BLOQUEADO: parámetro pre-registrado — el pedido toca `packages/backtest/config/prereg.md` (línea «Fin de semana (RN-12)» y su `canonical_hash`, riesgo alto); la skill `reglas-proyecto` §Qué mira cada agente lo frena con causa. Hay OK escrito de Sergio en el issue (5-dic-2026) y la decisión de producto ya está tomada (pregunta 1 = A en `docs/_planes/RESPUESTAS_TANDA1-20261128.md`; RF-07 y RN-37 de la Spec v1.2.0). Falta que `<responsable>` confirme que ese OK basta para liberar el cambio de pre-registro: CLAUDE.md lo permite con tarea y OK de Sergio, la skill no tiene esa excepción y, según la regla de la fábrica, gana la skill.
 
 # Recepción · tarea 31 (issue #31)
 

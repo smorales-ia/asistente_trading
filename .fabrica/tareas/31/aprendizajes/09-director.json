@@ -3,11 +3,11 @@
   "issue": 31,
   "agente": "director",
   "modelo": "claude-opus-5-5",
-  "sesion": "cse_019NUukA2Cn1TqPdfojFLTND",
-  "fecha": "2026-12-05T03:45:00Z",
+  "sesion": "cse_019NUukA7eSjuZJf3ZktDb5U",
+  "fecha": "2026-12-05T04:00:00Z",
   "paso": "recepcion",
   "operacion": {
-    "minutos": 7,
+    "minutos": 6,
     "relanzados": [],
     "bloqueos_guardia": []
   },
@@ -16,13 +16,13 @@
     {
       "id": "director-01",
       "tipo": "leccion",
-      "resumen": "Desbloquear un pedido integrando la decisión en la Spec no basta si el pedido también toca packages/backtest/config/** (pre-registro): la recepción vuelve a bloquear pidiendo el OK explícito del responsable para ese archivo. Al desbloquear, el issue debe traer ese OK escrito (p. ej. «autorizo cambiar prereg.md y su canonical_hash»).",
-      "firma": "pedido/prereg-sin-ok-explicito",
+      "resumen": "Tercer bloqueo de #31 en recepción: aun con el OK escrito de Sergio en el issue, la recepción bloquea porque la skill reglas-proyecto prohíbe tocar packages/backtest/config/** sin la excepción «con tarea y OK de Sergio» que sí trae CLAUDE.md; y la regla es «si choca, gana la skill». Mientras la skill no tenga esa excepción (o un criterio de cómo se acredita el OK), cada desbloqueo de un pedido que toque el pre-registro vuelve a bloquearse.",
+      "firma": "reglas/prereg-ok-skill-vs-claude-md",
       "alcance": "proyecto",
       "reglas_relacionadas": ["RN-12", "RF-07", "RN-37", "DF-108"],
       "fuga": false,
       "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 31 recepcion ok", "extracto": "00-recepcion.md declara BLOQUEADO: usa «bloquear» con su motivo" }],
-      "destino_sugerido": "ninguno",
+      "destino_sugerido": "skill",
       "verificable_con_codigo": false,
       "severidad": "media",
       "confianza": "medida"

@@ -2,10 +2,14 @@
   "id": "31",
   "titulo": "[pedido] Viernes en índices, oro y plata: la señal del viernes se coloca para el lunes (SC-15 y SC-16)",
   "rama": "fabrica/31-viernes-indices-oro-plata",
-  "etapa": "recepcion",
+  "etapa": "bloqueada",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "recepcion",
+    "motivo": "recepcion: parámetro pre-registrado — el pedido cambia la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md y su canonical_hash; la skill reglas-proyecto no trae la excepción «con tarea y OK de Sergio» que sí da CLAUDE.md, y si chocan gana la skill",
+    "fecha": "2026-12-05T03:54:53.934Z"
+  },
   "espera": null,
   "historial": [
     {
@@ -46,6 +50,12 @@
       "etapa": "recepcion",
       "resultado": "reanudada",
       "fecha": "2026-12-05T03:53:48.608Z",
+      "sesion": "cse_019NUukA7eSjuZJf3ZktDb5U"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "BLOQUEADO: recepcion: parámetro pre-registrado — el pedido cambia la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md y su canonical_hash; la skill reglas-proyecto no trae la excepción «con tarea y OK de Sergio» que sí da CLAUDE.md, y si chocan gana la skill",
+      "fecha": "2026-12-05T03:54:53.934Z",
       "sesion": "cse_019NUukA7eSjuZJf3ZktDb5U"
     }
   ],
