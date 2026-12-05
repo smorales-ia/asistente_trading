@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 31,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T08:00:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA-138 · Carril · CE1–CE4", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/01-spec.md", "seccion": "§3 alcance · §5 C1–C8 · S2 · S5", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-07 · RN-06 · RN-12 · RN-37", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md", "seccion": "l. 270 (RF-07) · l. 392-398 (RN-06, RN-12) · l. 530 (RN-37)", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Qué mira el auditor · radar-core sin dependencias · deno check", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§1.5 · auditor", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se instala Deno en la nube para `pnpm deno:check`?",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", ".claude/skills/fabrica/referencia.md"],
+        "respuesta_hallada_en": "package.json: `deno` 2.9.6 es devDependency; `pnpm install --frozen-lockfile` deja el binario y `deno:check` corre"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de instalar, `pnpm test` y `pnpm typecheck` salían rojos por dependencias ausentes de apps/dashboard y sin deno; FA-138 evitó un FALLA falso.",
+      "sintoma": "`next: not found`, `Cannot find package 'class-variance-authority'`, `spawnSync deno ENOENT` con node_modules presente en la raíz.",
+      "causa_raiz": "node_modules de la raíz existía pero faltaban los paquetes de apps/dashboard y el devDependency `deno`; `test -d node_modules` no basta como señal de instalación completa en un monorepo.",
+      "solucion": "`pnpm install --frozen-lockfile` (exit 0) y repetir test, typecheck, lint y deno:check: todo verde.",
+      "prevencion": "En la nube correr siempre `pnpm install --frozen-lockfile` antes del gate, aunque exista node_modules en la raíz; un rojo por módulo ausente no es un rojo del diff.",
+      "firma": "entorno/monorepo-dependencias-parciales",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "apps/dashboard typecheck: sh: 1: next: not found" },
+        { "comando": "pnpm install --frozen-lockfile && pnpm test", "extracto": "radar-core 135 passed · dashboard 63 passed · backtest 221 passed · exit 0" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".fabrica/brain/reglas.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El guard de FA-138 podría comprobar `node_modules/.pnpm` y los `node_modules` de cada workspace, no solo la raíz.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El freno del viernes mira `a.velas[i + 1]`; en vivo (última vela cerrada) no existe y «no aplica»: la señal del jueves se colocaría en el radar hasta que RN-37 traiga el calendario de sesiones.",
+      "sintoma": "simular.ts:286-287: `const llenado = a.velas[i + 1]; if (llenado !== undefined && bloqueaViernes(...))`. Con la serie terminada en la vela de señal, el freno no actúa.",
+      "causa_raiz": "La spec de #31 define la vela de llenado como la siguiente del activo (S2) y deja la ventana del radar y la fuente «calendario» de RN-37 para la Tanda 2 (§3 NO). Conforme hoy; es una decisión que la RF del radar debe cerrar.",
+      "solucion": "Ninguna en esta tarea (fuera de alcance). La RF de la Tanda 2 que use `radar-core` para decidir en vivo debe inyectar la fecha de la próxima sesión (calendario) en vez de depender de `velas[i + 1]`.",
+      "prevencion": "Al especificar la Tanda 2 (RF-20 en adelante), citar RN-37 «calendario» y escribir un criterio: señal del jueves en índice, oro o plata con la serie terminada en el jueves → rechazada `viernes`.",
+      "firma": "spec/viernes-sin-vela-siguiente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-12", "RN-37", "RF-07"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/simular.ts", "linea": 286 },
+        { "ruta": ".fabrica/tareas/31/01-spec.md", "linea": 40, "extracto": "Si no hay vela siguiente, no aplica." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test futuro en radar-core: `simular` con velas hasta el jueves y clase `indice` debe rechazar `viernes` cuando reciba el calendario de sesiones.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "leccion",
+      "resumen": "Mientras no entre el PR #38, prereg.md l. 30 («sin entradas nuevas en índices y oro el viernes») contradice el motor; la spec lo manda a Pendientes del PR, que el director lo copie.",
+      "firma": "spec/prereg-desalineado-con-motor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-12"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/31/01-spec.md", "linea": 142 },
+        { "ruta": "packages/backtest/config/prereg.md", "linea": 30 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
