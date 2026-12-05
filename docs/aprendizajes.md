@@ -76,3 +76,20 @@ los pgTAP en cada PR que toca `supabase/**`.
 `factory/candado-falsos-positivos`, `factory/guardia-texto-leido-como-orden`, `entorno/node-modules-parcial-monorepo`,
 `supabase/pgtap-sin-docker-ni-ci`, entre otras). Lo del proyecto queda en el libro mayor: `reutilizacion/constante-dos-fuentes`
 (fuga de FA-125) y `spec/huecos-tanda-1` (80 huecos de la Spec que eran decisión de Sergio, casi todos ya respondidos).
+
+### 2026-12-05 — #29 (SC-04): la Spec quedó con una cifra vieja y el probador midió el rojo sin dependencias
+**Contexto:** barrido ligero de la tarea #29 (S&P y Nasdaq solo en diario, sin hacer caer el bloque base; cerrada el
+5-dic-2026). `recolectar-senales.mjs tarea 29`: 1 vuelta, gate verde a la primera, 0 hallazgos, riesgo medio por
+juicio, 2 bloqueos del guardia, 11 capturas válidas.
+**Inconveniente:** (1) RN-26 y RF-18 de la Spec siguen diciendo «base = 30 corridas» y el borrador de respuestas dice
+26, pero con la decisión de Sergio el código arma 24; (2) el probador corrió Vitest en un clon sin `node_modules` y el
+primer rojo fue «Cannot find package 'yaml'», no el comportamiento (fuga de FA-138); (3) el guardia cortó el `gh api`
+del PR por el ampersand de «S&P» en el título; (4) `riesgo.mjs` dio «bajo» al plan de la matriz y el juicio lo subió a
+medio.
+**Causa raíz:** (1) la decisión SC-04 no se llevó todavía a la Spec; (2) la nube arranca sin dependencias; (3) el
+guardia lee el `&` como separador de comandos; (4) `riesgo.reglas_proyecto` no nombra `packages/backtest/src/matriz/`.
+**Solución aplicada:** el plan filtra con la tabla `ORIGEN` (una sola fuente de qué velas existen); `pnpm install
+--frozen-lockfile` antes de medir; título del PR sin ampersand; riesgo medio por juicio.
+**Prevención futura:** pregunta a Sergio por la cifra (issue pedido `spec/rn-26-base-sin-4h-indices`); el riesgo del
+plan y de la fuente del workflow va en el issue pedido `factory/riesgo-workflow-fuera-de-github`; el guardia y FA-138
+ya están en el buzón (`factory/guardia-texto-leido-como-orden`, `entorno/node-modules-parcial-monorepo`).

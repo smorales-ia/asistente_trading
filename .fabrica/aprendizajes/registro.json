@@ -3,7 +3,8 @@
   "version": 1,
   "actualizado": "2026-12-05",
   "tareas_procesadas": [
-    7
+    7,
+    29
   ],
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
@@ -130,16 +131,22 @@
       "destino_actual": "FA-48 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
       "alias": [
         "factory/vuelta-medir-antes-de-tocar",
-        "metodo/medir-la-premisa"
+        "metodo/medir-la-premisa",
+        "metodo/premisa-usos-compartidos"
       ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 29,
+          "fecha": "2026-12-05",
           "fuga": false
         }
       ],
@@ -193,18 +200,24 @@
       "destino_actual": "FA-111 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
       "alias": [
         "factory/borrador-pgtap-del-probador-copiado-por-constructor",
         "metodo/contrastar-informe-con-disco",
         "metodo/diff-de-la-vuelta-antes-de-rehacer",
-        "metodo/vuelta-recomprobar-contra-sha-revisado"
+        "metodo/vuelta-recomprobar-contra-sha-revisado",
+        "tests/cli-backtest-conexion-solo-en-prueba"
       ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 29,
+          "fecha": "2026-12-05",
           "fuga": false
         }
       ],
@@ -222,16 +235,22 @@
       "destino_actual": "FA-125 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
       "alias": [
-        "metodo/reutilizar-antes-de-crear"
+        "metodo/reutilizar-antes-de-crear",
+        "reutilizar/fuente-unica-de-combinaciones-construibles"
       ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
           "fuga": true
+        },
+        {
+          "issue": 29,
+          "fecha": "2026-12-05",
+          "fuga": false
         }
       ],
       "fugas": 1,
@@ -357,7 +376,7 @@
       "destino_actual": "FA-138 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
       "alias": [],
       "ocurrencias": [
@@ -365,9 +384,14 @@
           "issue": 7,
           "fecha": "2026-11-28",
           "fuga": true
+        },
+        {
+          "issue": 29,
+          "fecha": "2026-12-05",
+          "fuga": true
         }
       ],
-      "fugas": 1,
+      "fugas": 2,
       "carpetas": [],
       "fa": "FA-138",
       "respondida": "2026-11-25",
@@ -1451,15 +1475,21 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
       "alias": [
-        "entorno/dependencias-incompletas-nube"
+        "entorno/dependencias-incompletas-nube",
+        "nube/instalar-dependencias-antes-de-vitest"
       ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 29,
+          "fecha": "2026-12-05",
           "fuga": false
         }
       ],
@@ -2122,18 +2152,24 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
       "alias": [
         "comandos/grep-con-nombres-de-rutas-de-la-fabrica",
         "comandos/guardia-claude-en-patron-grep",
         "comandos/guardia-env-en-patron-grep",
-        "comandos/guardia-nombre-carpeta-fabrica-en-grep"
+        "comandos/guardia-nombre-carpeta-fabrica-en-grep",
+        "comandos/titulo-pr-sin-ampersand"
       ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 29,
+          "fecha": "2026-12-05",
           "fuga": false
         }
       ],
@@ -2767,13 +2803,20 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "factory/riesgo-plan-matriz-backtest"
+      ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 29,
+          "fecha": "2026-12-05",
           "fuga": false
         }
       ],
@@ -2822,6 +2865,89 @@
       "carpetas": [],
       "escalon": "captura",
       "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "spec/rn-26-base-sin-4h-indices": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [
+        "spec/cifra-derivada-sin-recalcular",
+        "spec/cifra-desactualizada-por-decision"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 29,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)"
+    },
+    "tests/guarda-que-ya-pasa-en-rojo": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 29,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "metodo/omision-declarada-no-por-estado-del-disco": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 29,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "tests/verificar-test-lento-con-verbose": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 29,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
     }
   },
   "lapidas": {},
@@ -2979,5 +3105,14 @@
     "esquema-supabase": 60,
     "otro": 90
   },
-  "issues_pedidos": []
+  "issues_pedidos": [
+    {
+      "clave": "spec/rn-26-base-sin-4h-indices",
+      "tipo": "decision-de-producto",
+      "firma": "spec/rn-26-base-sin-4h-indices",
+      "titulo": "La Spec todavía dice 30 corridas en el bloque base; con S&P y Nasdaq solo en diario son 24",
+      "cuerpo": "Qué pasó: en la tarea #29 (SC-04) decidiste que S&P y Nasdaq se prueban solo en diario. El código ya arma 24 corridas en el bloque base, pero la Spec (RN-26, tabla «base = 3 estrategias × 5 activos × 2 timeframes = 30», cerca de la línea 466, y RF-18) sigue diciendo 30, y el borrador de respuestas decía 26.\nEvidencia: .fabrica/tareas/29/aprendizajes/01-redactor-spec.json (ítems redactor-spec-01 y 02) y 08-auditor-ciego.json (auditor-01).\nPregunta para ti: ¿confirmas que la Spec pase a decir 24 corridas en el bloque base (SE-06, con su cambio de versión)?\nQué check: pnpm spec:check y pnpm spec:mapa después del cambio de la Spec.",
+      "pedido": "2026-12-05"
+    }
+  ]
 }
