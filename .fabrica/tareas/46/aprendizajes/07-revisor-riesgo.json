@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T13:50:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto · frenos.limite_lineas_riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/05-rev-codigo.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/46/06-aprobacion.json", "seccion": "descartes (vacío)", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/descargar.ts", "seccion": "meses-sin-datos.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Riesgo bajo sin subir por juicio: lógica nueva con tests C1–C12, sin base, secretos ni producción; la marca de meses vacíos que señaló seguridad no persiste fuera del PC.",
+      "sintoma": "El hallazgo baja de seguridad describe una marca «irreversible» de meses sin datos tras un 200 vacío de Yahoo.",
+      "causa_raiz": "data/meses-sin-datos.json está fuera de git (.gitignore data/* salvo manifest.json) y la corrida solo sube el manifiesto y data/raw/: es reversible borrando el archivo.",
+      "prevencion": "Antes de subir el nivel por una «escritura irreversible», comprobar dónde persiste el archivo (git, bucket, base); si es local y fuera de git, no es irreversible.",
+      "firma": "factory/riesgo-persistencia-de-marca",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{ \"nivel\": \"bajo\", \"auto_merge\": true, \"motivos\": [], \"lineas\": 71, \"lineas_tests\": 261 }" },
+        { "comando": "grep -n data .gitignore", "extracto": "16:packages/backtest/data/*  17:!packages/backtest/data/manifest.json" },
+        { "ruta": "packages/backtest/src/datos/descargar.ts", "linea": 155, "extracto": "const vacios = pedidos.filter((m) => !guardados.includes(m) && !hechos.has(m))" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
