@@ -1,0 +1,175 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T15:30:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "seccion": "historial: bloqueo FA-137 y desbloqueo", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/tanda.md", "seccion": "Preguntas para Sergio (RF-15, RF-17 P1)", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos, EXCLUYE_FABRICA", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-15, §3.2, §8.2, §8.3", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.2, RF-15 a RF-17, §8.1, §8.2, §8.3 Entrar, §4.4", "util": "si" },
+      { "ruta": "supabase/config.toml", "seccion": "[auth] líneas 168-185", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "seccion": "§3 NO, §4, S11-S13", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-17.md", "seccion": "§3 NO línea 32, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-13.md", "seccion": "§3 NO línea 90", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "seccion": "§3 NO línea 47", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué RF construye la pantalla Entrar (/entrar, magic link) a la que RF-15 redirige sin sesión?",
+        "donde_busco": ["Spec §3.3 RF-15", "Spec §4.3 RF-20..RF-39", "Spec §4.4", "Spec §8.3 fila Entrar"]
+      },
+      {
+        "pregunta": "¿De dónde sale el ✓ de los criterios que una corrida cumple, si backtests solo guarda en motivo los que fallan?",
+        "donde_busco": ["Spec §3.2 Detalle", "Spec §8.2 Detalle", "Spec §6.2 backtests", "01-spec-RF-11.md"]
+      },
+      {
+        "pregunta": "¿Qué es el params_hash vigente del pie de Corridas y de dónde sale summary.csv para descargar?",
+        "donde_busco": ["Spec §3.2", "Spec §2.5", "Spec §6.2 preregistros", "01-spec-RF-10.md", "01-spec-RF-12.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-15 redirige sin sesión a /entrar, pero la pantalla Entrar (magic link) solo aparece en §4.4 y §8.3 (IF-02, Tanda 2) sin RF propia; la spec la incluye mínima en RF-15 para que IF-01 se pueda abrir en la Tanda 1.",
+      "firma": "spec/pantalla-entrar-sin-rf",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 277, "extracto": "sin sesión redirige a `/entrar`" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 356, "extracto": "Entrada con magic link (`/entrar`). Detalle visual en §8.3." },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 729, "extracto": "| Entrar | Correo → magic link | Supabase Auth | — |" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-15"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "apps/dashboard/app/entrar/acciones.test.ts › C21",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§3.2 y §8.2 piden criterios evaluados uno a uno con ✓/✗, pero §6.2 solo guarda motivo (los que fallan) y criterios_version; la spec muestra solo los motivos y un ✓ global.",
+      "firma": "spec/criterios-uno-a-uno-sin-dato",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 251, "extracto": "motivos de descarte, criterios evaluados uno a uno" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 715, "extracto": "tabla de criterios (criterio · valor · umbral · ✓/✗ con texto)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-15", "RF-11", "RN-28"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "apps/dashboard/app/backtest/corridas/[codigo]/page.test.tsx › C17",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no define el «params_hash vigente» del pie de Corridas ni de dónde sale el summary.csv que se descarga (§2.5 dice que se sube a Storage, sin RF que lo suba). La spec usa la última corrida del pre-registro vigente y genera el CSV desde la base.",
+      "firma": "spec/params-hash-vigente-y-summary-csv",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 250, "extracto": "`params_hash` vigente | Abrir detalle; descargar `summary.csv`" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-15", "RF-10", "RF-12"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "apps/dashboard/app/backtest/summary.csv/route.test.ts › C12",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El semáforo aprobada/descartada de IF-01 no tiene color asignado para descartada: la paleta reserva rojo para «sistema» y ámbar para «cerrar / atención». La spec usa rojo con texto e icono.",
+      "firma": "spec/color-descartada-if01",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 705, "extracto": "semáforo verde `#15803D` (señal), ámbar `#D97706` (cerrar / atención), rojo `#B91C1C` (sistema)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-15"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "apps/dashboard/app/backtest/page.test.tsx › C6",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_tomada",
+      "resumen": "RF-15 y RF-16 fijaban dos formatos de número distintos en la misma consola (2 decimales fijos frente a «hasta 2»). La reescritura de RF-15 adopta el de RF-16 S13 en lib/formato.ts para que haya un solo formateador.",
+      "firma": "spec/formato-numeros-consola-if01",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "linea": 353, "extracto": "número con `Intl.NumberFormat('es-CL')`, con hasta 2 decimales;" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-15.md", "extracto": "S14 · Un solo formato de números en la consola, el de RF-16 S13" }
+      ],
+      "destino_sugerido": "ninguno",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-15", "RF-16"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "apps/dashboard/app/backtest/corridas/[codigo]/page.test.tsx › C15 («1,1», «30 %»)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "dato_brain_falso",
+      "resumen": "RF-17 §3 NO deja a RF-15 «la redirección a /entrar para todo /backtest/**», pero RF-15 solo la exige en sus páginas; la toma el layout de INT-1 (C4). RF-13 §3 NO deja a RF-15 mostrar el informe, que la Spec §3.2 no pide. Dos punteros «→ RF-15» que RF-15 no cubre literal.",
+      "firma": "spec/punteros-hermanas-a-rf15",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-17.md", "linea": 32, "extracto": "y la redirección a `/entrar` sin sesión para todo `/backtest/**` (→ RF-15" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-13.md", "linea": 90, "extracto": "Mostrar el informe en IF-01 (→ RF-15 a RF-17 de esta tanda #7 · Spec §3.2: ninguna pantalla lo nombra)." },
+        { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "linea": 50, "extracto": "Layout de `/backtest` (Server Component): llama `exigirSesion()` de RF-15 antes de pintar" }
+      ],
+      "destino_sugerido": "ninguno",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-13", "RF-15", "RF-17"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "dato_brain_falso",
+      "resumen": "RF-16 §4 lista apps/dashboard/next-env.d.ts como «crear (o reutilizar)», pero .gitignore ya lo ignora: el constructor no podrá dejarlo en el diff. RF-15 no lo lista.",
+      "firma": "spec/next-env-dts-ignorado",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "linea": 103, "extracto": "| `apps/dashboard/next-env.d.ts` | crear (o reutilizar) | tipos de Next |" }
+      ],
+      "destino_sugerido": "ninguno",
+      "alcance": "plataforma:nextjs",
+      "reglas_relacionadas": ["RF-16"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git check-ignore apps/dashboard/next-env.d.ts imprime la ruta",
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-08",
+      "tipo": "leccion",
+      "resumen": "criteriosCiegos acepta --exclude-dir=.fabrica en cualquier posición del grep (antes o después de la ruta) siempre que vaya seguido de espacio o comilla; ponerlo antes del patrón solo uniforma con las demás specs.",
+      "firma": "factory/exclude-fabrica-posicion",
+      "evidencia": [
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 131, "extracto": "const EXCLUYE_FABRICA = /(exclude|notmatch|notlike|!|\\^)[^|;&\\n]{0,20}\\.fabrica(?:[\\\\/]tareas)?[\\\\/]?(?:\\*{1,2}(?:[\\\\/]\\*{1,2})?)?(?=['\"\\s)|;&]|$)/i" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "alcance": "factory",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node -e con criteriosCiegos sobre un criterio con grep -rn ... ruta --exclude-dir=.fabrica: devuelve []",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

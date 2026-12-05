@@ -1,0 +1,122 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-11-27T20:20:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-03 §3 NO (dependencias) · §6 Riesgos · RF-04 §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Archivos · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/bloques/1/05-rev-seguridad.json", "seccion": "para no repetir lo ya revisado en el bloque 1", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Nube", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "plataformas · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Qué mira cada agente · §Base (dependencias)", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "§Nunca en tests ni en la factory", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué comportamientos trae por defecto dukascopy-node (red, procesos, archivos fuera del repo) y cuáles conviene apagar?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/", ".fabrica/tareas/7/01-spec.md"],
+        "respuesta_hallada_en": "node_modules/.pnpm/dukascopy-node@1.51.1/node_modules/dukascopy-node/dist/esm/chunk-C4M4JTYJ.js (defaultConfig wafMode 'auto', chromium.launch, ~/.dukascopy-node/waf-token.json) y pnpm-lock.yaml (playwright-core transitivo)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "Una dependencia que la spec nombra puede traer conductas que la spec no describe: leer sus transitivas en el lockfile y los valores por defecto que abren red, procesos o archivos.",
+      "sintoma": "dukascopy-node 1.51.1 (nombrada por RF-03) arrastra playwright-core y, con wafMode 'auto' por defecto, lanza un Chromium headless y escribe ~/.dukascopy-node/waf-token.json ante un desafío del WAF; el descargador no lo apaga y ningún test lo ve porque la librería está simulada.",
+      "causa_raiz": "La spec y el constructor miran la dependencia por su nombre y versión (RNF-04) pero no sus opciones por defecto ni sus dependencias transitivas; el gate solo comprueba que el lockfile instale congelado.",
+      "solucion": "Hallazgo medio: pasar wafMode 'off' y wafTokenCache false, y afirmarlo en el test que ya inspecciona los argumentos de la llamada.",
+      "prevencion": "Al revisar un diff que agrega una dependencia: (1) `git diff … -- pnpm-lock.yaml` y listar las transitivas nuevas (buscar navegadores, shells, clientes de red, hasBin, requiresBuild); (2) leer en node_modules el defaultConfig/opciones de la librería y apagar en la llamada lo que abra red, procesos o archivos fuera del repo; (3) afirmar esas opciones en un test que inspeccione los argumentos del mock.",
+      "firma": "secretos/dependencia-nueva-transitivas-y-defaults",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/dukascopy.ts", "linea": 53, "extracto": "const filas = (await getHistoricalRates({ instrument, dates, timeframe, format: 'json', priceType: 'bid', volumes: true, retryCount: 3, pauseBetweenRetriesMs: PAUSA_DUKASCOPY_MS, failAfterRetryCount: true })) — sin wafMode" },
+        { "ruta": "pnpm-lock.yaml", "linea": 837, "extracto": "dukascopy-node@1.51.1: dependencies: … playwright-core: 1.64.1" },
+        { "comando": "grep -nE 'wafMode\\s*[:=]\\s*\"[a-z-]+\"|wafTokenCache\\s*[:=]\\s*(true|false)' node_modules/.pnpm/dukascopy-node@1.51.1/node_modules/dukascopy-node/dist/esm/chunk-C4M4JTYJ.js", "extracto": "1744:  wafMode: \"auto\",\n1747:  wafTokenCache: true,\n16139:    wafMode = \"auto\",\n16142:    wafTokenCache = true," },
+        { "comando": "grep -nE 'chromium\\.launch|homedir\\(\\)' …/chunk-C4M4JTYJ.js", "extracto": "15771:  const browser = await chromium.launch({ … headless: true …\n15870: homedir(), \".dukascopy-node\", \"waf-token.json\"" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un check de la fábrica que, cuando el diff toca un lockfile, liste las dependencias transitivas nuevas y marque las que calcen con /playwright|puppeteer|chromium|selenium|node-pty|shelljs/ o traigan requiresBuild/hasBin, para que el revisor las mire a mano.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "La «bomba de red» global (vi.stubGlobal('fetch', lanza) + expect(bomba).not.toHaveBeenCalled()) con fetch inyectado deja comprobable en el propio test que la suite no sale a la red.",
+      "sintoma": "Sin esta afirmación, «los tests no usan la red» solo se podía creer leyendo el código; con ella, C20 y C21 fallan si algún camino usa globalThis.fetch.",
+      "prevencion": "Toda suite que envuelva un cliente de red con fetch inyectable debería tener un caso con la bomba global y el gemelo de presencia (el fetch inyectado sí se llamó).",
+      "firma": "tests/bomba-de-red-global",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["RF-03", "RF-04"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/descargar.test.ts", "linea": 228, "extracto": "vi.stubGlobal('fetch', bomba) … expect(f.mock.calls.length).toBeGreaterThan(0) // gemelo de presencia … expect(bomba).not.toHaveBeenCalled()" },
+        { "ruta": "packages/backtest/src/eventos/eventos.test.ts", "linea": 84, "extracto": "beforeEach(() => { bomba.mockClear(); vi.stubGlobal('fetch', bomba) }); afterEach(() => { expect(bomba).not.toHaveBeenCalled(); vi.unstubAllGlobals() })" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rl \"vi.stubGlobal('fetch'\" packages/*/src --include='*.test.ts' debe listar cada suite que envuelva un cliente HTTP.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un índice de archivos que hoy es local (data/manifest.json) y mañana llega de fuera (bucket de Storage en RF-17/RF-18) debe validar sus rutas antes de join(raiz, path), aunque hoy no haya vector.",
+      "sintoma": "leerManifiesto devuelve el JSON con un cast; leer.ts, verificar-datos.ts y descargar.ts hacen join(raiz, e.path) y leen; el filtro startsWith(carpeta) no frena un path con «..».",
+      "causa_raiz": "El lector se diseñó para un archivo que escribe el mismo código; las specs hermanas ya anuncian que el mismo manifiesto vendrá del bucket.",
+      "prevencion": "Cuando una spec hermana dice que un archivo local pasará a venir de un servicio, el lector se endurece en el bloque que lo crea (ruta relativa, sin «..», bajo la carpeta esperada, forma de cada campo).",
+      "firma": "api/ruta-de-indice-externo-sin-validar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03", "RF-17", "RF-18"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/manifiesto.ts", "linea": 44, "extracto": "return valor as EntradaManifiesto[]" },
+        { "ruta": "packages/backtest/src/datos/leer.ts", "linea": 23, "extracto": "leerVelas(readFileSync(join(raiz, e.path), 'utf8'), e.path)" },
+        { "ruta": "packages/backtest/src/datos/verificar-datos.ts", "linea": 20, "extracto": "const ruta = join(opciones.raiz, e.path)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un test en manifiesto.test.ts: un manifest.json con path 'data/raw/x/../../../etc/hosts' hace que leerManifiesto rechace nombrando la entrada.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Descomprimir bytes remotos con node:zlib sin maxOutputLength deja la corrida a merced de un ZIP que se expande a gigabytes; el checksum del mismo origen no protege de eso.",
+      "firma": "api/descompresion-sin-tope",
+      "alcance": "plataforma:node",
+      "reglas_relacionadas": ["RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/binance.ts", "linea": 43, "extracto": "if (metodo === 8) return inflateRawSync(datos).toString('utf8')" }
+      ],
+      "prevencion": "inflateRawSync(datos, { maxOutputLength }) con un tope acorde al dato esperado, y rechazar nombrando el archivo si se supera.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'inflateRawSync(\\|inflateSync(\\|gunzipSync(' packages/*/src --include='*.ts' | grep -v maxOutputLength debe salir vacío.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

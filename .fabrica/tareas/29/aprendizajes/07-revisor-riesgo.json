@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T03:20:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "issue": 29,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/29/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/06-aprobacion.json", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/origen.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un cambio en el plan de la matriz decide qué cubre la corrida prueba, que corre una sola vez (RN-25); el script lo marca bajo y el juicio lo sube a medio.",
+      "sintoma": "riesgo.mjs da bajo para packages/backtest/src/matriz/plan.ts porque ni el contrato ni riesgo.reglas_proyecto nombran la matriz.",
+      "causa_raiz": "Las reglas del proyecto protegen packages/backtest/config/** (pre-registro), pero no el código que arma la matriz de corridas, que fija qué combinaciones llegan a veto, vivas y al bloque prueba irreversible y qué cifra queda frente a RN-26.",
+      "solucion": "Juicio: nivel medio (auto-merge igual permitido); el PR debe decir que base pasa de 30 a 24 y que SE-06 sigue pendiente en la Spec.",
+      "prevencion": "Sumar una regla medio para el plan de la matriz en riesgo.reglas_proyecto.",
+      "firma": "factory/riesgo-plan-matriz-backtest",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-25", "RN-26", "RF-18", "RF-10"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{ \"nivel\": \"bajo\", \"auto_merge\": true, \"motivos\": [], \"lineas\": 6 }" },
+        { "ruta": "packages/backtest/src/matriz/plan.ts", "linea": 122, "extracto": "todasDiseno filtra TIMEFRAMES por ORIGEN[a]?.[tf]: base 30 -> 24, gestion y veto 10 -> 8 combinaciones" },
+        { "ruta": ".fabrica/tareas/29/01-spec.md", "extracto": "§6 Riesgo de datos: la primera corrida automática deja 24 filas base y no 30; prueba corre una sola vez (RN-25)" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Agregar a riesgo.reglas_proyecto de factory.config.json: { \"nivel\": \"medio\", \"patron\": \"packages/backtest/src/matriz/plan.ts\", \"motivo\": \"arma la matriz de corridas: decide qué cubre el bloque prueba, que corre una sola vez (RN-25)\", \"excepto_tests\": true }. Lo decide Sergio (FA-03).",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

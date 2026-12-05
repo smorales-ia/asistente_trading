@@ -1,0 +1,14 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "bloque": "1/9",
+  "pendientes": [],
+  "descartes": [],
+  "notas": [
+    "Gate ok en 3f0f0bd; los commits posteriores (10c4468, 0cecdd4) solo tocan la carpeta de la tarea: el código probado es el de HEAD.",
+    "Carril sin-ui: revisor-ux y revisor-ui no corren a propósito; seguridad y código aprobados, solo hallazgos baja (quedan como deuda: host de destino en la salida de prereg, escribir el hash después del GET, export de canonicalJson, firmar_preregistro sin es_dueno() por ser solo service_role según S3).",
+    "Verificado por el aprobador: vitest de los 4 archivos del candado 36/36 (RF-01 C1–C8, RF-02 C1–C3 y C5–C17), tests del candado sin cambios desde 9280182; RF-01 C9 (--verificar código 0 y, con ndx.json alterado en un temporal, código 1 nombrando ndx.json), C10, C11, C12 y RF-02 C4 con salida vacía o código esperado; CE1–CE3 OK (alcance.mjs verificar 7); supabase-validar.mjs código 0.",
+    "RF-02 C18–C21 (pgTAP): NO VERIFICABLE en la nube (sin Docker; spec S9). Leí la migración y el test: columnas, check del hash, índice único parcial, RLS, política única preregistros_leer, security definer con search_path vacío, P0001 en segunda firma e id inexistente, execute solo a service_role; calzan con los criterios. Lo corre una base local o el auditor revisa el SQL.",
+    "Pendientes del PR para Sergio (no son del constructor): velas sintéticas en vez de 300 reales por activo (RF-01 S1) y los null + supuestos de prereg.md §Pendientes, que quedan firmados así si el PR se mergea sin completarlos (RF-02 P1)."
+  ]
+}

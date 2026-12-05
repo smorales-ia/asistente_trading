@@ -1,0 +1,155 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-11-28T02:55:00Z",
+  "paso": "revision-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§El diff de la tarea · §Tanda · §Vueltas · §Escala de severidad",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "seccion": "Arquitectura de datos · Cosas que NO debe hacer",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/01-spec.md",
+        "seccion": "RF-18 §3, §4, C9–C13, C20, C25",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/03-construccion.md",
+        "seccion": "Vuelta 2 · archivos y pendientes atendidos",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/04-gate.json",
+        "seccion": "sha ef3c0c6 · 10 pasos",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/06-aprobacion.json",
+        "seccion": "pendientes de la vuelta 1 (solo rev-codigo, orquestar.ts:19)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/05-rev-seguridad.json",
+        "seccion": "informe de la vuelta 1 (qué quedó verificado y qué bajas quedaron)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/7/contexto.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": "docs/brain/ambientes.md",
+        "seccion": "§Variables · §GitHub Environments",
+        "util": "si"
+      },
+      {
+        "ruta": "factory.config.json",
+        "seccion": "repo.rama_integracion · plataformas.datos · riesgo.reglas_proyecto",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/aprendizajes.schema.json",
+        "seccion": "versión 3 · alcance",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "En una vuelta 2 de un bloque cuyo único cambio es el pendiente de otro revisor, ¿el revisor-seguridad debe releer entero cada archivo del bloque o basta con el diff de la vuelta más la comprobación de que el resto no cambió?",
+        "donde_busco": [
+          ".claude/skills/fabrica/referencia.md §Vueltas",
+          ".claude/skills/fabrica/referencia.md §Tanda"
+        ],
+        "respuesta_hallada_en": "Nada lo dice. Releí los archivos de código y el workflow (son 9, cortos) y comprobé con `git diff --stat 5e853ee..HEAD -- packages supabase` que solo cambió `orquestar.ts`; los 5 tests los cubrí con grep (stubs de red y uso de BLOQUES) y con la prueba de que no cambiaron."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta posterior, primero `git diff --stat <sha construcción anterior>..HEAD` sin `.fabrica`: si solo cambió lo que pidió el aprobador, la revisión anterior sigue valiendo y la nueva se concentra en ese diff.",
+      "sintoma": "La vuelta 2 del bloque 8 solo movió una constante (`BLOQUES`) a un import desde `matriz/plan.ts`; el informe de la vuelta 1 ya había verificado los otros 13 archivos del bloque.",
+      "causa_raiz": "Los informes 03–06 se sobrescriben por vuelta (referencia §Vueltas) pero el revisor no tiene regla de cuánto rehacer; sin medir el diff de la vuelta se tiende a repetir toda la revisión o a confiar en el informe del constructor (FA-111: se contrasta con el disco).",
+      "solucion": "Medí el diff de la vuelta (`825b3fd..HEAD` → solo `orquestar.ts` +1 −2) y el acumulado desde la construcción anterior (`5e853ee..HEAD -- packages supabase` → el mismo archivo), revisé el módulo importado (`plan.ts`: puro, solo `import type` de radar-core) y quién más importa `BLOQUES` (ningún test desde `orquestar.ts`), y cité en el informe que lo demás no cambió; las dos bajas de la vuelta 1 se repiten tal cual porque no estaban en `pendientes`.",
+      "prevencion": "En el agente revisor-seguridad: «en una vuelta K > 1, medir primero `git diff --stat <sha del gate de la vuelta K-1>..HEAD -- . ':(exclude).fabrica'`; lo que no cambió se cita del informe anterior con su evidencia, lo que cambió se lee entero junto con lo nuevo que importa».",
+      "firma": "metodo/diff-de-la-vuelta-antes-de-rehacer",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "git diff --stat 825b3fd..HEAD -- . ':(exclude).fabrica'",
+          "extracto": "packages/backtest/src/corrida/orquestar.ts | 3 +--\n 1 file changed, 1 insertion(+), 2 deletions(-)"
+        },
+        {
+          "comando": "grep -rn \"BLOQUES\" packages/backtest/src --include=*.ts | grep import",
+          "extracto": "packages/backtest/src/corrida/orquestar.ts:10:import { BLOQUES } from '../matriz/plan.ts'\npackages/backtest/src/matriz/correr.ts:28:import { BLOQUES, … } from './plan.ts'"
+        },
+        {
+          "ruta": "packages/backtest/src/matriz/plan.ts",
+          "linea": 5,
+          "extracto": "import type { Estrategia, Timeframe } from 'radar-core'"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un hallazgo bajo del revisor que el aprobador no pasó a `pendientes` se repite en la vuelta siguiente con la nota «sin cambio desde la vuelta K-1», no se baja ni se omite.",
+      "sintoma": "Las dos bajas de la vuelta 1 (secreto en el `env` del job durante `pnpm install`; celdas del issue sin neutralizar `@` ni Markdown) no estaban en `06-aprobacion.json → pendientes` y el constructor no las tocó (03-construccion.md: «no están en pendientes: no se tocaron»).",
+      "causa_raiz": "Los informes 05 se sobrescriben por vuelta; si el revisor omite lo que no cambió, el aprobador y el PR pierden el rastro de una superficie abierta aunque sea baja.",
+      "solucion": "Repetí los dos hallazgos con la misma severidad, archivo y línea, anteponiendo «Sin cambio desde la vuelta 1» en el detalle.",
+      "prevencion": "En referencia.md §Vueltas: «un revisor repite en su informe los hallazgos abiertos de la vuelta anterior que el aprobador no descartó, marcados «sin cambio»; así el informe de la última vuelta es la lista completa que ve el PR».",
+      "firma": "metodo/hallazgos-bajos-persisten-entre-vueltas",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/06-aprobacion.json",
+          "linea": 5,
+          "extracto": "\"pendientes\": [ \"[rev-codigo] packages/backtest/src/corrida/orquestar.ts:19 — borrar la constante local BLOQUES …\" ]  (ningún ítem de rev-seguridad)"
+        },
+        {
+          "ruta": ".fabrica/tareas/7/03-construccion.md",
+          "linea": 11,
+          "extracto": "Los dos hallazgos `baja` de rev-codigo (…) no están en `pendientes`: no se tocaron."
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para una vuelta K > 1: cada hallazgo de `bloques/<k>/…` o del commit de revisión anterior que no aparezca en `06-aprobacion.json → descartes` ni esté resuelto aparece en el `05-rev-<revisor>.json` de la vuelta K con el mismo `archivo`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

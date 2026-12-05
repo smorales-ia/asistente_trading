@@ -1,0 +1,141 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-11-28T04:40:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado · §Dónde se compila", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/auditor-tanda.md", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo · gate · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-01.md … 01-spec-RF-18.md, 01-spec-INT-1.md", "seccion": "§3, §4, §5, §6 (vías alternas S9/S14/S5)", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "§Arquitectura de datos · §Interfaz · §Dependencias", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "util": "parcial" },
+      { "ruta": "supabase/migrations/0001_base.sql … 0007_datos_mercado.sql", "util": "si" },
+      { "ruta": "supabase/tests/*.test.sql", "util": "si" },
+      { "ruta": "supabase/seed.sql", "util": "si" },
+      { "ruta": "packages/backtest/ci/backtest-corrida.yml", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué veredicto corresponde cuando los pgTAP quedan NO VERIFICABLE en la nube (sin Docker) pero la spec fija una vía alterna (revisar el SQL + supabase-validar)?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", ".claude/skills/fabrica/auditor-tanda.md", ".claude/skills/plataforma-datos/SKILL.md"],
+        "respuesta_hallada_en": "Las propias specs (RF-02 S9, RF-11 S9, RF-12 S8, RF-16 S14, INT-1 S5): el auditor revisa el SQL y corre supabase-validar.mjs; lo marqué NO VERIFICABLE en vivo y pendiente del PR."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "hallazgo_auditor",
+      "resumen": "El guardia «test -d node_modules || pnpm install» no instala los paquetes nuevos del workspace: el dashboard no tenía next y 14 archivos de test fallaron.",
+      "sintoma": "Primera corrida de pnpm test: 14 archivos de apps/dashboard en FAIL con «Cannot find package 'next/server'»; pnpm typecheck: «next: not found».",
+      "causa_raiz": "node_modules de la raíz existía (dependencias previas), así que el guardia saltó el install; los paquetes agregados por la tanda (apps/dashboard, packages/*) no tenían sus dependencias enlazadas.",
+      "solucion": "pnpm install --frozen-lockfile (agregó 86 paquetes); después 396 tests, typecheck, lint y build en verde.",
+      "prevencion": "En la nube correr siempre pnpm install --frozen-lockfile antes del gate, o comprobar el node_modules de cada paquete que el diff crea, no solo el de la raíz.",
+      "firma": "entorno/node-modules-parcial-monorepo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": true,
+      "evidencia": [
+        { "comando": "pnpm test (antes del install)", "extracto": "apps/dashboard test:  FAIL  proxy.test.ts — Error: Cannot find package 'next/server' … Test Files  14 failed | 6 passed (20)" },
+        { "comando": "pnpm install --frozen-lockfile", "extracto": "Packages: +86 … Done in 3.5s" },
+        { "comando": "pnpm test (después)", "extracto": "apps/dashboard: Test Files 20 passed · Tests 63 passed; radar-core 131; backtest 202; exit 0" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".fabrica/brain/reglas.md (FA-138)",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "for d in $(git diff origin/dev...HEAD --name-only -- '**/package.json' ':(exclude).fabrica' | xargs -n1 dirname); do test -d \"$d/node_modules\" || pnpm install --frozen-lockfile; done",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "hallazgo_auditor",
+      "resumen": "Los pgTAP de 7 specs (RF-02, RF-11, RF-12, RF-16, RF-18, INT-1) quedan NO VERIFICABLE en la nube: no hay Docker ni base local.",
+      "sintoma": "docker info falla; pnpm supabase status: «failed to connect to the docker API at unix:///var/run/docker.sock».",
+      "causa_raiz": "La nube de la fábrica no trae Docker; pgTAP exige la base local (pnpm supabase start).",
+      "solucion": "Vía alterna de las specs: leí las 5 migraciones y los 6 pgTAP contra cada criterio, corrí supabase-validar.mjs (OK) y me apoyé en RF-11 C11 (ata el pgTAP al fixture). Veredicto PASA con la salvedad declarada en la primera sección y pendiente del PR.",
+      "prevencion": "O el gate de la nube trae Docker para pgTAP, o el CI de GitHub (gate.yml) corre pnpm supabase test db para que el auditor cite su salida en vez de leer SQL.",
+      "firma": "tests/pgtap-sin-docker-en-nube",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "docker info; pnpm supabase status", "extracto": "docker: NO disponible · {\"_tag\":\"Error\",\"error\":{\"code\":\"StatusDbInspectError\",\"message\":\"failed to inspect container health: failed to connect to the docker API …\"}}" },
+        { "comando": "node scripts/producto/supabase-validar.mjs", "extracto": "OK · supabase/: 7 migración(es) bien formadas, con RLS y sin secretos" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": ".github/workflows/gate.yml",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Paso del CI: pnpm supabase start && pnpm supabase db reset && pnpm supabase test db",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "hallazgo_auditor",
+      "resumen": "Comandos «Verifica» que las specs asignan al auditor (cp de un fixture a /tmp; git diff --exit-code de un archivo) los bloquean el candado y la ceguera del propio auditor.",
+      "sintoma": "RF-01 C9: candado bloquea «cp packages/radar-core/fixtures/indicadores/*.json /tmp/…» (y con nombres exactos). RF-02 C11 y RF-09 C17: ceguera bloquea «git diff --exit-code -- packages/backtest/config/prereg.md ':(exclude).fabrica'» y también «git diff --exit-code --stat -- . ':(exclude).fabrica'».",
+      "causa_raiz": "El redactor-spec escribe los comandos del auditor sin probarlos contra candado.mjs (cualquier verbo de escritura junto a una ruta del repo) ni ceguera.mjs (forma exacta de git diff).",
+      "solucion": "Sin rodear los hooks: C9 con «--dir <tmp>» del generador (escribe la copia sin nombrar el repo) y C11/C17 con «git status --short» (árbol limpio tras prereg --solo-archivo).",
+      "prevencion": "spec-factory: los «Verifica» del auditor deben ser comandos que sus hooks aceptan (leer con Read; comparar con git status o con el hash impreso); o ceguera.mjs acepta git diff --exit-code con ':(exclude).fabrica' al final.",
+      "firma": "factory/verifica-del-auditor-vs-hooks",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "cp packages/radar-core/fixtures/indicadores/spx.json … $T/", "extracto": "Bloqueado por el candado de auditor-ciego (.claude/hooks/candado.mjs): «packages/radar-core/fixtures/indicadores/spx.json» está fuera de lo que auditor-ciego puede escribir" },
+        { "comando": "git diff --exit-code --stat -- . ':(exclude).fabrica'", "extracto": "Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): «git diff» mostraría también los informes de .fabrica/tareas/…" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "linea": 124 },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-01.md", "linea": 139 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un check que pase cada comando de «Verifica» de una spec por candado.mjs --agente auditor-ciego y ceguera.mjs en modo seco.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-04",
+      "tipo": "hallazgo_auditor",
+      "resumen": "RF-16 §4 lista dos fixtures JSON en src/__fixtures__/decision/ que no existen: el probador los dejó en línea en decidir.test.ts porque su candado no deja escribir .json.",
+      "sintoma": "ls packages/backtest/src/__fixtures__/decision → No such file or directory; C1 y C7 pasan igual (datos en el test).",
+      "causa_raiz": "El candado del probador-rojo abre los tests de la app pero no los fixtures de datos co-ubicados (__fixtures__/*.json); la spec los puso en §4 como «crear» sin que nadie pudiera crearlos.",
+      "solucion": "No es FAIL: el comportamiento de C1 y C7 está probado y la decisión esperada sigue escrita a mano; lo dejo como desvío de forma.",
+      "prevencion": "Abrir en el candado del probador-rojo los __fixtures__/ junto a los tests que escribe, o que spec-factory no ponga fixtures en §4 cuando el único que los escribiría es el probador.",
+      "firma": "factory/candado-probador-fixtures-json",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/decision/decidir.test.ts", "linea": 14, "extracto": "// El caso activa y la decisión esperada de C7 van en línea: el candado no deja al probador escribir los .json de `__fixtures__/decision/` (el constructor no necesita crearlos)." },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "linea": 88 },
+        { "comando": "git diff origin/dev...HEAD --name-only -- . ':(exclude).fabrica' | grep decision", "extracto": "packages/backtest/src/decision/{aplicar,decidir}.ts y sus .test.ts; ningún __fixtures__/decision/" }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/candado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Check: cada ruta «crear» de §4 de una spec existe en la rama al cerrar el bloque (o la spec la marca «opcional»).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-137 y FA-138 aplicadas: todo grep recursivo con --exclude-dir=.fabrica, git diff con ':(exclude).fabrica', e instalación de dependencias antes de medir el gate.",
+      "firma": "factory/ceguera-y-dependencias-del-auditor",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --stat -- . ':(exclude).fabrica'", "extracto": "249 files changed, 31102 insertions(+), 9 deletions(-)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 7", "extracto": "CE1 OK · 460 archivos … CE2 OK … CE3 OK … Criterios estándar: CUMPLE" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

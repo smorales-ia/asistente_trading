@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T21:00:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Vuelta 2 · correcciones de tests", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "seccion": "paso test", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "vuelta 1 · Tests que creo mal", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: antes de tocar código en la vuelta 2 se midió la premisa; los dos pendientes eran de tests y el probador-rojo ya los había corregido, así que la suite del bloque quedó 66/66 sin cambiar el código de la vuelta 1",
+      "firma": "factory/vuelta-medir-antes-de-tocar",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show --stat HEAD", "extracto": "packages/radar-core/src/motor/escalera.test.ts | 3 ++- ; packages/radar-core/src/motor/simular.test.ts | 4 +++-" },
+        { "comando": "pnpm exec vitest run packages/radar-core/src/motor packages/backtest/src/eventos/cargar.test.ts", "extracto": "Test Files  13 passed (13) · Tests  66 passed (66)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm exec vitest run <tests de 02-pruebas.md> en verde sin diff de código en la vuelta",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: los defectos de test se reportaron en «Tests que creo mal» en la vuelta 1 en vez de rodearlos desde el código (aceptar gestionarPosicion sin argumentos o debilitar la regla semanal de RN-02); el aprobador los mandó al probador-rojo y el código quedó intacto",
+      "firma": "factory/candado-tests-reportar-no-rodear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "extracto": "[probador-rojo] packages/radar-core/src/motor/simular.test.ts:17" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

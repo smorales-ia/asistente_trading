@@ -319,6 +319,7 @@
     }
   },
   "deriva": {
-    ".github/workflows/supabase-deploy.yml": "despliegue del esquema de Supabase del producto a dev, qa y prd (Spec RF-39 · ADR-001): no es de la fábrica y no viaja"
+    ".github/workflows/supabase-deploy.yml": "despliegue del esquema de Supabase del producto a dev, qa y prd (Spec RF-39 · ADR-001): no es de la fábrica y no viaja",
+    ".github/workflows/supabase-test.yml": "pgTAP de supabase/tests contra la base local en el runner, en cada PR que toca supabase/** (RNF-04): no es de la fábrica y no viaja"
   }
 }

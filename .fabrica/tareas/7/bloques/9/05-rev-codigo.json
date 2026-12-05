@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/backtest/layout.tsx",
+      "linea": 13,
+      "detalle": "Si falta la configuración de Supabase el layout devuelve el Alert canónico sin exigir sesión ni pintar el menú. Es coherente con las páginas de RF-15 y no filtra datos, pero queda como desvío respecto de 'exigirSesion() antes de pintar'.",
+      "sugerencia": "Dejarlo así y mantenerlo en los pendientes del PR; no requiere cambio."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/tests/integracion_backtest.test.sql",
+      "linea": 1,
+      "detalle": "El pgTAP no se pudo correr con la CLI (sin Docker en la nube) y ningún workflow lo ejecuta. El constructor lo verificó 26/26 en un Postgres 16 con stubs. El archivo es idéntico al borrador del probador salvo la cabecera.",
+      "sugerencia": "Agregar luego un paso de CI con pnpm supabase start y test db (fuera de alcance aquí; ya está en notas)."
+    }
+  ]
+}

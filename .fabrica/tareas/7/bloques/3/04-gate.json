@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "579230246668dc125cc2369fb5a1907c2173c47b",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ok (package.json y pnpm-lock.yaml cambiaron frente a origin/dev; lockfile al día)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "radar-core y backtest: tsc --noEmit sin errores (2 de 3 proyectos del workspace)" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores; solo el aviso de alcance del paso (2 de 3 proyectos)" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core: 14 archivos, 87/87 pruebas ok; backtest: 21 archivos, 60/60 ok" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "951 pruebas: 927 ok, 0 fallan, 24 omitidas (skip declarado)" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: Check sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores (ERRORES (0)); avisos de excepcion-nucleo y tamano no cortan" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 7fb5f4cd8cbed0e4); 114 archivos, 0 errores, 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "2 de 2 pruebas ok" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r --if-present run build sin errores; gate.entorno vacío en factory.config.json" }
+  ],
+  "fecha": "2026-11-27T21:00:00Z"
+}

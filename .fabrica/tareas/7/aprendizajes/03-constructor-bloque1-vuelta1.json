@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T19:10:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Contrato de API", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§1.4 · §5.1–§5.5 · §6.2 · §6.4 · §7.1 · §15", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Cómo probar un pgTAP que cambia de rol (set local role) sin Docker en la nube", "donde_busco": ["docs/brain/supabase.md", "docs/brain/reglas/comandos.md"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: todos los archivos del repo con Write o Edit; el hash de prereg.md se calculó con node -e y se escribió con Edit",
+      "firma": "factory/escritura-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/config/prereg.md", "extracto": "canonical_hash: f8a711ef… escrito con Edit; luego `pnpm backtest prereg --solo-archivo` no lo cambió (git diff --exit-code = 0)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "El candado bloquea rm o chmod sobre carpetas del scratchpad de la sesión («contiene archivos bajo candado»), aunque estén fuera del repo",
+      "firma": "factory/candado-scratchpad",
+      "alcance": "factory",
+      "sintoma": "rm -rf de una subcarpeta propia del scratchpad y chmod del scratchpad quedaron bloqueados por candado.mjs",
+      "causa_raiz": "Inferida: la ruta del scratchpad contiene el nombre del repo y el candado la trata como carpeta con archivos bajo candado",
+      "prevencion": "Los temporales del constructor que haya que borrar, nombrados por archivo; o que el candado excluya el scratchpad",
+      "evidencia": [
+        { "comando": "rm -rf <scratchpad>/pg <scratchpad>/fx", "extracto": "Bloqueado por el candado del constructor: «…/scratchpad/pg» es una carpeta que contiene archivos bajo candado: nombra los archivos exactos." }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/candado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "caso en candado.check.mjs: rm -rf de una carpeta del scratchpad de la sesión no se bloquea",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Node 22.23 corre .ts sin flags y resuelve un paquete del workspace con exports a ./src/mod.ts (la ruta real no está en node_modules)",
+      "firma": "entorno/node-strip-types-workspace",
+      "alcance": "plataforma:node",
+      "evidencia": [
+        { "comando": "pnpm backtest prereg --solo-archivo", "extracto": "> node src/cli.ts -- prereg --solo-archivo · canonical_hash: f8a711ef…" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "El paquete npm deno (versión exacta en devDependencies de la raíz) deja el binario en node_modules/.bin y pnpm deno:check corre sin tocar gate.yml",
+      "firma": "entorno/deno-por-npm",
+      "alcance": "plataforma:deno",
+      "evidencia": [
+        { "comando": "pnpm install --frozen-lockfile && pnpm deno:check", "extracto": "deno postinstall: Done · gate-paso deno:check: deno check packages/radar-core/src/mod.ts · Check packages/radar-core/src/mod.ts (exit 0)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "decision_tomada",
+      "resumen": "canonicalHash usa Web Crypto por globalThis con un tipo estructural: lib ES2022 no trae crypto ni TextEncoder y radar-core no lleva @types",
+      "firma": "tests/radar-core-web-crypto",
+      "alcance": "plataforma:typescript",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/hash/canonical.ts", "extracto": "const plataforma = globalThis as unknown as Plataforma · tsc, deno check y vitest en verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-06",
+      "tipo": "leccion",
+      "resumen": "Sin Docker en la nube el pgTAP de 0003 queda NO VERIFICABLE; supabase-validar.mjs sí corre",
+      "firma": "entorno/pgtap-sin-docker",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "docker ps", "extracto": "failed to connect to the docker API at unix:///var/run/docker.sock" },
+        { "comando": "node scripts/producto/supabase-validar.mjs", "extracto": "OK · supabase/: 3 migración(es) bien formadas, con RLS y sin secretos" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

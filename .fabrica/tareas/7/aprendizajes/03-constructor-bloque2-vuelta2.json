@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T20:05:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "seccion": "hallazgo media dukascopy.ts:53", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-03 §4", "util": "si" },
+      { "ruta": "packages/backtest/node_modules/dukascopy-node/dist/index.d.ts", "seccion": "WafMode · ConfigBase", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado y CE1: la aserción de wafMode que sugería el revisor no se agregó, porque dukascopy.test.ts está en el candado y un archivo de test nuevo saldría de la tabla §4 de la spec; quedó como propuesta en «Tests que creo mal»",
+      "firma": "factory/candado-tests-y-ce1",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/02-pruebas.md", "extracto": "packages/backtest/src/datos/dukascopy.test.ts (Candado)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 7", "extracto": "CE1 OK · 149 archivos, todos en la spec o en .fabrica/tareas/7/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs verificar <id> → CE1 OK",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Una librería de descarga puede traer por defecto un modo que abre un navegador headless y guarda tokens fuera del repo (dukascopy-node wafMode 'auto'): se revisan las opciones por defecto en sus tipos y se apagan las que la spec no describe",
+      "firma": "plataforma/dukascopy-node-waf",
+      "alcance": "plataforma:dukascopy-node",
+      "evidencia": [
+        { "ruta": "packages/backtest/node_modules/dukascopy-node/dist/index.d.ts", "extracto": "type WafMode = 'auto' | 'off';" },
+        { "ruta": "packages/backtest/src/datos/dukascopy.ts", "extracto": "wafMode: 'off', wafTokenCache: false" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"wafMode: 'off'\" packages/backtest/src/datos/dukascopy.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

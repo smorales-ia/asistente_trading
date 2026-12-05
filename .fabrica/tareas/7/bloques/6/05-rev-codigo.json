@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/equivalencia/fixtures.ts",
+      "linea": 75,
+      "detalle": "corridasVeto repite el recorrido de results/*/metrics.json que ya hace leerCorridas en informe/datos.ts (mismo orden, mismo filtro de carpetas).",
+      "sugerencia": "Importar leerCorridas de ../informe/datos.ts y filtrar por metrics['periodo'] === 'veto'; una sola lectura de results/ para el informe y los fixtures."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0005_backtests_storage.sql",
+      "linea": 27,
+      "detalle": "Las 3 estrategias y los 9 activos tienen dos fuentes: esta migración y supabase/seed.sql (nombres, permite_corto y no_visto). Es lo que pide la spec (el deploy no usa --include-seed) y no cambia nada, pero un cambio de nombre o de no_visto deberá hacerse en los dos sitios.",
+      "sugerencia": "Dejar anotado en el PR que seed.sql y 0005 deben moverse juntos; si se puede, que un pgTAP compare ambos."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/informe/informe.ts",
+      "linea": 35,
+      "detalle": "agruparPorDefecto fuerza el tipo de retorno de agruparMatriz con 'as unknown as Metricas', lo que oculta cualquier desajuste futuro de contrato con RF-10.",
+      "sugerencia": "Tipar FnAgrupar con el tipo de retorno real de agrupar de matriz/elecciones.ts, o derivar Metricas de él, y quitar el doble cast."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/subir.ts",
+      "linea": 132,
+      "detalle": "espejoActivos escribe null en las columnas espejo que faltan en el yaml y no limpia 'cluster' de un activo que sale de todos los clústeres: el espejo no es del todo fiel al yaml.",
+      "sugerencia": "Enviar cluster: null cuando el activo no esté en ninguna lista de portafolio.clusters, o dejar documentado que el clúster solo se agrega."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/7/03-construccion.md",
+      "linea": 29,
+      "detalle": "El pgTAP de 0005 (C16, C17) no se corrió: NO VERIFICABLE en esta sesión. Está declarado como desvío.",
+      "sugerencia": "Que el CI o el auditor corran pnpm supabase db reset y los tests pgTAP antes de aceptar C16 y C17."
+    }
+  ]
+}

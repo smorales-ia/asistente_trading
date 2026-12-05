@@ -1,0 +1,79 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T23:45:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-11 §5 C1-C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "pgTAP y fixture del constructor; Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El bloque 5 cierra en la vuelta 2: el pendiente `[probador-rojo]` lo arregló solo la etapa 2 y el constructor no tocó el código. Gate verde y los dos revisores aprobaron, con hallazgos solo bajos.",
+      "sintoma": "Vuelta 1 con gate rojo por corrida.test.ts:93 (toBeCloseTo con NaN). Vuelta 2: a0369be cambia solo corrida.test.ts; gate en 2893388 da 95/95 y 131/131; después del gate no cambió ningún archivo fuera de .fabrica.",
+      "solucion": "Decisión listo. Las bajas (tipo de `simular`, catch vacío de eventos, O(n²) en capitalAntes, doble cast de criterios, `rmSync` sin validar `codigo`) quedan como deuda para el bloque de integración o para los pendientes del PR.",
+      "firma": "factory/prefijo-probador-rojo-cierra-sin-tocar-codigo",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-10", "RF-11"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat 036ad80 HEAD -- . ':(exclude).fabrica'", "extracto": "packages/backtest/src/matriz/corrida.test.ts | 5 ++++-" },
+        { "comando": "git diff --stat 28933880 HEAD", "extracto": "8 files changed, todos en .fabrica/tareas/7/" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "RF-11 · C7: el constructor no informa el motivo de la fracción del diseño si `expectativa_r` ya no llega al mínimo de `prueba`. Así sale un solo motivo, como pide C7. Lo acepto porque no cambia ninguna clasificación y TS y SQL usan la misma regla.",
+      "sintoma": "Con expectativa_r 0.14 y expectativaDisenoR 0.4, la fracción (umbral 0.2) también falla. Con reglas independientes saldrían dos motivos.",
+      "solucion": "La misma regla que usa `diseno` con sus dos umbrales de expectativa (C3: «solo una de las dos»). Lo confirma C10/C11: el fixture y el pgTAP coinciden.",
+      "prevencion": "Redactor: cuando un criterio pide «un solo motivo», revisar que ningún otro umbral dependa del mismo valor.",
+      "firma": "spec/motivos-dependientes-un-solo-motivo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-29", "RF-11"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec.md", "linea": 621 },
+        { "ruta": ".fabrica/tareas/7/03-construccion.md" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "leccion",
+      "resumen": "El gate de la nube no corre el pgTAP de RF-11 C12-C15, porque no hay Docker. Solo lo midió el constructor en un Postgres local de usar y tirar (53/53). Lo debe confirmar el CI o el bloque de integración.",
+      "firma": "nube/pgtap-sin-docker-en-gate",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/02-pruebas.md", "linea": 55 },
+        { "ruta": ".fabrica/tareas/7/03-construccion.md" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

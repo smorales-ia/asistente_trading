@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T03:00:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/orquestar.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Vuelta 2: la constante BLOQUES duplicada se reemplazó por el import de matriz/plan.ts; solo quedan dos bajas (FUENTES duplicada, copia del workflow pendiente).",
+      "firma": "reutilizacion/constante-dos-fuentes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-05", "FA-55"],
+      "fuga": false,
+      "evidencia": [{ "ruta": "packages/backtest/src/corrida/orquestar.ts", "linea": 10 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": 0.9
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "version": 3,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-11-27T19:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-02 C13–C21 · §6 riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Variables · Nube", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "Cómo llega una migración", "util": "si" },
+      { "ruta": "supabase/migrations/0001_base.sql", "seccion": "es_dueno/es_lector y grants", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
+      { "ruta": ".claude/hooks/doppler-env.mjs", "seccion": "destino .env.local", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Una RPC security definer que solo ejecuta el service role (sin sesión de usuario) debe llamar igual es_dueno(), o basta el grant execute?",
+        "donde_busco": [".claude/skills/plataforma-datos/SKILL.md", "docs/brain/supabase.md"],
+        "respuesta_hallada_en": "supabase/migrations/0001_base.sql (es_dueno() depende de auth.uid(), que el service role no tiene) y el comentario de 0003_preregistros.sql:38-39"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La CLI que escribe a Supabase por REST con service role no imprime la clave ni el cuerpo de la respuesta; el test C17 lo afirma y el código lo cumple.",
+      "firma": "secretos/cli-sin-clave-en-salida",
+      "alcance": "plataforma:supabase",
+      "reglas_relacionadas": ["RF-02"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/prereg.ts", "linea": 104, "extracto": "if (!r.ok) return error(out, `la base respondió ${r.status} al consultar el pre-registro vigente`)" },
+        { "ruta": "packages/backtest/src/prereg.test.ts", "linea": 158, "extracto": "expect(todo(r)).not.toContain(CLAVE); expect(todo(r)).not.toContain('detalle interno')" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE \"clave|SECRET_KEY\" packages/backtest/src/prereg.ts: la clave solo aparece en la lectura del entorno y en cabeceras(), nunca en un template de stdout/stderr",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un script que escribe a la base por REST eligiendo el proyecto solo por SUPABASE_URL debería anunciar el host destino en su salida: DF-004 avisa que un script mal apuntado escribe sin error.",
+      "sintoma": "prereg.ts hace GET/POST a `${url}/rest/v1/preregistros` y su stdout solo trae el hash; el log del workflow no dice a qué proyecto escribió.",
+      "causa_raiz": "La spec prohíbe refs fijos (bien) pero no pide rastro del destino; el constructor cumplió la spec al pie.",
+      "solucion": "Hallazgo baja en 05-rev-seguridad.json: imprimir `new URL(url).host` (no secreto) al registrar o al encontrar la fila vigente.",
+      "prevencion": "En la skill plataforma-datos (§Cómo se escribe o §Qué mira revisor-seguridad): toda orden que escriba a un proyecto remoto imprime el host destino, nunca la clave.",
+      "firma": "supabase/host-destino-en-salida",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-02", "RF-18"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/prereg.ts", "linea": 86, "extracto": "const url = String(opciones.env['SUPABASE_URL']).replace(/\\/+$/, '')" },
+        { "ruta": "packages/backtest/src/prereg.ts", "linea": 127, "extracto": "out += 'fila vigente registrada en preregistros (sin firmar: la firma la hace el workflow de la corrida)\\n'" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"host\" packages/backtest/src/prereg.ts devuelve la línea que lo imprime",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "decision_tomada",
+      "resumen": "RPC security definer que solo llama el service role (sin sesión): la validación del que llama es el grant execute, no es_dueno(); aceptado como desvío documentado de la skill plataforma-datos.",
+      "causa_raiz": "es_dueno() lee auth.uid() (0001_base.sql); el service role no tiene uid, así que exigirla rompería la firma desde el workflow (RF-18). La skill plataforma-datos pide es_dueno() sin distinguir RPC de usuario y RPC de servicio.",
+      "solucion": "Aprobado con hallazgo baja de constancia; el comentario de la migración (0003:38-39) y 03-construccion.md §Desvíos lo explican.",
+      "prevencion": "Ampliar la skill plataforma-datos: una RPC que ejecuta solo service_role valida por `revoke all from public, anon, authenticated` + `grant execute to service_role`, con pgTAP que pruebe 42501 para authenticated y anon; si algún día se abre a authenticated, entra es_dueno() dentro de la función.",
+      "firma": "supabase/rpc-solo-service-role",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-02"],
+      "evidencia": [
+        { "ruta": "supabase/migrations/0003_preregistros.sql", "linea": 75, "extracto": "revoke all on function public.firmar_preregistro(uuid, text, text) from public, anon, authenticated;" },
+        { "ruta": "supabase/tests/0003_preregistros.test.sql", "linea": 93, "extracto": "set local role authenticated; select throws_ok(... '42501' ... 'C20 · authenticated no puede firmar')" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE \"grant execute on function .* to service_role\" supabase/migrations/*.sql y el throws_ok 42501 correspondiente en supabase/tests/",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Los tests del comando que escribe a la base pasan env: {} y fetch simulado hacia un host .invalid, y copian la config a mkdtemp: ninguna prueba toca process.env ni una base real (RT-08, DE-12).",
+      "firma": "tests/mock-fetch-env-vacio",
+      "alcance": "plataforma:supabase",
+      "reglas_relacionadas": ["RF-02"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/prereg.test.ts", "linea": 14, "extracto": "const URL_BASE = 'https://ejemplo.invalid'" },
+        { "ruta": "packages/backtest/src/prereg.test.ts", "linea": 18, "extracto": "const d = mkdtempSync(join(tmpdir(), 'prereg-')); cpSync(CONFIG, d, { recursive: true })" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"process.env\" packages/backtest/src/*.test.ts: sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

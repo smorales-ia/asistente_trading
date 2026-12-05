@@ -1,0 +1,6 @@
+{
+  "nota": "RF-08 · paridad Node–Deno (S11): Monte Carlo de hoja.json y los 5 primeros valores de crearAzar(20261113), tal como los da radar-core en Node. Vitest (C12) y scripts/producto/montecarlo-paridad.ts en Deno (C13) los comparan con ===.",
+  "mc_dd_p95": 8.44019486062568,
+  "mc_pf_p5": 1.020449783637546,
+  "azar_primeros": [0.7961874215397984, 0.2869089210871607, 0.6110482160001993, 0.9620725377462804, 0.16988562932237983]
+}

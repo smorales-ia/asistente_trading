@@ -1,0 +1,106 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T15:10:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-08, RN-26, RN-27, RN-28, RNF-02, RNF-08, RT-01", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 (256-280), §3.4, §3.5", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "seccion": "§2 (campos que lee RF-08)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-01.md", "seccion": "§3, §4, S2 (deno)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "seccion": "§3 SÍ y NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "seccion": "§5 convenciones de signo", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "seccion": "C8 (retorno_por_anio con años como texto)", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos, revisarRecursivo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, frenos.limite_lineas_riesgo", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Qué generador de azar usa el Monte Carlo con la semilla 20261113?", "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-08", "§10 RNF-02", "§10 RNF-08"] },
+      { "pregunta": "¿El desvío del t-stat es muestral o poblacional?", "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-08", "§5.4 RN-27", "§5.5 RN-28"] },
+      { "pregunta": "¿Qué método de percentil se usa para DD P95 y PF P5?", "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §3.3 RF-08", "§5.4 RN-27"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-08 fija la semilla 20261113 pero no el generador de azar ni el método de percentil; sin ellos la hoja congelada no se reproduce. Supuestos S1 (mulberry32) y S2 (PERCENTIL.INC).",
+      "firma": "spec/montecarlo-generador-y-percentil",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 270, "extracto": "Monte Carlo DD P95 por permutación (1.000, semilla fija `20261113`) y PF P5 por bootstrap con reemplazo (1.000)" }
+      ],
+      "solucion": "Supuestos S1 y S2 de la spec de RF-08; quedan en pendientes del PR.",
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-08", "RNF-02"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El t-stat dice «desvío» sin decir muestral o poblacional; con n chico cambia si pasa t ≥ 2 (RN-28). Supuesto conservador: muestral (n − 1).",
+      "firma": "spec/tstat-desvio",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 270, "extracto": "t-stat de la expectativa (media / (desvío / √n))" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-08", "RN-28"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-27 no dice si profit factor, ratio ganancia/pérdida y mayor ganadora se miden en USD (pesos distintos por la escalera) o en R; ni qué pasa con una cifra indefinida (PF sin perdedoras, mayor ganadora con neto ≤ 0) en la clasificación.",
+      "firma": "spec/metricas-usd-o-r-y-nulos",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 270, "extracto": "profit factor, retorno, drawdown, acierto, ratio, expectativa en R, peor año, mayor ganadora como % del neto" }
+      ],
+      "solucion": "Supuestos S3 (USD salvo lo que RN-27 dice en R) y S8 (null, nunca cumple un mínimo) de la spec de RF-08.",
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-27", "RN-28", "RF-11"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "«Igual en Node y en Deno» se prueba sin llamar a Deno desde Vitest: los dos runtimes comparan con === contra un mismo JSON congelado; la exactitud se prueba aparte contra una referencia independiente.",
+      "firma": "spec/paridad-runtimes-archivo-congelado",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 270, "extracto": "con la misma semilla el Monte Carlo da el mismo resultado en Node y en Deno" }
+      ],
+      "destino_sugerido": "bitacora",
+      "alcance": "plataforma:deno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El validador de specs (criteriosCiegos, FA-137) trata un `grep -r` de un criterio como búsqueda sobre todo el repo cuando su carpeta aún no existe (en una tanda, la crea otro bloque) y lo rechaza; con `--exclude-dir=.fabrica` antes del patrón pasa. La prosa del criterio no debe nombrar la carpeta de tareas.",
+      "firma": "spec/grep-recursivo-carpeta-inexistente",
+      "evidencia": [
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 201, "extracto": "const rutas = args.filter((t) => existsSync(resolve(cwd, t)))" },
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 202, "extracto": "if (rutas.length > 0 && !rutas.some((t) => contieneCiego(resolve(cwd, t), raiz))) continue" }
+      ],
+      "solucion": "C14 con `--exclude-dir=.fabrica` antes del patrón y la razón en §6, no en el criterio.",
+      "destino_sugerido": "skill",
+      "alcance": "factory",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

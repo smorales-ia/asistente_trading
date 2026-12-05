@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 30,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk8eQZz4dQohyuChj5p",
+  "fecha": "2026-12-05T03:33:14Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 32,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Con run_in_background:false algunos agentes (redactor-spec, probador-gate, revisor-seguridad, auditor-ciego) igual volvieron en segundo plano; el hook de cierre frena una vez y basta con terminar el turno diciendo que se espera el aviso.",
+      "firma": "director/agentes-async-y-hook-cierre",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-159", "DF-027"],
+      "fuga": false,
+      "evidencia": [{ "comando": "Agent probador-gate (tarea 30)", "extracto": "Async agent launched successfully" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

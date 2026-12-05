@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T01:10:00Z",
+  "paso": "pruebas",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-15, RF-16, RF-17", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/bloques/6/02-pruebas.md", "seccion": "molde del informe", "util": "si" },
+      { "ruta": "packages/backtest/src/subir.test.ts", "seccion": "molde de fetch inyectado", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "El candado del probador-rojo niega también los fixtures .json de __fixtures__ que la spec manda crear (caso-activa.json, esperado-filas-rf11.json) y los pgTAP: van en línea en el test o quedan sin test.",
+      "sintoma": "Write de packages/backtest/src/__fixtures__/decision/caso-activa.json bloqueado por candado.mjs.",
+      "causa_raiz": "El candado solo abre *.test.ts y *.test.tsx; la spec lista fixtures json y pgTAP como archivos del probador.",
+      "solucion": "El caso activa y la decisión esperada se escribieron en línea en decidir.test.ts; los pgTAP de RF-16 (C14 a C19) quedan anotados como Cn sin test.",
+      "prevencion": "El redactor de la spec debe poner los fixtures json en filas que el candado deje escribir (o pedir que sean del constructor) y separar los pgTAP.",
+      "firma": "factory/candado-fixtures-probador",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "Write packages/backtest/src/__fixtures__/decision/caso-activa.json", "extracto": "Bloqueado por el candado de probador-rojo: fuera de lo que probador-rojo puede escribir (solo ... tests (*.test.ts, *.test.tsx))." }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/candado.mjs",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Una spec con criterios que se contradicen (motivo de una sola parte cuando el cambio rompe dos reglas; 2,50 frente a 2,5 en dos pantallas) obliga al probador a elegir: lo anota en 02-pruebas.md como desviación.",
+      "sintoma": "RF-16 C2(a) pide el motivo «diseño: PF 0.95, umbral >= 1», pero bajar el PF de spx deja 2 activos con PF >= 1 y R2 también falla.",
+      "causa_raiz": "El caso base de la spec deja justo 3 activos sobre el umbral; el redactor no comprobó el criterio con el resto de reglas.",
+      "solucion": "El test sube eurusd a 1,05 para aislar R1 y lo deja escrito en 02-pruebas.md.",
+      "prevencion": "El redactor-spec debe correr a mano cada criterio contra todas las reglas del caso base antes de dar la spec por lista.",
+      "firma": "proyecto/spec-criterios-contradictorios",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "pnpm exec vitest run apps/dashboard packages/backtest/src/decision", "extracto": "Test Files 20 failed (20) · Tests no tests · Cannot find module './decidir.ts'" }
+      ],
+      "destino_sugerido": "skill",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

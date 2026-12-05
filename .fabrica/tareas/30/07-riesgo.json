@@ -1,0 +1,20 @@
+{
+  "nivel": "medio",
+  "motivos": [
+    "juicio: packages/backtest/ci/backtest-corrida.yml — medio — sube desde bajo (el script no ve packages/backtest/ci/**): cambia el disparo y la secuencia de la firma irreversible del pre-registro (RN-25) y abre un camino nuevo por workflow_dispatch (modo=automatica) a escrituras en iapro-dev (oos_corrido, backtests, decidir_combinacion, issue «Puerta 1»); la semántica real en GitHub Actions (inputs vacíos en push, salidas de un paso saltado) el gate solo la verifica por estructura del YAML. No llega a alto: la firma y el tag siguen solo en push (C3), prueba se niega a correr dos veces (C7, oos.ts:72-73), el job queda en environment dev fijo sin camino a qa ni prd, y el archivo no corre hasta que una persona lo copie a .github/workflows/ (PR #20, alto y revisado por Sergio)",
+    "juicio: packages/backtest/src/corrida/orquestar.test.ts — bajo — solo tests con dobles de fetch y ejecutar, sin red (RT-08)",
+    "juicio: packages/backtest/src/corrida/workflow.test.ts — bajo — solo lee el YAML; cubre C1 a C5 y los casos RF-18 C22 a C26",
+    "juicio: sin descartes del aprobador (06-aprobacion.json descartes vacío); revisores de seguridad y código aprobados con solo hallazgos baja; HEAD difiere del sha del gate (2b7d0f1) solo en .fabrica/tareas/30/"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 42,
+    "lineas_fabrica": 790,
+    "lineas_tests": 89,
+    "archivos": 22,
+    "confirmacion": null
+  }
+}

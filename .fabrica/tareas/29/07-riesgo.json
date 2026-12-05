@@ -1,0 +1,19 @@
+{
+  "nivel": "medio",
+  "motivos": [
+    "juicio: packages/backtest/src/matriz/plan.ts — medio — sube desde bajo: el plan define qué cubre la primera corrida automática (RF-18), que sube filas a backtests en iapro-dev y corre el bloque prueba una sola vez (RN-25, irreversible); desde aquí veto, vivas y prueba nunca evalúan spx-4h ni ndx-4h",
+    "juicio: packages/backtest/src/matriz/plan.ts — medio — el código queda apartado del texto normativo de la Spec (RN-26 «base = 30», RF-18 «30 filas») hasta que se integre SE-06; ni spec:check ni el gate verifican esa cifra. La decisión es de Sergio (issue #29, pregunta 2 = A), por eso no sube a alto",
+    "juicio: sin otros motivos — el cambio de lógica son 6 líneas cubiertas por C1 a C7 (plan.test.ts, correr.test.ts, rendimiento.test.ts); no toca packages/backtest/config/**, migraciones, workflows, autenticación ni secretos; ningún archivo de código cambió después del sha del gate (d804ef1, solo commits de .fabrica/tareas/29/); 06-aprobacion.json sin descartes"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 6,
+    "lineas_fabrica": 756,
+    "lineas_tests": 90,
+    "archivos": 23,
+    "confirmacion": null
+  }
+}

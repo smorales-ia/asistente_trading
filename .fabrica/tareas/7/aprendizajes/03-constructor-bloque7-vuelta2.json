@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-28T01:50:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente · vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "pendientes y descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Vuelta 2 · pendiente del probador-rojo", "util": "si" },
+      { "ruta": "apps/dashboard/lib/backtest/corridas.ts", "seccion": "TIMEFRAMES e imports", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "entorno y comandos", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: en vez de mantener una segunda lista de timeframes, la matriz reutiliza TIMEFRAMES de corridas.ts; antes se comprobó que corridas.ts no importa nada (sin ciclo)",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rn \"'1d', '4h'\" apps/dashboard/lib", "extracto": "apps/dashboard/lib/backtest/corridas.ts:7:export const TIMEFRAMES = ['1d', '4h'] as const" },
+        { "comando": "grep -n \"^import\" apps/dashboard/lib/backtest/corridas.ts", "extracto": "sin salida" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-111: el pendiente del probador-rojo se contrastó con el disco (grep de C27 a y vitest) antes de darlo por atendido, sin tocar los tests del Candado",
+      "firma": "metodo/contrastar-informe-con-disco",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.fabrica \"@radix-ui|asChild\" apps/dashboard", "extracto": "sin salida (código 1)" },
+        { "comando": "pnpm exec vitest run apps/dashboard packages/backtest/src/decision", "extracto": "Test Files 20 passed (20) · Tests 70 passed (70)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

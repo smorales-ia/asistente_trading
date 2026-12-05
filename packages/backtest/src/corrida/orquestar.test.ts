@@ -1,0 +1,312 @@
+import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ejecutarCorrida } from './orquestar.ts'
+
+// RF-18 · C9 a C13, C20 y C21 (subórdenes `automatica` y `manual`, errores y enrutado de `corrida`).
+// Contrato de la API que fija este test (la spec no nombra las funciones):
+//   ejecutarCorrida({ argv, raiz, env, fetch, sleep, ahora, ejecutar }): Promise<{ codigo; stdout; stderr }>
+//     = el despachador de `corrida <firmar|automatica|manual>`; argv = lo que sigue a `corrida`
+//     (`['automatica', '--mencion', 'x']`); raiz = carpeta del paquete (config/, data/, results/); env = variables;
+//     fetch, sleep y ahora = dobles; ejecutar(argv) corre otra orden de la misma CLI y devuelve su código de salida.
+const AQUI = dirname(fileURLToPath(import.meta.url))
+const CONFIG = join(AQUI, '..', '..', 'config')
+const URL_BASE = 'https://ejemplo.invalid'
+const CLAVE = 'clave-de-prueba-123'
+const OBJETOS = `${URL_BASE}/storage/v1/object/datos-mercado`
+const COMBINACIONES = `${URL_BASE}/rest/v1/combinaciones?select=estrategia_id,activo_id,timeframe,decision,motivo&order=estrategia_id,activo_id,timeframe`
+const ESQUEMA = /\/rest\/v1\/(combinaciones|preregistros|criterios|backtests)\?select=id&limit=1$/
+const FILA_FIRMADA = { id: '00000000-0000-4000-8000-000000000001', firmado_en: '2026-11-27T02:00:00Z' }
+const FILA_SIN_FIRMAR = { id: '00000000-0000-4000-8000-000000000001', firmado_en: null }
+const BLOQUES = ['base', 'gestion', 'veto', 'sesgo', 'robustez', 'no_vistos', 'portafolio', 'prueba']
+const P1 = 'data/raw/yahoo/GSPC_1d_2024-01.csv'
+const P2 = 'data/raw/fred/DGS10_2024-01.csv'
+const entrada = (path: string) => ({
+  path,
+  source_url: 'https://ejemplo.invalid/origen',
+  downloaded_at_utc: '2026-11-01T00:00:00Z',
+  rows: 2,
+  first_ts: '2024-01-02T00:00:00Z',
+  last_ts: '2024-01-03T00:00:00Z',
+  sha256: 'a'.repeat(64),
+})
+const MANIFIESTO = JSON.stringify([entrada(P1), entrada(P2)])
+
+type Responder = (url: string, metodo: string) => Response | undefined
+const json = (estado: number, cuerpo: unknown): Response => new Response(JSON.stringify(cuerpo), { status: estado })
+const esPreVigente = (url: string, metodo: string): boolean => metodo === 'GET' && url.includes('/rest/v1/preregistros') && url.includes('vigente=eq.true')
+const esCriteriosVigente = (url: string, metodo: string): boolean => metodo === 'GET' && url.includes('/rest/v1/criterios') && url.includes('vigente=eq.true')
+
+let raiz: string
+let salidaGh: string
+let llamadas: { url: string; metodo: string }[]
+let ejecutadas: string[][]
+let globalFetch: ReturnType<typeof vi.fn>
+
+beforeEach(() => {
+  raiz = mkdtempSync(join(tmpdir(), 'orquestar-'))
+  cpSync(CONFIG, join(raiz, 'config'), { recursive: true })
+  mkdirSync(join(raiz, 'data'), { recursive: true })
+  mkdirSync(join(raiz, 'results'), { recursive: true })
+  salidaGh = join(raiz, 'github-output.txt')
+  writeFileSync(salidaGh, '')
+  llamadas = []
+  ejecutadas = []
+  globalFetch = vi.fn(() => {
+    throw new Error('red prohibida en tests')
+  })
+  vi.stubGlobal('fetch', globalFetch)
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+/** Crea `results/<run>/metrics.json` (lo que dejaría `correr`). */
+function crearCorrida(run: string): void {
+  mkdirSync(join(raiz, 'results', run), { recursive: true })
+  writeFileSync(join(raiz, 'results', run, 'metrics.json'), '{}')
+}
+
+interface Opciones {
+  responder?: Responder
+  /** Qué hace el doble de `ejecutar` con cada orden; devuelve el código (0 por defecto). */
+  ejecutar?: (a: string[]) => number | undefined
+}
+
+async function correr(argv: string[], o: Opciones = {}, env?: Record<string, string | undefined>) {
+  const fetchDoble = vi.fn(async (url: string, init?: RequestInit) => {
+    const metodo = init?.method ?? 'GET'
+    llamadas.push({ url: String(url), metodo })
+    const propia = o.responder?.(String(url), metodo)
+    if (propia) return propia
+    if (metodo === 'GET') {
+      if (ESQUEMA.test(String(url))) return json(200, [])
+      if (esPreVigente(String(url), metodo)) return json(200, [FILA_FIRMADA])
+      if (String(url) === COMBINACIONES) return json(200, [])
+      if (String(url) === `${OBJETOS}/data/manifest.json`) return new Response(MANIFIESTO, { status: 200 })
+      if (String(url).startsWith(`${OBJETOS}/data/raw/`)) return new Response('a,b\n', { status: 200 })
+    }
+    return json(200, [])
+  })
+  const sleep = vi.fn(async () => {})
+  const ejecutar = vi.fn(async (a: readonly string[]) => {
+    ejecutadas.push([...a])
+    return o.ejecutar?.([...a]) ?? 0
+  })
+  const r = await ejecutarCorrida({
+    argv,
+    raiz,
+    env: env ?? { SUPABASE_URL: URL_BASE, SUPABASE_SECRET_KEY: CLAVE, GITHUB_OUTPUT: salidaGh, GITHUB_SERVER_URL: 'https://github.example', GITHUB_REPOSITORY: 'org/repo', GITHUB_RUN_ID: '123' },
+    fetch: fetchDoble as unknown as typeof fetch,
+    sleep,
+    ahora: () => new Date('2026-11-27T03:00:00Z'),
+    ejecutar,
+  })
+  return { r, fetchDoble, ejecutar }
+}
+
+const AUTO = ['automatica', '--mencion', 'usuario-de-prueba']
+const puerta1 = (): boolean => existsSync(join(raiz, 'results', 'puerta1.md'))
+const subidas = (): string[][] => ejecutadas.filter((a) => a[0] === 'subir')
+
+/** Corridas de C10: `base` deja run-b y run-a; `prueba` deja run-c. */
+const corridasDeC10 = (a: string[]): number | undefined => {
+  if (a[0] === 'correr' && a[2] === 'base') {
+    crearCorrida('run-b')
+    crearCorrida('run-a')
+  }
+  if (a[0] === 'correr' && a[2] === 'prueba') crearCorrida('run-c')
+  return undefined
+}
+
+describe('corrida automatica y manual', () => {
+  it.each([
+    ['sin pre-registro', []],
+    ['pre-registro sin firmar', [FILA_SIN_FIRMAR]],
+  ])('C9 · ningún bloque sin firma (%s)', async (_n, filas) => {
+    const responder: Responder = (url, metodo) => (esPreVigente(url, metodo) ? json(200, filas) : undefined)
+    for (const argv of [AUTO, ['manual', '--bloque', 'base']]) {
+      const { r, ejecutar } = await correr(argv, { responder })
+      expect(r.codigo, argv.join(' ')).toBe(1)
+      expect(r.stderr).toContain('pre-registro firmado')
+      expect(ejecutar).not.toHaveBeenCalled()
+    }
+    expect(llamadas.some((l) => esPreVigente(l.url, l.metodo))).toBe(true)
+  })
+
+  it('C10 · secuencia completa de la corrida automática', async () => {
+    const { r } = await correr(AUTO, { ejecutar: corridasDeC10 })
+    expect(r.stderr).toBe('')
+    expect(r.codigo).toBe(0)
+    expect(ejecutadas).toEqual([
+      ['verificar-datos'],
+      ['velas'],
+      ['correr', '--bloque', 'base'],
+      ['correr', '--bloque', 'gestion'],
+      ['correr', '--bloque', 'veto'],
+      ['correr', '--bloque', 'sesgo'],
+      ['correr', '--bloque', 'robustez'],
+      ['correr', '--bloque', 'no_vistos'],
+      ['correr', '--bloque', 'portafolio'],
+      ['correr', '--bloque', 'prueba'],
+      ['subir', 'run-a'],
+      ['subir', 'run-b'],
+      ['subir', 'run-c'],
+      ['informe'],
+      ['decidir'],
+    ])
+    expect(puerta1()).toBe(true)
+    expect(globalFetch).not.toHaveBeenCalled()
+  })
+
+  it('C6 · el relanzamiento no vuelve a firmar', async () => {
+    const { r, fetchDoble } = await correr(AUTO, { ejecutar: corridasDeC10 })
+    expect(r.codigo).toBe(0)
+    expect(ejecutadas).not.toContainEqual(['prereg'])
+    expect(ejecutadas.length).toBeGreaterThan(0)
+    expect(llamadas.some((l) => l.url.includes('/rest/v1/rpc/firmar_preregistro'))).toBe(false)
+    // gemelo de presencia: sí consultó el pre-registro vigente
+    expect(llamadas.some((l) => esPreVigente(l.url, l.metodo))).toBe(true)
+    expect(fetchDoble.mock.calls.some(([u]) => String(u).includes('firmar_preregistro'))).toBe(false)
+  })
+
+  it('C7 · un relanzamiento tras prueba se corta ahí', async () => {
+    const { r } = await correr(AUTO, { ejecutar: (a) => (a[0] === 'correr' && a[2] === 'prueba' ? 1 : corridasDeC10(a)) })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('correr --bloque prueba')
+    expect(ejecutadas[ejecutadas.length - 1]).toEqual(['correr', '--bloque', 'prueba'])
+    expect(ejecutadas.some((a) => ['subir', 'informe', 'decidir'].includes(a[0] as string))).toBe(false)
+    expect(puerta1()).toBe(false)
+    // gemelo de presencia: los bloques previos sí corrieron
+    expect(ejecutadas).toContainEqual(['correr', '--bloque', 'portafolio'])
+  })
+
+  it.each([[['automatica']], [['automatica', '--mencion', '']], [['automatica', '--mencion']]])('C10 · sin --mencion no hace nada (%j)', async (argv) => {
+    const { r, fetchDoble, ejecutar } = await correr(argv)
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('--mencion')
+    expect(fetchDoble).not.toHaveBeenCalled()
+    expect(ejecutar).not.toHaveBeenCalled()
+  })
+
+  it('C11 · se corta en el primer paso que falla', async () => {
+    const { r } = await correr(AUTO, { ejecutar: (a) => (a[0] === 'correr' && a[2] === 'veto' ? 1 : corridasDeC10(a)) })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('correr --bloque veto')
+    expect(ejecutadas[ejecutadas.length - 1]).toEqual(['correr', '--bloque', 'veto'])
+    expect(ejecutadas.some((a) => ['subir', 'informe', 'decidir'].includes(a[0] as string))).toBe(false)
+    expect(puerta1()).toBe(false)
+    // gemelo de presencia: los pasos previos sí corrieron
+    expect(ejecutadas.slice(0, 4)).toEqual([['verificar-datos'], ['velas'], ['correr', '--bloque', 'base'], ['correr', '--bloque', 'gestion']])
+  })
+
+  it('C12 · corrida manual de un bloque', async () => {
+    const { r } = await correr(['manual', '--bloque', 'gestion'], {
+      ejecutar: (a) => {
+        if (a[0] === 'correr' && a[2] === 'gestion') crearCorrida('run-g1')
+        return undefined
+      },
+    })
+    expect(r.codigo).toBe(0)
+    expect(ejecutadas).toEqual([['verificar-datos'], ['velas'], ['correr', '--bloque', 'gestion'], ['subir', 'run-g1']])
+    expect(puerta1()).toBe(false)
+
+    for (const argv of [['manual', '--bloque', 'guardian'], ['manual', '--bloque', 'todo'], ['manual']]) {
+      llamadas = []
+      ejecutadas = []
+      const { r: mala, fetchDoble, ejecutar } = await correr(argv)
+      expect(mala.codigo, argv.join(' ')).toBe(1)
+      expect(mala.stderr).toContain(BLOQUES.join(', '))
+      expect(fetchDoble).not.toHaveBeenCalled()
+      expect(ejecutar).not.toHaveBeenCalled()
+    }
+  })
+
+  it('C13 · base sube sus 30 corridas', async () => {
+    const ids = Array.from({ length: 30 }, (_, i) => `run-${String(i).padStart(2, '0')}`)
+    const { r } = await correr(['manual', '--bloque', 'base'], {
+      ejecutar: (a) => {
+        if (a[0] === 'correr') for (const id of [...ids].reverse()) crearCorrida(id)
+        return undefined
+      },
+    })
+    expect(r.codigo).toBe(0)
+    expect(subidas()).toHaveLength(30)
+    expect(subidas()).toEqual([...ids].sort().map((id) => ['subir', id]))
+  })
+})
+
+describe('errores sin secretos ni cuerpos', () => {
+  const huecos = (url: string, metodo: string): boolean => metodo === 'GET' && ESQUEMA.test(url)
+  /** Flujo de firma sin pre-registro vigente: la primera consulta da `[]` y las siguientes uno sin firmar. */
+  function flujoDeFirma(fallo: (url: string, metodo: string) => boolean): Responder {
+    let veces = 0
+    return (url, metodo) => {
+      if (fallo(url, metodo)) return json(500, { message: 'detalle interno' })
+      if (esPreVigente(url, metodo)) return json(200, ++veces === 1 ? [] : [FILA_SIN_FIRMAR])
+      if (esCriteriosVigente(url, metodo)) return json(200, [])
+      return undefined
+    }
+  }
+  const FIRMAR = ['firmar', '--firmado-por', 'usuario-de-prueba']
+  const MANUAL = ['manual', '--bloque', 'base']
+  const casos: [string, string[], Responder, Opciones?][] = [
+    ['GET de esquema', FIRMAR, (u, m) => (huecos(u, m) ? json(500, { message: 'detalle interno' }) : undefined)],
+    ['GET del pre-registro (firmar)', FIRMAR, (u, m) => (esPreVigente(u, m) ? json(500, { message: 'detalle interno' }) : undefined)],
+    ['GET de criterios', FIRMAR, flujoDeFirma((u, m) => esCriteriosVigente(u, m))],
+    ['POST de criterios', FIRMAR, flujoDeFirma((u, m) => m === 'POST' && u.endsWith('/rest/v1/criterios'))],
+    ['RPC firmar_preregistro', FIRMAR, flujoDeFirma((u) => u.includes('/rpc/firmar_preregistro'))],
+    ['GET del pre-registro (manual)', MANUAL, (u, m) => (esPreVigente(u, m) ? json(500, { message: 'detalle interno' }) : undefined)],
+    ['GET de datos-mercado', MANUAL, (u, m) => (m === 'GET' && u === `${OBJETOS}/data/manifest.json` ? json(500, { message: 'detalle interno' }) : undefined)],
+    [
+      'POST de datos-mercado',
+      MANUAL,
+      (u, m) => {
+        if (m === 'GET' && u === `${OBJETOS}/data/manifest.json`) return json(400, { error: 'not_found' })
+        if (m === 'POST' && u.startsWith(`${OBJETOS}/`)) return json(500, { message: 'detalle interno' })
+        return undefined
+      },
+      {
+        ejecutar: (a) => {
+          if (a[0] === 'descargar' && a[1] === 'yahoo') {
+            mkdirSync(dirname(join(raiz, P1)), { recursive: true })
+            writeFileSync(join(raiz, P1), 'a,b\n')
+            writeFileSync(join(raiz, 'data/manifest.json'), JSON.stringify([entrada(P1)]))
+          }
+          return undefined
+        },
+      },
+    ],
+    ['GET de combinaciones', AUTO, (u, m) => (m === 'GET' && u === COMBINACIONES ? json(500, { message: 'detalle interno' }) : undefined)],
+  ]
+
+  it.each(casos)('C20 · ningún error imprime la clave ni el cuerpo (%s)', async (_n, argv, responder, extra) => {
+    const { r } = await correr(argv, { ejecutar: corridasDeC10, ...extra, responder })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).not.toBe('')
+    for (const t of [r.stdout, r.stderr]) {
+      expect(t).not.toContain(CLAVE)
+      expect(t).not.toContain('detalle interno')
+    }
+    // gemelo de presencia: la llamada que falla sí se hizo
+    expect(llamadas.length).toBeGreaterThan(0)
+  })
+})
+
+describe('enrutado de corrida', () => {
+  it('C21 · la CLI enruta corrida y sus subórdenes', async () => {
+    for (const argv of [[], ['otra']]) {
+      const { r, fetchDoble, ejecutar } = await correr(argv)
+      expect(r.codigo, JSON.stringify(argv)).toBe(1)
+      for (const orden of ['firmar', 'automatica', 'manual']) expect(r.stderr).toContain(orden)
+      expect(fetchDoble).not.toHaveBeenCalled()
+      expect(ejecutar).not.toHaveBeenCalled()
+    }
+    // llega a la subórden manual
+    const { r } = await correr(['manual', '--bloque', 'base'])
+    expect(r.codigo).toBe(0)
+    expect(ejecutadas).toContainEqual(['correr', '--bloque', 'base'])
+  })
+})

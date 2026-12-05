@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T02:10:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-ux.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "notFound() sin app/not-found.tsx sigue dejando el 404 por defecto de Next en inglés; la vuelta 2 no tocó UI.",
+      "firma": "ui/not-found-en-ingles",
+      "alcance": "plataforma:nextjs",
+      "fuga": false,
+      "evidencia": [{ "ruta": "apps/dashboard/app/backtest/corridas/[codigo]/page.tsx", "linea": 288 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": 0.8
+    }
+  ]
+}

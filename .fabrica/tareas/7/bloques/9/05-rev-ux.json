@@ -1,0 +1,13 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/backtest/navegacion-backtest.tsx",
+      "linea": 19,
+      "detalle": "El menú no marca la pantalla actual: el usuario no ve en cuál de las cuatro está. Tampoco define un estilo de foco propio (usa el del navegador, que es visible).",
+      "sugerencia": "Como el componente es de servidor y sin estado, dejarlo así y, si Sergio lo pide, pasar a un cliente con usePathname para poner aria-current=\"page\" y focus-visible:ring en los enlaces."
+    }
+  ]
+}

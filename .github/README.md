@@ -2,7 +2,7 @@
 
 Workflows de la **fábrica** (están en `.fabrica/manifiesto.json`; se actualizan copiándolos desde
 `smorales-ia/if-ejecutiva`, `docs/brain/fabrica.md`): `gate.yml`, `auto-merge.yml`, `fabrica-*.yml`, `recolector.yml`.
-Workflows del **producto**: `supabase-deploy.yml` (y, más adelante, `backtest-corrida.yml` y `n8n-prd.yml`, Spec §2.5).
+Workflows del **producto**: `supabase-deploy.yml`, `supabase-test.yml` (y, más adelante, `backtest-corrida.yml` y `n8n-prd.yml`, Spec §2.5).
 Node sale de `.nvmrc`; los jobs corren en `ubuntu-24.04` fijo; las acciones van por SHA.
 
 ## El gate (`workflows/gate.yml`)
@@ -33,6 +33,9 @@ proyecto de origen (`docs/brain/fabrica.md` §Desvíos).
   el mismo en `dev` y `qa`), `SUPABASE_DB_PASSWORD` y `SUPABASE_PROJECT_REF` del ambiente. Sin ellos el job avisa y
   termina en verde. Nombres y refs en `docs/brain/ambientes.md`; cómo pegarlos, `docs/brain/supabase.md` §Lo que hace Sergio.
 - Nunca `pull_request_target`; datos del evento y secretos solo por `env:`.
+- **`workflows/supabase-test.yml`** (job `pgtap`): en el mismo PR levanta la base local de Supabase en el runner
+  (Docker, CLI de `package.json`), aplica migraciones y semilla y corre los pgTAP de `supabase/tests/` con
+  `supabase test db`. Sin secretos ni proyecto remoto; con `supabase/tests/` vacío avisa y queda en verde.
 
 ## Auto-merge, disparo, cierre, adjuntos, parte diario, motor de respaldo
 
