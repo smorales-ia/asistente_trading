@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · desbloqueada: Spec v1.2.0 (PR #34) integra las decisiones de Sergio del 5-dic-2026 (viernes opción A y plata en el freno); el issue ahora incluye la línea de fin de semana de prereg.md y su hash",
-    "desde": "2026-12-05T03:37:43.499Z",
-    "ultima": "2026-12-05T03:37:43.499Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -28,6 +24,12 @@
       "etapa": "recepcion",
       "resultado": "desbloqueada: Spec v1.2.0 (PR #34) integra las decisiones de Sergio del 5-dic-2026 (viernes opción A y plata en el freno); el issue ahora incluye la línea de fin de semana de prereg.md y su hash",
       "fecha": "2026-12-05T03:37:43.499Z"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T03:38:49.478Z",
+      "sesion": "cse_019NUukA2Cn1TqPdfojFLTND"
     }
   ],
   "desbloqueos": [
