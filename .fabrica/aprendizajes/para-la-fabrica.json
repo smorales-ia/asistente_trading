@@ -576,6 +576,78 @@
       ],
       "tarea": 7,
       "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "factory/regresion-verde-desde-el-inicio",
+      "alcance": "factory",
+      "resumen": "Cuando la spec dice que el código ya hace lo pedido, sus criterios de regresión pasan en verde desde el inicio.",
+      "sintoma": "C6 y C7 de orquestar.test.ts pasan antes de construir (21/21), mientras los 6 casos del workflow fallan.",
+      "causa_raiz": "La spec prohíbe tocar .ts de producción; esos criterios solo fijan un comportamiento existente.",
+      "prevencion": "Avisar al director que un rojo parcial es esperado cuando la spec marca el código como ya correcto.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/30/aprendizajes/02-probador-rojo.json",
+          "linea": 19
+        }
+      ],
+      "tarea": 30,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "ci/outputs-de-paso-saltado",
+      "alcance": "plataforma:github-actions",
+      "resumen": "En GitHub Actions un paso saltado deja sus outputs vacíos: la condición del paso siguiente debe cubrir el disparo que lo salta.",
+      "sintoma": "Con la firma saltada en workflow_dispatch, steps.firma.outputs.ya_firmado es '' y una condición solo con == '0' no correría la corrida.",
+      "causa_raiz": "Los outputs de un paso con if falso no existen.",
+      "prevencion": "Al condicionar un paso a las salidas de otro que puede saltarse, revisar cada disparador por separado.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/30/aprendizajes/03-constructor-vuelta1.json",
+          "linea": 55
+        }
+      ],
+      "tarea": 30,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "factory/permisos-job-por-evento",
+      "alcance": "plataforma:github-actions",
+      "resumen": "Al abrir un job con permisos de escritura a un disparo a mano, los `permissions` del job no se pueden condicionar por evento: el camino nuevo hereda el privilegio aunque no lo use.",
+      "sintoma": "`jobs.automatica.permissions: contents: write` sirve solo al paso del tag (`if: push`), pero el relanzamiento con `modo = automatica` también recibe ese token.",
+      "causa_raiz": "GitHub Actions evalúa `permissions` a nivel de job sin expresiones; la única forma de bajar el privilegio por evento es un job aparte.",
+      "prevencion": "Al revisar un workflow que agrega un disparo nuevo a un job existente, listar qué pasos usan cada permiso y en qué evento; si un permiso de escritura queda sin uso en el camino nuevo, decirlo (baja) y comprobar los mitigantes.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/30/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 33
+        },
+        {
+          "ruta": "packages/backtest/ci/backtest-corrida.yml",
+          "linea": 63
+        },
+        {
+          "ruta": "packages/backtest/ci/backtest-corrida.yml",
+          "linea": 94
+        }
+      ],
+      "tarea": 30,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "factory/brain-check-avisos-previos",
+      "alcance": "factory",
+      "resumen": "CE3 dice «sin errores» pero arrastra avisos [tamano] de .claude/agents/*.md que ya están en dev; el auditor debe separarlos del diff antes de culpar a la tarea.",
+      "sintoma": "La salida de `alcance.mjs verificar 30` en CE3 incluía «[tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)».",
+      "causa_raiz": "Seis agentes de la fábrica en `origin/dev` exceden las 60 líneas; `verificar-brain.mjs` lo reporta como aviso (salida 0) y `alcance.mjs` lo pega al OK de CE3.",
+      "prevencion": "Que `alcance.mjs` marque los avisos de brain:check como «previos a la rama» cuando el archivo no está en el diff, o que la fábrica recorte esos seis agentes a 60 líneas.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/30/aprendizajes/08-auditor-ciego.json",
+          "linea": 29
+        }
+      ],
+      "tarea": 30,
+      "version_fabrica": "1.1.1"
     }
   ]
 }

@@ -93,3 +93,22 @@ guardia lee el `&` como separador de comandos; (4) `riesgo.reglas_proyecto` no n
 **Prevención futura:** pregunta a Sergio por la cifra (issue pedido `spec/rn-26-base-sin-4h-indices`); el riesgo del
 plan y de la fuente del workflow va en el issue pedido `factory/riesgo-workflow-fuera-de-github`; el guardia y FA-138
 ya están en el buzón (`factory/guardia-texto-leido-como-orden`, `entorno/node-modules-parcial-monorepo`).
+
+### 2026-12-05 — #30 (SC-01 y SC-02): condiciones de Actions con pasos saltados y permisos que no dependen del evento
+**Contexto:** barrido ligero de la tarea #30 (relanzar la corrida automática sin volver a firmar; cerrada el
+5-dic-2026). `recolectar-senales.mjs tarea 30`: 1 vuelta, gate verde a la primera, 2 hallazgos bajos, riesgo medio
+por juicio, 11 capturas válidas.
+**Inconveniente:** (1) en GitHub Actions un paso saltado deja sus `outputs` vacíos, y la condición del paso siguiente
+tenía que cubrir el disparo que lo salta; (2) los `permissions` de un job no se pueden condicionar por evento: al abrir
+el job a un disparo a mano, ese camino hereda el permiso de escritura; (3) `riesgo.mjs` dio «bajo» a la fuente del
+workflow en `packages/backtest/ci/` (segunda vez, ya pasó en #7); (4) RF-18 de la Spec no nombra el modo
+«automatica» ni el artefacto de eventos, y con ese modo el campo «bloque» sigue obligatorio aunque se ignora.
+**Causa raíz:** semántica de contextos de Actions (`inputs` vacío fuera de `workflow_dispatch`, `||` que corta); la
+fábrica no escribe `.github/` y la copia fuente vive en un paquete que `riesgo.reglas_proyecto` no nombra; SC-01 y
+SC-02 no están todavía en la Spec.
+**Solución aplicada:** condiciones del workflow que cubren push y relanzar, con el test C25 que prohíbe `${{` dentro de
+`run:`; artefacto revisado por contenido (fechas macro públicas) y por quién lo ve (repo privado).
+**Prevención futura:** issues pedidos `factory/riesgo-workflow-fuera-de-github` (dos reglas «medio» en
+`factory.config.json`) y `spec/rf18-relanzar-automatica` (pregunta a Sergio); las lecciones de Actions y de la
+fábrica van por el buzón (`ci/outputs-de-paso-saltado`, `factory/permisos-job-por-evento`,
+`factory/regresion-verde-desde-el-inicio`, `factory/brain-check-avisos-previos`).

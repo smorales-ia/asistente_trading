@@ -4,7 +4,8 @@
   "actualizado": "2026-12-05",
   "tareas_procesadas": [
     7,
-    29
+    29,
+    30
   ],
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
@@ -136,6 +137,7 @@
       "alias": [
         "factory/vuelta-medir-antes-de-tocar",
         "metodo/medir-la-premisa",
+        "metodo/premisa-medida-cambio-minimo",
         "metodo/premisa-usos-compartidos"
       ],
       "ocurrencias": [
@@ -146,6 +148,11 @@
         },
         {
           "issue": 29,
+          "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 30,
           "fecha": "2026-12-05",
           "fuga": false
         }
@@ -2818,6 +2825,11 @@
           "issue": 29,
           "fecha": "2026-12-05",
           "fuga": false
+        },
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
         }
       ],
       "fugas": 0,
@@ -2948,6 +2960,268 @@
       "carpetas": [],
       "escalon": "captura",
       "destino_actual": "captura"
+    },
+    "factory/nombre-job-ya-usado": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/rf18-relanzar-automatica": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [
+        "ui/workflow-dispatch-input-ignorado"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)"
+    },
+    "metodo/premisa-medida-workflow": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/regresion-verde-desde-el-inicio": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/candado-github-fuente-en-paquete": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "ci/outputs-de-paso-saltado": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/permisos-job-por-evento": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/input-solo-en-if": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "secretos/artefacto-contenido-y-visibilidad": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "factory/gate-sha-vs-head": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/brain-check-avisos-previos": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "spec/if-workflows-tabla-de-caminos": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "director/agentes-async-y-hook-cierre": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
     }
   },
   "lapidas": {},
@@ -3112,6 +3386,22 @@
       "firma": "spec/rn-26-base-sin-4h-indices",
       "titulo": "La Spec todavía dice 30 corridas en el bloque base; con S&P y Nasdaq solo en diario son 24",
       "cuerpo": "Qué pasó: en la tarea #29 (SC-04) decidiste que S&P y Nasdaq se prueban solo en diario. El código ya arma 24 corridas en el bloque base, pero la Spec (RN-26, tabla «base = 3 estrategias × 5 activos × 2 timeframes = 30», cerca de la línea 466, y RF-18) sigue diciendo 30, y el borrador de respuestas decía 26.\nEvidencia: .fabrica/tareas/29/aprendizajes/01-redactor-spec.json (ítems redactor-spec-01 y 02) y 08-auditor-ciego.json (auditor-01).\nPregunta para ti: ¿confirmas que la Spec pase a decir 24 corridas en el bloque base (SE-06, con su cambio de versión)?\nQué check: pnpm spec:check y pnpm spec:mapa después del cambio de la Spec.",
+      "pedido": "2026-12-05"
+    },
+    {
+      "clave": "spec/rf18-relanzar-automatica",
+      "tipo": "decision-de-producto",
+      "firma": "spec/rf18-relanzar-automatica",
+      "titulo": "La Spec no dice cómo se relanza la corrida automática del backtest (SC-01 y SC-02)",
+      "cuerpo": "Qué pasó: en la tarea #30 el workflow de la corrida ganó el modo «automatica» para relanzarla sin volver a firmar y guarda los eventos como artefacto. RF-18 de la Spec solo nombra «bloque» y «ambiente» al correrlo a mano, así que esas dos decisiones (SC-01 y SC-02) no están escritas en la Spec.\nAdemás, con modo «automatica» el campo «bloque» sigue siendo obligatorio aunque se ignora: quien relanza tiene que elegir un bloque que no se usa.\nEvidencia: .fabrica/tareas/30/aprendizajes/01-redactor-spec.json (redactor-spec-01) y 08-auditor-ciego.json (auditor-03); packages/backtest/ci/backtest-corrida.yml líneas 29 y 40.\nPregunta para ti: ¿agregamos SC-01 y SC-02 a RF-18 de la Spec y dejamos «bloque» como opcional cuando el modo es «automatica»?\nQué check: pnpm spec:check y pnpm spec:mapa después del cambio de la Spec.",
+      "pedido": "2026-12-05"
+    },
+    {
+      "clave": "factory/riesgo-workflow-fuera-de-github",
+      "tipo": "aprendizaje-a-codigo",
+      "firma": "factory/riesgo-workflow-fuera-de-github",
+      "titulo": "Sube a riesgo medio la fuente del workflow de la corrida y el plan de la matriz del backtest",
+      "cuerpo": "Qué pasó: en las tareas #7 y #30 el script de riesgo dio «bajo» a cambios en packages/backtest/ci/backtest-corrida.yml (la fuente del workflow que firma el pre-registro y escribe en iapro-dev) y el revisor de riesgo lo subió a medio por juicio. En la #29 pasó lo mismo con packages/backtest/src/matriz/plan.ts, que decide qué cubre la corrida «prueba» (corre una sola vez, RN-25).\nEvidencia: .fabrica/tareas/30/aprendizajes/07-revisor-riesgo.json (revisor-riesgo-01), .fabrica/tareas/7/aprendizajes/07-revisor-riesgo.json (ítem 3) y .fabrica/tareas/29/aprendizajes/07-revisor-riesgo.json (revisor-riesgo-01).\nQué check y en qué archivo: dos reglas «medio» en riesgo.reglas_proyecto de factory.config.json (packages/backtest/ci/** y packages/backtest/src/matriz/**, excepto_tests como corresponda), comprobadas con node scripts/fabrica/riesgo.mjs y node scripts/fabrica/config.mjs validar. factory.config.json es riesgo alto: lo mergea Sergio.",
       "pedido": "2026-12-05"
     }
   ]
