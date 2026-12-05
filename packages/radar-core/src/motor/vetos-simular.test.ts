@@ -77,21 +77,6 @@ describe('RF-07 · frenos en la simulación', () => {
     }
   })
 
-  it('C8 · la señal de un viernes en índice u oro no entra', () => {
-    const velas = [vela('2024-03-08', '21', 99, 99.6, 98.6, 99), vela('2024-03-11', '20')]
-    const por = (clase: Instrumento['clase']) =>
-      correr([{ instrumento: instr('T', clase), velas, senal: enIndices([senalEn(velas, 0)]) }])
-    for (const clase of ['indice', 'oro'] as const) {
-      const r = por(clase)
-      expect(colocadas(r), clase).toEqual([])
-      expect(motivos(r), clase).toEqual(['viernes'])
-    }
-    const forex = por('forex')
-    const op = forex.operaciones[0] ?? forex.abiertas[0]
-    expect(op?.llenado).toBe('2024-03-11T20:00:00Z')
-    expect(op?.precioLlenado).toBeCloseTo(100, 6)
-  })
-
   it('C9 · sin llenados el viernes en índices y oro', () => {
     const velas = [vela('2024-03-07', '21', 99, 99.6, 98.6, 99), vela('2024-03-08', '21')]
     const por = (clase: Instrumento['clase']) =>
@@ -154,5 +139,91 @@ describe('RF-07 · frenos en la simulación', () => {
     const completa = hasta(FECHAS_11.length)
     expect(motivos(completa)).toContain('fin_de_semana_riesgo')
     expect(motivos(completa)).toContain('viernes')
+  })
+})
+
+describe('#31 · viernes en índices, oro y plata', () => {
+  const primera = (r: ReturnType<typeof simular>) => r.operaciones[0] ?? r.abiertas[0]
+  const velaSenal = (fecha: string, hora = '21') => vela(fecha, hora, 99, 99.6, 98.6, 99)
+  const unico = (clase: Instrumento['clase'], velas: Vela[], extra: Partial<Config> = {}) =>
+    correr([{ instrumento: instr('T', clase), velas, senal: enIndices([senalEn(velas, 0)]) }], extra)
+
+  it('C2 · la señal del viernes se llena el lunes', () => {
+    const velas = [velaSenal('2024-03-08'), vela('2024-03-11', '21')]
+    for (const clase of ['indice', 'oro', 'plata', 'forex'] as const) {
+      const r = unico(clase, velas)
+      const op = primera(r)
+      expect(r.operaciones.length + r.abiertas.length, clase).toBe(1)
+      expect(op?.llenado, clase).toBe('2024-03-11T21:00:00Z')
+      expect(op?.precioLlenado, clase).toBeCloseTo(100, 6)
+      expect(r.rechazadas, clase).toEqual([])
+    }
+  })
+
+  it('C3 · la orden del viernes vence al cierre del lunes', () => {
+    const velas = [velaSenal('2024-03-08'), vela('2024-03-11', '21', 99.2, 99.8, 99, 99.5), vela('2024-03-12', '21')]
+    const r = unico('indice', velas)
+    expect(r.operaciones).toEqual([])
+    expect(r.abiertas).toEqual([])
+    expect(r.rechazadas).toEqual([{ activo: 'T', tiempoCierreUtc: '2024-03-11T21:00:00Z', motivo: 'orden_vencida' }])
+  })
+
+  it('C4 · la señal del jueves no se coloca', () => {
+    for (const clase of ['indice', 'oro', 'plata'] as const) {
+      const velasA = [velaSenal('2024-03-07'), vela('2024-03-08', '21')]
+      const velasB = [velaSenal('2024-03-07'), vela('2024-03-08', '21')]
+      const r = correr(
+        [
+          { instrumento: instr('A', clase), velas: velasA, senal: enIndices([senalEn(velasA, 0)]) },
+          { instrumento: instr('B', 'forex'), velas: velasB, senal: enIndices([senalEn(velasB, 0)]) },
+        ],
+        { riesgoMaxFinDeSemanaPct: 1.5 },
+      )
+      expect(r.rechazadas, clase).toEqual([{ activo: 'A', tiempoCierreUtc: '2024-03-07T21:00:00Z', motivo: 'viernes' }])
+      expect(colocadas(r), clase).toEqual(['B'])
+      const b = r.operaciones.find((o) => o.activo === 'B') ?? r.abiertas.find((o) => o.activo === 'B')
+      expect(b?.llenado, clase).toBe('2024-03-08T21:00:00Z')
+      expect(b?.precioLlenado, clase).toBeCloseTo(100, 6)
+    }
+  })
+
+  it('C5 · el freno mira la vela de llenado', () => {
+    // (a) jueves y lunes: el viernes no está entre las velas, la orden se llena el lunes
+    const a = unico('indice', [velaSenal('2024-03-28'), vela('2024-04-01', '21')])
+    expect(primera(a)?.llenado).toBe('2024-04-01T21:00:00Z')
+    expect(primera(a)?.precioLlenado).toBeCloseTo(100, 6)
+    expect(a.rechazadas).toEqual([])
+    // (b) 4h con la vela de llenado en viernes: no se coloca
+    const b = unico('indice', [velaSenal('2024-03-08', '08'), vela('2024-03-08', '12')])
+    expect(colocadas(b)).toEqual([])
+    expect(b.rechazadas).toEqual([{ activo: 'T', tiempoCierreUtc: '2024-03-08T08:00:00Z', motivo: 'viernes' }])
+    // (c) 4h jueves: se llena
+    const c = unico('indice', [velaSenal('2024-03-07', '12'), vela('2024-03-07', '16')])
+    expect(primera(c)?.llenado).toBe('2024-03-07T16:00:00Z')
+    expect(primera(c)?.precioLlenado).toBeCloseTo(100, 6)
+    expect(c.rechazadas).toEqual([])
+  })
+
+  it('C6 · la orden del viernes cuenta en el 2 % del fin de semana', () => {
+    const escenario = (riesgoMaxFinDeSemanaPct: number) => {
+      const velasA = [velaSenal('2024-03-08'), vela('2024-03-11', '21')]
+      const velasB = [velaSenal('2024-03-08'), vela('2024-03-11', '21')]
+      return correr(
+        [
+          { instrumento: instr('A', 'indice'), velas: velasA, senal: enIndices([senalEn(velasA, 0)]) },
+          { instrumento: instr('B', 'oro'), velas: velasB, senal: enIndices([senalEn(velasB, 0)]) },
+        ],
+        { riesgoMaxFinDeSemanaPct },
+      )
+    }
+    const estrecho = escenario(1.5)
+    const a = estrecho.operaciones.find((o) => o.activo === 'A') ?? estrecho.abiertas.find((o) => o.activo === 'A')
+    expect(a?.llenado).toBe('2024-03-11T21:00:00Z')
+    expect(a?.precioLlenado).toBeCloseTo(100, 6)
+    expect(estrecho.rechazadas).toEqual([{ activo: 'B', tiempoCierreUtc: '2024-03-08T21:00:00Z', motivo: 'fin_de_semana_riesgo' }])
+    const ancho = escenario(2)
+    expect(colocadas(ancho)).toEqual(['A', 'B'])
+    for (const o of [...ancho.operaciones, ...ancho.abiertas]) expect(o.llenado).toBe('2024-03-11T21:00:00Z')
+    expect(ancho.rechazadas).toEqual([])
   })
 })

@@ -27,20 +27,23 @@ describe('RF-07 · veto macro (RN-13)', () => {
   })
 })
 
-describe('RF-07 · viernes y 2 % (RN-12)', () => {
-  it('C4 · viernes solo en índices y oro', () => {
+describe('#31 · viernes en índices, oro y plata', () => {
+  it('C1 · viernes en índices, oro y plata', () => {
     const casos: [Parameters<typeof bloqueaViernes>[0], string, boolean][] = [
       ['indice', '2024-03-08T21:00:00Z', true],
       ['oro', '2024-03-08T22:00:00Z', true],
+      ['plata', '2024-03-08T22:00:00Z', true],
       ['forex', '2024-03-08T22:00:00Z', false],
       ['cripto', '2024-03-08T21:00:00Z', false],
-      ['plata', '2024-03-08T22:00:00Z', false],
+      ['plata', '2024-03-07T22:00:00Z', false],
       ['indice', '2024-03-07T21:00:00Z', false],
-      ['indice', '2024-03-11T20:00:00Z', false],
+      ['indice', '2024-03-11T21:00:00Z', false],
     ]
     for (const [clase, t, esperado] of casos) expect(bloqueaViernes(clase, t), `${clase} ${t}`).toBe(esperado)
   })
+})
 
+describe('RF-07 · viernes y 2 % (RN-12)', () => {
   it('C5 · riesgo abierto en CFD', () => {
     const posiciones = [
       { clase: 'indice', riesgoPct: 1 },

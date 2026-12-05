@@ -238,7 +238,7 @@ export function simular(cfg: ConfigSimulacion): ResultadoSimulacion {
     e.orden = null
     const ins = e.a.instrumento
     const v = e.a.velas[i] as Vela
-    // RN-12: sin entradas nuevas el viernes en índices y oro (S4)
+    // RN-12: sin llenados el viernes en índices, oro y plata (resguardo: `decidir` ya no coloca esas órdenes)
     if (bloqueaViernes(ins.clase, v.tiempoCierreUtc)) return rechazar(ins.id, v.tiempoCierreUtc, 'viernes')
     const ll = llenarOrdenStop(o.senal.direccion, o.senal.nivel, v)
     if (ll === null) return rechazar(ins.id, v.tiempoCierreUtc, 'orden_vencida')
@@ -281,7 +281,10 @@ export function simular(cfg: ConfigSimulacion): ResultadoSimulacion {
     if (e.posicion || e.orden) return rechazar(ins.id, t, 'posicion_abierta')
     validarSenal(s, ins.id)
     // Orden de los motivos (RF-07 S8): viernes, veto_macro, los de RF-05 (S11) y fin_de_semana_riesgo.
-    if (bloqueaViernes(ins.clase, t)) return rechazar(ins.id, t, 'viernes')
+    // RN-12 · RN-37: sin llenados el viernes en índices, oro y plata. El freno mira la vela de llenado (la `i + 1` del
+    // activo, solo su fecha: el calendario de sesiones, nunca sus precios); si no hay vela siguiente, no aplica.
+    const llenado = a.velas[i + 1]
+    if (llenado !== undefined && bloqueaViernes(ins.clase, llenado.tiempoCierreUtc)) return rechazar(ins.id, t, 'viernes')
     if (cfg.vetoMacro && vetoMacro(t, cfg.eventosMacro, cfg.horasPreviasVeto)) return rechazar(ins.id, t, 'veto_macro')
     if (!permiteDireccion(ins, s.direccion)) return rechazar(ins.id, t, 'sin_corto')
     const ev = escalera.evaluarEntrada(t)
