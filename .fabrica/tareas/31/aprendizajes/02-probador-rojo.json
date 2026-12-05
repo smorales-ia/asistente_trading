@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T12:00:00Z",
+  "paso": "pruebas",
+  "issue": 31,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/31/01-spec.md", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos-simular.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-01",
+      "tipo": "leccion",
+      "resumen": "El typecheck del dashboard falla sin node_modules; basta tsc de radar-core para los tests del motor.",
+      "firma": "tests/typecheck-por-paquete",
+      "evidencia": "pnpm typecheck: 'next: not found' en apps/dashboard; cd packages/radar-core && pnpm exec tsc --noEmit -p . rc=0",
+      "destino_sugerido": "proyecto",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

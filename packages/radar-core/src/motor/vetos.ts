@@ -1,4 +1,4 @@
-// Frenos de entrada de RF-07: veto macro (RN-13), viernes sin entradas en índices y oro, y riesgo abierto en CFD
+// Frenos de entrada de RF-07: veto macro (RN-13), sin llenados el viernes en índices, oro y plata, y riesgo abierto en CFD
 // cruzando el fin de semana ≤ 2 % (RN-12). Funciones puras: el tiempo y los eventos los da quien llama (RNF-02).
 import { diaSemana, diaUtc, type Clase, type EventoMacro } from './tipos.ts'
 
@@ -19,9 +19,9 @@ export function vetoMacro(tiempoSenalUtc: string, eventos: readonly EventoMacro[
   })
 }
 
-/** `true` si la clase es `indice` u `oro` y la fecha UTC del cierre de la vela es viernes (S1, S4). */
+/** `true` si la clase es `indice`, `oro` o `plata` y la fecha UTC del cierre de la vela es viernes (S1 · RN-12). */
 export function bloqueaViernes(clase: Clase, tiempoCierreVelaUtc: string): boolean {
-  return (clase === 'indice' || clase === 'oro') && diaSemana(diaUtc(tiempoCierreVelaUtc)) === 5
+  return (clase === 'indice' || clase === 'oro' || clase === 'plata') && diaSemana(diaUtc(tiempoCierreVelaUtc)) === 5
 }
 
 /** Los instrumentos de OANDA son CFD; la cripto es spot (RN-14 · RT-11 · S5). */

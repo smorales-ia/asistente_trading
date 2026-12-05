@@ -5,7 +5,8 @@
   "tareas_procesadas": [
     7,
     29,
-    30
+    30,
+    32
   ],
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
@@ -137,8 +138,10 @@
       "alias": [
         "factory/vuelta-medir-antes-de-tocar",
         "metodo/medir-la-premisa",
+        "metodo/medir-premisa-archivo-real",
         "metodo/premisa-medida-cambio-minimo",
-        "metodo/premisa-usos-compartidos"
+        "metodo/premisa-usos-compartidos",
+        "recepcion/archivos-probables-vs-spec"
       ],
       "ocurrencias": [
         {
@@ -153,6 +156,11 @@
         },
         {
           "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 32,
           "fecha": "2026-12-05",
           "fuga": false
         }
@@ -258,6 +266,11 @@
           "issue": 29,
           "fecha": "2026-12-05",
           "fuga": false
+        },
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": false
         }
       ],
       "fugas": 1,
@@ -357,15 +370,21 @@
       "destino_actual": "FA-137 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
       "alias": [
+        "factory/ceguera-diff-exclusion",
         "factory/ceguera-y-dependencias-del-auditor"
       ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
           "fuga": false
         }
       ],
@@ -396,9 +415,14 @@
           "issue": 29,
           "fecha": "2026-12-05",
           "fuga": true
+        },
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": true
         }
       ],
-      "fugas": 2,
+      "fugas": 3,
       "carpetas": [],
       "fa": "FA-138",
       "respondida": "2026-11-25",
@@ -629,8 +653,6 @@
         "spec/backtests-codigo-y-version-de-parametros",
         "spec/backtests-corridas-agrupadas-identidad",
         "spec/backtests-tabla-bloque",
-        "spec/btc-empalme-bitstamp-binance",
-        "spec/btc-prueba-solapada",
         "spec/clasificacion-por-fila-vs-agregado",
         "spec/cluster-una-columna-rn04",
         "spec/clusteres-y-direccion-usd",
@@ -711,7 +733,7 @@
       ],
       "fugas": 0,
       "carpetas": [],
-      "nota": "Huecos y datos dispares de la Spec que los redactores de la Tanda 1 marcaron como decisión de producto. La mayoría se respondió en la misma tanda (issue #27, pre-registro del 28-nov-2026, y Spec 1.2.0) o volvió como pedido (SC-04 #29, SC-01/02 #30, SC-15/16 #31, SC-24 #32). El barrido ligero no las comprobó una por una: queda para el completo.",
+      "nota": "Huecos y datos dispares de la Spec que los redactores de la Tanda 1 marcaron como decisión de producto. La mayoría se respondió en la misma tanda (issue #27, pre-registro del 28-nov-2026, y Spec 1.2.0) o volvió como pedido (SC-04 #29, SC-01/02 #30, SC-15/16 #31, SC-24 #32). El barrido ligero no las comprobó una por una: queda para el completo. El 5-dic-2026 (barrido de #32) salieron de aquí spec/btc-empalme-bitstamp-binance y spec/btc-prueba-solapada (ahora alias de spec/rn24-btc-diseno-solapa-prueba): volvieron en #32 y tienen su propio issue pedido.",
       "escalon": "captura",
       "destino_actual": "captura · huecos de la Spec en la Tanda 1 (decisiones de Sergio)"
     },
@@ -1179,9 +1201,10 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
       "alias": [
+        "candado/log-fuera-de-04",
         "comandos/candado-cp-comodin",
         "comandos/candado-texto-como-ruta",
         "comandos/log-fuera-de-tarea",
@@ -1195,6 +1218,11 @@
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
           "fuga": false
         }
       ],
@@ -1486,6 +1514,7 @@
       "guarda": null,
       "alias": [
         "entorno/dependencias-incompletas-nube",
+        "entorno/node-modules-faltante",
         "nube/instalar-dependencias-antes-de-vitest"
       ],
       "ocurrencias": [
@@ -1496,6 +1525,11 @@
         },
         {
           "issue": 29,
+          "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 32,
           "fecha": "2026-12-05",
           "fuga": false
         }
@@ -2750,13 +2784,20 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "factory/bajas-como-deuda"
+      ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
           "fuga": false
         }
       ],
@@ -3150,10 +3191,17 @@
       "creada": "2026-12-05",
       "ultima_cita": "2026-12-05",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "factory/gate-sha-vigente"
+      ],
       "ocurrencias": [
         {
           "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 32,
           "fecha": "2026-12-05",
           "fuga": false
         }
@@ -3161,7 +3209,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "captura"
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
     },
     "factory/brain-check-avisos-previos": {
       "alcance": "factory",
@@ -3222,18 +3270,193 @@
       "carpetas": [],
       "escalon": "captura",
       "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "spec/btc-empalme-bitstamp-binance": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "SC-24 (costura de BTC el 2017-08-17, sin ajuste, anotada en el manifiesto) ya está en el código desde #32, pero la Spec 1.2.0 no la registra (§7.1 y RF-03). Pregunta a Sergio por issue pedido.",
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)"
+    },
+    "spec/rn24-btc-diseno-solapa-prueba": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [
+        "spec/btc-prueba-solapada"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 7,
+          "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "RN-24: el diseño de BTC (2017–2021) se cruza con la prueba (desde 2019-01-01). El plan lo deja como SE-11 opcional (prueba de BTC desde 2022-01-01). Decisión de Sergio por issue pedido.",
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)"
+    },
+    "tests/remuestreo-cierre-ultima-vela": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · ya lo cubre construir.test.ts (C2, n = 12)"
+    },
+    "tests/sin-red-ni-base": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · regla aplicada (DE-12 y RT-08, CLAUDE.md §Arquitectura de datos)"
+    },
+    "metodo/clave-nueva-manifiesto-sin-traversal": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/riesgo-origen-de-datos-backtest": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Mismo patrón que factory/riesgo-workflow-fuera-de-github (riesgo.mjs no ve lo que decide qué datos entran al backtest), con otro archivo: packages/backtest/src/velas/origen.ts. Pedido aparte porque el de esa firma ya está escrito y no se edita.",
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)"
+    },
+    "spec/fila-opcional-en-archivos": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "tests/comentario-contrato-viejo": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 32,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
     }
   },
   "lapidas": {},
   "salud": {
     "fecha": "2026-12-05",
-    "ventana_tareas": 3,
+    "ventana_tareas": 4,
     "vueltas_promedio_aprobador": 1,
     "vueltas_extra_promedio": 0,
-    "gates_rojos_por_tarea": 1,
+    "gates_rojos_por_tarea": 0.75,
     "auditorias_falla": 0,
     "fugas_30d": 2,
-    "no_encontrado_por_tarea": 21.67,
+    "no_encontrado_por_tarea": 17,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.706,
@@ -3241,11 +3464,11 @@
       "proyecto": 0.833,
       "fecha": "2026-12-05"
     },
-    "fugas": 4,
+    "fugas": 5,
     "fabrica": {
       "enviadas": 32,
       "respondidas": 23,
-      "fugas_fa": 4
+      "fugas_fa": 5
     },
     "anterior": {
       "fecha": "2026-11-29",
@@ -3402,6 +3625,30 @@
       "firma": "factory/riesgo-workflow-fuera-de-github",
       "titulo": "Sube a riesgo medio la fuente del workflow de la corrida y el plan de la matriz del backtest",
       "cuerpo": "Qué pasó: en las tareas #7 y #30 el script de riesgo dio «bajo» a cambios en packages/backtest/ci/backtest-corrida.yml (la fuente del workflow que firma el pre-registro y escribe en iapro-dev) y el revisor de riesgo lo subió a medio por juicio. En la #29 pasó lo mismo con packages/backtest/src/matriz/plan.ts, que decide qué cubre la corrida «prueba» (corre una sola vez, RN-25).\nEvidencia: .fabrica/tareas/30/aprendizajes/07-revisor-riesgo.json (revisor-riesgo-01), .fabrica/tareas/7/aprendizajes/07-revisor-riesgo.json (ítem 3) y .fabrica/tareas/29/aprendizajes/07-revisor-riesgo.json (revisor-riesgo-01).\nQué check y en qué archivo: dos reglas «medio» en riesgo.reglas_proyecto de factory.config.json (packages/backtest/ci/** y packages/backtest/src/matriz/**, excepto_tests como corresponda), comprobadas con node scripts/fabrica/riesgo.mjs y node scripts/fabrica/config.mjs validar. factory.config.json es riesgo alto: lo mergea Sergio.",
+      "pedido": "2026-12-05"
+    },
+    {
+      "clave": "spec/btc-empalme-bitstamp-binance",
+      "tipo": "decision-de-producto",
+      "firma": "spec/btc-empalme-bitstamp-binance",
+      "titulo": "La Spec no dice todavía cómo se unen los datos de BTC de Bitstamp y Binance (SC-24)",
+      "cuerpo": "Qué pasó: en la tarea #32 el backtest ya une las velas de BTC: Bitstamp hasta el 16-ago-2017 y Binance desde el 17-ago-2017, sin ajustar precios, y la fecha de la unión queda anotada en data/manifest.json. Lo decidiste en SC-24 (docs/_planes/RESPUESTAS_TANDA1-20261128.md, línea 236), pero la Spec 1.2.0 no lo dice: §7.1 (línea 627) solo nombra Bitstamp para 2011–2017 y RF-03 no nombra la anotación en el manifiesto.\nEvidencia: .fabrica/tareas/32/aprendizajes/01-redactor-spec.json (redactor-spec-01); packages/backtest/src/velas/origen.ts líneas 7 a 10.\nPregunta para ti: ¿agregamos SC-24 a la Spec (§7.1 y RF-03, con su cambio de versión)?\nQué check: pnpm spec:check y pnpm spec:mapa después del cambio de la Spec.",
+      "pedido": "2026-12-05"
+    },
+    {
+      "clave": "spec/rn24-btc-diseno-solapa-prueba",
+      "tipo": "decision-de-producto",
+      "firma": "spec/rn24-btc-diseno-solapa-prueba",
+      "titulo": "En BTC, los años de diseño (2017–2021) se cruzan con los de prueba (desde 2019)",
+      "cuerpo": "Qué pasó: RN-24 de la Spec 1.2.0 (línea 458) pone el diseño de BTC en 2017–2021 y la prueba fuera de muestra desde el 1-ene-2019 para todos. Para BTC, 2019, 2020 y 2021 quedarían en los dos períodos: la prueba no sería ciega. El plan de respuestas lo dejó como SE-11 opcional (prueba de BTC desde el 1-ene-2022; docs/_planes/RESPUESTAS_TANDA1-20261128.md, líneas 138 y 268). Conviene decidirlo antes de la corrida de prueba, que se hace una sola vez.\nEvidencia: .fabrica/tareas/32/aprendizajes/01-redactor-spec.json (redactor-spec-02).\nPregunta para ti: ¿la prueba de BTC parte el 1-ene-2022 (SE-11)?\nQué check: pnpm spec:check y pnpm spec:mapa después del cambio de la Spec.",
+      "pedido": "2026-12-05"
+    },
+    {
+      "clave": "factory/riesgo-origen-de-datos-backtest",
+      "tipo": "aprendizaje-a-codigo",
+      "firma": "factory/riesgo-origen-de-datos-backtest",
+      "titulo": "Sube a riesgo medio la tabla que decide de qué fuente salen las velas del backtest",
+      "cuerpo": "Qué pasó: en la tarea #32 el script de riesgo dio «bajo» (sin motivos) a un cambio en packages/backtest/src/velas/origen.ts, la tabla que decide de qué fuente salen las velas de cada activo, o sea qué datos entran al backtest. El revisor de riesgo lo subió a medio por juicio. Es el mismo patrón del pedido factory/riesgo-workflow-fuera-de-github, con otro archivo.\nEvidencia: .fabrica/tareas/32/aprendizajes/07-revisor-riesgo.json (revisor-riesgo-01): node scripts/fabrica/riesgo.mjs origin/dev HEAD dio nivel bajo, motivos vacíos.\nQué check y en qué archivo: una regla «medio» en riesgo.reglas_proyecto de factory.config.json para packages/backtest/src/velas/origen.ts (motivo: cambia de qué fuente salen las velas del backtest; excepto_tests: true). Ese archivo lo cambia solo Sergio.",
       "pedido": "2026-12-05"
     }
   ]
