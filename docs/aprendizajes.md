@@ -112,3 +112,23 @@ SC-02 no están todavía en la Spec.
 `factory.config.json`) y `spec/rf18-relanzar-automatica` (pregunta a Sergio); las lecciones de Actions y de la
 fábrica van por el buzón (`ci/outputs-de-paso-saltado`, `factory/permisos-job-por-evento`,
 `factory/regresion-verde-desde-el-inicio`, `factory/brain-check-avisos-previos`).
+
+### 2026-12-05 — #32 (SC-24): el empalme de BTC vive en las velas, no en las descargas
+**Contexto:** barrido ligero de la tarea #32 (empalme de BTC: Bitstamp hasta 2017-08-16 y Binance desde 2017-08-17;
+cerrada el 5-dic-2026). `recolectar-senales.mjs tarea 32`: 1 vuelta, gate verde a la primera, 2 hallazgos bajos,
+riesgo medio por juicio, 10 capturas válidas y 1 inválida (`05-revisor-codigo-vuelta1.json`, sin ítems).
+**Inconveniente:** (1) la recepción listó los archivos de descarga y el empalme vive en la construcción de velas
+(`packages/backtest/src/velas/origen.ts` y `construir.ts`); (2) re-muestrear desde 4h con la lógica de 1h perdía el
+último día de Bitstamp; (3) `riesgo.mjs` dio «bajo» a `origen.ts`, que decide de qué fuente salen las velas;
+(4) el probador midió el rojo sin `node_modules` (fuga de FA-138, tercera vez); (5) la Spec 1.2.0 no registra la
+costura (SC-24) y en RN-24 el diseño de BTC (2017–2021) se cruza con la prueba (desde 2019).
+**Causa raíz:** el empalme es de RF-04 (velas), no de RF-03 (descarga); el cierre de la última vela depende del
+timeframe de la fuente; `riesgo.reglas_proyecto` no nombra lo que decide qué datos entran al backtest; SC-24 y SE-11
+siguen fuera de la Spec.
+**Solución aplicada:** el redactor de la spec midió la premisa con Grep y fijó el alcance real (FA-48);
+`alinearVelas` recibe el timeframe de la fuente (test C2); el constructor reutilizó el único escritor del manifiesto
+(FA-125); riesgo medio por juicio.
+**Prevención futura:** issues pedidos `factory/riesgo-origen-de-datos-backtest` (regla «medio» en
+`factory.config.json`), `spec/btc-empalme-bitstamp-binance` y `spec/rn24-btc-diseno-solapa-prueba` (preguntas a
+Sergio); FA-138 y el candado ya están en el buzón (`entorno/node-modules-parcial-monorepo`,
+`factory/candado-falsos-positivos`).
