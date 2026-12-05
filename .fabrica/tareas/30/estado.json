@@ -2,7 +2,7 @@
   "id": "30",
   "titulo": "[pedido] Backtest: relanzar la corrida automática sin volver a firmar (SC-01 y SC-02)",
   "rama": "fabrica/30-relanzar-corrida-sin-firmar",
-  "etapa": "revision",
+  "etapa": "aprobacion",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -42,6 +42,12 @@
       "etapa": "gate",
       "resultado": "verde",
       "fecha": "2026-12-05T03:16:07.917Z",
+      "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-05T03:19:55.970Z",
       "sesion": "cse_019NUuk8eQZz4dQohyuChj5p"
     }
   ],

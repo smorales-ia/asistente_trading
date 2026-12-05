@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/ci/backtest-corrida.yml",
+      "linea": 103,
+      "detalle": "Un relanzamiento a mano que termine bien abre otro issue «Puerta 1» si ya existía uno de la primera corrida (si la primera falló antes del issue no hay duplicado). Es coherente con la spec (C4), solo queda como nota.",
+      "sugerencia": "Sin cambio en esta tarea; si molesta, evaluarlo en un seguimiento aparte."
+    }
+  ]
+}

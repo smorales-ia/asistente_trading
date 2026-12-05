@@ -1,0 +1,17 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T03:40:00Z",
+  "paso": "revision-codigo",
+  "vuelta": 1,
+  "issue": 30,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/30/01-spec.md", "util": "si" },
+      { "ruta": "packages/backtest/ci/backtest-corrida.yml", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}
