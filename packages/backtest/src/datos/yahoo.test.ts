@@ -89,3 +89,153 @@ describe('yahoo · descarga', () => {
     expect(manifiesto[0]?.path).toContain('2024-01')
   })
 })
+
+// #46 · un pedido por serie y espera larga ante 429. Datos inventados; nunca la red.
+interface EntradaManifiestoPrueba {
+  path: string
+  source_url: string
+  downloaded_at_utc: string
+  rows: number
+  first_ts: string
+  sha256: string
+}
+const leerManifiestoPrueba = (raiz: string): EntradaManifiestoPrueba[] =>
+  JSON.parse(readFileSync(join(raiz, 'data', 'manifest.json'), 'utf8')) as EntradaManifiestoPrueba[]
+
+/** Servidor falso de Yahoo: 3 velas diarias (días 1, 2 y 3 a las 00:00 UTC) al inicio de cada mes de [period1, period2). */
+function servidorPorMeses(conVelas: (mes: string) => boolean = () => true) {
+  return vi.fn(async (url: string | URL | Request, _init?: RequestInit): Promise<Response> => {
+    const u = new URL(String(url))
+    const p1 = Number(u.searchParams.get('period1')) * 1000
+    const p2 = Number(u.searchParams.get('period2')) * 1000
+    const ts: number[] = []
+    for (let t = p1; t < p2; t = Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth() + 1, 1)) {
+      if (!conVelas(new Date(t).toISOString().slice(0, 7))) continue
+      for (const d of [0, 1, 2]) ts.push(t / 1000 + d * 86400)
+    }
+    const q = {
+      open: ts.map((_, i) => 100 + i),
+      high: ts.map((_, i) => 101 + i),
+      low: ts.map((_, i) => 99 + i),
+      close: ts.map((_, i) => 100.5 + i),
+      volume: ts.map((_, i) => 1000 + i),
+    }
+    return new Response(JSON.stringify({ chart: { result: [{ timestamp: ts, indicators: { quote: [q] } }], error: null } }))
+  })
+}
+
+const ORDEN_Q1 = { desde: '2024-01', hasta: '2024-03', simbolo: '^GSPC' }
+
+describe('#46 · Yahoo en un pedido por serie', () => {
+  it('C1 · un solo pedido para varios meses', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'yahoo-'))
+    const f = servidorPorMeses()
+    await descargar('yahoo', {
+      raiz,
+      ...ORDEN_Q1,
+      fetch: f as unknown as typeof fetch,
+      sleep: async () => {},
+      ahora: () => new Date('2026-11-26T20:00:00Z'),
+    })
+    expect(f).toHaveBeenCalledTimes(1)
+    const url = String(f.mock.calls[0]?.[0])
+    const q = new URL(url).searchParams
+    expect(q.get('period1')).toBe('1704067200')
+    expect(q.get('period2')).toBe('1711929600')
+    expect(q.get('interval')).toBe('1d')
+
+    const base = join(raiz, 'data', 'raw', 'yahoo', 'GSPC', '1d')
+    expect(archivos(base).map((a) => a.slice(base.length + 1)).sort()).toEqual(['2024-01.csv', '2024-02.csv', '2024-03.csv'])
+    const m = leerManifiestoPrueba(raiz)
+    expect(m).toHaveLength(3)
+    for (const mes of ['2024-01', '2024-02', '2024-03']) {
+      const e = m.find((x) => x.path.includes(mes))
+      expect(e?.rows).toBe(3)
+      expect(e?.first_ts).toBe(`${mes}-01T00:00:00Z`)
+      expect(e?.source_url).toBe(url)
+    }
+  })
+
+  it('C2 · meses ya bajados en medio del rango', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'yahoo-'))
+    const f = servidorPorMeses()
+    const red = { fetch: f as unknown as typeof fetch, sleep: async () => {} }
+    await descargar('yahoo', { raiz, desde: '2024-02', hasta: '2024-02', simbolo: '^GSPC', ...red, ahora: () => new Date('2026-11-26T20:00:00Z') })
+    const febrero = leerManifiestoPrueba(raiz).find((e) => e.path.includes('2024-02'))
+    expect(febrero?.downloaded_at_utc).toBe('2026-11-26T20:00:00Z')
+
+    f.mockClear()
+    await descargar('yahoo', { raiz, ...ORDEN_Q1, ...red, ahora: () => new Date('2026-11-27T08:00:00Z') })
+    expect(f).toHaveBeenCalledTimes(1)
+    const q = new URL(String(f.mock.calls[0]?.[0])).searchParams
+    expect(q.get('period1')).toBe('1704067200')
+    expect(q.get('period2')).toBe('1711929600')
+
+    const m = leerManifiestoPrueba(raiz)
+    expect(m).toHaveLength(3)
+    expect(m.find((e) => e.path.includes('2024-02'))).toEqual(febrero)
+    expect(m.find((e) => e.path.includes('2024-01'))?.downloaded_at_utc).toBe('2026-11-27T08:00:00Z')
+    expect(m.find((e) => e.path.includes('2024-03'))?.downloaded_at_utc).toBe('2026-11-27T08:00:00Z')
+  })
+
+  it('C3 · mes sin velas dentro del rango', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'yahoo-'))
+    const f = servidorPorMeses((mes) => mes !== '2024-02')
+    const orden = {
+      raiz,
+      ...ORDEN_Q1,
+      fetch: f as unknown as typeof fetch,
+      sleep: async () => {},
+      ahora: () => new Date('2026-11-26T20:00:00Z'),
+    }
+    await descargar('yahoo', orden)
+    const base = join(raiz, 'data', 'raw', 'yahoo', 'GSPC', '1d')
+    expect(archivos(base).map((a) => a.slice(base.length + 1)).sort()).toEqual(['2024-01.csv', '2024-03.csv'])
+    expect(JSON.parse(readFileSync(join(raiz, 'data', 'meses-sin-datos.json'), 'utf8'))).toEqual({
+      'data/raw/yahoo/GSPC/1d/': ['2024-02'],
+    })
+    expect(f).toHaveBeenCalledTimes(1)
+
+    f.mockClear()
+    await descargar('yahoo', orden)
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('C4 · sin meses pendientes no hay pedido', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'yahoo-'))
+    const f = servidorPorMeses()
+    const orden = {
+      raiz,
+      ...ORDEN_Q1,
+      fetch: f as unknown as typeof fetch,
+      sleep: async () => {},
+      ahora: () => new Date('2026-11-26T20:00:00Z'),
+    }
+    await descargar('yahoo', orden)
+    expect(f).toHaveBeenCalledTimes(1) // gemelo de presencia: la primera corrida sí pidió
+    const antes = readFileSync(join(raiz, 'data', 'manifest.json'))
+    f.mockClear()
+    await descargar('yahoo', orden)
+    expect(f).not.toHaveBeenCalled()
+    expect(readFileSync(join(raiz, 'data', 'manifest.json')).equals(antes)).toBe(true)
+  })
+
+  it('C5 · Yahoo usa la espera larga ante 429', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'yahoo-'))
+    const f = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(null, { status: 429 }))
+    const sleep = vi.fn(async (_ms: number) => {})
+    await expect(
+      descargar('yahoo', {
+        raiz,
+        ...ORDEN_Q1,
+        fetch: f as unknown as typeof fetch,
+        sleep,
+        ahora: () => new Date('2026-11-26T20:00:00Z'),
+      }),
+    ).rejects.toThrow(/HTTP 429 tras 6 intentos/)
+    expect(f).toHaveBeenCalledTimes(6)
+    expect(sleep.mock.calls.map((c) => c[0])).toEqual([15000, 30000, 60000, 120000, 240000])
+    expect(archivos(join(raiz, 'data', 'raw', 'yahoo'))).toHaveLength(0)
+    expect(existsSync(join(raiz, 'data', 'meses-sin-datos.json'))).toBe(false)
+  })
+})
