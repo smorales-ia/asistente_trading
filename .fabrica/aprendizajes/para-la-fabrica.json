@@ -80,6 +80,574 @@
       ],
       "tarea": "2026-11-27-fa137-exclude-dir",
       "version_fabrica": "1.1.0"
+    },
+    {
+      "firma": "tanda/specs-paralelas-sin-cruce",
+      "alcance": "factory",
+      "resumen": "Al reescribirse RF-12 y RF-11, INT-1 quedó con citas viejas (RF-12 C13-C15) y un cambio a subir.ts que RF-12 ya absorbió (C2 c, C9): la spec de integración se rehace al final.",
+      "sintoma": "INT-1 pedía modificar subir.ts y citaba RF-12 C13 como esquema, pero RF-12 ya acepta equity.svg y traduce agrupado a null, y el esquema de backtests pasó a RF-11 C12.",
+      "causa_raiz": "La spec de integración se escribió antes de que se reescribieran sus hermanas en la misma fase specs; nadie la recontrastó.",
+      "prevencion": "Tras reescribir cualquier 01-spec-RF-xx de una tanda, el director relanza el redactor de INT-1, o estado.mjs avisa si una spec citada cambió después de 01-spec-INT-1.md.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/01-redactor-spec-INT-1.json",
+          "linea": 48
+        },
+        {
+          "ruta": ".fabrica/tareas/7/01-spec-RF-12.md",
+          "linea": 110
+        },
+        {
+          "ruta": ".fabrica/tareas/7/01-spec-RF-11.md",
+          "linea": 44
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "ui/sesion-en-layout-no-protege-paginas",
+      "alcance": "plataforma:nextjs",
+      "resumen": "Exigir sesión solo en un layout del App Router no protege a las páginas hijas: se pintan en paralelo y el layout no se repinta al navegar entre hermanas. RLS debe ser segunda capa real.",
+      "sintoma": "`app/backtest/layout.tsx:22` llama `exigirSesion`; las páginas de RF-16 y RF-17 no (la spec lo prohíbe, §3 NO); `proxy.ts:1-2` dice que la redirección «la hace exigirSesion() en cada página», lo que ya no es cierto para tres páginas.",
+      "causa_raiz": "El modelo mental «el layout envuelve a la página» no coincide con el render paralelo del App Router ni con la navegación de cliente, y los Route Handlers (summary.csv) quedan fuera del layout. Aquí no hay fuga porque la pantalla lee con la clave publishable bajo RLS y C5 (b)(c) prueban que sin fila o sin sesión no hay filas.",
+      "prevencion": "En la skill stack-app §Pantalla y servidor: «la sesión se exige donde se lee (página o Route Handler) o en el proxy; un layout solo agrega una capa y no vale como única. Toda lectura va con la clave publishable bajo RLS para que una sesión vencida no devuelva filas».",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque9-vuelta1.json",
+          "linea": 79
+        },
+        {
+          "ruta": "apps/dashboard/app/backtest/layout.tsx",
+          "linea": 22
+        },
+        {
+          "ruta": "apps/dashboard/proxy.ts",
+          "linea": 1
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "factory/candado-probador-pgtap-y-fixtures",
+      "alcance": "factory",
+      "resumen": "El candado de probador-rojo niega los pgTAP (*.test.sql) aunque la spec los pida: C16 y C17 de RF-12 quedan sin test.",
+      "sintoma": "Write a supabase/tests/0005_backtests_storage.test.sql bloqueado por candado.mjs.",
+      "causa_raiz": "El candado solo permite tests *.test.ts y *.test.tsx; la spec de RF-12 manda un pgTAP en supabase/tests/.",
+      "prevencion": "El redactor de la spec debe separar los criterios pgTAP en una fila que el candado deje escribir, o el candado debe abrir supabase/tests/*.test.sql al probador-rojo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/02-probador-rojo-bloque6.json",
+          "linea": 20
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "factory/probador-entrega-tests-imposibles",
+      "alcance": "factory",
+      "resumen": "En Vitest 4 un beforeEach(() => espia.mockClear()) devuelve el mock y Vitest lo llama como limpieza sin argumentos: rompe 8 tests",
+      "sintoma": "Los 8 tests de simular.test.ts fallan con «Cannot read properties of undefined (reading 'direccion')» en gestionarPosicion, aunque todas sus aserciones pasan",
+      "causa_raiz": "mockClear() devuelve la propia función espía; un beforeEach que devuelve una función la registra como teardown y Vitest la invoca sin argumentos al terminar cada test",
+      "prevencion": "En un beforeEach o afterEach con una sola llamada que devuelve algo (mockClear, mockReset, vi.fn), usar llaves",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/03-constructor-bloque3-vuelta1.json",
+          "linea": 25
+        },
+        {
+          "ruta": "packages/radar-core/src/motor/simular.test.ts",
+          "linea": 17
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "spec/grep-prohibido-calza-en-su-test",
+      "alcance": "factory",
+      "resumen": "Un test que prohíbe una palabra en el texto del workflow (pull_request_target) también la prohíbe en los comentarios: el encabezado la nombraba",
+      "sintoma": "workflow.test.ts C22 en rojo con el yml ya escrito",
+      "causa_raiz": "el comentario del encabezado decía «Nunca pull_request_target», copiado del estilo de supabase-deploy.yml",
+      "prevencion": "antes de escribir un archivo validado por texto, buscar los not.toContain del test y aplicarlos también a los comentarios",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/03-constructor-bloque8-vuelta1.json",
+          "linea": 57
+        },
+        {
+          "ruta": "packages/backtest/src/corrida/workflow.test.ts",
+          "linea": 59
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "factory/candado-falsos-positivos",
+      "alcance": "factory",
+      "resumen": "El candado bloquea rm o chmod sobre carpetas del scratchpad de la sesión («contiene archivos bajo candado»), aunque estén fuera del repo",
+      "sintoma": "rm -rf de una subcarpeta propia del scratchpad y chmod del scratchpad quedaron bloqueados por candado.mjs",
+      "causa_raiz": "Inferida: la ruta del scratchpad contiene el nombre del repo y el candado la trata como carpeta con archivos bajo candado",
+      "prevencion": "Los temporales del constructor que haya que borrar, nombrados por archivo; o que el candado excluya el scratchpad",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/03-constructor-bloque1-vuelta1.json",
+          "linea": 38
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "supabase/pgtap-sin-docker-ni-ci",
+      "alcance": "plataforma:supabase",
+      "resumen": "Un pgTAP se puede correr en la nube sin Docker: Postgres del sistema en una carpeta temporal, roles de Supabase de relleno y pgTAP del paquete del sistema",
+      "sintoma": "La spec daba C12–C15 por NO VERIFICABLE sin Docker; el bloque 1 dejó su pgTAP sin correr",
+      "causa_raiz": "Se asumía que pgTAP necesita `pnpm supabase start`; la imagen trae los binarios de Postgres 16 y apt instala postgresql-16-pgtap",
+      "prevencion": "Antes de dejar un pgTAP como NO VERIFICABLE, probar el Postgres del sistema con stubs de los roles de Supabase",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/03-constructor-bloque5-vuelta1.json",
+          "linea": 24
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "dependencia/defaults-ocultos",
+      "alcance": "plataforma:dukascopy-node",
+      "resumen": "Bloque 2 vuelve una vez: dukascopy-node 1.51.1 trae wafMode 'auto' por defecto y abre un Chromium headless ante el WAF; el descargador no lo apagaba.",
+      "sintoma": "rev-seguridad media en dukascopy.ts:53: getHistoricalRates sin wafMode ni wafTokenCache.",
+      "causa_raiz": "Una dependencia nueva con comportamiento por defecto que la spec no describe (navegador headless y token en el home); el constructor usó las opciones de reintento pero no revisó los defaults de la librería instalada.",
+      "prevencion": "Al agregar una dependencia que sale a la red, leer su config por defecto (defaultConfig en dist) y fijar explícitamente lo que lanza procesos o escribe fuera de data/.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/06-aprobador-bloque2-vuelta1.json",
+          "linea": 24
+        },
+        {
+          "ruta": "packages/backtest/src/datos/dukascopy.ts",
+          "linea": 53
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "entorno/node-modules-parcial-monorepo",
+      "alcance": "factory",
+      "resumen": "El guardia «test -d node_modules || pnpm install» no instala los paquetes nuevos del workspace: el dashboard no tenía next y 14 archivos de test fallaron.",
+      "sintoma": "Primera corrida de pnpm test: 14 archivos de apps/dashboard en FAIL con «Cannot find package 'next/server'»; pnpm typecheck: «next: not found».",
+      "causa_raiz": "node_modules de la raíz existía (dependencias previas), así que el guardia saltó el install; los paquetes agregados por la tanda (apps/dashboard, packages/*) no tenían sus dependencias enlazadas.",
+      "prevencion": "En la nube correr siempre pnpm install --frozen-lockfile antes del gate, o comprobar el node_modules de cada paquete que el diff crea, no solo el de la raíz.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/08-auditor-ciego.json",
+          "linea": 33
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "metodo/edit-borra-salto-de-linea",
+      "alcance": "plataforma:claude-code",
+      "resumen": "Un Edit que borra la línea final de un comentario puede pegar la línea siguiente al comentario y anular un import",
+      "sintoma": "Deno: ReferenceError calcularMetricas is not defined tras quitar una línea con Edit",
+      "causa_raiz": "old_string incluía el salto de línea previo y new_string vacío: el import quedó al final del comentario //",
+      "prevencion": "Al borrar una línea con Edit, incluir en old_string su propio salto final, no el de la línea anterior",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/03-constructor-bloque4-vuelta1.json",
+          "linea": 89
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "plataforma/next-prerender-pagina-de-error",
+      "alcance": "plataforma:nextjs",
+      "resumen": "Next.js: una página que muestra un error cuando falta la configuración queda prerenderizada estática con ese error si el build corre sin variables; va `dynamic = 'force-dynamic'`",
+      "sintoma": "Sin variables de Supabase en el build, la página de error se habría generado una sola vez y servido siempre",
+      "causa_raiz": "Si el error salta antes de `cookies()`, Next no ve uso dinámico y prerenderiza la ruta",
+      "prevencion": "Revisar en la salida de `next build` que las páginas con datos salgan ƒ y no ○",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/03-constructor-bloque7-vuelta1.json",
+          "linea": 42
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "supabase/host-destino-en-salida",
+      "alcance": "plataforma:supabase",
+      "resumen": "Un script que escribe a la base por REST eligiendo el proyecto solo por SUPABASE_URL debería anunciar el host destino en su salida: DF-004 avisa que un script mal apuntado escribe sin error.",
+      "sintoma": "prereg.ts hace GET/POST a `${url}/rest/v1/preregistros` y su stdout solo trae el hash; el log del workflow no dice a qué proyecto escribió.",
+      "causa_raiz": "La spec prohíbe refs fijos (bien) pero no pide rastro del destino; el constructor cumplió la spec al pie.",
+      "prevencion": "En la skill plataforma-datos (§Cómo se escribe o §Qué mira revisor-seguridad): toda orden que escriba a un proyecto remoto imprime el host destino, nunca la clave.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque1-vuelta1.json",
+          "linea": 51
+        },
+        {
+          "ruta": "packages/backtest/src/prereg.ts",
+          "linea": 86
+        },
+        {
+          "ruta": "packages/backtest/src/prereg.ts",
+          "linea": 127
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "metodo/revision-vuelta-2-acotar-y-remedir",
+      "alcance": "factory",
+      "resumen": "En una vuelta 2 el diff de código suele ser mínimo: el camino rápido es `git diff <construcción vuelta 1>..HEAD` para acotar, y después releer entero lo tocado y repetir los grep del bloque completo…",
+      "sintoma": "El cambio de la vuelta 2 fue 4 líneas en un archivo; sin acotar primero se habría releído el bloque completo (52 archivos) desde cero sin saber qué cambió.",
+      "causa_raiz": "El informe de la vuelta anterior orienta pero no vale como evidencia del estado actual (FA-111): hay que medir de nuevo, pero medir sabiendo dónde mirar.",
+      "prevencion": "En vuelta K ≥ 2, anotar en `verificado` el sha de la construcción anterior y la lista exacta de archivos que cambiaron desde él, para que el aprobador contraste sin releer todo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque2-vuelta2.json",
+          "linea": 28
+        },
+        {
+          "ruta": "packages/backtest/src/datos/dukascopy.ts",
+          "linea": 65
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "metodo/sugerencia-con-dos-destinatarios",
+      "alcance": "factory",
+      "resumen": "Cuando el arreglo de un hallazgo es pasar una opción a una librería, la aserción en el test queda fuera del alcance del constructor (candado del probador): el revisor debe pedirla al aprobador, no…",
+      "sintoma": "La vuelta 1 sugirió «afirmarlo en dukascopy.test.ts C4»; el constructor atendió el código (dukascopy.ts:65–66) pero no el test porque está en el candado y un test nuevo saldría de la tabla §4 (CE1). La protección queda solo en la lectura del código.",
+      "causa_raiz": "La sugerencia del revisor mezcló dos destinatarios: el código (constructor) y el test (probador-rojo, vía aprobador). El flujo de una vuelta solo relanza al constructor.",
+      "prevencion": "En la sugerencia de un hallazgo, separar «código (constructor)» de «test (probador-rojo; el aprobador decide)» cuando el test ya existe y está en el candado; así el aprobador sabe que la parte del test no se resuelve sola en la vuelta.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque2-vuelta2.json",
+          "linea": 51
+        },
+        {
+          "ruta": ".fabrica/tareas/7/03-construccion.md",
+          "linea": 68
+        },
+        {
+          "ruta": "packages/backtest/src/datos/dukascopy.test.ts",
+          "linea": 58
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "secretos/ruta-desde-configuracion-sin-acotar",
+      "alcance": "plataforma:node",
+      "resumen": "Un lector de archivos que recibe nombres desde la configuración debe acotarlos (lista cerrada o regex) antes del join, aunque hoy la configuración esté bajo candado.",
+      "sintoma": "cargar.ts:20–21 arma `join(dirEventos, `${evento}.csv`)` con nombres de `veto_macro.eventos` (params.yaml) validados solo como strings; RF-04 ya exporta la lista cerrada `EVENTOS` y el tipo `Evento` que el módulo nuevo no reutiliza.",
+      "causa_raiz": "La spec de RF-07 describe `eventos` como «lista de nombres» (p. ej. ['fomc','cpi','nfp']) sin fijar el tipo, y el constructor tipó `readonly string[]` para no depender de RF-04; el enlace con la lista cerrada que ya existía quedó fuera (FA-125).",
+      "prevencion": "Cuando un módulo nuevo lee archivos por nombre, el revisor busca con grep si otro módulo del paquete ya exporta la lista cerrada de esos nombres (`export const … readonly …[]`) y pide reutilizarla: cierra la ruta y evita la copia.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque3-vuelta2.json",
+          "linea": 80
+        },
+        {
+          "ruta": "packages/backtest/src/eventos/cargar.ts",
+          "linea": 21
+        },
+        {
+          "ruta": "packages/backtest/src/eventos/cargar.ts",
+          "linea": 60
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "metodo/primera-revision-en-vuelta-2",
+      "alcance": "factory",
+      "resumen": "Si la revisión de la vuelta 1 se omitió por gate rojo, la vuelta 2 es la primera revisión del bloque: se mide el bloque entero contra el cierre del bloque anterior.",
+      "sintoma": "06-aprobacion.json de la vuelta 1 pedía «correr la revisión omitida»; no había 05-rev-seguridad.json previo del bloque 3 con el que acotar (a diferencia del bloque 2, donde la vuelta 2 solo remidió 4 líneas).",
+      "causa_raiz": "El flujo salta la revisión cuando el gate está rojo; el aprobador la deja como pendiente y el revisor de la vuelta siguiente hereda un bloque entero sin revisar.",
+      "prevencion": "En vuelta K ≥ 2, mirar primero si existe `05-rev-seguridad.json` (o el del bloque en `bloques/<k>/`) para esa vuelta anterior; si no existe, la revisión es completa y el `verificado` lo dice para que el aprobador no la tome por incremental.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque3-vuelta2.json",
+          "linea": 123
+        },
+        {
+          "ruta": ".fabrica/tareas/7/06-aprobacion.json",
+          "linea": 7
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "secretos/bearer-con-variable-no-es-secreto",
+      "alcance": "factory",
+      "resumen": "El grep de secretos sobre toda la tanda devuelve `Bearer ${var}` de bloques ya revisados: se resuelve leyendo la definición de la variable, no se repite como hallazgo.",
+      "sintoma": "El barrido de secretos sobre origin/dev...HEAD (toda la tanda) marcó dos líneas con `Bearer ${CLAVE}` y `Bearer ${clave}` en prereg.test.ts y prereg.ts (bloque 1); el diff del bloque 4 no las trae.",
+      "causa_raiz": "En una tanda el PR acumula los bloques anteriores; un revisor de bloque que barre todo el PR vuelve a ver patrones de cabeceras con plantilla que ya se midieron. La plantilla con variable no es un valor: hay que leer de dónde sale la variable.",
+      "prevencion": "En el informe, anotar en «verificado» el archivo, la línea de la plantilla y la línea donde la variable se define (sin el valor), para que el aprobador y el auditor no lo lean como secreto expuesto ni el siguiente bloque lo vuelva a medir.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque4-vuelta2.json",
+          "linea": 33
+        },
+        {
+          "ruta": "packages/backtest/src/prereg.test.ts",
+          "linea": 15
+        },
+        {
+          "ruta": "packages/backtest/src/prereg.ts",
+          "linea": 87
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "factory/guardia-texto-leido-como-orden",
+      "alcance": "factory",
+      "resumen": "El guardia de comandos bloquea un grep de solo lectura cuyo patrón contiene la palabra «env» (lo lee como volcar variables de entorno); hay que separar ese patrón del resto del barrido.",
+      "sintoma": "Un `grep -nE \"fetch|http|env|SUPABASE|mkdtemp|...\"` sobre siete tests del bloque terminó con «Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): volcar las variables de entorno expone secretos». El mismo barrido sin el token `env` (y sin `SUPABASE` suelto) corrió bien y dio la misma información.",
+      "causa_raiz": "El guardia detecta la palabra `env` dentro del texto del comando (no solo el binario `env` o `printenv`), así que un patrón de grep que la incluye cae en la regla de volcado aunque el comando no lea ninguna variable.",
+      "prevencion": "Anotar en el agente revisor-seguridad el grep canónico de red/entorno en dos comandos: uno para `fetch|https?://|mkdtemp|rmSync` y otro para `process\\.env`. Si la fábrica prefiere afinar el guardia, que la regla de volcado exija `env`/`printenv` como palabra de comando (inicio o tras `|`, `;`, `&&`), no dentro de un literal de grep.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque5-vuelta2.json",
+          "linea": 35
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "api/filtro-postgrest-valor-codificado",
+      "alcance": "plataforma:supabase",
+      "resumen": "Un filtro de PostgREST armado con un identificador de configuración (`?id=eq.${id}`) debe ir con encodeURIComponent y validación de forma, aunque la configuración esté pre-registrada; el bloque 5 lo…",
+      "sintoma": "subir.ts:190 interpola la clave del yaml sin codificar en `${url}/rest/v1/${tabla}?id=eq.${id}`; una clave con `&` o `,` cambiaría el alcance del PATCH. oos.ts:84 del bloque anterior sí usa `encodeURIComponent(id)`. Hallazgo bajo: las claves vienen de `instruments.yaml`/`params.yaml` (riesgo alto, firmados por Sergio).",
+      "causa_raiz": "La spec de RF-12 fijó las URL exactas de los PATCH (C5, C6) con los ids literales y no pidió codificar ni validar; el constructor reprodujo el literal. Nada en las skills de proyecto dice «todo valor interpolado en un filtro REST se codifica».",
+      "prevencion": "Agregar a la skill plataforma-datos §Cómo se escribe una línea: «todo valor que entra en un filtro de la API REST (`?col=eq.<valor>`) va con `encodeURIComponent` y, si además es un identificador que forma rutas, con su regex»; el revisor-codigo lo mira en cada orden de CLI que hable con la base.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque6-vuelta1.json",
+          "linea": 58
+        },
+        {
+          "ruta": "packages/backtest/src/subir.ts",
+          "linea": 190
+        },
+        {
+          "ruta": "packages/backtest/src/subir.ts",
+          "linea": 129
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "api/magic-link-redirect-desde-origin",
+      "alcance": "plataforma:supabase",
+      "resumen": "`emailRedirectTo` del magic link se arma desde la cabecera `origin` del cliente; mejor fijarlo por ambiente desde una variable de servidor o el Site URL de Supabase, con `origin` solo de respaldo.",
+      "sintoma": "acciones.ts:19-22 lee `(await headers()).get('origin')` y construye `new URL('/auth/confirmar', origen)`. Lo acotan la verificación Origin = Host de las Server Actions de Next.js y la lista de URL de redirección de Supabase Auth (S11), así que no es explotable hoy; es superficie innecesaria porque el destino es uno solo por ambiente.",
+      "causa_raiz": "La spec RF-15 C21 fijó el comportamiento con el `origin` de prueba (`https://radar.ejemplo.invalid/auth/confirmar`) y el brain no dice de dónde sale la URL pública de la app por ambiente (docs/brain/ambientes.md solo nombra SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY).",
+      "prevencion": "Anotar en docs/brain/ambientes.md la variable pública de la app por ambiente (cuando Sergio cree el proyecto en Vercel, S11) y en la skill stack-app §Pantalla y servidor: «las URL de retorno de Auth salen de la configuración del ambiente, no de cabeceras de la petición».",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque7-vuelta1.json",
+          "linea": 70
+        },
+        {
+          "ruta": "apps/dashboard/app/entrar/acciones.ts",
+          "linea": 19
+        },
+        {
+          "ruta": "apps/dashboard/app/entrar/acciones.ts",
+          "linea": 26
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "ui/csv-inyeccion-de-formula",
+      "alcance": "factory",
+      "resumen": "Un Route Handler que exporta CSV para planilla debe neutralizar celdas que empiezan con =, +, @, tab o CR (inyección de fórmula); la lista «Inyección» del revisor-seguridad no lo nombra.",
+      "sintoma": "corridas.ts:90-97 (`campoCsv`) entrecomilla `\" , \\r \\n` pero no toca un texto que empiece con `=`; summary.csv/route.ts:28 lo sirve como `attachment`. Hoy no es explotable: `backtests` lo escribe solo el service role desde Actions con valores de configuración pre-registrada; el constructor lo anotó en 03-construccion.md §Notas.",
+      "causa_raiz": "Las reglas del revisor-seguridad listan «fórmulas o consultas de la base con texto del usuario sin escapar; rutas, HTML, comandos» pero no la exportación a CSV/planilla, que es la otra salida de texto que un cliente ejecuta.",
+      "prevencion": "Sumar a la lista «Inyección» del agente revisor-seguridad (y al checklist de la skill spec-factory para una RF que exporte CSV) la frase «CSV para planilla: celdas que empiezan con = + @ tab CR neutralizadas, con su test».",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque7-vuelta1.json",
+          "linea": 95
+        },
+        {
+          "ruta": "apps/dashboard/lib/backtest/corridas.ts",
+          "linea": 96
+        },
+        {
+          "ruta": "apps/dashboard/app/backtest/summary.csv/route.ts",
+          "linea": 32
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "secretos/env-del-job-vs-env-del-paso",
+      "alcance": "plataforma:github-actions",
+      "resumen": "Un secreto en el `env` del job de Actions queda en el entorno de `pnpm install`, donde corren los scripts de ciclo de vida de todas las dependencias; acotarlo al `env` de los pasos que lo usan.",
+      "sintoma": "`backtest-corrida.yml:55-57` y `:125-127` ponen `SUPABASE_SECRET_KEY` (service role de iapro-dev) en el `env` del job; `pnpm install --frozen-lockfile` (:73, :143) corre antes con esa variable visible a cualquier `postinstall` de la cadena de dependencias (pnpm 9 los ejecuta). `GH_TOKEN`, en cambio, va solo en los dos pasos que lo usan (:85, :104).",
+      "causa_raiz": "La spec fijó el nivel del `env` en un criterio (RF-18 · C25: «cada job trae en `env` …») copiando la convención de `supabase-deploy.yml:61-65`, y el test lo afirma (`workflow.test.ts:125-127`), así que el constructor no podía bajarlo al paso sin romper C25.",
+      "prevencion": "Cuando una spec describa un workflow con secretos: «los secretos van en el `env` del paso que los usa, no del job; `pnpm install` corre sin ningún secreto en el entorno». Vale para cualquier proyecto con GitHub Actions y pnpm.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque8-vuelta1.json",
+          "linea": 135
+        },
+        {
+          "ruta": "packages/backtest/ci/backtest-corrida.yml",
+          "linea": 57
+        },
+        {
+          "ruta": "packages/backtest/src/corrida/workflow.test.ts",
+          "linea": 127
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "tests/despachador-real-sin-borrar-variables",
+      "alcance": "plataforma:vitest",
+      "resumen": "Un test que ejecuta el despachador real de una CLI con process.env debe borrar las variables de la base (vi.stubEnv) además de sustituir fetch: dos barreras contra una escritura real.",
+      "sintoma": "C11 borra SUPABASE_URL y SUPABASE_SECRET_KEY (integracion.test.ts:230-231); C16 (266-277) corre `informe --solo-archivo` con el entorno real y solo lo protege el `fetch` sustituido (48-51).",
+      "causa_raiz": "Las variables de Doppler dev pueden estar exportadas en la shell de quien corre la suite; `--solo-archivo` no habla con Supabase hoy, pero un cambio futuro en `informe` o en la bandera dejaría al stub como única defensa (RT-08).",
+      "prevencion": "En la skill plataforma-datos §Nunca en tests: «si un test invoca el despachador o un main real, además del mock del cliente o de fetch borra las variables SUPABASE_* con vi.stubEnv al empezar el caso».",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque9-vuelta1.json",
+          "linea": 102
+        },
+        {
+          "ruta": "packages/backtest/src/integracion.test.ts",
+          "linea": 268
+        },
+        {
+          "ruta": "packages/backtest/src/integracion.test.ts",
+          "linea": 230
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "factory/riesgo-reglas-ancladas-a-raiz",
+      "alcance": "factory",
+      "resumen": "Las reglas de riesgo proxy.ts, middleware.ts, next.config.*, tsconfig*.json, vitest.config.* y app/**/route.* solo miran la raíz y no ven la app de un monorepo",
+      "sintoma": "riesgo.mjs no marcó apps/dashboard/proxy.ts (sesión de Supabase Auth), apps/dashboard/app/auth/confirmar/route.ts (magic link), apps/dashboard/next.config.ts, apps/dashboard/vitest.config.ts ni los tsconfig.json de los paquetes",
+      "causa_raiz": "globARegex ancla el patrón con ^…$ y estas filas no llevan el prefijo **/ (package.json sí lo lleva)",
+      "prevencion": "Anteponer **/ a esas filas de REGLAS en scripts/fabrica/riesgo.mjs",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/07-revisor-riesgo.json",
+          "linea": 24
+        },
+        {
+          "ruta": "scripts/fabrica/riesgo.mjs",
+          "linea": 108
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "factory/regresion-verde-desde-el-inicio",
+      "alcance": "factory",
+      "resumen": "Cuando la spec dice que el código ya hace lo pedido, sus criterios de regresión pasan en verde desde el inicio.",
+      "sintoma": "C6 y C7 de orquestar.test.ts pasan antes de construir (21/21), mientras los 6 casos del workflow fallan.",
+      "causa_raiz": "La spec prohíbe tocar .ts de producción; esos criterios solo fijan un comportamiento existente.",
+      "prevencion": "Avisar al director que un rojo parcial es esperado cuando la spec marca el código como ya correcto.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/30/aprendizajes/02-probador-rojo.json",
+          "linea": 19
+        }
+      ],
+      "tarea": 30,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "ci/outputs-de-paso-saltado",
+      "alcance": "plataforma:github-actions",
+      "resumen": "En GitHub Actions un paso saltado deja sus outputs vacíos: la condición del paso siguiente debe cubrir el disparo que lo salta.",
+      "sintoma": "Con la firma saltada en workflow_dispatch, steps.firma.outputs.ya_firmado es '' y una condición solo con == '0' no correría la corrida.",
+      "causa_raiz": "Los outputs de un paso con if falso no existen.",
+      "prevencion": "Al condicionar un paso a las salidas de otro que puede saltarse, revisar cada disparador por separado.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/30/aprendizajes/03-constructor-vuelta1.json",
+          "linea": 55
+        }
+      ],
+      "tarea": 30,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "factory/permisos-job-por-evento",
+      "alcance": "plataforma:github-actions",
+      "resumen": "Al abrir un job con permisos de escritura a un disparo a mano, los `permissions` del job no se pueden condicionar por evento: el camino nuevo hereda el privilegio aunque no lo use.",
+      "sintoma": "`jobs.automatica.permissions: contents: write` sirve solo al paso del tag (`if: push`), pero el relanzamiento con `modo = automatica` también recibe ese token.",
+      "causa_raiz": "GitHub Actions evalúa `permissions` a nivel de job sin expresiones; la única forma de bajar el privilegio por evento es un job aparte.",
+      "prevencion": "Al revisar un workflow que agrega un disparo nuevo a un job existente, listar qué pasos usan cada permiso y en qué evento; si un permiso de escritura queda sin uso en el camino nuevo, decirlo (baja) y comprobar los mitigantes.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/30/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 33
+        },
+        {
+          "ruta": "packages/backtest/ci/backtest-corrida.yml",
+          "linea": 63
+        },
+        {
+          "ruta": "packages/backtest/ci/backtest-corrida.yml",
+          "linea": 94
+        }
+      ],
+      "tarea": 30,
+      "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "factory/brain-check-avisos-previos",
+      "alcance": "factory",
+      "resumen": "CE3 dice «sin errores» pero arrastra avisos [tamano] de .claude/agents/*.md que ya están en dev; el auditor debe separarlos del diff antes de culpar a la tarea.",
+      "sintoma": "La salida de `alcance.mjs verificar 30` en CE3 incluía «[tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)».",
+      "causa_raiz": "Seis agentes de la fábrica en `origin/dev` exceden las 60 líneas; `verificar-brain.mjs` lo reporta como aviso (salida 0) y `alcance.mjs` lo pega al OK de CE3.",
+      "prevencion": "Que `alcance.mjs` marque los avisos de brain:check como «previos a la rama» cuando el archivo no está en el diff, o que la fábrica recorte esos seis agentes a 60 líneas.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/30/aprendizajes/08-auditor-ciego.json",
+          "linea": 29
+        }
+      ],
+      "tarea": 30,
+      "version_fabrica": "1.1.1"
     }
   ]
 }
