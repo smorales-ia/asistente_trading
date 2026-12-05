@@ -2,7 +2,7 @@
   "id": "31",
   "titulo": "[pedido] Viernes en índices, oro y plata: la señal del viernes se coloca para el lunes (SC-15 y SC-16)",
   "rama": "fabrica/31-viernes-indices-oro-plata",
-  "etapa": "aprobacion",
+  "etapa": "riesgo",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -99,6 +99,12 @@
       "etapa": "revision",
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-05T04:20:50.991Z",
+      "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T04:21:43.346Z",
       "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
     }
   ],
