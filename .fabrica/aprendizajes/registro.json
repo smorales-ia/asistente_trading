@@ -3227,13 +3227,13 @@
   "lapidas": {},
   "salud": {
     "fecha": "2026-12-05",
-    "ventana_tareas": 0,
-    "vueltas_promedio_aprobador": null,
-    "vueltas_extra_promedio": null,
-    "gates_rojos_por_tarea": null,
+    "ventana_tareas": 3,
+    "vueltas_promedio_aprobador": 1,
+    "vueltas_extra_promedio": 0,
+    "gates_rojos_por_tarea": 1,
     "auditorias_falla": 0,
-    "fugas_30d": 0,
-    "no_encontrado_por_tarea": null,
+    "fugas_30d": 2,
+    "no_encontrado_por_tarea": 21.67,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.706,
@@ -3241,11 +3241,11 @@
       "proyecto": 0.833,
       "fecha": "2026-12-05"
     },
-    "fugas": 0,
+    "fugas": 4,
     "fabrica": {
-      "enviadas": 4,
+      "enviadas": 32,
       "respondidas": 23,
-      "fugas_fa": 0
+      "fugas_fa": 4
     },
     "anterior": {
       "fecha": "2026-11-29",
@@ -3273,7 +3273,7 @@
     "flechas": {
       "vueltas_extra_promedio": "·",
       "gates_rojos_por_tarea": "·",
-      "fugas_30d": "=",
+      "fugas_30d": "↑ peor",
       "no_encontrado_por_tarea": "·",
       "bateria_ciega": "↓ peor"
     },
