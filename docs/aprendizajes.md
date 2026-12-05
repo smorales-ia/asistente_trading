@@ -132,3 +132,26 @@ siguen fuera de la Spec.
 `factory.config.json`), `spec/btc-empalme-bitstamp-binance` y `spec/rn24-btc-diseno-solapa-prueba` (preguntas a
 Sergio); FA-138 y el candado ya están en el buzón (`entorno/node-modules-parcial-monorepo`,
 `factory/candado-falsos-positivos`).
+
+### 2026-12-05 — #31 (SC-15 y SC-16): el freno del viernes mira la vela de llenado
+**Contexto:** barrido ligero de la tarea #31 (índices, oro y plata no se llenan el viernes; la señal del viernes se
+coloca para el lunes; cerrada el 5-dic-2026). `recolectar-senales.mjs tarea 31`: 1 vuelta, gate verde a la primera,
+2 hallazgos bajos, riesgo medio, auditoría PASA, 11 capturas válidas, 18 ítems, 3 lecturas sin encontrar; 299 min, de
+ellos 61 en recepción y 216 en auditoría.
+**Inconveniente:** (1) la recepción se bloqueó tres veces: la Spec aún no traía la decisión, faltaba el OK de Sergio
+para el pre-registro y, con el OK escrito en el issue, la skill `reglas-proyecto` (línea de recepción) seguía frenando
+`packages/backtest/config/**` sin la excepción «con tarea y OK de Sergio» que da `CLAUDE.md`; (2) mientras no entró el
+PR #38, `prereg.md` (línea 30) y el motor nombraban activos distintos; (3) el PR #33 quedó borrador con el título del
+bloqueo porque el guardia no deja actualizar un PR; (4) otra vez faltaban `node_modules` de `apps/dashboard` y el
+binario `deno` en la nube con la raíz instalada (FA-138 aplicada, sin fuga); (5) la Spec deja abiertos la validez de la
+orden del viernes en 4h (RN-37 contra RN-06) y el caso del viernes feriado (RF-07).
+**Causa raíz:** la skill y `CLAUDE.md` dicen cosas distintas sobre el pre-registro y la skill gana; el texto del
+pre-registro lo cambia solo un PR manual; `test -d node_modules` no prueba que el monorepo esté completo.
+**Solución aplicada:** el cambio de `prereg.md` y su hash salió del alcance al PR #38 (a mano, OK de Sergio); el motor
+frena por la vela de llenado (`motor/simular.ts`, `decidir`) y `motor/vetos.ts` suma la plata; `pnpm install
+--frozen-lockfile` dejó el gate en verde.
+**Prevención futura:** propuestas en el PR «Aprendizajes · reglas» (excepción de la skill para la recepción, fila del
+índice del freno del viernes, `comandos.md` con instalación siempre en la nube y dos preguntas de batería); issues
+pedidos `spec/viernes-validez-4h`, `spec/viernes-feriados` (preguntas a Sergio) y `spec/prereg-desalineado-con-motor`
+(aviso automático); al buzón `secretos/grep-falso-positivo-ce2`. Para la Tanda 2 queda `spec/viernes-sin-vela-siguiente`:
+en vivo no hay vela siguiente y el radar debe pasarle a `radar-core` la próxima sesión (RN-37 «calendario»).
