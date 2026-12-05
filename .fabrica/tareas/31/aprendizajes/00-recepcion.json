@@ -2,40 +2,28 @@
   "version": 3,
   "agente": "recepcion",
   "modelo": "claude-haiku-5-5",
-  "fecha": "2026-12-05T03:10:00Z",
+  "fecha": "2026-12-05T04:00:00Z",
   "paso": "recepcion",
   "issue": 31,
   "lecturas": {
     "archivos": [
-      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar · Reglas §1.5 · Cosas que no debe hacer", "util": "si" },
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de la tarea · Candado · Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-07, RN-04, RN-12, RN-37, §3.3, §5.7, §13", "util": "si" },
-      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "líneas 269, 397, 529 (por el mapa)", "util": "si" },
-      { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "seccion": "§3 SC-15, SC-16, filas RF-07 · P1 y P4", "util": "si" },
-      { "ruta": "docs/CLAUDE.md", "seccion": "Una sola especificación (bump de versión)", "util": "si" },
-      { "ruta": "packages/radar-core/src/motor/vetos.ts", "util": "si" },
-      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "líneas 241-284", "util": "si" }
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carpeta de una tarea, §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cosas que no debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/issue.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques", "util": "parcial" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md", "seccion": "RF-07 l.270, RN-12 l.398, RN-37 l.530 (por Grep del mapa)", "util": "si" },
+      { "ruta": "packages/backtest/config/prereg.md", "seccion": "l.4-9 y l.30", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "seccion": "bloqueaViernes", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "llenar l.242 · decidir l.284", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
     ],
     "no_encontrado": [
-      { "pregunta": "¿El índice de docs/brain indica dónde se registra una decisión de producto que cambia una RN antes de tocar código?", "donde_busco": ["docs/brain/INDICE.md", "docs/brain/decisiones/README.md"], "respuesta_hallada_en": "CLAUDE.md §Cómo trabajar punto 7 y skill reglas-proyecto" }
+      {
+        "pregunta": "¿Dónde vive el freno del viernes (RF-07 S8) en el código?",
+        "donde_busco": ["docs/brain/INDICE.md", "skill stack-app §Paquetes"],
+        "respuesta_hallada_en": "packages/radar-core/src/motor/vetos.ts y simular.ts, por Grep de bloqueaViernes"
+      }
     ]
   },
-  "items": [
-    {
-      "id": "recepcion-01",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "Un pedido que cambia una RN de la Spec llegó sin el bump de la Spec: frenado como decisión de producto.",
-      "firma": "spec/rn-sin-bump-de-version",
-      "evidencia": [
-        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 397, "extracto": "RN-12: Sin entradas nuevas en índices y oro el viernes" },
-        { "ruta": ".fabrica/tareas/31/issue.md", "linea": 18, "extracto": "la señal del viernes se coloca para el lunes" }
-      ],
-      "destino_sugerido": "issue_producto",
-      "verificable_con_codigo": false,
-      "severidad": "media",
-      "confianza": "medida",
-      "alcance": "proyecto"
-    }
-  ]
+  "items": []
 }

@@ -2,10 +2,14 @@
   "id": "31",
   "titulo": "[pedido] Viernes en índices, oro y plata: la señal del viernes se coloca para el lunes (SC-15 y SC-16)",
   "rama": "fabrica/31-viernes-indices-oro-plata",
-  "etapa": "recepcion",
+  "etapa": "bloqueada",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "recepcion",
+    "motivo": "recepcion: decisión de producto — falta el OK explícito de Sergio para cambiar la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md (parámetro pre-registrado) y recalcular su canonical_hash; la Spec v1.2.0 ya trae la regla (RF-07, RN-37)",
+    "fecha": "2026-12-05T03:40:13.508Z"
+  },
   "espera": null,
   "historial": [
     {
@@ -29,6 +33,12 @@
       "etapa": "recepcion",
       "resultado": "reanudada",
       "fecha": "2026-12-05T03:38:49.478Z",
+      "sesion": "cse_019NUukA2Cn1TqPdfojFLTND"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "BLOQUEADO: recepcion: decisión de producto — falta el OK explícito de Sergio para cambiar la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md (parámetro pre-registrado) y recalcular su canonical_hash; la Spec v1.2.0 ya trae la regla (RF-07, RN-37)",
+      "fecha": "2026-12-05T03:40:13.508Z",
       "sesion": "cse_019NUukA2Cn1TqPdfojFLTND"
     }
   ],
