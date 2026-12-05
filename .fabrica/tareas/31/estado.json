@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · desbloqueada: El cambio de prereg.md y su hash sale del alcance: va en el PR #38 (a mano, OK de Sergio); la tarea solo toca radar-core, sin config/**",
-    "desde": "2026-12-05T03:59:39.202Z",
-    "ultima": "2026-12-05T03:59:39.202Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -62,6 +58,12 @@
       "etapa": "recepcion",
       "resultado": "desbloqueada: El cambio de prereg.md y su hash sale del alcance: va en el PR #38 (a mano, OK de Sergio); la tarea solo toca radar-core, sin config/**",
       "fecha": "2026-12-05T03:59:39.202Z"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T04:00:25.394Z",
+      "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
     }
   ],
   "desbloqueos": [
