@@ -161,6 +161,28 @@ describe('corrida automatica y manual', () => {
     expect(globalFetch).not.toHaveBeenCalled()
   })
 
+  it('C6 · el relanzamiento no vuelve a firmar', async () => {
+    const { r, fetchDoble } = await correr(AUTO, { ejecutar: corridasDeC10 })
+    expect(r.codigo).toBe(0)
+    expect(ejecutadas).not.toContainEqual(['prereg'])
+    expect(ejecutadas.length).toBeGreaterThan(0)
+    expect(llamadas.some((l) => l.url.includes('/rest/v1/rpc/firmar_preregistro'))).toBe(false)
+    // gemelo de presencia: sí consultó el pre-registro vigente
+    expect(llamadas.some((l) => esPreVigente(l.url, l.metodo))).toBe(true)
+    expect(fetchDoble.mock.calls.some(([u]) => String(u).includes('firmar_preregistro'))).toBe(false)
+  })
+
+  it('C7 · un relanzamiento tras prueba se corta ahí', async () => {
+    const { r } = await correr(AUTO, { ejecutar: (a) => (a[0] === 'correr' && a[2] === 'prueba' ? 1 : corridasDeC10(a)) })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('correr --bloque prueba')
+    expect(ejecutadas[ejecutadas.length - 1]).toEqual(['correr', '--bloque', 'prueba'])
+    expect(ejecutadas.some((a) => ['subir', 'informe', 'decidir'].includes(a[0] as string))).toBe(false)
+    expect(puerta1()).toBe(false)
+    // gemelo de presencia: los bloques previos sí corrieron
+    expect(ejecutadas).toContainEqual(['correr', '--bloque', 'portafolio'])
+  })
+
   it.each([[['automatica']], [['automatica', '--mencion', '']], [['automatica', '--mencion']]])('C10 · sin --mencion no hace nada (%j)', async (argv) => {
     const { r, fetchDoble, ejecutar } = await correr(argv)
     expect(r.codigo).toBe(1)

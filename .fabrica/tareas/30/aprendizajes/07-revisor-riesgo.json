@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T03:30:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "issue": 30,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/01-spec.md", "seccion": "6. Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/05-rev-codigo.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/30/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué nivel de riesgo lleva un workflow de GitHub Actions que vive fuera de .github/ (copia fuente en packages/backtest/ci/) y que, una vez copiado, escribe en iapro-dev?",
+        "donde_busco": ["factory.config.json riesgo.reglas_proyecto", ".claude/skills/plataforma-datos/SKILL.md", ".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": "No hay regla; lo decidí por juicio (medio) siguiendo la spec §6 de la tarea 30."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El script dio bajo a un cambio en packages/backtest/ci/backtest-corrida.yml (fuente del workflow que firma el pre-registro y escribe en iapro-dev); el juicio lo subió a medio.",
+      "sintoma": "riesgo.mjs no tiene regla para packages/backtest/ci/**: un cambio en el disparo de la firma irreversible (RN-25) y de las escrituras de la corrida automática sale bajo.",
+      "causa_raiz": "La copia fuente del workflow vive fuera de .github/ (la fábrica no escribe .github/) y riesgo.reglas_proyecto no la nombra.",
+      "solucion": "Juicio: medio (no alto, porque el archivo no corre hasta que una persona lo copie a .github/workflows/ en un PR alto, y la firma sigue solo en push).",
+      "prevencion": "Sumar a riesgo.reglas_proyecto una regla medio para packages/backtest/ci/** con excepto_tests false.",
+      "firma": "factory/riesgo-workflow-fuera-de-github",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-25", "RF-18"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{ \"nivel\": \"bajo\", \"auto_merge\": true, \"motivos\": [], \"lineas\": 42 }" },
+        { "ruta": "packages/backtest/ci/backtest-corrida.yml", "linea": 58, "extracto": "if: ${{ github.event_name == 'push' || inputs.modo == 'automatica' }}" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En factory.config.json → riesgo.reglas_proyecto: { \"nivel\": \"medio\", \"patron\": \"packages/backtest/ci/**\", \"motivo\": \"fuente del workflow de la corrida: firma el pre-registro (irreversible) y escribe en iapro-dev al copiarse a .github/workflows/\", \"excepto_tests\": false }",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -7,7 +7,12 @@
 #       firma el pre-registro (firmado_por = quien mergeó) → empuja el tag prereg-AAAA-MM-DD sobre el commit del merge →
 #       datos (bucket datos-mercado o descarga) → velas → los 8 bloques → subir → informe → decidir → issue «Puerta 1».
 #       Si el pre-registro ya estaba firmado, termina tras la firma sin repetir nada (ya_firmado=1).
-#   - workflow_dispatch → job `manual`: repite un bloque (y sube sus corridas) en dev o, cuando exista, en produccion.
+#   - workflow_dispatch con modo=manual (por defecto) → job `manual`: repite un bloque (y sube sus corridas) en dev o,
+#       cuando exista, en produccion.
+#   - workflow_dispatch con modo=automatica → job `automatica` en dev (ignora bloque y ambiente): relanza la corrida
+#       completa sin volver a firmar ni empujar el tag (la firma es irreversible, RN-25), por ejemplo si la primera se cayó
+#       por un motivo técnico. El bloque prueba se sigue negando a correr dos veces (oos_corrido).
+#   - Los dos jobs guardan packages/backtest/events/*.csv como artefacto `events` para respaldarlos a mano (Spec §7.1).
 # Las migraciones del mismo merge las aplica supabase-deploy.yml en paralelo: `corrida firmar` espera el esquema.
 # Los secretos viven SOLO en los environments: SUPABASE_PROJECT_REF y SUPABASE_SECRET_KEY. Sin ellos la corrida sale en
 # 1 sin escribir nada. Todo dato del evento y todo secreto entra por `env:`; nada se interpola dentro de `run:`.
@@ -32,6 +37,12 @@ on:
         required: true
         default: dev
         options: [dev, prd]
+      modo:
+        description: manual repite un bloque; automatica relanza la corrida completa en dev sin volver a firmar
+        type: choice
+        required: true
+        default: manual
+        options: [manual, automatica]
 
 permissions:
   contents: read
@@ -44,7 +55,7 @@ concurrency:
 jobs:
   automatica:
     name: automatica
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ github.event_name == 'push' || inputs.modo == 'automatica' }}
     runs-on: ubuntu-24.04
     # La primera descarga de Dukascopy (~1.300 meses con pausa entre meses) más la matriz (RF-18 S7).
     timeout-minutes: 240
@@ -74,12 +85,13 @@ jobs:
 
       - name: Firmar el pre-registro (quien mergeó)
         id: firma
+        if: ${{ github.event_name == 'push' }}
         env:
           FIRMADO_POR: ${{ github.actor }}
         run: pnpm backtest corrida firmar --firmado-por "$FIRMADO_POR"
 
       - name: Empujar el tag del pre-registro sobre el commit del merge
-        if: ${{ steps.firma.outputs.ya_firmado == '0' }}
+        if: ${{ github.event_name == 'push' && steps.firma.outputs.ya_firmado == '0' }}
         env:
           TAG: ${{ steps.firma.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
@@ -93,16 +105,25 @@ jobs:
           git push origin "refs/tags/$TAG"
 
       - name: Correr el backtest completo (datos, 8 bloques, subir, informe, decidir)
-        if: ${{ steps.firma.outputs.ya_firmado == '0' }}
+        if: ${{ github.event_name == 'workflow_dispatch' || steps.firma.outputs.ya_firmado == '0' }}
         env:
           MENCION: ${{ github.repository_owner }}
         run: pnpm backtest corrida automatica --mencion "$MENCION"
 
       - name: Abrir el issue «Puerta 1»
-        if: ${{ steps.firma.outputs.ya_firmado == '0' }}
+        if: ${{ github.event_name == 'workflow_dispatch' || steps.firma.outputs.ya_firmado == '0' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh issue create --title "Puerta 1" --body-file packages/backtest/results/puerta1.md --repo "$GITHUB_REPOSITORY"
+
+      - name: Guardar events/*.csv como artefacto (14 días, respaldo a mano)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (por SHA)
+        with:
+          name: events
+          path: packages/backtest/events/*.csv
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Guardar results/ como artefacto (14 días)
         if: ${{ always() }}
@@ -115,7 +136,7 @@ jobs:
 
   manual:
     name: manual
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.modo == 'manual' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     # dev → dev · prd → produccion (solo admite la rama main, Spec §12.2).
@@ -146,6 +167,15 @@ jobs:
         env:
           BLOQUE: ${{ inputs.bloque }}
         run: pnpm backtest corrida manual --bloque "$BLOQUE"
+
+      - name: Guardar events/*.csv como artefacto (14 días, respaldo a mano)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (por SHA)
+        with:
+          name: events
+          path: packages/backtest/events/*.csv
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Guardar results/ como artefacto (14 días)
         if: ${{ always() }}

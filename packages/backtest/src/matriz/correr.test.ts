@@ -38,7 +38,12 @@ function crearRaiz(): string {
   mkdirSync(join(r, 'results'))
   for (const e of ['fomc', 'cpi', 'nfp']) writeFileSync(join(r, 'events', `${e}.csv`), `date_utc,event,source_url\n2024-03-20,${e},https://ejemplo.invalid/${e}\n`)
   const velas = 'ts_utc,open,high,low,close,volume\n2010-01-04T00:00:00Z,100,101,99,100,10\n2010-01-05T00:00:00Z,100,101,99,100,10\n'
-  for (const a of ['spx', 'ndx', 'xauusd', 'eurusd', 'btcusdt']) for (const tf of ['1d', '4h']) writeFileSync(join(r, 'data', 'velas', `${a}_${tf}.csv`), velas)
+  // Índices solo en diario (SC-04): sin spx_4h.csv ni ndx_4h.csv.
+  for (const a of ['spx', 'ndx', 'xauusd', 'eurusd', 'btcusdt'])
+    for (const tf of ['1d', '4h']) {
+      if (tf === '4h' && (a === 'spx' || a === 'ndx')) continue
+      writeFileSync(join(r, 'data', 'velas', `${a}_${tf}.csv`), velas)
+    }
   for (const a of ['dax', 'usdjpy', 'ethusdt', 'xagusd']) writeFileSync(join(r, 'data', 'velas', `${a}_1d.csv`), velas)
   return r
 }
@@ -201,7 +206,7 @@ describe('orden correr', () => {
       { esperado: ['spx', 'valor_por_paso'], preparar: (_r, i) => { i['activos']['spx']['valor_por_paso'] = null } },
       { esperado: ['xauusd', 'tasa_corto'], preparar: (_r, i) => { i['activos']['xauusd']['tasa_corto'] = null } },
       { esperado: ['eurusd', 'clase'], preparar: (_r, i) => { delete i['activos']['eurusd']['clase'] } },
-      { esperado: ['ndx_4h.csv'], preparar: (r) => rmSync(join(r, 'data', 'velas', 'ndx_4h.csv')) },
+      { esperado: ['xauusd_4h.csv'], preparar: (r) => rmSync(join(r, 'data', 'velas', 'xauusd_4h.csv')) },
       { esperado: ['xauusd_1d.csv'], preparar: (r) => rmSync(join(r, 'data', 'velas', 'xauusd_1d.csv')) },
     ]
     for (const caso of casos) {
@@ -250,11 +255,49 @@ describe('orden correr', () => {
       return sha(r)
     }
     const primera = await correr()
-    expect(carpetas(r).filter((c) => c.startsWith('base-'))).toHaveLength(30)
+    expect(carpetas(r).filter((c) => c.startsWith('base-'))).toHaveLength(24)
     rmSync(results(r), { recursive: true })
     mkdirSync(results(r))
     const segunda = await correr()
-    expect(Object.keys(primera).length).toBeGreaterThan(30 * 6)
+    expect(Object.keys(primera).length).toBeGreaterThan(24 * 6)
     expect(segunda).toEqual(primera)
+  })
+
+  it('C3 · base corre sin velas 4h de índices', async () => {
+    const r = crearRaiz()
+    const simular = simFalsa()
+    const fetchFalso = fetchNunca()
+    const res = await ejecutarCorrer({ argv: ['--bloque', 'base'], raiz: r, env: ENV, fetch: fetchFalso as unknown as typeof fetch, simular })
+    expect(res.codigo, texto(res)).toBe(0)
+    expect(res.stdout).toContain('bloque base: 24 corridas')
+    expect(simular).toHaveBeenCalledTimes(24)
+    const base = carpetas(r).filter((c) => c.startsWith('base-'))
+    expect(base).toHaveLength(24)
+    expect(base.filter((c) => c.includes('-spx-4h-') || c.includes('-ndx-4h-'))).toEqual([])
+    expect(base).toContain('base-e1-spx-1d-base')
+    expect(texto(res)).not.toContain('spx_4h.csv')
+    expect(texto(res)).not.toContain('ndx_4h.csv')
+  })
+
+  it('C4 · gestion corre sin velas 4h de índices', async () => {
+    const r = crearRaiz()
+    const simular = simFalsa()
+    const res = await ejecutarCorrer({ argv: ['--bloque', 'gestion'], raiz: r, env: ENV, fetch: fetchNunca() as unknown as typeof fetch, simular })
+    expect(res.codigo, texto(res)).toBe(0)
+    expect(res.stdout).toContain('bloque gestion: 12 corridas')
+    expect(carpetas(r).filter((c) => c.startsWith('gestion-'))).toHaveLength(12)
+  })
+
+  it('C5 · falta una vela con datos: el bloque no corre', async () => {
+    for (const archivo of ['xauusd_4h.csv', 'spx_1d.csv']) {
+      const r = crearRaiz()
+      rmSync(join(r, 'data', 'velas', archivo))
+      const simular = simFalsa()
+      const res = await ejecutarCorrer({ argv: ['--bloque', 'base'], raiz: r, env: ENV, fetch: fetchNunca() as unknown as typeof fetch, simular })
+      expect(res.codigo, archivo).not.toBe(0)
+      expect(texto(res), archivo).toContain(archivo)
+      expect(simular, archivo).not.toHaveBeenCalled()
+      expect(carpetas(r), archivo).toEqual([])
+    }
   })
 })

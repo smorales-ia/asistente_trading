@@ -2,6 +2,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { leerConfiguracion } from '../config.ts'
+import { ORIGEN } from '../velas/origen.ts'
 import { planDeBloque, type CorridaPlan } from './plan.ts'
 
 // RF-10 · C2, C3, C9, C10 y C31.
@@ -18,6 +19,7 @@ const paramsReales = (): Yaml => structuredClone(leerConfiguracion(CONFIG).param
 
 const ACTIVOS = ['spx', 'ndx', 'xauusd', 'eurusd', 'btcusdt']
 const TFS = ['1d', '4h']
+const PARES_CON_DATOS = ['spx-1d', 'ndx-1d', 'xauusd-1d', 'xauusd-4h', 'eurusd-1d', 'eurusd-4h', 'btcusdt-1d', 'btcusdt-4h']
 const ESTRATEGIAS = ['E1', 'E2', 'E3'] as const
 const GESTION = { E1: 'be_1r', E2: 'sin_be', E3: 'sin_be' }
 const VARIANTES_ROBUSTEZ = [
@@ -31,15 +33,16 @@ const VARIANTES_ROBUSTEZ = [
 const conRobustez = (variantes: unknown): Yaml => ({ ...paramsReales(), robustez: variantes === undefined ? undefined : { variantes } })
 
 describe('plan · bloques de la matriz', () => {
-  it('C2 · plan base de 30 corridas', () => {
+  it('C1 · plan base sin 4h de índices: 24 corridas', () => {
     const plan = planDeBloque('base', paramsReales())
-    expect(plan).toHaveLength(30)
+    expect(plan).toHaveLength(24)
     const esperados = ESTRATEGIAS.flatMap((e) =>
-      ACTIVOS.flatMap((a) => TFS.map((tf) => `base-${e.toLowerCase()}-${a}-${tf}-base`)),
+      PARES_CON_DATOS.map((par) => `base-${e.toLowerCase()}-${par}-base`),
     )
     expect(plan.map((c) => c.codigo).sort()).toEqual([...esperados].sort())
-    expect(new Set(plan.map((c) => c.codigo)).size).toBe(30)
+    expect(new Set(plan.map((c) => c.codigo)).size).toBe(24)
     expect(plan.map((c) => c.codigo)).toContain('base-e1-spx-1d-base')
+    expect(plan.map((c) => c.codigo).filter((k) => k.includes('-spx-4h-') || k.includes('-ndx-4h-'))).toEqual([])
     for (const c of plan) {
       expect(c.periodo).toBe('diseno')
       expect(c.variante).toBe('base')
@@ -50,11 +53,21 @@ describe('plan · bloques de la matriz', () => {
       expect(c.fecha_inicio).toBe(btc ? '2017-01-01' : '2005-01-01')
       expect(c.fecha_fin).toBe(btc ? '2021-12-31' : '2018-12-31')
     }
-    const una = plan.find((c) => c.codigo === 'base-e2-ndx-4h-base') as CorridaPlan
-    expect(una).toMatchObject({ estrategia_id: 'E2', activo_id: 'ndx', timeframe: '4h' })
+    const una = plan.find((c) => c.codigo === 'base-e2-xauusd-4h-base') as CorridaPlan
+    expect(una).toMatchObject({ estrategia_id: 'E2', activo_id: 'xauusd', timeframe: '4h' })
   })
 
-  it('C3 · planes gestion y veto agrupados', () => {
+  it('C6 · el plan de diseño pide solo velas que se construyen', () => {
+    const plan = planDeBloque('base', paramsReales())
+    const delPlan = [...new Set(plan.map((c) => `${c.activo_id}-${c.timeframe}`))].sort()
+    const construibles = ACTIVOS.flatMap((a) =>
+      (TFS as ('1d' | '4h')[]).filter((tf) => ORIGEN[a]?.[tf] !== undefined).map((tf) => `${a}-${tf}`),
+    ).sort()
+    expect(delPlan).toEqual(construibles)
+    expect(delPlan).toEqual([...PARES_CON_DATOS].sort())
+  })
+
+  it('C2 · gestion y veto agrupan solo las 8 combinaciones con datos', () => {
     const params = paramsReales()
     const variantes = ['sin_be', 'be_1r', 'be_1_5r', 'trailing_2atr_tras_1r']
     expect(params.gestion.variantes).toEqual(variantes)
@@ -67,9 +80,9 @@ describe('plan · bloques de la matriz', () => {
       expect(c.periodo).toBe('gestion')
       expect(c.veto_macro).toBe(true)
       expect(c.variante_gestion).toBe(c.variante)
-      expect(c.combinaciones).toHaveLength(10)
+      expect(c.combinaciones).toHaveLength(8)
       const pares = c.combinaciones.map((x) => `${x.activo}-${x.timeframe}`).sort()
-      expect(pares).toEqual(ACTIVOS.flatMap((a) => TFS.map((tf) => `${a}-${tf}`)).sort())
+      expect(pares).toEqual([...PARES_CON_DATOS].sort())
       for (const x of c.combinaciones) {
         const btc = x.activo === 'btcusdt'
         expect(x.fecha_inicio).toBe(btc ? '2017-01-01' : '2005-01-01')
@@ -86,7 +99,8 @@ describe('plan · bloques de la matriz', () => {
       expect(c.periodo).toBe('veto')
       expect(c.veto_macro).toBe(c.codigo.endsWith('-con'))
       expect(c.variante_gestion).toBe(GESTION[c.estrategia_id])
-      expect(c.combinaciones).toHaveLength(10)
+      expect(c.combinaciones).toHaveLength(8)
+      expect(c.combinaciones.map((x) => `${x.activo}-${x.timeframe}`).sort()).toEqual([...PARES_CON_DATOS].sort())
     }
     expect(veto.filter((c) => c.estrategia_id === 'E1').every((c) => c.variante_gestion === 'be_1r')).toBe(true)
   })

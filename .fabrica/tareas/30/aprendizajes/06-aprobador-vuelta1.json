@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T03:25:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "issue": 30,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/05-rev-codigo.json", "util": "si" },
+      { "ruta": "packages/backtest/ci/backtest-corrida.yml", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El gate se contrastó con HEAD: después del sha probado solo cambiaron archivos de .fabrica/tareas/30/, así que el verde vale para el código final.",
+      "firma": "factory/gate-sha-vs-head",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff 2b7d0f1 HEAD --stat", "extracto": "solo .fabrica/tareas/30/* (04-gate, 05-rev-*, aprendizajes, estado.json)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff <sha de 04-gate.json> HEAD --stat -- ':(exclude).fabrica'",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

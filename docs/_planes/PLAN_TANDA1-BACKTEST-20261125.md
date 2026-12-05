@@ -9,7 +9,7 @@
 - **Lo que la llave no abre:** las rutas de la fábrica (`rutas-fabrica`, `pruebas-fabrica`) ni el auto-merge
   (`auto-merge-si-verde`). **El merge de la tanda es de Sergio**, y ese merge es la firma del pre-registro (RF-02).
 - **Vence:** 25-dic-2026. Es la única tanda de la llave: su PR la borra (skill `fabrica` §Con llave, «Última tanda»).
-- **Norma:** la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md`) §3, §5, §6, §7.1 y §8. Este documento solo
+- **Norma:** la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md`) §3, §5, §6, §7.1 y §8. Este documento solo
   trae el texto del issue y las respuestas por adelantado; si algo choca, manda la Spec.
 
 ## Requisitos de la tanda (índice; el texto normativo y el «Listo cuando» están en la Spec §3.3)

@@ -63,10 +63,10 @@ describe('workflow backtest-corrida', () => {
     expect(Object.keys(flujo.jobs).sort()).toEqual(['automatica', 'manual'])
     const auto = flujo.jobs['automatica']!
     const manual = flujo.jobs['manual']!
-    expect(auto.if).toBe("${{ github.event_name == 'push' }}")
+    expect(auto.if).toBe("${{ github.event_name == 'push' || inputs.modo == 'automatica' }}")
     expect(auto.environment).toBe('dev')
     expect(auto.permissions).toEqual({ contents: 'write', issues: 'write' })
-    expect(manual.if).toBe("${{ github.event_name == 'workflow_dispatch' }}")
+    expect(manual.if).toBe("${{ github.event_name == 'workflow_dispatch' && inputs.modo == 'manual' }}")
     expect(manual.environment).toBe("${{ inputs.ambiente == 'prd' && 'produccion' || 'dev' }}")
     expect(manual.permissions).toEqual({ contents: 'read' })
     expect(flujo.permissions).toEqual({ contents: 'read' })
@@ -153,6 +153,69 @@ describe('workflow backtest-corrida', () => {
       expect(propios[accion], accion).toBe(delDespliegue[accion])
     }
     expect(usos('automatica', 'actions/upload-artifact')).toBeDefined()
+  })
+
+  it('C1 · workflow_dispatch trae la opción modo', () => {
+    const entradas = flujo.on['workflow_dispatch']!.inputs!
+    const modo = entradas['modo'] as { type?: string; options?: string[]; required?: boolean; default?: string } | undefined
+    expect(modo).toBeDefined()
+    expect(modo!.type).toBe('choice')
+    expect(modo!.required).toBe(true)
+    expect(modo!.default).toBe('manual')
+    expect(modo!.options).toEqual(['manual', 'automatica'])
+    expect(entradas['bloque']!.options).toEqual(BLOQUES)
+    expect(entradas['ambiente']!.options).toEqual(['dev', 'prd'])
+  })
+
+  it('C2 · cada modo corre un solo job', () => {
+    expect(Object.keys(flujo.jobs).sort()).toEqual(['automatica', 'manual'])
+    expect(flujo.jobs['automatica']!.if).toBe("${{ github.event_name == 'push' || inputs.modo == 'automatica' }}")
+    expect(flujo.jobs['automatica']!.environment).toBe('dev')
+    expect(flujo.jobs['manual']!.if).toBe("${{ github.event_name == 'workflow_dispatch' && inputs.modo == 'manual' }}")
+  })
+
+  it('C3 · a mano no firma ni empuja tag', () => {
+    const firma = corre('automatica', 'pnpm backtest corrida firmar --firmado-por "$FIRMADO_POR"')
+    const etiqueta = corre('automatica', 'git tag "$TAG" "$GITHUB_SHA"')
+    expect(firma).toBeDefined()
+    expect(etiqueta).toBeDefined()
+    expect(firma!.id).toBe('firma')
+    expect(firma!.if).toBe("${{ github.event_name == 'push' }}")
+    expect(etiqueta!.if).toBe("${{ github.event_name == 'push' && steps.firma.outputs.ya_firmado == '0' }}")
+  })
+
+  it('C4 · a mano relanza la secuencia completa', () => {
+    const condicion = "${{ github.event_name == 'workflow_dispatch' || steps.firma.outputs.ya_firmado == '0' }}"
+    const p = pasos('automatica')
+    const firma = corre('automatica', 'pnpm backtest corrida firmar')
+    const etiqueta = corre('automatica', 'git tag "$TAG"')
+    const correr = corre('automatica', 'pnpm backtest corrida automatica')
+    const incidencia = corre('automatica', 'gh issue create')
+    expect(correr!.if).toBe(condicion)
+    expect(incidencia!.if).toBe(condicion)
+    expect(correr!.run!.trim()).toBe('pnpm backtest corrida automatica --mencion "$MENCION"')
+    expect(incidencia!.run!.trim()).toBe('gh issue create --title "Puerta 1" --body-file packages/backtest/results/puerta1.md --repo "$GITHUB_REPOSITORY"')
+    const idx = [firma, etiqueta, correr, incidencia].map((s) => p.indexOf(s!))
+    expect([...idx].sort((a, b) => a - b)).toEqual(idx)
+    expect(idx[3]).toBeLessThan(p.length - 1)
+  })
+
+  it('C5 · sube events como artefacto', () => {
+    for (const job of ['automatica', 'manual']) {
+      const p = pasos(job)
+      const eventos = p.filter((s) => s.uses?.startsWith('actions/upload-artifact@') && s.with?.['name'] === 'events')
+      expect(eventos, job).toHaveLength(1)
+      const ev = eventos[0]!
+      expect(ev.uses, job).toBe('actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f')
+      expect(esSiempre(ev.if), job).toBe(true)
+      expect(ev.with?.['path'], job).toBe('packages/backtest/events/*.csv')
+      expect(ev.with?.['retention-days'], job).toBe(14)
+      const correr = corre(job, job === 'automatica' ? 'corrida automatica' : 'corrida manual')
+      const resultados = p.find((s) => s.uses?.startsWith('actions/upload-artifact@') && s.with?.['name'] === 'results')
+      expect(p.indexOf(ev), job).toBeGreaterThan(p.indexOf(correr!))
+      expect(p.indexOf(ev), job).toBeLessThan(p.indexOf(resultados!))
+      expect(p.indexOf(resultados!), job).toBe(p.length - 1)
+    }
   })
 
   it('C26 · la copia en .github es idéntica', () => {
