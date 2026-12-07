@@ -34,13 +34,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { ARCHIVO as ARCHIVO_CONFIG, combinar, ErrorConfig, leerConfig, POR_DEFECTO, RAIZ_FACTORY, SKILLS_PROYECTO, sinNotas, validar } from './config.mjs'
+import { ARCHIVO as ARCHIVO_CONFIG, combinar, ErrorConfig, leerConfig, POR_DEFECTO, RAIZ_FACTORY, rutaDeLaFabrica, SKILLS_PROYECTO, sinNotas, validar } from './config.mjs'
 import { CARPETA as CARPETA_FICHAS, problemasDeFicha, problemasDeSkill, revisarGitleaks } from './fichas.mjs'
 import {
   ARCHIVO as ARCHIVO_MANIFIESTO, ARCHIVO_DESVIOS, ARCHIVO_VERSION, calcular, canonico, ErrorManifiesto, huella, huellaParcial,
   leerDesvios, leerManifiesto, leerVersion, serializar,
 } from './manifiesto.mjs'
 import { esqueletoAnfitrion, SCRIPTS_ANFITRION, SPEC_VERSION, specDeJuguete } from './proyecto-minimo.mjs'
+import { REGISTRO, reglasSiHay, semilla } from './sembrar-registro.mjs'
+import { avisoWorkflows, workflowsQueReaccionan } from './workflows-latido.mjs'
 
 export const WORKFLOWS = '.github/workflows'
 export const GITLEAKS = '.github/gitleaks.toml'
@@ -127,7 +129,7 @@ const MARCAS_TOML = (clave) => [`# plataforma ${clave} · inicio (la pone instal
  * previo, desvios, version }. `previos` = archivos del destino que aún no están en disco (rel → texto), para `nuevo`.
  * Todo error de datos lanza ErrorDatos, ErrorManifiesto o ErrorConfig antes de que se escriba un byte.
  */
-export function planear({ desde, raiz, plataformas = [], sinWorkflows = false, previos = {} }) {
+export function planear({ desde, raiz, plataformas = [], sinWorkflows = false, previos = {}, fecha = new Date().toISOString().slice(0, 10) }) {
   if (path.resolve(desde) === path.resolve(raiz)) throw new ErrorDatos('el origen y el destino son la misma carpeta')
   const leerDestino = (rel) => (Object.hasOwn(previos, rel) ? previos[rel] : leerSiExiste(abs(raiz, rel)))
 
@@ -207,6 +209,16 @@ export function planear({ desde, raiz, plataformas = [], sinWorkflows = false, p
       salida.push(`- ${clave} · secretos: ${ficha.secretos.join(', ') || '(ninguno)'}`)
     }
   }
+  // Libro mayor (issue #10): si el destino no lo tiene, su semilla; si lo tiene, nunca se toca (es del bibliotecario).
+  const libro = rutaDeLaFabrica(REGISTRO, config)
+  if (leerDestino(libro) === null && !escrituras.has(libro)) {
+    const texto = semilla(reglasSiHay(raiz), { fecha })
+    escrituras.set(libro, texto)
+    salida.push(`Libro mayor sembrado: ${libro} (${Object.keys(JSON.parse(texto).firmas).length} lección(es), una por RO vigente)`)
+  }
+  // DF-109: un workflow propio del proyecto con `on: push` sin filtro de ramas correría con cada latido (solo se avisa).
+  const aviso = avisoWorkflows(workflowsQueReaccionan(raiz, { archivosFabrica: m.archivos, desvios }))
+  if (aviso) salida.push(aviso)
   const previo = { ...m, deriva: derivaDestino }
   return { escrituras, salida, previo, desvios, version, fichas }
 }

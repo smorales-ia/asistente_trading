@@ -209,6 +209,13 @@ test('#408 · criteriosCiegos: avisa los criterios que el auditor no podría cor
   assert.match(avisa("- **C1** · Entonces `git grep -E 'a|b' HEAD` no trae nada").join(), /C1: «git grep/)
   // El párrafo «Estándar», los comentarios y las secciones fuera de §5 no cuentan.
   assert.deepEqual(avisa('- **C1** · Dado x <!-- ver .fabrica/tareas/7/contexto.md --> · Entonces y'), [])
+  // #12 (Tanda 1 del Radar, 27-nov-2026): la exclusión al final del comando, pegada a la comilla invertida de cierre del
+  // Markdown, es una exclusión y no «nombra la carpeta»; vale igual que con el flag antes del patrón.
+  assert.deepEqual(avisa('- **C1** · Entonces `grep -rn "x" . --exclude-dir=.fabrica` no encuentra nada'), [])
+  assert.deepEqual(avisa('- **C1** · Entonces `grep -rn --exclude-dir=.fabrica "x" .` no encuentra nada'), [])
+  assert.deepEqual(avisa("- **C1** · Entonces `rg -n x -g '!.fabrica'` no encuentra nada"), [])
+  // Nombrar la carpeta en la prosa sigue avisando, y el aviso dice cómo escribir la exclusión.
+  assert.match(avisa('- **C1** · Entonces `grep -rn "x" lib/` no encuentra nada (sin mirar .fabrica)').join(), /C1: nombra la carpeta «\.fabrica».*--exclude-dir=\.fabrica/)
 })
 
 test('herramientas sin lectura de contenido pasan', () => {
