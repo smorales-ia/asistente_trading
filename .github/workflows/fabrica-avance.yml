@@ -20,6 +20,8 @@ name: fabrica-avance
 
 on:
   push:
+    # DF-109: las ramas de los leases y el estado del relanzador no son tareas (commits de árbol vacío cada 5 min).
+    branches-ignore: ['fabrica-latido/**', 'fabrica-relanzador']
     paths:
       - '.fabrica/tareas/*/00-recepcion.md'
 
