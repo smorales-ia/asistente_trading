@@ -22,7 +22,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { leerMarca } from '../../.claude/hooks/lease-marca.mjs'
 import { configFactory } from './config.mjs'
+import { crearGitLatido, liberar } from './latido.mjs'
 import { esperar, leer } from './estado.mjs'
 import { crearGit, esRelevo, esperaRespuestas, listarTareas, paraRetomar, sinEmpezar, traerRamas } from './frenos.mjs'
 import { elegirGit } from './riesgo.mjs'
@@ -184,12 +186,17 @@ export function cierre({ raiz, codigo, texto, git }) {
   if (e.rama !== rama) return { codigo: NO_TOCA, salida: `SIN RELEVO · el estado de #${id} es de otra rama (${e.rama})` }
   if (['cerrada', 'bloqueada'].includes(e.etapa)) return { codigo: NO_TOCA, salida: `SIN RELEVO · #${id} está ${e.etapa}` }
   if (e.espera) return { codigo: NO_TOCA, salida: `SIN RELEVO · #${id} ya está en espera (${e.espera.motivo})` }
+  if (leerMarca(raiz, id)?.perdido) return { codigo: NO_TOCA, salida: `SIN RELEVO · #${id}: la corrida perdió el lease (otra sesión la trabaja)` }
   esperar(raiz, id, motivo)
   const ruta = `.fabrica/tareas/${id}/estado.json`
   try {
     git(['add', '--', ruta])
     git(['commit', '-q', '-m', `chore(${CFG.commits.scope_por_defecto}): relevo de #${id} (motor de respaldo)`, '--', ruta])
   } catch (err) { return { codigo: 1, salida: `ERROR · no pude commitear el relevo de #${id}: ${err.message.split('\n')[0]}` } }
+  // DF-109: soltar el lease ANTES de subir la rama (el push dispara el relevo al tiro y la sesión nueva lo necesita libre).
+  if (leerMarca(raiz, id) && !leerMarca(raiz, id).perdido) {
+    try { liberar({ git: crearGitLatido(elegirGit(), raiz), raiz, id, motivo: motivo.replace('relevo de sesión · ', '') }) } catch { /* vence solo */ }
+  }
   try { git(['push', '-q', 'origin', `HEAD:refs/heads/${rama}`]) } catch {
     return { codigo: NO_TOCA, salida: `SIN RELEVO · no pude subir ${rama}: la rama remota avanzó (otro motor la tomó)` }
   }

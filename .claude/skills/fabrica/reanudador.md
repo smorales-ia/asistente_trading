@@ -1,7 +1,10 @@
 # Reanudador de la factory (F8 · DF-021 · AA1)
 
 Lo corre la rutina «Reanudador» cada hora, a los :52 (`52 * * * *`, desde el 5-nov-2026; [rutinas](../../../.fabrica/brain/rutinas.md)). **Una sola
-tarea por corrida**; sin preguntas. Valen las «Reglas que no se negocian» de [SKILL.md](SKILL.md): nunca mergeas
+tarea por corrida**; sin preguntas. Desde [DF-109](../../../.fabrica/brain/decisiones/DF-109-latido-lease-y-relanzador.md)
+lo urgente lo mueve el **relanzador** de GitHub Actions (cada 20 min y al tiro con cada relevo, sin modelo: dispara la
+rutina «Fábrica» por issue); el Reanudador queda de respaldo (si Actions se cae) y para el barrido del bibliotecario.
+Nadie trabaja una tarea sin su **lease** (`node scripts/fabrica/latido.mjs tomar <N>`, SKILL.md §1). Valen las «Reglas que no se negocian» de [SKILL.md](SKILL.md): nunca mergeas
 ni subes a una rama protegida; nunca lees secretos; comandos con ruta y valores literales (DF-008). Los valores
 del proyecto (`<repo>`, `<integración>`, etiquetas) salen de `node scripts/fabrica/config.mjs ver` (tabla en
 [referencia.md](referencia.md)). El procedimiento de una tarea está en `SKILL.md`: léelo **solo** si esta corrida
@@ -28,13 +31,22 @@ luego las **tareas EN ESPERA** por reserva o cupo (su sesión ya terminó: se re
 cuyo motivo cita tareas que entraron a `<integración>` o se bloquearon, [DF-067](../../../.fabrica/brain/decisiones/DF-067-cola-de-pedidos-sin-trabas.md)), luego las **tandas detenidas tras
 la fase «solo specs»** (nadie las trabaja: se revisa su señal en cada vuelta, §1.2,
 [DF-049](../../../.fabrica/brain/decisiones/DF-049-tanda-sin-requisitos-y-senal.md)) y después las tareas sin commits hace
-3 h o más, el número más bajo primero. Recórrela en orden: la primera que puedas
-mover es la de esta corrida.
+3 h o más, el número más bajo primero (con lease, DF-109: las que tienen el lease libre o vencido —20 min sin
+latido— y 20 min sin commit; las que nunca tuvieron lease conservan las 3 h; una con el lease vivo no aparece: otra
+sesión late en ella). Recórrela en orden: la primera que puedas mover es la de esta corrida.
+- **Lease primero:** `node scripts/fabrica/latido.mjs tomar <N>`. Sale 3 (`OCUPADA` o `PERDIDA`) → no toques nada y
+  **pasa a la siguiente** (no gasta la corrida). Sale 1 → repítelo una vez; si vuelve a fallar, pasa a la siguiente.
+  Si después de tomarla resulta que no la mueves (una espera que sigue, una tanda sin señal), `latido.mjs liberar <N>`
+  antes de pasar a la siguiente.
 - `git switch <su rama>` y `node scripts/fabrica/estado.mjs ver <N>`.
 - `EN ESPERA: relevo de sesión…` (también `relevo de sesión · desbloqueada: …`, la deja `estado.mjs desbloquear`, [DF-108](../../../.fabrica/brain/decisiones/DF-108-desbloquear-sin-perder-lo-hecho.md)) → `node scripts/fabrica/estado.mjs reanudar <N>`, commit `chore(<scope>): retoma #<N>`,
   push y sigue en §1.1 si es una tanda; si no (el relevo por cambio de cuenta también alcanza a una tarea suelta,
   [DF-092](../../../.fabrica/brain/decisiones/DF-092-cambio-de-cuenta-parte-al-tiro.md)), desde su etapa como en el último
-  punto de esta lista (con la mezcla si la etapa es `gate`, `revision` o `aprobacion`). No cuenta como reintento.
+  punto de esta lista (con la mezcla si la etapa es `gate`, `revision` o `aprobacion`). No cuenta como reintento,
+  salvo el relevo de un corte que puede repetirse por culpa de la tarea («corte: sin señal», que deja el relanzador
+  con el lease vencido, y «corte: la sesión terminó sin cerrar»): ese `reanudar` cuenta como retoma y, con 2 seguidas
+  sin avance, responde RECHAZADO → `SKILL.md` §Bloqueo con «2 reanudaciones sin avance en <etapa>» (DF-109). El corte
+  por límite de uso o por un error de la API no cuenta.
 - Otro `EN ESPERA` → `SKILL.md` §Espera, «Al retomar» (no cuenta como reintento; si se libera, antes de construir va la
   mezcla con `<integración>` de `scripts/fabrica/mezcla.mjs`: la tarea que tenía los archivos pudo entrar). Si sigue en 3,
   actualiza el motivo con `estado.mjs esperar` (commit y push solo si dice `OK`; con `SIN CAMBIOS`, nada) y
@@ -87,9 +99,11 @@ Una sesión larga se degrada y se corta: después de 3 bloques, la tanda sigue e
 hace el director, venga del Reanudador, de la rutina por issue o de una sesión manual:
 1. `node scripts/fabrica/estado.mjs esperar <N> "<el texto de la línea «Motivo para «esperar»» de frenos.mjs>"` (empieza
    con «relevo de sesión»: así `frenos.mjs tareas --quietas` la pone primera y sin el candado de 3 h).
-2. Commit `chore(<scope>): #<N> relevo tras bloque k/n` y push. No es un bloqueo: sin etiqueta de revisión ni PR nuevo.
-3. Cierre: qué bloques cerró esta sesión, cuáles quedaron parciales y cuál sigue. La próxima vuelta del Reanudador (o
-   una sesión nueva con el mismo issue) la retoma en §1.
+2. Commit `chore(<scope>): #<N> relevo tras bloque k/n`, `node scripts/fabrica/latido.mjs liberar <N>` y recién
+   entonces el push (ese push dispara el relevo al tiro, `fabrica-relevo.yml`, y la sesión nueva tiene que encontrar
+   el lease libre, DF-109). No es un bloqueo: sin etiqueta de revisión ni PR nuevo.
+3. Cierre: qué bloques cerró esta sesión, cuáles quedaron parciales y cuál sigue. El relanzador la vuelve a disparar
+   en 1–3 min (o la próxima vuelta del Reanudador, o una sesión nueva con el mismo issue) y se retoma en §1.
 
 ### 1.3 PR con conflicto contra la rama de integración (F14 · [DF-066](../../../.fabrica/brain/decisiones/DF-066-fabrica-parte-de-lo-vigente.md))
 Si no hubo otra tarea que mover en §1: `gh api "repos/<repo>/issues?labels=<etiquetas.conflicto>&state=open&per_page=100"`
@@ -106,7 +120,7 @@ Si no hubo tarea cortada (ni un PR con conflicto que mover, §1.3): `gh api "rep
 (fuera del repo) y `node scripts/fabrica/frenos.mjs nuevas --issues <ruta>/issues.json`: issues con la etiqueta pero
 sin empezar (el disparo falló o no había cupo), el más bajo primero. **Quién puso la etiqueta** (AM8): ese filtro
 del disparo aquí no corrió, así que recórrelos en orden con `node scripts/fabrica/issue.mjs revisar <N>` y empieza
-el primero que salga 0, desde `SKILL.md` §1.2. Antes de empezarlo, salta el que ya tenga la etiqueta
+el primero que salga 0 y cuyo lease consigas (`latido.mjs tomar <N>`; sale 3 → el siguiente), desde `SKILL.md` §1.2. Antes de empezarlo, salta el que ya tenga la etiqueta
 `<etiquetas.en_integracion>` o su `.fabrica/tareas/<N>/estado.json` en `origin/<integración>`: `nuevas` todavía los
 lista (#268, #321, #326, #342, #413). Los que no corresponden se saltan: nómbralos con su motivo en el
 cierre (`<responsable>` decide; tú no les quitas la etiqueta).

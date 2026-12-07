@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 
 import { ErrorConfig, leerConfig } from './config.mjs'
 import { ARCHIVO as ARCHIVO_MANIFIESTO, ARCHIVO_VERSION, ErrorManifiesto, leerManifiesto, leerVersion } from './manifiesto.mjs'
+import { avisoWorkflows, workflowsQueReaccionan } from './workflows-latido.mjs'
 
 export const ARCHIVO_REGLAS = '.fabrica/brain/reglas.md'
 export const ARCHIVO_RESPUESTAS = '.fabrica/brain/respuestas.json'
@@ -106,7 +107,7 @@ export function lecciones({ fabrica: dirFabrica, proyecto }) {
 }
 
 /** El cuerpo del PR de actualización. */
-export function cuerpoPR({ actual, nueva, lecciones: l }) {
+export function cuerpoPR({ actual, nueva, lecciones: l, avisos = [] }) {
   const lineas = [
     ...l.fa.map((x) => `- ${x.id} · ${x.titulo}`),
     ...l.respuestas.map((x) => `- ${x.firma} → ${x.respuesta}`),
@@ -118,6 +119,7 @@ export function cuerpoPR({ actual, nueva, lecciones: l }) {
     '',
     ...(lineas.length ? lineas : [SIN_LECCIONES]),
     '',
+    ...(avisos.length ? ['## Revisar en este proyecto', '', ...avisos.map((a) => `- ${a}`), ''] : []),
   ].join('\n')
 }
 
@@ -159,7 +161,10 @@ export function principal(argv, { escribir = (t) => process.stdout.write(t), err
     }
     if (orden === 'cuerpo') {
       const { actual, nueva } = versiones(dirs)
-      fs.writeFileSync(path.resolve(o.salida), cuerpoPR({ actual, nueva, lecciones: lecciones(dirs) }))
+      const archivosFabrica = (() => { try { return JSON.parse(fs.readFileSync(path.join(dirs.fabrica, '.fabrica', 'manifiesto.json'), 'utf8')).archivos ?? {} } catch { return {} } })()
+      const desvios = (() => { try { return JSON.parse(fs.readFileSync(path.join(dirs.proyecto, '.fabrica', 'desvios.json'), 'utf8')) ?? {} } catch { return {} } })()
+      const aviso = avisoWorkflows(workflowsQueReaccionan(dirs.proyecto, { archivosFabrica, desvios }))
+      fs.writeFileSync(path.resolve(o.salida), cuerpoPR({ actual, nueva, lecciones: lecciones(dirs), avisos: aviso ? [aviso] : [] }))
       return 0
     }
     const motivo = comprobar(dirs)

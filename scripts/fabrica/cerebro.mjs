@@ -228,11 +228,14 @@ function leerCerebro(raiz, problemas) {
 }
 
 // ── El cerebro del proyecto (si está) ───────────────────────────────────────────────────────────
-function leerRegistro(raiz) {
+function leerRegistro(raiz, p) {
   const t = leer(raiz, REGISTRO)
   if (t === null) return null
   let j
-  try { j = JSON.parse(t) } catch { return null }
+  try { j = JSON.parse(t.replace(/^\uFEFF/, '')) } catch {
+    p('formato', REGISTRO, 'el libro mayor no es JSON válido: no se puede saber si este es el proyecto de origen')
+    return null
+  }
   const factory = new Set()
   const proyecto = new Set()
   for (const f of Object.values(j?.firmas ?? {})) {
@@ -277,16 +280,25 @@ export function comprobar({ raiz, base = null }) {
   // sin-fa: las filas apuntan a una FA definida; toda regla de la fábrica y toda regla citada tiene su fila.
   for (const [num, f] of filasReglas)
     if (!fa.has(f.fa)) p('sin-fa', README, `línea ${f.n}: la regla ${num} apunta a ${f.faTexto}, que reglas.md no define`)
-  const registro = leerRegistro(raiz)
+  const registro = leerRegistro(raiz, p)
+  const defs = registro ? leerReglasProyecto(raiz) : null
+  // La tabla de equivalencias numera las reglas y decisiones del proyecto de origen de la fábrica. Solo se mide contra
+  // el proyecto donde corre si este es ese origen (issue #10), y eso lo prueba el propio proyecto: una regla de alcance
+  // factory en su libro mayor, con fila «sí» en la tabla Y su lápida «pasó a FA-yy» (la misma FA) en un archivo de tema.
+  // Ningún otro proyecto escribe esas lápidas. Que solo calce el número no basta: un libro viejo sembrado a mano en otro
+  // proyecto (sin la marca «semilla») puede traer de alcance factory una RO con el mismo número que una fila «sí».
+  const origen = !!defs && [...registro.factory].some((n) => {
+    const fila = filasReglas.get(n)
+    return fila?.paso && (defs.get(n) ?? []).some((d) => d.paso === fila.fa)
+  })
   const pedidas = new Map() // nº → por qué
-  for (const n of registro?.factory ?? []) pedidas.set(n, 'es de alcance factory en el libro mayor')
+  for (const n of origen ? registro.factory : []) pedidas.set(n, 'es de alcance factory en el libro mayor')
   for (const n of deBase?.reglas ?? []) if (!pedidas.has(n)) pedidas.set(n, `la cita la fábrica en la base ${base}`)
   for (const [n, porque] of [...pedidas].sort((a, b) => a[0] - b[0]))
     if (!filasReglas.has(n)) p('sin-fa', README, `la regla ${n} ${porque} y no tiene fila en «## Reglas»`)
 
-  // sin-lapida y movida-de-proyecto: solo con el libro mayor y los archivos de tema del proyecto.
-  const defs = registro ? leerReglasProyecto(raiz) : null
-  if (registro && defs) {
+  // sin-lapida y movida-de-proyecto: solo en el proyecto de origen, con su libro mayor y sus archivos de tema.
+  if (origen) {
     for (const n of [...registro.factory].sort((a, b) => a - b)) {
       const fila = filasReglas.get(n)
       if (fila && !fila.paso) p('sin-lapida', README, `línea ${fila.n}: la regla ${n} es de alcance factory: pasa a la fábrica («sí»)`)
@@ -317,7 +329,7 @@ export function comprobar({ raiz, base = null }) {
   if (adrs !== null) {
     const porNumero = new Map()
     for (const nombre of adrs) { const m = RE_ARCHIVO_ADR.exec(nombre); if (m) porNumero.set(Number(m[1]), `${DECISIONES_PROYECTO}/${nombre}`) }
-    const conFlecha = new Set([...(deBase?.decisiones ?? []), ...filasDecisiones.keys()])
+    const conFlecha = new Set([...(deBase?.decisiones ?? []), ...(origen ? filasDecisiones.keys() : [])])
     for (const n of [...conFlecha].sort((a, b) => a - b)) {
       const ruta = porNumero.get(n)
       if (!ruta) continue

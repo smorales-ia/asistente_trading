@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import { leerConfig, principal as configPrincipal, SKILLS_PROYECTO } from './config.mjs'
 import { principal } from './instalar.mjs'
 import { huella, huellaParcial, leerManifiesto, principal as manifiestoPrincipal } from './manifiesto.mjs'
+import { principal as sembrarPrincipal } from './sembrar-registro.mjs'
 import { tmpLimpio } from './tmp-limpio.mjs'
 
 const escribirEn = (raiz, rel, texto) => {
@@ -288,6 +289,30 @@ test('C11 · un error no escribe nada en el destino', () => {
     assert.ok(r.todo.includes(nombra), `${nombre}: el error no nombra «${nombra}»: ${r.todo}`)
     assert.deepEqual(foto(destino), antes, `${nombre}: el destino cambió`)
   }
+})
+
+test('C13 · siembra el libro mayor si falta (una lección por RO, de proyecto) y nunca toca uno que ya existe (issue #10)', () => {
+  const origen = armarOrigen()
+  const RO = 'R' + 'O-'
+  const destino = armarDestino()
+  escribirEn(destino, 'docs/brain/reglas/comandos.md', `# Comandos\n\n- **${RO}01 · Gestor de paquetes.** texto\n- **${RO}03 · Cambios a reglas.** texto\n`)
+  const r = instalar(origen, destino)
+  assert.equal(r.codigo, 0, r.todo)
+  assert.match(r.salida, /Libro mayor sembrado: \.fabrica\/aprendizajes\/registro\.json \(2 /)
+  const libro = JSON.parse(leer(destino, '.fabrica/aprendizajes/registro.json'))
+  assert.deepEqual(Object.keys(libro.firmas).sort(), ['comandos/ro-01', 'comandos/ro-03'])
+  assert.ok(Object.values(libro.firmas).every((f) => f.alcance === 'proyecto' && f.origen === 'siembra'))
+  assert.deepEqual([libro.tareas_procesadas, libro.sesiones_procesadas, libro.barrido, libro.lapidas], [[], [], {}, {}])
+  assert.equal(sembrarPrincipal(['--raiz', destino, '--comprobar']).codigo, 0)
+  assert.equal(verificar(destino).codigo, 0, 'el libro mayor no es de la fábrica: el manifiesto sigue calzando')
+  // ya existe: ni otra corrida ni una RO nueva lo tocan (lo escribe solo el bibliotecario)
+  const propio = '{ "version": 1, "firmas": { "a/b": { "x": 1 } } }\n'
+  writeFileSync(join(destino, '.fabrica/aprendizajes/registro.json'), propio)
+  escribirEn(destino, 'docs/brain/reglas/tests.md', `- **${RO}09 · Otra.** texto\n`)
+  const otra = instalar(origen, destino)
+  assert.equal(otra.codigo, 0, otra.todo)
+  assert.doesNotMatch(otra.salida, /Libro mayor sembrado/)
+  assert.equal(leer(destino, '.fabrica/aprendizajes/registro.json'), propio)
 })
 
 test('C12 · uso', () => {
