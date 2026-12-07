@@ -127,8 +127,9 @@ function revisarGrep(ti, raiz, cwd) {
 
 // ── Bash / PowerShell ─────────────────────────────────────────────────────────────────────────
 const LECTORES = /\b(cat|type|gc|get-content|less|more|head|tail|bat|nl|strings|xxd|od|sed|awk|grep|egrep|rg|ag|ack|findstr|select-string|sls|node|deno|bun|python3?|py|perl|ruby|sh|bash|zsh|pwsh|powershell|cp|copy|copy-item|mv|move|tar|zip|compress-archive|7z|xargs|base64|iconv|sort|uniq|diff|cmp|fc|code|vim?|nano|invoke-item)\b/i
-// Una exclusión cuenta solo si excluye .fabrica entera (o .fabrica/tareas), no un archivo suelto.
-const EXCLUYE_FABRICA = /(exclude|notmatch|notlike|!|\^)[^|;&\n]{0,20}\.fabrica(?:[\\/]tareas)?[\\/]?(?:\*{1,2}(?:[\\/]\*{1,2})?)?(?=['"\s)|;&]|$)/i
+// Una exclusión cuenta solo si excluye .fabrica entera (o .fabrica/tareas), no un archivo suelto. Puede terminar en la
+// comilla invertida que cierra el comando en el Markdown de una spec (#12 de la fábrica: `… --exclude-dir=.fabrica`).
+const EXCLUYE_FABRICA = /(exclude|notmatch|notlike|!|\^)[^|;&\n]{0,20}\.fabrica(?:[\\/]tareas)?[\\/]?(?:\*{1,2}(?:[\\/]\*{1,2})?)?(?=['"`\s)|;&]|$)/i
 
 const tokens = (cmd) => cmd.split(/[\s'"`;|&<>()]+/).filter(Boolean)
 
@@ -233,7 +234,7 @@ export function criteriosCiegos(texto, raiz = process.cwd()) {
     for (const r of rutas) {
       const clase = clasificar(r.replace(/[.,;:»]+$/, ''))
       if (clase === 'ciega') hallazgos.push(`${b.id}: nombra «${r}», que el auditor ciego no puede leer (de la carpeta de la tarea solo ve 01-*, 08-* y aprendizajes/08-*)`)
-      else if (clase === 'carpeta') hallazgos.push(`${b.id}: nombra la carpeta «${r}», que el auditor ciego no puede listar ni leer entera`)
+      else if (clase === 'carpeta') hallazgos.push(`${b.id}: nombra la carpeta «${r}», que el auditor ciego no puede listar ni leer entera (si querías excluirla, déjalo solo en el comando: --exclude-dir=.fabrica, -g '!.fabrica' o ':(exclude).fabrica'; no la nombres en la prosa)`)
     }
   }
   return hallazgos

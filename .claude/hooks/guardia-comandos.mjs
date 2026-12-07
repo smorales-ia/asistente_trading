@@ -24,6 +24,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { esMarcaDeRama, marcas } from './lease-marca.mjs'
 import { sinHumano } from './sin-humano.mjs'
 
 export const ARCHIVO_CONFIG = 'factory.config.json'
@@ -261,6 +262,28 @@ function revisarPush(args, ramaActual, r) {
     }
     if (r.protegida(destino))
       return `push directo a «${destino}» no está permitido: abre un PR desde una rama de trabajo`
+  }
+  return null
+}
+
+// ── la rama de la tarea en curso no se mezcla con lo del remoto (DF-109, OK del responsable 7-dic-2026) ──
+// Si el push de la rama de la tarea es rechazado, otra sesión la tomó: no se trae lo suyo (pull, rebase, reset o merge
+// de esa rama, que mezclarían estado.json como texto o pisarían su trabajo). La skill: terminar sin tocar nada.
+// Solo en el comando escrito, solo sin humano (la nube o el motor de respaldo) y solo si esta sesión tiene el lease de
+// la rama actual (marca en .git): una sesión de una persona, en el PC o en la nube sin lease, hace lo que quiera.
+// Mezclar la rama de integración (`git merge origin/<integración>`) sigue permitido, y `merge-base` nunca cuenta.
+const RE_GIT_HISTORIA = /\bgit(?:\.exe)?["']?(?:\s+-[cC]\s+\S+)*\s+(pull|rebase|reset|merge)(?=\s|$|[;&|])([^;&|\n]*)/gi
+export const esRamaDeTarea = (rama, prefijos) => Boolean(rama) && prefijos.some((p) => rama.startsWith(`${p}/`))
+export function revisarHistoriaDeTarea(texto, ramaActual, r, { conLease = false } = {}) {
+  if (!conLease || !esRamaDeTarea(ramaActual, r.g.prefijos)) return null
+  const nombres = new Set([ramaActual, `origin/${ramaActual}`, `refs/remotes/origin/${ramaActual}`, `refs/heads/${ramaActual}`, '@{u}', '@{upstream}', 'FETCH_HEAD'])
+  for (const m of texto.matchAll(RE_GIT_HISTORIA)) {
+    const sub = m[1].toLowerCase()
+    const tokens = m[2].split(/\s+/).map(limpiar).filter(Boolean)
+    const nombra = tokens.some((t) => nombres.has(t))
+      || (tokens.includes('origin') && tokens.includes(ramaActual))
+    if (sub === 'pull' || sub === 'rebase' || nombra)
+      return `«git ${sub}» con la rama de la tarea (${ramaActual}) no está permitido: si su push fue rechazado, otra sesión tomó la tarea; termina sin tocar nada (DF-109)`
   }
   return null
 }
@@ -547,7 +570,7 @@ const RE_EVAL = /\b(node|deno|bun|python3?|py|ruby|perl)(\.exe)?\s+(-e|--eval|-p
 const RE_LANZA = /child_process|execSync|execFile|spawnSync|\bspawn\s*\(|\bexec\s*\(|subprocess|os\.system|os\.popen|\bpty\b|Bun\.spawn|Deno\.(run|Command)/
 
 /** Revisa un texto (un comando o el contenido de un script) con la config dada. Devuelve el motivo o null. */
-export function revisarTexto(texto, { config, ramaActual, esScript = false, consultarPr, env } = {}) {
+export function revisarTexto(texto, { config, ramaActual, esScript = false, consultarPr, env, conLease = false } = {}) {
   const r = reglasDe(config)
   if (!esScript) {
     const n8n = revisarMergeN8n(texto, r, { consultarPr, env })
@@ -560,6 +583,8 @@ export function revisarTexto(texto, { config, ramaActual, esScript = false, cons
   }
   for (const [re, motivo] of r.reglasTexto) if (re.test(texto)) return motivo
   if (!esScript) {
+    const historia = revisarHistoriaDeTarea(texto, ramaActual, r, { conLease })
+    if (historia) return historia
     const refs = revisarRefsRemotas(texto)
     if (refs) return refs
   }
@@ -604,8 +629,8 @@ export function scriptsReferidos(comando, cwd) {
  * Punto de entrada lógico: comando completo → motivo de bloqueo o null. `config` es obligatoria: la cruda de
  * factory.config.json (el hook la trae de la rama de integración del remoto). Sin config válida, lanza.
  */
-export function evaluar(comando, { config, ramaActual, cwd, leerScripts = true, consultarPr, env } = {}) {
-  const directo = revisarTexto(comando, { config, ramaActual, consultarPr, env })
+export function evaluar(comando, { config, ramaActual, cwd, leerScripts = true, consultarPr, env, conLease = false } = {}) {
+  const directo = revisarTexto(comando, { config, ramaActual, consultarPr, env, conLease })
   if (directo) return directo
   if (!leerScripts) return null
   for (const s of scriptsReferidos(comando, cwd)) {
@@ -621,7 +646,7 @@ export function evaluar(comando, { config, ramaActual, cwd, leerScripts = true, 
  * Lo que hace el hook con un comando: el motivo para bloquearlo, o null. `cargarConfig()` devuelve la config
  * cruda o lanza; si lanza (o la config no sirve), solo pasa la recuperación (esRecuperacion).
  */
-export function decidir(comando, { cargarConfig, ramaActual = null, cwd, consultarPr, env }) {
+export function decidir(comando, { cargarConfig, ramaActual = null, cwd, consultarPr, env, conLease = false }) {
   let config
   try {
     config = cargarConfig()
@@ -631,7 +656,8 @@ export function decidir(comando, { cargarConfig, ramaActual = null, cwd, consult
     const motivo = e instanceof ErrorConfigGuardia ? e.message : `no pude leer la config (${e?.message ?? e})`
     return `${motivo}. Sin la config de la rama de integración del remoto no corre nada: tráela con «git fetch ${REMOTO}» y después, si falta el HEAD del remoto, «git remote set-head ${REMOTO} --auto»: cada uno solo en su comando, sin encadenar nada (ADR-039 · ADR-052)`
   }
-  return evaluar(comando, { config, cwd, consultarPr, env, ramaActual: typeof ramaActual === 'function' ? ramaActual() : ramaActual })
+  const rama = typeof ramaActual === 'function' ? ramaActual() : ramaActual
+  return evaluar(comando, { config, cwd, consultarPr, env, ramaActual: rama, conLease: typeof conLease === 'function' ? conLease(rama) : conLease })
 }
 
 async function main() {
@@ -643,10 +669,12 @@ async function main() {
     if (typeof comando !== 'string' || !comando.trim()) process.exit(0)
     const cwd = entrada.cwd || process.cwd()
     const ramaActual = () => {
-      if (!/\bpush\b/.test(comando)) return null
+      if (!/\b(push|pull|rebase|reset|merge)\b/.test(comando)) return null
       try { return String(ejecutorGit(cwd)(['branch', '--show-current'])).trim() || null } catch { return null }
     }
-    const motivo = decidir(comando, { cargarConfig: () => leerConfigRemota(ejecutorGit(RAIZ)), ramaActual, cwd, consultarPr: consultarPrConGh })
+    // DF-109: la regla de la rama de la tarea solo vale sin humano y con el lease de esa rama tomado por esta sesión.
+    const conLease = (rama) => Boolean(rama) && sinHumano(process.env) && marcas(cwd).some((m) => esMarcaDeRama(cwd, m, rama))
+    const motivo = decidir(comando, { cargarConfig: () => leerConfigRemota(ejecutorGit(RAIZ)), ramaActual, cwd, consultarPr: consultarPrConGh, conLease })
     if (motivo) {
       console.error(`Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): ${motivo}.`)
       process.exit(2)

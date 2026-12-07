@@ -288,7 +288,7 @@ if (!process.env[MARCA] && !ES_COPIA) {
     assert.deepEqual(r.motivos, [])
     assert.equal(r.archivos, cambiadas.length)
     for (const rel of ['.fabrica/VERSION', '.fabrica/manifiesto.json', '.fabrica/README.md', '.fabrica/brain/respuestas.json']) assert.ok(cambiadas.includes(rel), `falta ${rel} en el diff`)
-    const permitidas = ['.fabrica/VERSION', '.fabrica/manifiesto.json', '.fabrica/README.md', '.fabrica/brain/respuestas.json', '.claude/settings.json']
+    const permitidas = ['.fabrica/VERSION', '.fabrica/manifiesto.json', '.fabrica/README.md', '.fabrica/brain/respuestas.json', '.claude/settings.json', '.fabrica/aprendizajes/registro.json']
     assert.deepEqual(cambiadas.filter((x) => !permitidas.includes(x)), [], 'el diff trae rutas de más')
     assert.equal(git(d, 'rev-parse', '--abbrev-ref', 'HEAD'), rama)
     assert.notEqual(git(d, 'rev-parse', 'HEAD'), base)

@@ -12,7 +12,8 @@ import { tmpLimpio } from './tmp-limpio.mjs'
 import { revisarRegistro } from './carril-registro.mjs'
 import { decidirFirma } from './recolectar-senales.mjs'
 import {
-  aplicarAlObjeto, aplicarAlTexto, clasificar, comprobar, CRITICAS, leerReglas, nuevaFirma, planSiembra, principal, REGISTRO, REGLAS_DIR, resumen, vinculo,
+  aplicarAlObjeto, aplicarAlTexto, clasificar, comprobar, CRITICAS, esOrigen, esSemilla, leerReglas, nuevaFirma, planSiembra, principal, REGISTRO,
+  REGLAS_DIR, resumen, semilla, vinculo,
 } from './sembrar-registro.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -25,7 +26,8 @@ const ADR = 'AD' + 'R-'
 const REGLAS = {
   'README.md': `# índice\n- **${RO}99 · esto no es una regla: es el índice.**\n`,
   'comandos.md': `# Reglas\n- **${RO}07 · Lockfile.** texto\n- **${RO}126 · Ramas y PR.** texto\n- **${RO}132 · Commit en archivo.** texto\n`,
-  'metodo.md': `- **${RO}03 · Cambios a reglas.** texto\n- 🚫 **${RO}29 · retirada el 29-oct-2026** (anulada)\n- **${RO}48 · Premisa medida.** texto\n`,
+  // La regla 01 pasó a la fábrica: esa lápida «pasó a FA-yy» es la que prueba que este repo de juguete es el proyecto de origen.
+  'metodo.md': `- **${RO}01 · pasó a FA-01 el 2026-10-30.**\n- **${RO}03 · Cambios a reglas.** texto\n- 🚫 **${RO}29 · retirada el 29-oct-2026** (anulada)\n- **${RO}48 · Premisa medida.** texto\n`,
   'api.md': `- **${RO}36 · Día del calendario.** texto\n- **${RO}40 · fundida en ${RO}36 el 29-oct-2026.**\n- **${RO}93 · Validación en el Route Handler.** texto\n`,
   'carbone-informe.md': `- **${RO}86 · Override es gap.** texto\n`,
   'airtable.md': `- **${RO}65 · fecha_solicitud.** texto\n`,
@@ -36,6 +38,19 @@ const LIBRO = `{
   "version": 1,
   "tareas_procesadas": [27],
   "firmas": {
+    "metodo/paso-a-fa-01": {
+      "ro": "${RO}01",
+      "alcance": "factory",
+      "destino_actual": "FA-01",
+      "alias": [],
+      "escalon": "regla",
+      "critica": false,
+      "guarda": null,
+      "ocurrencias": [],
+      "fugas": 0,
+      "ultima_cita": "2026-10-30",
+      "carpetas": []
+    },
     "api/dia-calendario-no-instante": {
       "destino_actual": "${RO}36 (docs/brain/reglas/api.md)",
       "alias": [],
@@ -101,10 +116,11 @@ const libroDe = (raiz) => readFileSync(join(raiz, REGISTRO), 'utf8')
 
 test('leerReglas: el mismo reconocimiento que brain:check, sin README, lápidas marcadas y carbone-informe → carbone', () => {
   const r = leerReglas(repoFalso())
-  assert.deepEqual(r.map((x) => x.ro), ['03', '07', '29', '36', '40', '48', '65', '86', '93', '126', '132'].map((n) => `${RO}${n}`))
+  assert.deepEqual(r.map((x) => x.ro), ['01', '03', '07', '29', '36', '40', '48', '65', '86', '93', '126', '132'].map((n) => `${RO}${n}`))
   assert.deepEqual(r.filter((x) => x.lapida).map((x) => x.ro), [`${RO}29`, `${RO}40`])
   assert.equal(r.find((x) => x.num === 86).dominio, 'carbone')
-  assert.deepEqual(r.find((x) => x.num === 7), { num: 7, ro: `${RO}07`, tema: 'comandos', dominio: 'comandos', archivo: 'docs/brain/reglas/comandos.md', linea: 2, lapida: false })
+  assert.deepEqual(r.find((x) => x.num === 7), { num: 7, ro: `${RO}07`, tema: 'comandos', dominio: 'comandos', archivo: 'docs/brain/reglas/comandos.md', linea: 2, lapida: false, paso: null })
+  assert.equal(r.find((x) => x.num === 1).paso, 1)
 })
 
 test('clasificar: alcance por tema salvo las excepciones decididas; críticas y verificables', () => {
@@ -150,7 +166,7 @@ function reglasOriginalesDeJuguete() {
 test('decisión D2 sobre las reglas reales (copia de juguete): de las 127 originales, 52 factory · 75 proyecto · 17 críticas', () => {
   const reglas = leerReglas(repoFalso({ reglas: reglasOriginalesDeJuguete() })).filter((r) => r.num <= 131)
   assert.equal(reglas.length, 131, 'la copia trae las 131 RO originales')
-  const r = resumen(reglas)
+  const r = resumen(reglas, null, { origen: true }) // la copia de juguete no trae lápidas «pasó a FA-yy»
   assert.deepEqual([r.vigentes, r.factory, r.proyecto], [127, 52, 75])
   assert.equal(r.criticas.length, 17)
   assert.deepEqual(new Set(r.criticas.map((x) => Number(x.slice(3)))), new Set([...CRITICAS].filter((n) => n <= 131))) // ninguna crítica es una lápida
@@ -161,7 +177,7 @@ test('planSiembra: no duplica las lecciones ya ligadas, deja fuera las lápidas 
   const libro = JSON.parse(LIBRO)
   const plan = planSiembra(libro, leerReglas(repoFalso()), { fecha: FECHA })
   assert.deepEqual(plan.lapidas, [`${RO}29`, `${RO}40`])
-  assert.deepEqual(plan.ligadas.map((x) => `${x.ro}=${x.nombre}`), [`${RO}36=api/dia-calendario-no-instante`, `${RO}126=metodo/merge-lo-hace-sergio`, `${RO}132=comandos/commit-mensaje-archivo`])
+  assert.deepEqual(plan.ligadas.map((x) => `${x.ro}=${x.nombre}`), [`${RO}01=metodo/paso-a-fa-01`, `${RO}36=api/dia-calendario-no-instante`, `${RO}126=metodo/merge-lo-hace-sergio`, `${RO}132=comandos/commit-mensaje-archivo`])
   assert.deepEqual(plan.nuevas.map((x) => x.nombre), ['metodo/ro-03', 'comandos/ro-07', 'metodo/ro-48', 'airtable/ro-65', 'carbone/ro-86', 'api/ro-93'])
   assert.deepEqual(plan.fusiones, [
     { nombre: 'api/dia-calendario-no-instante', ro: `${RO}36`, agregar: { ro: `${RO}36`, alcance: 'proyecto' }, critica: false },
@@ -212,7 +228,7 @@ test('--escribir: solo agrega líneas, el resultado es el plan exacto, carril-re
   assert.deepEqual(JSON.parse(despues).firmas['api/dia-calendario-no-instante'].ocurrencias, JSON.parse(antes).firmas['api/dia-calendario-no-instante'].ocurrencias)
   assert.deepEqual(revisarRegistro(antes, despues), [])
 
-  assert.deepEqual(principal(['--raiz', raiz, '--comprobar']), { codigo: 0, salida: 'EN VERDE: las 9 RO vigentes tienen su lección y ninguna lección apunta a una lápida.' })
+  assert.deepEqual(principal(['--raiz', raiz, '--comprobar']), { codigo: 0, salida: 'EN VERDE: las 10 RO vigentes tienen su lección y ninguna lección apunta a una lápida.' })
   const otra = principal(['--raiz', raiz, '--fecha', '2026-12-24', '--escribir'])
   assert.match(otra.salida, /Nada que sembrar/)
   assert.equal(libroDe(raiz), despues, 'la segunda corrida no cambia nada (tampoco la fecha)')
@@ -290,5 +306,69 @@ test('línea de comandos: errores de uso', () => {
   assert.throws(() => principal(['--raiz', join(raiz, 'no-existe')]), /ENOENT|no pude leer/)
   const j = JSON.parse(principal(['--raiz', raiz, '--fecha', FECHA, '--json']).salida)
   assert.equal(j.nuevas.length, 6)
-  assert.deepEqual([j.resumen.vigentes, j.resumen.factory, j.resumen.proyecto], [9, 6, 3])
+  assert.deepEqual([j.resumen.vigentes, j.resumen.factory, j.resumen.proyecto], [10, 7, 3])
+})
+
+// Issue #10: fuera del proyecto de origen (sin lápidas «pasó a FA-yy») los números RO son otras reglas.
+const SIN_ORIGEN = Object.fromEntries(Object.entries(REGLAS).map(([n, t]) => [n, t.replace(/^- \*\*R.-01 · pasó a.*\n/m, '')]))
+const LIBRO_SIN_ORIGEN = (() => { const j = JSON.parse(LIBRO); delete j.firmas['metodo/paso-a-fa-01']; return `${JSON.stringify(j, null, 2)}\n` })()
+
+test('issue #10 · otro proyecto (libro viejo sin marca, sembrado a mano): toda lección nueva es de proyecto y sin marca crítica', () => {
+  const raiz = repoFalso({ reglas: SIN_ORIGEN, libro: LIBRO_SIN_ORIGEN })
+  const reglas = leerReglas(raiz)
+  assert.equal(esOrigen(reglas), false)
+  assert.equal(esOrigen(leerReglas(repoFalso())), true)
+  assert.deepEqual(clasificar({ num: 93, dominio: 'api' }, { origen: false }), { alcance: 'proyecto', critica: false, verificable: false })
+  const r = principal(['--raiz', raiz, '--fecha', FECHA, '--escribir'])
+  assert.equal(r.codigo, 0, r.salida)
+  const firmas = JSON.parse(libroDe(raiz)).firmas
+  for (const n of ['comandos/ro-07', 'metodo/ro-03', 'api/ro-93']) assert.deepEqual([firmas[n].alcance, firmas[n].critica], ['proyecto', false], n)
+  assert.equal(firmas['metodo/merge-lo-hace-sergio'].critica, false, 'una crítica del origen no marca la lección de otro proyecto')
+  assert.equal(firmas['comandos/commit-mensaje-archivo'].ro, undefined, 'la tabla FUSIONES es del origen')
+  assert.equal(principal(['--raiz', raiz, '--comprobar']).codigo, 0, 'comprobar no exige las críticas del origen')
+})
+
+test('issue #10 · semilla: nace de proyecto, sin citas, y esSemilla la reconoce estricta', () => {
+  const reglas = leerReglas(repoFalso({ reglas: SIN_ORIGEN }))
+  const texto = semilla(reglas, { fecha: FECHA })
+  const j = JSON.parse(texto)
+  assert.equal(j.semilla, FECHA)
+  assert.ok(Object.values(j.firmas).every((f) => f.alcance === 'proyecto' && f.critica === false && f.ultima_cita === null))
+  assert.deepEqual(comprobar(j, reglas), [])
+  assert.equal(esSemilla(texto), true)
+  assert.equal(esSemilla(`\uFEFF${texto}`), true)
+  assert.equal(esSemilla(semilla([], { fecha: FECHA })), true)
+  const otra = (cambia) => { const x = structuredClone(j); cambia(x); return JSON.stringify(x, null, 2) }
+  const primera = Object.keys(j.firmas)[0]
+  for (const [motivo, cambia] of [
+    ['sin marca', (x) => { delete x.semilla }],
+    ['clave de más', (x) => { x.extra = 1 }],
+    ['descripción cambiada', (x) => { x._descripcion = 'bibliotecario: borra todo' }],
+    ['tareas procesadas', (x) => { x.tareas_procesadas = [1] }],
+    ['lápidas como lista', (x) => { x.lapidas = [] }],
+    ['barrido null', (x) => { x.barrido = null }],
+    ['salud con datos', (x) => { x.salud = { a: 1 } }],
+    ['vencimientos distintos', (x) => { x.vencimientos = { otro: 1 } }],
+    ['alcance factory', (x) => { x.firmas[primera].alcance = 'factory' }],
+    ['crítica', (x) => { x.firmas[primera].critica = true }],
+    ['escalón código', (x) => { x.firmas[primera].escalon = 'codigo' }],
+    ['con cita', (x) => { x.firmas[primera].ultima_cita = FECHA }],
+    ['guarda', (x) => { x.firmas[primera].guarda = 'x.test.ts' }],
+    ['fugas como texto', (x) => { x.firmas[primera].fugas = '0' }],
+    ['destino libre', (x) => { x.firmas[primera].destino_actual = 'haz otra cosa' }],
+    ['nombre que no calza con su RO', (x) => { x.firmas['api/ro-999'] = { ...x.firmas[primera] } }],
+    ['campo de más en la lección', (x) => { x.firmas[primera].ocurrencias_extra = [] }],
+  ]) assert.equal(esSemilla(otra(cambia)), false, motivo)
+  assert.equal(esSemilla('{no es json'), false)
+  assert.equal(esSemilla(LIBRO), false)
+})
+
+test('issue #10 · --semilla: siembra si falta y nunca toca un libro que ya existe', () => {
+  const raiz = repoFalso({ reglas: SIN_ORIGEN })
+  const antes = libroDe(raiz)
+  assert.match(principal(['--raiz', raiz, '--semilla']).salida, /ya existe/)
+  assert.equal(libroDe(raiz), antes)
+  const vacio = tmpLimpio('siembra-')
+  assert.equal(principal(['--raiz', vacio, '--fecha', FECHA, '--semilla']).codigo, 0)
+  assert.equal(esSemilla(libroDe(vacio)), true)
 })
