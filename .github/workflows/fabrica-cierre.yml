@@ -8,7 +8,8 @@
 #      a producción);
 #   3. borra la rama: el merge que hace el bot del auto-merge no la borra, y una rama viva se veía como
 #      «tarea en curso» (ramas de #37 y #74).
-# En los dos casos borra también la rama temporal `adjuntos/<N>` de los archivos del pedido (plan B · DF-046).
+# En los dos casos borra también la rama temporal `adjuntos/<N>` de los archivos del pedido (plan B · DF-046) y la del
+# lease de la tarea, `fabrica-latido/<N>` (DF-109).
 # Al CERRARLO SIN MERGEAR (AD6 · DF-037: un PR que salió mal, o el borrador de una tarea bloqueada o frenada):
 #   1. borra la rama (lo primero), para que la tarea pueda empezar de cero (con la rama viva, el disparo diría «ya en curso»);
 #   2. le quita al issue la etiqueta de disparo, para que volver a ponerla la encienda otra vez (no si ya la volvió a
@@ -139,6 +140,20 @@ jobs:
             echo "Rama adjuntos/$issue borrada."
           else
             echo "No había rama adjuntos/$issue (el pedido no traía archivos) o no se pudo borrar."
+          fi
+          # DF-109: el lease de la tarea (rama fabrica-latido/<N>) ya no sirve: con la rama borrada, una sesión que siga
+          # viva queda «perdida» en su próximo latido y no vuelve a subir nada. Solo si el último latido es de ESTA rama:
+          # con dos ramas del mismo issue, cerrar el PR de la duplicada no le quita el lease a la sesión de la otra.
+          rama_lease=$(gh api "repos/$REPO/commits/fabrica-latido/$issue" --jq '.commit.message' 2>/dev/null \
+            | jq -r 'try ((if type == "string" then fromjson else . end) | .rama // "") catch ""' 2>/dev/null || true)
+          if [ -z "$rama_lease" ]; then
+            echo "No había lease fabrica-latido/$issue (tarea de antes del latido) o no se pudo leer."
+          elif [ "$rama_lease" != "$RAMA" ]; then
+            echo "El lease fabrica-latido/$issue es de otra rama ($rama_lease): no lo toco."
+          elif gh api --method DELETE "repos/$REPO/git/refs/heads/fabrica-latido/$issue" >/dev/null 2>&1; then
+            echo "Lease fabrica-latido/$issue borrado."
+          else
+            echo "No pude borrar el lease fabrica-latido/$issue: vence solo en 20 min."
           fi
 
           if [ "$MERGEADO" = "true" ]; then

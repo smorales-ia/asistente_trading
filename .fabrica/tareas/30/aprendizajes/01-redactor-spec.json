@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 30,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T04:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "RF-18 (§3.3), RN-25 (§5.3), RN-13 (§5.1), §7.1", "util": "si" },
+      { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "seccion": "filas RF-04 · P2, RF-10 · P12; §3 SC-01 y SC-02", "util": "si" },
+      { "ruta": "packages/backtest/ci/backtest-corrida.yml", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/orquestar.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/firmar.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/oos.ts", "seccion": "líneas 72-73", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-18 de la Spec nombra solo bloque y ambiente en workflow_dispatch; SC-01 y SC-02 agregan el modo automatica y el artefacto events sin texto en la Spec.",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 280, "extracto": "después a mano (`workflow_dispatch` con `bloque` y `ambiente`)" },
+        { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "linea": 203 }
+      ],
+      "firma": "spec/rf18-relanzar-automatica",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "La premisa del pedido estaba casi hecha: corrida automatica ya exige firma y no firma, y prueba ya se niega con oos_corrido; solo faltaban los if del workflow.",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/orquestar.ts", "linea": 42 },
+        { "ruta": "packages/backtest/src/matriz/oos.ts", "linea": 72 }
+      ],
+      "firma": "metodo/premisa-medida-workflow",
+      "alcance": "proyecto",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "orquestar.test.ts C6 y C7 de la tarea 30",
+      "reglas_relacionadas": ["RF-18", "RN-25"],
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

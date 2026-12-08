@@ -1,0 +1,19 @@
+{
+  "nivel": "medio",
+  "motivos": [
+    "juicio: packages/backtest/src/velas/origen.ts — medio — sube desde bajo (script sin motivos): cambia de qué fuente salen las velas de btcusdt (Bitstamp hasta 2017-08-16, Binance desde 2017-08-17), o sea los datos que alimentan el diseño de BTC (RN-24) y el resultado de la corrida que decide la Puerta 1; el gate solo lo prueba con velas inventadas, no con la costura real",
+    "juicio: packages/backtest/src/velas/construir.ts — medio — si el manifiesto (local o del bucket datos-mercado) no trae uno de los dos tramos, la orden velas ahora falla para btcusdt; hoy bastaba Binance (riesgo de bucket viejo anotado en §6 de la spec)",
+    "juicio: packages/backtest/src/velas/alinear.ts — bajo — la rama nueva de re-muestreo 4h a 1d la cubre C2 por ejecutarVelas; el error por combinación no soportada no tiene test directo (baja del revisor de código, sin descartes del aprobador)"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 111,
+    "lineas_fabrica": 862,
+    "lineas_tests": 185,
+    "archivos": 28,
+    "confirmacion": null
+  }
+}

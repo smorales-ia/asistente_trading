@@ -1,0 +1,71 @@
+{
+  "version": 3,
+  "issue": 32,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T03:40:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA-137 · FA-138 · Carril", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques · backtest", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§7.1 · §5.3 · §5.8 · RF-03 · RF-04 · RN-19 · RN-24", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§7.1 · §5.3 · §5.8 · RF-03 · RF-04 · RN-19", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El hook de ceguera bloquea un git diff con rutas explícitas aunque sean de packages/: la exclusión ':(exclude).fabrica' va siempre, también con --stat y rutas.",
+      "sintoma": "git diff origin/dev...HEAD --stat -- docs/_md packages/… bloqueado por .claude/hooks/ceguera.mjs.",
+      "solucion": "Usar siempre `git diff origin/<integración>...HEAD -- . ':(exclude).fabrica'` y filtrar después con grep o --name-only.",
+      "prevencion": "En el prompt del auditor ya está la forma correcta; repetirla en cada llamada, no solo en la primera.",
+      "firma": "factory/ceguera-diff-exclusion",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --stat -- docs/_md packages/backtest/config …", "extracto": "Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): «git diff» mostraría también los informes de .fabrica/tareas/ … Agrega la exclusión al final: -- . ':(exclude).fabrica'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El hook ya lo verifica; no hace falta nada nuevo.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "leccion",
+      "resumen": "Una fila condicional en §4 de la spec («si el probador lo quiere aparte») deja un archivo listado que el diff no toca; CE1 no lo detecta y no es FAIL, pero confunde al leer el alcance.",
+      "sintoma": "`alinear.test.ts` en §4 de 01-spec.md y ausente del diff; el caso quedó cubierto por C2 en construir.test.ts.",
+      "prevencion": "El redactor-spec puede marcar esas filas como «opcional» en la columna Acción para que el alcance se lea sin dudas.",
+      "firma": "spec/fila-opcional-en-archivos",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/32/01-spec.md", "linea": 73 },
+        { "comando": "git diff origin/dev...HEAD --name-only -- . ':(exclude).fabrica'", "extracto": "9 archivos; sin packages/backtest/src/velas/alinear.test.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "leccion",
+      "resumen": "El comentario «Contrato de la API» de origen.test.ts quedó viejo: no nombra el tipo Empalme que ORIGEN ahora admite para btcusdt.",
+      "firma": "tests/comentario-contrato-viejo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/velas/origen.test.ts", "linea": 6, "extracto": "//   Origen = { modo: 'copia' | 'remuestreo'; fuente: string; simbolo: string; timeframe: string }" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

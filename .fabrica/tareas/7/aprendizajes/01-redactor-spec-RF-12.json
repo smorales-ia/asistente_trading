@@ -1,0 +1,153 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T15:30:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-10, RF-12, §3.3, §5.4, §6.2", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 (líneas 256-281), §6.2 (571-581)", "util": "si" },
+      { "ruta": "supabase/migrations/0002_backtest.sql", "util": "si" },
+      { "ruta": "supabase/seed.sql", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "C5, C8", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "seccion": "S10, P5", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "seccion": "S4, C6, C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué timeframe lleva en backtests una corrida agrupada (gestion, veto, portafolio)?",
+        "donde_busco": ["Spec §6.2 backtests", "Spec §5.4 RN-26", "Spec §3.3 RF-10 y RF-12"]
+      },
+      {
+        "pregunta": "¿Cómo se llena activos.spread_costo (un número) desde costo_por_operacion con unidades distintas?",
+        "donde_busco": ["Spec §5.1 RN-15", "Spec §6.2 activos"]
+      },
+      {
+        "pregunta": "¿activos.fuente_datos (text) guarda la lista {fuente, simbolo, timeframe} de instruments.yaml?",
+        "donde_busco": ["Spec §6.2 activos", "Spec §7.1"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec da backtests.timeframe {1d, 4h} y la unicidad con activo y timeframe, pero RN-26 tiene corridas agrupadas que no son de un activo ni de un timeframe; las specs usan null.",
+      "firma": "spec/backtests-corridas-agrupadas-identidad",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 579, "extracto": "`timeframe {1d, 4h}` ... UNIQUE (estrategia_id, activo_id, timeframe, periodo, variante, params_hash)" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "linea": 308, "extracto": "`activo_id` y `timeframe` = `agrupado`" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-26", "RF-12", "RF-11"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "supabase/tests/0005_backtests_storage.test.sql › C16",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "Specs hermanas de una tanda chocan: RF-11 C12 pone timeframe no nulo y RF-10, RF-16, INT-1 y RF-12 guardan la corrida agrupada con timeframe nulo; el pgTAP del bloque 5 fallaría al aplicar el bloque 6.",
+      "firma": "factory/tanda-contratos-entre-specs-hermanas",
+      "sintoma": "La spec de RF-12 tuvo que reescribirse tras leer RF-10, RF-11 e INT-1: nombre de la curva (equity.svg), agrupado como null y dueño de la tabla backtests.",
+      "causa_raiz": "Las specs de una tanda se redactan por separado y cada una fija el contrato que la otra lee (nombres de archivo, nulidad, quién crea la tabla) sin un paso que los compare antes de construir.",
+      "prevencion": "En la fase specs, antes de INT-1, comparar los contratos compartidos (columnas, nulidad, nombres de archivo) entre las specs que tocan la misma tabla o carpeta.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "linea": 102, "extracto": "`timeframe` (no nulo, solo `1d`/`4h`)" },
+        { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "linea": 42, "extracto": "RF-10 S3 escribe `activo_id` y `timeframe` = `agrupado` ... el upsert de `gestion`, `veto` y `portafolio` fallaría" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-11", "RF-12"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "activos.spread_costo es un número único y RN-15 da costos en unidades distintas por activo; activos.fuente_datos es text y instruments.yaml lo trae como lista.",
+      "firma": "spec/activos-espejo-columnas-sin-forma",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 576, "extracto": "`fuente_datos` ... `spread_costo` ... Espejo de `instruments.yaml`" },
+        { "ruta": "supabase/migrations/0002_backtest.sql", "linea": 24, "extracto": "fuente_datos text," }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-15", "RF-12"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "codigo es único y el run_id no lleva el params_hash: una versión nueva de params.yaml repetiría el codigo y la subida fallaría con 409.",
+      "firma": "spec/backtests-codigo-y-version-de-parametros",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "linea": 138, "extracto": "`<bloque>-<estrategia>-<activo>-<timeframe>-<variante>`" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "linea": 102, "extracto": "`codigo` (text, no nulo, único)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10", "RF-12"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "dato_brain_falso",
+      "resumen": "seed.sql dice que la semilla corre en dev y qa, pero supabase-deploy.yml aplica db push sin --include-seed: estrategias y activos no llegan a iapro-dev.",
+      "firma": "brain/semilla-no-llega-a-dev",
+      "evidencia": [
+        { "ruta": "supabase/seed.sql", "linea": 1, "extracto": "la corre `supabase db reset` en la base local y la misma CLI en dev y qa" },
+        { "ruta": ".github/workflows/supabase-deploy.yml", "linea": 104, "extracto": "pnpm supabase db push --include-all --remote --yes" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "alcance": "proyecto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n include-seed .github/workflows/supabase-deploy.yml sin salida",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "dato_brain_falso",
+      "resumen": "docs/brain/supabase.md atribuye la sincronización de activos a RF-14 y manda crear los buckets en el panel; la Spec la pone en subir (RF-12) y la skill plataforma-datos prohíbe el panel.",
+      "firma": "brain/supabase-md-sincronizacion-y-buckets",
+      "evidencia": [
+        { "ruta": "docs/brain/supabase.md", "linea": 24, "extracto": "lo sincroniza la orden «subir» del backtest desde su archivo de instrumentos (Tanda 1, RF-14)" },
+        { "ruta": "docs/brain/supabase.md", "linea": 59, "extracto": "Buckets `backtests`, `datos-mercado`, `capturas` (privados) | Storage → New bucket" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "alcance": "proyecto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "leccion",
+      "resumen": "El redactor-spec no tiene terminal ni Edit: no puede correr los greps de Verifica antes de escribirlos como pide spec-factory §Criterios.",
+      "firma": "factory/redactor-sin-terminal-para-verificar",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

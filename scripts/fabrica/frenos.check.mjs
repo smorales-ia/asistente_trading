@@ -428,7 +428,7 @@ test('con git: lista tareas, mide cupo y detecta reservas sobre un origin falso'
   assert.ok(tareas.every((t) => !Number.isNaN(Date.parse(t.ultimoCommit))))
   // recién subidas: con --quietas 3 solo la que espera (su sesión ya terminó, DF-051); con 0, las vivas no
   // mergeadas ni terminadas, la que espera primero
-  assert.equal(corre('tareas', '--quietas', '3').salida, '#11 · recepcion · EN ESPERA: sin cupo · claude/sesion-x · tarea 11')
+  assert.match(corre('tareas', '--quietas', '3').salida, /^#11 · recepcion · EN ESPERA: sin cupo · claude\/sesion-x · tarea 11 · sin lease \(último commit hace \d+ min\)$/)
   assert.deepEqual(JSON.parse(corre('tareas', '--quietas', '0', '--json').salida).map((t) => t.id), ['11', '7'])
 
   // cupo solo con git: #9 abrió PR y no está en dev (#5 sí está en dev)
@@ -794,4 +794,20 @@ test('DF-067 · F5: una espera por reserva se marca liberada cuando lo que esper
   assert.equal(esperaLiberada({ espera: motivo('archivos reservados por #999: x') }, tareas), true) // sin rama: nada la frena
   // la liberada va primero entre las esperas, aunque su número sea más alto
   assert.deepEqual(paraRetomar(tareas, { horas: 3, ahora }).map((t) => t.id), ['282', '278', '279', '283'])
+})
+
+test('DF-109 · paraRetomar con latido: lease vivo no se toca; libre o vencido y sin commit en 20 min, sí; sin latido, 3 h', () => {
+  const ahora = Date.parse('2026-12-07T12:00:00Z')
+  const hace = (min) => new Date(ahora - min * 60e3).toISOString()
+  const t = (id, extra) => ({ id, etapa: 'construccion', rama: `fabrica/${id}-x`, mergeada: false, espera: null, ultimoCommit: hace(30), ...extra })
+  const tareas = [
+    t('1', { ultimoLatido: { estado: 'vivo', hora: hace(5), sesion: 's1' } }), // alguien late: no
+    t('2', { ultimoLatido: { estado: 'vivo', hora: hace(25), sesion: 's2' } }), // vencido y 30 min sin commit: sí
+    t('3', { ultimoLatido: { estado: 'libre', hora: hace(25) }, ultimoCommit: hace(10) }), // libre pero commit reciente: aún no
+    t('4', { ultimoLatido: null, ultimoCommit: hace(60) }), // rama vieja sin lease: 3 h
+    t('5', { ultimoLatido: null, ultimoCommit: hace(200) }), // rama vieja quieta 3 h 20 min: sí
+    t('6', { ultimoLatido: { estado: 'vivo', hora: hace(2) }, espera: { motivo: `${MOTIVO_RELEVO} · corte: límite de uso` } }), // relevo con lease vivo: no
+    t('7', { ultimoLatido: { estado: 'libre', hora: hace(1) }, espera: { motivo: `${MOTIVO_RELEVO} · tras bloque 3/6` }, ultimoCommit: hace(1) }), // relevo libre: primero
+  ]
+  assert.deepEqual(paraRetomar(tareas, { horas: 3, venceMin: 20, ahora }).map((x) => x.id), ['7', '2', '5'])
 })

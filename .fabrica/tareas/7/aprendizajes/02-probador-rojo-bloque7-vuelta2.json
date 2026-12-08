@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T01:50:00Z",
+  "paso": "pruebas",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-01",
+      "tipo": "leccion",
+      "resumen": "Un test que prohíbe una palabra con un literal en su regex rompe el grep de la spec que busca esa misma palabra; armar el patrón con join evita el calce",
+      "firma": "test/literal-prohibido-en-test",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.fabrica \"@radix-ui|asChild\" apps/dashboard; pnpm exec vitest run apps/dashboard/app/backtest/combinaciones apps/dashboard/app/backtest/preregistro", "extracto": "grep sin salida (código 1); Test Files 2 passed (2), Tests 8 passed (8)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

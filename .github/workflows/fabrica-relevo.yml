@@ -1,0 +1,59 @@
+# fabrica-relevo · relevo al tiro (DF-109).
+#
+# Cuando una sesión deja su tarea «en relevo de sesión» (tope de bloques de una tanda, cambio de motor, o un corte que
+# marcaron sus hooks: límite de uso, error de la API, sesión que terminó sin cerrar) sube un commit con «relevo» o
+# « en espera» en el asunto. Este workflow corre `scripts/fabrica/relanzador.mjs relevo-push`: si el estado.json de ese
+# commit está de verdad en relevo y es de esa rama, lanza `fabrica-vigia.yml` con el issue (workflow_dispatch sobre la
+# rama de producción, la única que puede usar el environment con los secretos del disparo). Así la sesión nueva
+# arranca en 1–3 min en vez de esperar al Reanudador de los :52.
+#
+# - Sin secretos ni environment: solo lee el commit por la API y lanza el otro workflow con el token del workflow
+#   (un workflow_dispatch con GITHUB_TOKEN sí lanza el otro workflow: es la excepción documentada de GitHub).
+# - `paths` y el `if` del job: los demás pushes de una tarea quedan «skipped» sin gastar minutos de Actions.
+# - Ninguna rama de lease (`fabrica-latido/**`) ni el estado del relanzador lo disparan (workflows.check.mjs).
+# - El script sale SIEMPRE de la rama por defecto (`main`): una rama de tarea no puede cambiar lo que hace.
+# - Todo dato del evento entra por `env:`; nada se interpola dentro de `run:`.
+
+name: fabrica-relevo
+
+on:
+  push:
+    branches-ignore: ['fabrica-latido/**', 'fabrica-relanzador']
+    paths:
+      - '.fabrica/tareas/*/estado.json'
+
+permissions:
+  contents: read # leer el estado.json del commit
+  actions: write # lanzar fabrica-vigia con el issue
+
+concurrency:
+  group: fabrica-relevo-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  relevo:
+    name: relevo
+    if: ${{ !github.event.deleted && (contains(github.event.head_commit.message, 'relevo') || contains(github.event.head_commit.message, ' en espera')) }}
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 5
+    steps:
+      - name: Traer la rama por defecto (de aquí sale el script)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Avisar el relevo al relanzador
+        env:
+          RAMA: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ ! -f scripts/fabrica/relanzador.mjs ]; then echo "La rama por defecto aún no trae el relanzador: nada."; exit 0; fi
+          node scripts/fabrica/relanzador.mjs relevo-push

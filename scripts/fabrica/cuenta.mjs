@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url'
 import { configFactory } from './config.mjs'
 import { CUENTAS, disparar, ETIQUETA, ETIQUETA_CUENTA_PRO, ETIQUETA_PAUSA, ETIQUETA_RESPALDO } from './disparo.mjs'
 import { esperar } from './estado.mjs'
-import { crearGit, esperaRespuestas, listarTareas, MOTIVO_RELEVO, traerRamas } from './frenos.mjs'
+import { crearGit, esperaRespuestas, leaseVivo, listarTareas, MOTIVO_RELEVO, traerRamas } from './frenos.mjs'
 
 const CFG = configFactory()
 const API = 'https://api.github.com'
@@ -68,16 +68,16 @@ export function scopeDeAsunto(asunto) {
  * Deja una tarea en relevo en su rama: worktree aparte desde origin/<rama>, `estado.mjs esperar`, commit y push.
  * Si alguien subió a la rama después de traerla, el push se rechaza y la tarea no se toca (su sesión está viva).
  */
-export function moverARelevo(t, { git, cuenta, esperarFn = esperar, tmp = os.tmpdir(), simular = false, log = console.log }) {
+export function moverARelevo(t, { git, cuenta, esperarFn = esperar, tmp = os.tmpdir(), simular = false, log = console.log, motivo = null, mensaje = null }) {
   if (simular) { log(`(simulado) dejaría #${t.id} en relevo en ${t.rama}.`); return true }
   const dir = fs.mkdtempSync(path.join(tmp, `relevo-${t.id}-`))
   try {
     git(['worktree', 'add', '--detach', dir, t.ref ?? `origin/${t.rama}`])
     const asunto = git(['-C', dir, 'log', '-1', '--format=%s'])
-    const e = esperarFn(dir, t.id, motivoRelevo(cuenta))
+    const e = esperarFn(dir, t.id, motivo ?? motivoRelevo(cuenta))
     if (e?.sinCambios) { log(`#${t.id} ya estaba en relevo.`); return true }
     git(['-C', dir, 'add', '--', `.fabrica/tareas/${t.id}`])
-    git(['-C', dir, '-c', `user.name=${BOT.nombre}`, '-c', `user.email=${BOT.correo}`, 'commit', '--quiet', '-m',
+    git(['-C', dir, '-c', `user.name=${BOT.nombre}`, '-c', `user.email=${BOT.correo}`, 'commit', '--quiet', '-m', mensaje ? mensaje(scopeDeAsunto(asunto)) :
       `chore(${scopeDeAsunto(asunto)}): #${t.id} relevo por cambio de cuenta\n\n` +
       `La factory pasó a la cuenta ${nombreCuenta(cuenta)} (botón fabrica-cuenta, DF-092): la sesión de la cuenta anterior\n` +
       `quedó cortada y la tarea sigue sin esperar el candado de 3 h.\n\nRefs: #${t.id}`])
@@ -137,7 +137,11 @@ export async function cambiarCuenta(env, deps = {}) {
 
   // 4. Relevo de lo cortado. Si una no se pudo mover, no se dispara (su sesión puede estar viva).
   const fallidas = new Set()
-  for (const t of plan.relevo) if (!moverARelevo(t, { git, cuenta, esperarFn, tmp, simular, log })) fallidas.add(Number(t.id))
+  // DF-109: una tarea con el lease vivo tiene una sesión que late: no se le escribe nada (ni el relevo) ni se dispara.
+  for (const t of plan.relevo) {
+    if (leaseVivo(t)) { log(`#${t.id}: su lease está vivo (sesión ${t.ultimoLatido?.sesion ?? '?'}): no la toco.`); fallidas.add(Number(t.id)); continue }
+    if (!moverARelevo(t, { git, cuenta, esperarFn, tmp, simular, log })) fallidas.add(Number(t.id))
+  }
 
   // 5. La rutina «Fábrica» de la cuenta nueva, issue por issue (sus filtros y avisos son los del disparo).
   const disparos = []

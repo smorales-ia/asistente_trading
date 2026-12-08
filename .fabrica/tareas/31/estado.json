@@ -1,0 +1,165 @@
+{
+  "id": "31",
+  "titulo": "[pedido] Viernes en índices, oro y plata: la señal del viernes se coloca para el lunes (SC-15 y SC-16)",
+  "rama": "fabrica/31-viernes-indices-oro-plata",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "medio",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-05T03:00:47.166Z",
+      "sesion": "cse_019NUukACTRXjuZ5Ua3Kiehw"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "BLOQUEADO: recepcion: decisión de producto — la regla del viernes (SC-15/SC-16) cambia RN-12 y RF-07 de la Spec (§3.3 y §5.1) y prereg.md (config/**), y la Spec no tiene la decisión integrada ni bump de versión",
+      "fecha": "2026-12-05T03:02:24.202Z",
+      "sesion": "cse_019NUukACTRXjuZ5Ua3Kiehw"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "desbloqueada: Spec v1.2.0 (PR #34) integra las decisiones de Sergio del 5-dic-2026 (viernes opción A y plata en el freno); el issue ahora incluye la línea de fin de semana de prereg.md y su hash",
+      "fecha": "2026-12-05T03:37:43.499Z"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T03:38:49.478Z",
+      "sesion": "cse_019NUukA2Cn1TqPdfojFLTND"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "BLOQUEADO: recepcion: decisión de producto — falta el OK explícito de Sergio para cambiar la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md (parámetro pre-registrado) y recalcular su canonical_hash; la Spec v1.2.0 ya trae la regla (RF-07, RN-37)",
+      "fecha": "2026-12-05T03:40:13.508Z",
+      "sesion": "cse_019NUukA2Cn1TqPdfojFLTND"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "desbloqueada: OK explícito de Sergio (5-dic-2026, en el chat del PC) para cambiar la línea de fin de semana de prereg.md y recalcular su canonical_hash; anotado en el issue",
+      "fecha": "2026-12-05T03:53:00.090Z"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T03:53:48.608Z",
+      "sesion": "cse_019NUukA7eSjuZJf3ZktDb5U"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "BLOQUEADO: recepcion: parámetro pre-registrado — el pedido cambia la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md y su canonical_hash; la skill reglas-proyecto no trae la excepción «con tarea y OK de Sergio» que sí da CLAUDE.md, y si chocan gana la skill",
+      "fecha": "2026-12-05T03:54:53.934Z",
+      "sesion": "cse_019NUukA7eSjuZJf3ZktDb5U"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "desbloqueada: El cambio de prereg.md y su hash sale del alcance: va en el PR #38 (a mano, OK de Sergio); la tarea solo toca radar-core, sin config/**",
+      "fecha": "2026-12-05T03:59:39.202Z"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "reanudada",
+      "fecha": "2026-12-05T04:00:25.394Z",
+      "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T04:01:29.441Z",
+      "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-05T04:07:58.441Z",
+      "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-05T04:09:07.261Z",
+      "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-05T04:11:05.350Z",
+      "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-05T04:18:20.192Z",
+      "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-05T04:20:50.991Z",
+      "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-05T04:21:43.346Z",
+      "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "medio",
+      "fecha": "2026-12-05T04:22:44.257Z",
+      "sesion": "cse_019NUukBKapWaXnaa4ay4HfY"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "retomada",
+      "fecha": "2026-12-05T07:52:52.059Z",
+      "sesion": "cse_019NUukArTRZ6vZUdMLtci78"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-05T07:58:15.504Z",
+      "sesion": "cse_019NUukArTRZ6vZUdMLtci78"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/33",
+      "fecha": "2026-12-05T08:00:08.508Z",
+      "sesion": "cse_019NUukArTRZ6vZUdMLtci78"
+    }
+  ],
+  "desbloqueos": [
+    {
+      "fecha": "2026-12-05T03:37:43.499Z",
+      "arreglo": "Spec v1.2.0 (PR #34) integra las decisiones de Sergio del 5-dic-2026 (viernes opción A y plata en el freno); el issue ahora incluye la línea de fin de semana de prereg.md y su hash",
+      "bloqueo": {
+        "etapa": "recepcion",
+        "motivo": "recepcion: decisión de producto — la regla del viernes (SC-15/SC-16) cambia RN-12 y RF-07 de la Spec (§3.3 y §5.1) y prereg.md (config/**), y la Spec no tiene la decisión integrada ni bump de versión",
+        "fecha": "2026-12-05T03:02:24.202Z"
+      }
+    },
+    {
+      "fecha": "2026-12-05T03:53:00.090Z",
+      "arreglo": "OK explícito de Sergio (5-dic-2026, en el chat del PC) para cambiar la línea de fin de semana de prereg.md y recalcular su canonical_hash; anotado en el issue",
+      "bloqueo": {
+        "etapa": "recepcion",
+        "motivo": "recepcion: decisión de producto — falta el OK explícito de Sergio para cambiar la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md (parámetro pre-registrado) y recalcular su canonical_hash; la Spec v1.2.0 ya trae la regla (RF-07, RN-37)",
+        "fecha": "2026-12-05T03:40:13.508Z"
+      }
+    },
+    {
+      "fecha": "2026-12-05T03:59:39.202Z",
+      "arreglo": "El cambio de prereg.md y su hash sale del alcance: va en el PR #38 (a mano, OK de Sergio); la tarea solo toca radar-core, sin config/**",
+      "bloqueo": {
+        "etapa": "recepcion",
+        "motivo": "recepcion: parámetro pre-registrado — el pedido cambia la línea «Fin de semana (RN-12)» de packages/backtest/config/prereg.md y su canonical_hash; la skill reglas-proyecto no trae la excepción «con tarea y OK de Sergio» que sí da CLAUDE.md, y si chocan gana la skill",
+        "fecha": "2026-12-05T03:54:53.934Z"
+      }
+    }
+  ],
+  "issue_huella": "5756c88f9c876daa"
+}

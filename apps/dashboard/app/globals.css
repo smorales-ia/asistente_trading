@@ -1,0 +1,17 @@
+/* Tokens del Radar (Spec §8.1): fondo neutro, acento teal y semáforo. Solo aquí van los colores en hex; los
+   componentes usan las clases que generan estos tokens (bg-acento, text-semaforo-verde, …). El semáforo siempre va
+   con texto o icono, nunca solo color. */
+@import "tailwindcss";
+
+@theme {
+  --color-acento: #0F766E;
+  --color-acento-hover: #115E59;
+  --color-semaforo-verde: #15803D;
+  --color-semaforo-ambar: #D97706;
+  --color-semaforo-rojo: #B91C1C;
+}
+
+body {
+  background-color: var(--color-neutral-50);
+  color: var(--color-neutral-900);
+}

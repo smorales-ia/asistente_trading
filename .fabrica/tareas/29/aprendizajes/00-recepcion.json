@@ -1,0 +1,26 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-05T03:00:00Z",
+  "paso": "recepcion",
+  "issue": 29,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar y Cosas que NO debe hacer", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques (backtest)", "util": "si" },
+      { "ruta": "docs/brain/reglas/README.md", "util": "parcial" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo y carpeta de tarea", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-10, RF-04, RN-05, RN-26, D-11, §7.1", "util": "si" },
+      { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "seccion": "filas RF-04 · P3, RF-10 · P5, SC-04", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cómo se registra en backtests una combinación omitida por falta de datos (índice 4h)",
+        "donde_busco": ["docs/brain/spec-mapa.md", "packages/backtest/src/matriz/plan.ts"],
+        "respuesta_hallada_en": ""
+      }
+    ]
+  },
+  "items": []
+}

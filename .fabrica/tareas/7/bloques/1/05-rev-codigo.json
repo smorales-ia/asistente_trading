@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0003_preregistros.sql",
+      "linea": 40,
+      "detalle": "firmar_preregistro es security definer con search_path vacío, pero no valida al que llama con es_dueno() como pide la skill plataforma-datos; la protección es solo el grant a service_role (revoke a public, anon y authenticated). Es el desvío declarado en 03-construccion y calza con la spec S3 (la llama el workflow, sin sesión de usuario), así que no se sube de severidad.",
+      "sugerencia": "Dejar como está. Si algún día la llama una persona con sesión, añadir la comprobación de es_dueno() en esa migración nueva (no editar 0003 una vez en dev)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/prereg.ts",
+      "linea": 91,
+      "detalle": "Sin --solo-archivo, escribirHash reescribe prereg.md antes de consultar la fila vigente; si luego hay discrepancia (C16) o falla la red, el archivo ya quedó con el hash nuevo aunque el comando termine con código 1. La spec solo exige que no haya POST, así que no incumple ningún Cn.",
+      "sugerencia": "Opcional: reescribir la línea del hash solo después de que el GET confirme que no hay vigente distinta (o dejar una nota en el comentario de cabecera de que el archivo se actualiza siempre)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/mod.ts",
+      "linea": 5,
+      "detalle": "Se exporta canonicalJson, que ninguna spec pide (queda anotado en Desvíos de 03-construccion). Amplía la API pública de radar-core sin necesidad.",
+      "sugerencia": "Quitar el export de canonicalJson de mod.ts y dejarlo solo dentro de canonical.ts, salvo que otro bloque lo necesite."
+    }
+  ]
+}

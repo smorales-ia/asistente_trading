@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T21:30:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/fills.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/escalera.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un llenado en el tramo 3 (L→C) hace que `llenar` vuelva a mirar el tramo 3 desde L y genere un stop falso cuando L está bajo el stop; los tests de C7 no cubren ese caso.",
+      "firma": "motor/relectura-del-tramo-del-llenado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-05", "RN-32"],
+      "fuga": false,
+      "evidencia": [{ "ruta": "packages/radar-core/src/motor/simular.ts", "linea": 256 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test de simulación: largo con L bajo el stop, H bajo el nivel y cierre sobre el nivel; la posición debe quedar abierta",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Límites de escalera y portafolio fijos en radar-core y duplicados en params.yaml sin test de coincidencia; la spec los dejó para RF-10 o INT-1.",
+      "firma": "proyecto/constantes-dos-fuentes-params",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-05"],
+      "fuga": false,
+      "evidencia": [{ "ruta": "packages/radar-core/src/motor/escalera.ts", "linea": 10 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": 0.8
+    }
+  ]
+}

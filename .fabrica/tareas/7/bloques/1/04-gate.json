@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "3f0f0bd2466ee8b2eb504efb4b143900393d9cbc",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (Already up to date)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "radar-core y backtest: tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint: sin errores" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 23/23 (2 archivos); backtest 13/13 (2 archivos)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pruebas de hooks: 927 pass, 0 fail" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 42 avisos (tamano de agentes revisor-*: 61 líneas, máximo 60)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "114 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "sin hallazgos de portabilidad" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r --if-present run build: sin errores (2 de 3 proyectos del workspace)" }
+  ],
+  "fecha": "2026-11-27T19:12:00Z"
+}

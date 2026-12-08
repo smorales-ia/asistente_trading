@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T13:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/descargar.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/descargar.ts", "seccion": "pendientes y meses-sin-datos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "error_gate",
+      "resumen": "pnpm typecheck no corre en el entorno de pruebas sin dependencias del dashboard; el backtest no encuentra los tipos de node.",
+      "firma": "entorno/typecheck-sin-deps",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "apps/dashboard typecheck: sh: 1: next: not found" },
+        { "comando": "pnpm exec tsc --noEmit -p . (packages/backtest)", "extracto": "error TS2688: Cannot find type definition file for 'node'." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Al pasar de un pedido por mes a uno por serie, el servidor falso debe generar velas por cada mes del rango pedido, o los tests viejos fallan por el mock.",
+      "firma": "tests/servidor-falso-por-rango",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/backtest/src/datos/descargar.test.ts", "extracto": "C14 · expected [...] to have a length of 6 but got 4" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

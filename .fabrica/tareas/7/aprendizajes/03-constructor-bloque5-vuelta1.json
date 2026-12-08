@@ -1,0 +1,120 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T23:40:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-10 y RF-11", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "contrato de API · Candado · Cn sin test", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "llenar · decidir (señal en la vela anterior al llenado)", "util": "si" },
+      { "ruta": "packages/backtest/src/eventos/cargar.ts", "util": "si" },
+      { "ruta": "supabase/tests/0003_preregistros.test.sql", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Qué hace la corrida portafolio si la misma estrategia queda viva en 1d y 4h del mismo activo (el motor exige ids únicos)?", "donde_busco": [".fabrica/tareas/7/01-spec.md §3 y S3, S8", "Spec §5.4 RN-26", "Spec §5.1 RN-05"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "Un pgTAP se puede correr en la nube sin Docker: Postgres del sistema en una carpeta temporal, roles de Supabase de relleno y pgTAP del paquete del sistema",
+      "sintoma": "La spec daba C12–C15 por NO VERIFICABLE sin Docker; el bloque 1 dejó su pgTAP sin correr",
+      "causa_raiz": "Se asumía que pgTAP necesita `pnpm supabase start`; la imagen trae los binarios de Postgres 16 y apt instala postgresql-16-pgtap",
+      "solucion": "initdb como usuario postgres en /var/tmp, stubs (roles anon/authenticated/service_role con bypassrls, auth.users, auth.uid()), aplicar 0001–0004 + seed y psql -f del .test.sql: 53/53 ok; descubrió un error de collation en results_eq (name vs text) que se corrigió con collate \"default\"",
+      "prevencion": "Antes de dejar un pgTAP como NO VERIFICABLE, probar el Postgres del sistema con stubs de los roles de Supabase",
+      "firma": "supabase/pgtap-sin-docker",
+      "alcance": "plataforma:supabase",
+      "evidencia": [
+        { "comando": "psql -h /var/tmp/pgrf11 -p 54329 -U postgres -t -A -d prueba -f supabase/tests/0004_backtests.test.sql | grep -vE '^ok [0-9]+ '", "extracto": "1..53 (antes: ERROR: could not determine which collation to use for string comparison)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "toBeCloseTo de Vitest falla siempre con NaN esperado: un test que compara un indicador en calentamiento no puede pasar",
+      "sintoma": "C12 rojo en la línea de ema200: expected null to be close to NaN",
+      "causa_raiz": "La señal está ~153 velas después del inicio y la EMA200 aún es NaN; toBeCloseTo calcula |NaN − x| < ε, que es false",
+      "solucion": "No se tocó el test (candado); va a «Tests que creo mal» con dos correcciones medidas en una copia temporal",
+      "prevencion": "El probador mide que el valor esperado de toBeCloseTo sea finito con los datos del propio test",
+      "firma": "tests/tobecloseto-nan",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "node --input-type=module -e \"import {expect} from 'vitest'; expect(NaN).toBeCloseTo(NaN, 9)\"", "extracto": "NaN~NaN falla" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "ReturnType<typeof vi.fn> es Mock<Procedure | Constructable>: un parámetro de función estricto no lo acepta y el typecheck de los tests falla",
+      "sintoma": "8 TS2322 en correr.test.ts y oos.test.ts: 'MockInstance … & (new (...args: any[]) => any)' provides no match for the signature",
+      "causa_raiz": "Vitest 4 tipa vi.fn() sin argumento genérico como invocable o construible",
+      "solucion": "La opción `simular` admite FnSimular | (new (...args: never[]) => unknown) y se llama como FnSimular",
+      "prevencion": "El probador tipa sus dobles con vi.fn<FnSimular>() o los castea; el constructor corre pnpm typecheck además de vitest",
+      "firma": "tests/vi-fn-sin-tipo-construible",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "src/matriz/correr.test.ts(141,113): error TS2322: Type 'Mock<Procedure | Constructable>' is not assignable to type '(corrida: CorridaPlan) => …'" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la matriz reutiliza config.ts, hashPrereg, datos/csv.ts, velas/horario.ts y eventos/cargar.ts sin modificarlos",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/matriz/corrida.ts", "extracto": "import { cargarEventosMacro, opcionesVetos } from '../eventos/cargar.ts'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: corrida.test.ts:93 no se tocó; se midió el resto del caso con una copia temporal borrada después",
+      "firma": "factory/candado-tests-etapa2",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/03-construccion.md", "extracto": "Tests que creo mal: packages/backtest/src/matriz/corrida.test.ts:93" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-06",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: archivos escritos solo con Write y Edit; el candado bloqueó un rm -rf de una carpeta temporal y no se reintentó (FA-141)",
+      "firma": "factory/escribir-solo-con-write-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "rm -rf /var/tmp/pgrf11", "extracto": "Bloqueado por el candado del constructor: es una carpeta que contiene archivos bajo candado" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

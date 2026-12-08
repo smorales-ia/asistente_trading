@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T12:20:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md", "seccion": "RF-03 (§3.3), §7.1, D-11, DE-12, RT-12", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-03, §3.3, §7.1, D-11, RT-12", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-03.md", "seccion": "C10-C14, S3, S9", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/yahoo.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/http.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/descargar.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/descargar.test.ts", "util": "si" },
+      { "ruta": ".github/workflows/backtest-corrida.yml", "seccion": "timeout-minutes del job automatica", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se nombran los tests de un fix que agrega casos a un archivo cuyos nombres C1..Cn ya son de otra spec?",
+        "donde_busco": ["docs/brain/reglas/tests.md", ".claude/skills/spec-factory/SKILL.md"],
+        "respuesta_hallada_en": "packages/radar-core/src/motor/vetos.test.ts (describe('#31 · …'))"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "Yahoo: 6 intentos, 15 s que se duplican y tope de 300 s para Retry-After; Retry-After solo con la opción y como mínimo de espera.",
+      "firma": "spec/reintentos-yahoo-429",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/46/01-spec.md", "extracto": "REINTENTOS_YAHOO = { intentos: 6, esperaBaseMs: 15000, esperaMaxMs: 300000 }" },
+        { "ruta": "packages/backtest/src/datos/http.ts", "linea": 23, "extracto": "pedirConReintentos(url, red, init?) con MAX_INTENTOS = 4 y ESPERA_BASE_MS = 1000" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "http.test.ts › «#46 · …» C6–C9",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Un fix que agrega casos a un test existente los agrupa en describe('#<issue> · …') para no chocar con los C1..Cn de la spec de origen.",
+      "firma": "tests/nombres-casos-por-issue",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/yahoo.test.ts", "linea": 49, "extracto": "it('C2 · Yahoo un mes con el endpoint v8' (C2 de RF-03, tarea #7)" },
+        { "ruta": "packages/radar-core/src/motor/vetos.test.ts", "linea": 30, "extracto": "describe('#31 · viernes en índices, oro y plata'" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Espera larga ante 429 puede sumar hasta ~75 min en Yahoo dentro de un job de 240 min que también baja Dukascopy; queda como riesgo, no se cambia el workflow.",
+      "firma": "spec/timeout-corrida-backtest",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18"],
+      "evidencia": [
+        { "ruta": ".github/workflows/backtest-corrida.yml", "linea": 61, "extracto": "timeout-minutes: 240" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

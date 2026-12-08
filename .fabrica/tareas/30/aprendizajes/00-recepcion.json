@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-05T12:00:00Z",
+  "paso": "recepcion",
+  "issue": 30,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/30/issue.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar / Cosas que no debe hacer", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo y Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila backtest y CI", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-18, RN-13, RN-25, §7.1", "util": "si" },
+      { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "seccion": "§3 filas RF-04 · P2 y RF-10 · P12, SC-01 y SC-02", "util": "si" },
+      { "ruta": "packages/backtest/ci/backtest-corrida.yml", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/firmar.ts", "util": "parcial" },
+      { "ruta": "packages/backtest/src/cli.ts", "seccion": "línea 24 carpeta events/", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/README.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde se documenta el contrato de la opción de relanzar la corrida (SC-01) en el código de corrida?",
+        "donde_busco": ["docs/brain/INDICE.md", "packages/backtest/src/corrida/"],
+        "respuesta_hallada_en": "packages/backtest/src/corrida/firmar.ts (solo la firma); el resto no lo leí"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "leccion",
+      "resumen": "El pedido nombra una opción con el mismo nombre que un job ya existente del workflow.",
+      "sintoma": "El issue pide una opción automatica por workflow_dispatch y el workflow ya tiene un job automatica solo para push.",
+      "causa_raiz": "El pedido no revisó los nombres de job del archivo que cambia.",
+      "solucion": "Anotado como duda; el redactor elige cómo convivir ambos.",
+      "prevencion": "Al recibir un pedido de workflow, buscar los nombres de job existentes.",
+      "firma": "factory/nombre-job-ya-usado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/backtest/ci/backtest-corrida.yml", "linea": 45, "extracto": "automatica:" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

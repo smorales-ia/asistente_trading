@@ -103,7 +103,11 @@ export const POR_DEFECTO = congelar({
   motores: {
     etiqueta_respaldo: 'fabrica-motor-respaldo',
     workflow_respaldo: 'fabrica-motor.yml',
-    vigia: { issue_sin_rama_h: 2, relevo_sin_commit_h: 2, tarea_quieta_h: 5, mediciones_para_cambiar: 2, minimo_en_respaldo_h: 6, espera_maxima_h: 168 },
+    vigia: { issue_sin_rama_h: 2, relevo_sin_commit_h: 2, tarea_quieta_h: 5, mediciones_para_cambiar: 2, minimo_en_respaldo_h: 6, espera_maxima_h: 168,
+      // DF-109 (latido y relanzador, en minutos): cada cuánto late una sesión dueña, cuándo vence un lease sin latido,
+      // cuánto espera el relanzador antes de volver a disparar la misma tarea, cuánto deja a un relevo sin reclamar
+      // antes de dispararlo él, cuántas tareas dispara por pasada y cuánto espera un latido tras un disparo.
+      latido_min: 5, vence_min: 20, redisparo_min: 30, relevo_sin_reclamar_min: 10, disparos_por_pasada: 3, sin_vida_min: 20 },
     respaldo: { modelo: 'claude-opus-5-5', minutos_por_corrida: 50, corridas_por_dia: 12, usd_por_corrida: 30, version_cli: '2.1.302' },
     // Salida a internet que permite harden-runner en fabrica-motor.yml con FABRICA_RED_BLOQUEO=1 (DF-060 · FB-03):
     // «host:puerto», con «*.» delante para un comodín. Es la misma lista de la nube (docs/brain/ambientes.md §Nube).

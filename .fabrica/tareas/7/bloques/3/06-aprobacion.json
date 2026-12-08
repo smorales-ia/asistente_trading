@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "packages/radar-core/src/motor/simular.ts:256 — tras un llenado en el tramo 3 (L→C), Math.min(3, ll.tramo + 1) vuelve a mirar el tramo 3 entero desde L y puede dar un stop falso (media)",
+      "razon": "Falso: el caso no se alcanza con una vela OHLC coherente (H >= max(O,C), L <= min(O,C)). Por fills.ts:29-34 el tramo 1 es [O,H] y el 2 es [H,L]. En llenarOrdenStop (fills.ts:41-46) un largo prueba max(a,b) >= nivel: el tramo 1 ya cubre H, y en el tramo 3 max(L,C) = C <= H, así que si no llenó en 0-2 tampoco llena en 3. Un corto prueba min(a,b) <= nivel: el tramo 2 ya cubre L, y en el tramo 3 min(L,C) = L, así que tampoco. El tramo 3 solo se alcanzaría con C > H o C < L. El escenario del revisor («H por debajo del nivel, cierre sobre el nivel») es justamente esa vela imposible. El único llenado que lleva a mirar el tramo 3 es el corto en H→L, y ahí mirar L→C es lo que pide S2 y prueba C7 (fills.test.ts). Queda como deuda baja: el motor no valida la coherencia OHLC de las velas. Eso corresponde a RF-03/RF-04 (datos) o a INT-1, no a este bloque."
+    }
+  ]
+}

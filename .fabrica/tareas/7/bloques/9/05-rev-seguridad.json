@@ -1,0 +1,35 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "9/9 (INT-1)",
+  "vuelta": 1,
+  "sha_revisado": "0596919754d28e326fc6258e9be33ea1877d2f37",
+  "alcance_revisado": "git diff bc27291...HEAD -- . ':(exclude).fabrica' (cierre del bloque 8 → HEAD): 7 archivos, +878 −1. Leídos enteros: apps/dashboard/app/backtest/layout.tsx, apps/dashboard/components/backtest/navegacion-backtest.tsx, apps/dashboard/app/backtest/integracion.test.tsx, apps/dashboard/lib/backtest/integracion-datos.test.ts, packages/backtest/src/cli.ts, packages/backtest/src/integracion.test.ts, supabase/tests/integracion_backtest.test.sql; además lo que el layout importa (lib/supabase/servidor.ts, lib/utils.ts) y apps/dashboard/proxy.ts.",
+  "verificado": [
+    "Secretos: grep sobre las líneas agregadas del bloque (sb_secret, sb_publishable, JWT, Bearer, x-api-key, apikey, webhook, refs de iapro-dev/iapro-qa, supabase.co, NEXT_PUBLIC, .env) solo devuelve los valores de prueba de la spec (`https://ejemplo.invalid`, `clave-publica-de-prueba`, `clave-de-prueba-123`, `https://github.example`). Ningún `.env*`, nada de `.github/` ni de la carpeta de agentes y hooks en el diff del bloque (solo apps/, packages/, supabase/ y .fabrica/tareas/7/).",
+    "Cliente: layout.tsx y navegacion-backtest.tsx sin `use client`; en apps/dashboard fuera de tests solo formulario-entrar.tsx y components/ui/sonner.tsx son de cliente (ya revisados en el bloque 7); ningún SUPABASE_SECRET_KEY, service_role ni NEXT_PUBLIC_* en apps/dashboard.",
+    "Sesión: layout.tsx:14-22 crea el cliente con la clave publishable y las cookies (servidor.ts:22-37) y llama `exigirSesion` (servidor.ts:50-55 → redirect('/entrar')) antes de pintar; si falta la configuración devuelve solo el mensaje canónico (utils.ts:5) sin detalle técnico. /backtest/summary.csv (Route Handler, fuera del layout) exige usuario por su cuenta (route.ts:21).",
+    "Solo lectura: el test C6 (integracion.test.tsx:188-216) recorre app/, components/ y lib/ sin tests y no encuentra `.rpc|insert|update|upsert|delete|upload|remove(`, `es_dueno` ni `'dueno'`; coincide con la Spec §3.2 y con la regla «la UI solo muestra».",
+    "Datos: cli.ts solo cambia el código de salida de la orden desconocida (2 → 1). Ningún test toca iapro-dev, iapro-qa ni prd: en apps/dashboard `fetch` lanza «red prohibida» (integracion.test.tsx:136-138) y el cliente de Supabase es un doble; en packages/backtest `fetch` global está sustituido (integracion.test.ts:48-51) y los `fetch` reales son dobles inyectados; C11 además borra SUPABASE_URL y SUPABASE_SECRET_KEY (230-231). El pgTAP corre solo en la base local, entre `begin` (línea 8) y `rollback` (línea 234); correos y UUID son de prueba (`@ejemplo.invalid`).",
+    "Inyección: sin HTML crudo, sin fórmulas ni consultas con texto del usuario, sin rutas de archivo del usuario. El código del Detalle sale del `href` y pasa por `decodeURIComponent` solo en el test.",
+    "Adjuntos (FA-147): el pedido no trae adjuntos (sin carpeta adjuntos/, spec §2 «Sin adjuntos»); ningún dato de cliente ni de caso real en el diff.",
+    "Permisos de la factory: ningún cambio en agentes, hooks, workflows ni en el guardia.",
+    "Skills vs spec: ningún choque."
+  ],
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/backtest/layout.tsx",
+      "linea": 22,
+      "detalle": "La sesión de Combinaciones, Pre-registro y Datos se exige solo en el layout. En Next.js el layout y la página se pintan en paralelo y, al navegar entre rutas hermanas de /backtest sin recargar, el layout no se vuelve a ejecutar: esas tres páginas (RF-16 y RF-17, sin `exigirSesion` propio) llegan a consultar Supabase con una sesión ausente o vencida y la única barrera es RLS (que sí devuelve 0 filas: C5 (b) y (c)). No hay fuga de datos porque la pantalla solo lee con la clave publishable bajo RLS; lo acepta la spec (S1 y §6 «Riesgo de seguridad»). Además `apps/dashboard/proxy.ts:1-2` sigue diciendo «la redirección a /entrar la hace exigirSesion() en cada página», lo que ya no describe a estas tres páginas.",
+      "sugerencia": "Tarea aparte (fuera del alcance de INT-1, §3 NO): que `proxy.ts` redirija a /entrar cuando `getUser()` no devuelve usuario y la ruta empieza por /backtest (sin tocar /entrar ni /auth), o que las tres páginas llamen `exigirSesion()`; y actualizar el comentario de proxy.ts para que diga «la hace el layout de /backtest y, para summary.csv, el propio handler»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/integracion.test.ts",
+      "linea": 268,
+      "detalle": "C16 ejecuta el despachador real de la CLI (`informe --solo-archivo`) con el `process.env` del proceso sin borrar SUPABASE_URL ni SUPABASE_SECRET_KEY (C11 sí lo hace en 230-231). Hoy no hay riesgo: `cli.ts:63` pasa `globalThis.fetch` en el momento de la llamada, que es el doble que lanza «red prohibida en tests» (líneas 48-51), y `--solo-archivo` no habla con Supabase. Pero si alguien corre la suite con las variables de Doppler dev exportadas, la única barrera contra una escritura en iapro-dev es ese stub (RT-08).",
+      "sugerencia": "Abrir C16 con `vi.stubEnv('SUPABASE_URL', undefined)` y `vi.stubEnv('SUPABASE_SECRET_KEY', undefined)` como C11, para que el test no dependa de una sola barrera."
+    }
+  ]
+}

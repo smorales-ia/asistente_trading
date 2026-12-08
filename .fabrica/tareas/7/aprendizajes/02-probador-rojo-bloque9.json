@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T03:00:00Z",
+  "paso": "pruebas",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/bloques/8/02-pruebas.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-01",
+      "tipo": "leccion",
+      "resumen": "El candado del probador-rojo vuelve a negar el pgTAP (.test.sql) que la spec lista; el borrador queda en la carpeta de la tarea.",
+      "firma": "spec/pgtap-fuera-del-candado",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "Write supabase/tests/integracion_backtest.test.sql",
+          "extracto": "Bloqueado por el candado de probador-rojo: fuera de lo que puede escribir (tests *.test.ts, *.test.tsx)"
+        }
+      ],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-02",
+      "tipo": "leccion",
+      "resumen": "Un despachador que corre main al importarse se prueba importándolo con process.argv fijado y simulando node:url para redirigir su raíz a una carpeta temporal.",
+      "firma": "tests/cli-sin-exportar-despachador",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run src/integracion.test.ts (packages/backtest)",
+          "extracto": "AssertionError: expected 2 to be 1 (C11); 5 passed, 1 failed"
+        }
+      ],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-03",
+      "tipo": "leccion",
+      "resumen": "En un bloque de integración la mayoría de los casos ya pasan; solo el layout y el código 1 de la CLI quedan en rojo, y se comprobó el resto con un layout de prueba temporal.",
+      "firma": "metodo/integracion-casi-verde",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run app/backtest/integracion.test.tsx lib/backtest/integracion-datos.test.ts (apps/dashboard)",
+          "extracto": "Cannot find module '/app/backtest/layout.tsx'; integracion-datos: 2 passed"
+        }
+      ],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

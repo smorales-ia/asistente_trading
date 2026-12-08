@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T13:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · El diff de la tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "seccion": "§3 Alcance · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Paquetes · Qué mira revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Nunca en tests ni en la factory", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿`data/meses-sin-datos.json` persiste entre corridas de Actions (se versiona o se sube al bucket)?",
+        "donde_busco": ["docs/brain/INDICE.md", ".fabrica/tareas/46/01-spec.md", "packages/backtest/src/datos/descargar.ts"],
+        "respuesta_hallada_en": ".gitignore línea 16 (data/* fuera de git salvo manifest.json) y packages/backtest/src/corrida/datos-mercado.ts (sube solo manifiesto y data/raw/)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "Al pasar de un pedido por unidad a un pedido por lote, revisar qué marca «vacío» el llamador: una respuesta vacía ahora marca todo el lote como sin datos y no se vuelve a pedir.",
+      "sintoma": "yahoo.ts hace un GET por serie; descargar.ts sigue anotando en meses-sin-datos.json cada mes pendiente sin velas, así que un 200 vacío de Yahoo marca de una vez todos los meses del rango.",
+      "causa_raiz": "La detección de «mes vacío» vive en el llamador (descargar.ts) y asume que cada mes se pidió por separado; el cambio de granularidad del pedido no la tocó (Alcance NO: descargar.ts sin cambios).",
+      "prevencion": "Cuando una tarea cambie la granularidad de un pedido externo, la spec debería decir qué pasa con una respuesta vacía o parcial del lote (rechazar vs. marcar) y el revisor comprobar si la marca es persistente (git, bucket, base).",
+      "firma": "tests/lote-vacio-marca-irreversible",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/yahoo.ts", "linea": 65, "extracto": "for (const mes of pendientes) { const velas = velasYahoo(cuerpo, mes, url); if (velas.length > 0) ctx.guardar(...) }" },
+        { "ruta": "packages/backtest/src/datos/descargar.ts", "linea": 155, "extracto": "const vacios = pedidos.filter((m) => !guardados.includes(m) && !hechos.has(m))" },
+        { "comando": "grep -n data .gitignore", "extracto": "16:packages/backtest/data/*  17:!packages/backtest/data/manifest.json" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un `Retry-After` controlado por el servidor se respeta solo con tope (`esperaMaxMs`) y solo si la fuente lo pide: una cabecera enorme o con texto no puede colgar el job ni cambiar las esperas de las demás fuentes.",
+      "firma": "api/retry-after-con-tope",
+      "alcance": "plataforma:node",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/http.ts", "linea": 52, "extracto": "Math.min(Math.max(calendario, pide), reintentos.esperaMaxMs)" },
+        { "ruta": "packages/backtest/src/datos/http.ts", "linea": 37, "extracto": "/^\\d+$/.test(v) ? Number(v) * 1000 : null" },
+        { "ruta": "packages/backtest/src/datos/http.test.ts", "linea": 72, "extracto": "C8 · ['100000', 300000] · ['Wed, 21 Oct 2026 07:28:00 GMT', 15000]" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter backtest exec vitest run src/datos/http.test.ts (C8 y C9)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin secretos ni red en el diff: fetch y sleep inyectados en todos los casos nuevos, escrituras solo en mkdtempSync; ningún archivo de .claude/, .github/ ni .env*.",
+      "firma": "secretos/diff-limpio",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-03"],
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --name-status", "extracto": "5 archivos M en packages/backtest/src/datos/ + .fabrica/tareas/46/** (A)" },
+        { "comando": "git diff origin/dev...HEAD | grep -E '^\\+' | grep -iE 'bearer|x-api-key|api[_-]?key|token|secret|webhook|service_role'", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 46 (CE1, CE2)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

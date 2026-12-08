@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T20:10:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-03 y RF-04", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Desvíos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Meses vacíos cacheados en un archivo fuera del manifiesto pueden ocultar un hueco transitorio de la fuente.",
+      "firma": "metodo/cache-de-meses-vacios",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "fuga": false,
+      "evidencia": [{ "ruta": "packages/backtest/src/datos/descargar.ts", "linea": 153 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": 0.6
+    },
+    {
+      "id": "revisor-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La caché de páginas de eventos guarda cualquier 2xx sin comprobar que sirva.",
+      "firma": "metodo/cache-sin-validar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-04"],
+      "fuga": false,
+      "evidencia": [{ "ruta": "packages/backtest/src/eventos/eventos.ts", "linea": 49 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": 0.6
+    }
+  ]
+}

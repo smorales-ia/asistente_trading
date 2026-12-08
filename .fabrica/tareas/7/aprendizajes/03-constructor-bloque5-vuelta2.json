@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T23:25:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Vuelta 2 (pendiente del aprobador)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "seccion": "paso test", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "vuelta 1 · Tests que creo mal", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: en la vuelta 2 se midió la premisa antes de tocar código; el único pendiente era del probador-rojo (corrida.test.ts:93, toBeCloseTo(NaN)) y ya estaba corregido en HEAD, así que backtest 95/95, radar-core 131/131 y typecheck 0 sin cambiar corrida.ts",
+      "firma": "factory/vuelta-medir-antes-de-tocar",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show --stat HEAD", "extracto": "packages/backtest/src/matriz/corrida.test.ts | 5 +++-" },
+        { "comando": "pnpm --filter backtest exec vitest run", "extracto": "Test Files  31 passed (31) · Tests  95 passed (95)" },
+        { "comando": "pnpm typecheck", "extracto": "TC=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm exec vitest run <tests de 02-pruebas.md> y pnpm typecheck en verde sin diff de código en la vuelta",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: en la vuelta 1 la aserción imposible (toBeCloseTo con NaN esperado por la EMA200 en calentamiento, RN-18) se reportó en «Tests que creo mal» con dos propuestas medidas en vez de rodearla en el código; el aprobador la mandó al probador-rojo con la propuesta (a)+(b)",
+      "firma": "factory/candado-tests-reportar-no-rodear",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "extracto": "Cambia la línea 93 por `expect(res.operaciones[0]?.indicadores.ema200).toBeNull()`" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

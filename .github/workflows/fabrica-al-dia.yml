@@ -125,12 +125,20 @@ jobs:
               [ -n "$etapa" ] || etapa=null
             fi
             atras=$(gh api "repos/$REPO/compare/$INTEGRACION...$sha" --jq .behind_by 2>/dev/null || echo 0)
-            jq --argjson pr "$pr" --argjson etapa "$etapa" --argjson atras "${atras:-0}" \
+            # DF-109: ¿una sesión todavía late en el lease de la tarea (rama fabrica-latido/<N>, < 20 min)? Entonces no se toca.
+            lease=false
+            id=$(sed -nE 's#^\.fabrica/tareas/([0-9]+)/estado\.json$#\1#p' <<<"$estado")
+            if [ -n "$id" ]; then
+              lease=$(gh api "repos/$REPO/commits/fabrica-latido/$id" --jq '.commit.message' 2>/dev/null \
+                | jq -r 'try ((if type == "string" then fromjson else . end) | (.estado == "vivo") and ((.hora | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) > (now - 1200))) catch false' 2>/dev/null || echo false)
+              [ "$lease" = "true" ] || lease=false
+            fi
+            jq --argjson pr "$pr" --argjson etapa "$etapa" --argjson atras "${atras:-0}" --argjson lease "$lease" \
               '. + [{numero: $pr.number, titulo: $pr.title, borrador: $pr.draft, rama: $pr.head.ref, sha: $pr.head.sha,
                      etiquetas: [$pr.labels[].name], mergeable: $pr.mergeable, estado_mezcla: $pr.mergeable_state,
-                     atras: $atras, etapa: $etapa}]' "$salida" > "$salida.tmp" && mv "$salida.tmp" "$salida"
+                     atras: $atras, etapa: $etapa, lease_vivo: $lease}]' "$salida" > "$salida.tmp" && mv "$salida.tmp" "$salida"
           done
-          jq -c '.[] | {numero, rama, mergeable, estado_mezcla, atras, etapa}' "$salida"
+          jq -c '.[] | {numero, rama, mergeable, estado_mezcla, atras, etapa, lease_vivo}' "$salida"
 
       # F11 · DF-067: qué archivos trajo el push a dev (solo en el push; si no se pueden leer, la lista queda vacía y
       # las tareas bloqueadas no se tocan, como antes).

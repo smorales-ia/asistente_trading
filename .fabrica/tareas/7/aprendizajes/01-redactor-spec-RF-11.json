@@ -1,0 +1,129 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T15:30:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 RF-11, §5.5 RN-28 a RN-30, §6.2", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "seccion": "C13, C14, S3, S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "seccion": "§2 choques, §3 SÍ, S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "seccion": "S3, S8-S10", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-16.md", "seccion": "C7, S10, P5", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "seccion": "C5, S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "C7, C18", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/tanda.md", "seccion": "Preguntas para Sergio", "util": "si" },
+      { "ruta": "supabase/migrations/0002_backtest.sql", "util": "si" },
+      { "ruta": "supabase/seed.sql", "util": "si" },
+      { "ruta": "supabase/config.toml", "seccion": "major_version", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se aplican a una sola corrida los criterios de RN-28 pensados para el agregado de 5 activos?",
+        "donde_busco": ["Spec §5.5 RN-28", "Spec §6.2 backtests", "Spec §3.3 RF-11"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "La spec anterior de RF-11 creaba backtests con timeframe, variante, preregistro_id, clasificacion, motivo y criterios_version NOT NULL; RF-12 C13/C14 (bloque 6) los exige nulables y su C14 inserta con triggers apagados. Como los pgTAP de bloques anteriores corren sobre el esquema final y no se tocan, el gate del bloque 6 habría fallado. Reescrita: RF-11 crea el esquema final de RF-12 C13.",
+      "firma": "spec/tanda-esquema-compartido-entre-bloques",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "linea": 111, "extracto": "timeframe text con check que admite solo 1d, 4h o null ... clasificacion ... aprobada, descartada o null" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-12.md", "linea": 113, "extracto": "alter table public.backtests disable trigger user ... activo_id = null, timeframe = null" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-041", "DF-063"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un check de la fase specs que, para cada tabla creada por dos specs de una tanda, compare las columnas y la nulabilidad que afirman sus pgTAP.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-28 se enuncia agrupando los 5 activos, pero clasificar_backtest() clasifica cada fila de backtests; la Spec no dice qué criterios juzgan una corrida de un solo activo. Supuesto: cada fila con sus métricas y los criterios de su periodo; lo agregado queda para RF-16.",
+      "firma": "spec/clasificacion-por-fila-vs-agregado",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 483, "extracto": "RN-28 · In-sample, agrupando los 5 activos con los mismos parámetros" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 579, "extracto": "clasificacion {aprobada, descartada}, motivo text[] ... trigger clasificar_backtest() al insertar" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-11", "RN-28", "RF-16"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "packages/radar-core/src/clasificacion/clasificar.test.ts › C1, C2",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-28 pide 0,35R si la duración media supera 10 días «en CFD largos», pero una fila de backtests no dice si son largos ni CFD; supuesto: se aplica a toda fila con dias_promedio > 10.",
+      "firma": "spec/expectativa-larga-cfd",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 492, "extracto": "≥ 0,2R (≥ 0,35R si la duración media supera 10 días en CFD largos)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-28"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "clasificar.test.ts › C4",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-29 «no menor a la mitad de la del diseño» no dice con qué corrida de diseño se compara; RF-11 toma la mayor del mismo activo y timeframe (por fila) y RF-13 la del diseño agrupado (informe): pueden dar resultados distintos.",
+      "firma": "spec/rn29-expectativa-diseno-referencia",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 500, "extracto": "expectativa ≥ 0,15R y no menor a la mitad de la del diseño" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-29", "RF-13"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "clasificar.test.ts › C7, C8 y pgTAP C13",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §6.2 escribe backtests.timeframe {1d, 4h} y no dice cómo se guardan las corridas agrupadas (gestion, veto, portafolio); las specs de la tanda acordaron activo_id y timeframe null con UNIQUE nulls not distinct.",
+      "firma": "spec/backtests-activo-agrupado",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 579, "extracto": "timeframe {1d, 4h} ... UNIQUE (estrategia_id, activo_id, timeframe, periodo, variante, params_hash)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-10", "RF-11", "RF-12", "RN-26"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "supabase/tests/0004_backtests.test.sql › C12 (c), C14 (b)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "dato_brain_falso",
+      "resumen": "El comentario de 0002_backtest.sql manda criterios y backtests al bloque 6 (RF-12); el Listo cuando de RF-11 (bloque 5) exige el trigger al insertar en backtests, así que las tablas entran en el bloque 5.",
+      "firma": "spec/backtests-tabla-bloque",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0002_backtest.sql", "linea": 4, "extracto": "Las demás tablas de §6.2 (preregistros, criterios, backtests, combinaciones) llegan con el bloque 6 de la Tanda 1 (RF-12)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 273, "extracto": "la misma lógica en SQL clasificar_backtest() (trigger al insertar)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "alcance": "proyecto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

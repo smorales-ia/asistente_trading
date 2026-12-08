@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "issue": 32,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-05T04:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/01-spec.md", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/construir.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Sin node_modules el test de velas falla por 'Cannot find package yaml': hay que instalar antes de medir el rojo.",
+      "firma": "entorno/node-modules-faltante",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/backtest/src/velas/construir.test.ts", "extracto": "Error: Cannot find package 'yaml' imported from packages/backtest/src/config.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

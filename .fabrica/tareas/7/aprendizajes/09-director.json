@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQPCzAvVkMtRpn9m8Nt",
+  "fecha": "2026-11-26T20:49:00Z",
+  "paso": "spec",
+  "operacion": {
+    "minutos": 53,
+    "relanzados": [
+      { "agente": "recepcion", "motivo": "avanzar rechazó la tabla «Bloques de la tanda»: nombres de bloque de más de 60 caracteres en las filas 1, 3 y 6" },
+      { "agente": "redactor-spec", "motivo": "RF-01, RF-02, RF-05, RF-08, RF-09, RF-15, RF-16, RF-17 y RF-18: FA-137 rechazó grep recursivos que abarcan .fabrica" },
+      { "agente": "redactor-spec", "motivo": "segundo rechazo en RF-05, RF-08, RF-09, RF-15 y RF-17: ahora por nombrar «.fabrica» / «--exclude-dir=.fabrica» en el criterio; no se relanzó (tope de 2) y la tanda se bloqueó" }
+    ],
+    "bloqueos_guardia": [
+      { "motivo": "un comando con «git ls-remote --heads origin | grep … claude/…» se tomó como lanzar otra sesión de Claude (ADR-060)", "comando": "git ls-remote --heads origin | grep -E 'refs/heads/(fabrica|claude)/7-'" }
+    ]
+  },
+  "lecturas": { "archivos": [".claude/skills/fabrica/reanudador.md", ".claude/skills/fabrica/SKILL.md", ".claude/skills/fabrica/pr.md"], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "El validador FA-137 de estado.mjs se contradice: su primer rechazo pide agregar --exclude-dir=.fabrica a un grep recursivo y el segundo rechaza el criterio por nombrar «.fabrica». Pasa solo si el flag va antes de la ruta y la prosa no menciona .fabrica (RF-01, RF-02, RF-16, RF-18 pasaron; RF-05, RF-08, RF-09, RF-15, RF-17 no). Bloqueó una tanda entera de 19 specs por formato.",
+      "firma": "validador/fa137-exclude-fabrica-contradictorio",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-137"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/estado.mjs avanzar 7 spec ok", "extracto": "esa búsqueda recursiva abarca .fabrica/ … excluye .fabrica (--exclude-dir=.fabrica, -g '!.fabrica')" },
+        { "comando": "node scripts/fabrica/estado.mjs avanzar 7 spec ok", "extracto": "01-spec-RF-05.md · C28: nombra la carpeta «--exclude-dir=.fabrica», que el auditor ciego no puede listar ni leer entera" }
+      ],
+      "destino_sugerido": "codigo",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda las specs se redactan en paralelo sin ver a sus hermanas: INT-1 encontró alcance sin dueño (lectura de manifest.json en datos-mercado entre RF-17 y RF-18) y choques de contrato (backtests creada en 0004 por RF-11 y en 0005 por RF-12; equity.svg vs curva.*). Conviene una pasada de cruce antes de cerrar la fase specs.",
+      "firma": "tanda/specs-paralelas-sin-cruce",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-041", "DF-063"],
+      "fuga": false,
+      "evidencia": [{ "comando": "head -1 .fabrica/tareas/7/01-spec-INT-1.md", "extracto": "BLOQUEADO: alcance sin dueño — que la pantalla Datos lea data/manifest.json del bucket datos-mercado" }],
+      "destino_sugerido": "skill",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-ux",
+      "hallazgo": "apps/dashboard/app/backtest/corridas/[codigo]/page.tsx:288 — sin app/not-found.tsx, un código inexistente muestra el 404 de Next en inglés y sin enlace de vuelta (reiterado en la vuelta 2)",
+      "razon": "Fuera del alcance SÍ, igual que en la vuelta 1: §4 de RF-15 no lista ningún not-found.tsx (crearlo rompería CE1) y RF-15 · C18 (d) solo pide que la página lance NEXT_NOT_FOUND, lo que ya cumple. El revisor no trae un hecho nuevo: confirma que el archivo sigue sin existir (ls apps/dashboard/app = auth, backtest, entrar, globals.css, layout.tsx). Va a los pendientes del PR para INT-1 o una tarea aparte: «No encontramos la corrida», «El código no existe o ya no está disponible.» y enlace «Volver a Corridas» a /backtest."
+    }
+  ]
+}

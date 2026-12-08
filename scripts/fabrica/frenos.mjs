@@ -29,6 +29,7 @@ import { fileURLToPath } from 'node:url'
 import { huellasDe } from '../../.claude/hooks/llave.mjs'
 import { declaraBloqueo } from './bloqueo.mjs'
 import { configFactory, leerConfig, rutaDeLaFabrica } from './config.mjs'
+import { estadoLease, latidoLocal, PREFIJO_LATIDO, tiempos } from './latido.mjs'
 import { permisoDeTarea } from './llave.mjs'
 import { elegirGit } from './riesgo.mjs'
 
@@ -70,7 +71,9 @@ const lineas = (t) => (t ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boole
 /** Trae la rama de integración y las ramas de tareas (borra las referencias de ramas que ya no existen en GitHub). */
 export function traerRamas(git) {
   git(['fetch', '--quiet', '--prune', 'origin', `+refs/heads/${INTEGRACION}:refs/remotes/${BASE}`,
-    ...PREFIJOS.map((p) => `+refs/heads/${p}/*:refs/remotes/origin/${p}/*`)])
+    ...PREFIJOS.map((p) => `+refs/heads/${p}/*:refs/remotes/origin/${p}/*`),
+    // DF-109: los leases (latidos) de las tareas, en su rama aparte.
+    `+refs/heads/${PREFIJO_LATIDO}/*:refs/remotes/origin/${PREFIJO_LATIDO}/*`])
 }
 
 /**
@@ -100,7 +103,9 @@ export function listarTareas(git, base = BASE) {
         vueltas: e.vueltas ?? 0, espera: e.espera ?? null, bloqueo: e.bloqueo?.motivo ?? null, mergeada, ultimoCommit,
         tanda: resumenTanda(e.tanda), ultimoMotor: ultima?.motor === 'respaldo' ? 'respaldo' : 'principal',
         ultimaMarca: typeof ultima?.fecha === 'string' ? ultima.fecha : null,
-        iniciada: typeof historial[0]?.fecha === 'string' ? historial[0].fecha : null })
+        iniciada: typeof historial[0]?.fecha === 'string' ? historial[0].fecha : null,
+        // DF-109: último latido del lease del issue (null = esta tarea nunca tuvo lease: rama de antes del latido).
+        ultimoLatido: latidoLocal(git, String(e.id ?? m[1])) })
     }
   }
   return marcarDuplicadas(tareas).sort((a, b) => compararIds(a.id, b.id))
@@ -149,8 +154,9 @@ export function resumenTanda(tanda) {
  * «solo specs» (DF-049): esas sesiones ya terminaron, así que se revisan sin esperar las `horas` (una espera solo
  * repite su chequeo y una tanda que espera respuestas solo mira la señal; si no se liberó, se pasa a la siguiente).
  */
-export function paraRetomar(tareas, { horas = 3, ahora = Date.now() } = {}) {
-  const vivas = tareas.filter((t) => !t.mergeada && !TERMINADAS.has(t.etapa))
+export function paraRetomar(tareas, { horas = 3, venceMin = tiempos().venceMin, ahora = Date.now() } = {}) {
+  // DF-109: con un lease vivo (alguien late), nadie más la toca: ni la retoma ni le escribe el motivo.
+  const vivas = tareas.filter((t) => !t.mergeada && !TERMINADAS.has(t.etapa) && !leaseVivo(t, { ahora, venceMin }))
   // Sin candado de horas: su sesión ya terminó y nadie las trabaja. El relevo; desde DF-049 la tanda que espera las
   // respuestas (con el candado, la señal tardaba hasta ~5 h y no 2); y desde DF-051 toda tarea EN ESPERA: la sesión
   // que escribe «en espera» sube ese commit y termina (ensayo AD8: #200 habría esperado ~3 h de más tras liberarse).
@@ -158,11 +164,17 @@ export function paraRetomar(tareas, { horas = 3, ahora = Date.now() } = {}) {
   const grupo = (t) => (esRelevo(t.espera) ? 0 : t.espera ? (esperaLiberada(t, tareas) ? 1 : 2) : esperaRespuestas(t) ? 3 : 4)
   const sinCandado = (t) => grupo(t) < 4
   const primero = vivas.filter(sinCandado).sort((a, b) => grupo(a) - grupo(b) || compararIds(a.id, b.id))
+  // DF-109: con lease, «quieta» = lease libre o vencido y sin commit en `venceMin`; una rama que nunca tuvo lease
+  // (anterior al latido) conserva el candado de `horas` (transición).
   const quietas = vivas.filter((t) => !sinCandado(t))
-    .filter((t) => !t.ultimoCommit || ahora - Date.parse(t.ultimoCommit) >= horas * 3600e3)
+    .filter((t) => !t.ultimoCommit || ahora - Date.parse(t.ultimoCommit) >= (t.ultimoLatido ? venceMin * 60e3 : horas * 3600e3))
     .sort((a, b) => compararIds(a.id, b.id))
   return [...primero, ...quietas]
 }
+
+/** DF-109: ¿alguien late en el lease de esta tarea? (vivo y no vencido) */
+export const leaseVivo = (t, { ahora = Date.now(), venceMin = tiempos().venceMin } = {}) =>
+  estadoLease(t?.ultimoLatido ?? null, { ahora, venceMin }) === 'vivo'
 
 /**
  * F5 · DF-067: ¿una espera por archivos reservados ya se liberó? Sí cuando ninguna de las tareas que cita el motivo
@@ -580,7 +592,9 @@ export function principal(argv, { git: gitInyectado } = {}) {
     // El libro mayor es estado de la fábrica: bajo `rutas.fuente` si la config de --raiz la trae (las tareas, del repo).
     const ruta = rutaDeLaFabrica(REGISTRO, leerConfig({ raiz: op.raiz }).config)
     const { ref, registro } = leerRegistro(git, BASE, ruta)
-    if (!registro) throw new Error(`no pude leer ${ruta} en ${ref}`)
+    // Falla cerrado, nunca «nada»: el bibliotecario no crea el libro de cero (carril-registro.mjs, AA3) y uno que falta
+    // es un defecto de la instalación (issue #10), o uno borrado, que alguien tiene que ver.
+    if (!registro) throw new Error(`no pude leer ${ruta} en ${ref}: si falta, lo siembra la actualización de la fábrica (instalar.mjs) o «node scripts/fabrica/sembrar-registro.mjs --semilla» en un PR`)
     const hoy = op.hoy ?? new Date().toISOString().slice(0, 10)
     const d = decidirBarrido({ conCapturas: tareasConCapturas(git), sesiones: sesionesConCapturas(git), registro, hoy, cambioBrain: ultimoCambioBrain(git) })
     const codigo = d.tipo === 'nada' ? ESPERA : SIGUE
@@ -607,7 +621,11 @@ export function principal(argv, { git: gitInyectado } = {}) {
     const vivas = lista.filter((t) => !t.mergeada)
     if (!vivas.length) return { codigo: SIGUE, salida: op.quietas === null ? 'Sin tareas vivas en ramas remotas.' : 'Nada que retomar.' }
     const deTanda = (x) => (x ? ` · tanda ${x.fase ?? '?'}${x.fase === 'construccion' && x.bloque_actual ? ` bloque ${x.bloque_actual}/${x.total}` : ''}` : '')
-    return { codigo: SIGUE, salida: vivas.map((t) => `#${t.id} · ${t.etapa}${deTanda(t.tanda)}${t.espera ? ` · EN ESPERA${esperaLiberada(t, tareas) ? ' (ya liberada: lo que esperaba entró o se bloqueó; se retoma en esta vuelta)' : ''}: ${t.espera.motivo}` : ''}${t.duplicada ? ` · DUPLICADA (la tarea es ${t.original})` : ''} · ${t.rama} · ${t.titulo}`).join('\n') }
+    const minutos = (iso) => { const x = Date.parse(iso ?? ''); return Number.isFinite(x) ? Math.round((Date.now() - x) / 60e3) : null }
+    // DF-109: una rama sin lease es de una versión anterior; con commit de hace menos de 3 h, una sesión vieja puede seguir en ella.
+    const lease = (t) => (t.ultimoLatido ? ` · lease ${estadoLease(t.ultimoLatido)}${leaseVivo(t) ? ` (${t.ultimoLatido.sesion ?? '?'})` : ''}`
+      : ` · sin lease (último commit hace ${minutos(t.ultimoCommit) ?? '?'} min)`)
+    return { codigo: SIGUE, salida: vivas.map((t) => `#${t.id} · ${t.etapa}${deTanda(t.tanda)}${t.espera ? ` · EN ESPERA${esperaLiberada(t, tareas) ? ' (ya liberada: lo que esperaba entró o se bloqueó; se retoma en esta vuelta)' : ''}: ${t.espera.motivo}` : ''}${t.duplicada ? ` · DUPLICADA (la tarea es ${t.original})` : ''} · ${t.rama} · ${t.titulo}${lease(t)}`).join('\n') }
   }
 
   if (sub === 'cupo') {

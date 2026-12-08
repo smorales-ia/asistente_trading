@@ -1,0 +1,122 @@
+// Paso de datos de `pnpm backtest corrida` (RF-18 · Spec §7.1 · RF-03 · RF-04): los datos descargados de las corridas
+// en Actions viven en el bucket privado `datos-mercado` con el mismo manifiesto.
+//   - Si el bucket tiene `data/manifest.json`: lo baja, baja cada archivo que lista y corre `verificar-datos`.
+//   - Si no (400 o 404): corre `descargar` de las 5 fuentes y `verificar-datos`, y sube cada archivo del manifiesto y al
+//     final el manifiesto (x-upsert).
+//   - En los dos casos, después `velas`.
+// Un `path` del manifiesto que no queda dentro de `data/raw/` corta el paso antes de pedir o escribir nada. Ningún
+// error lleva la clave ni el cuerpo de la respuesta de Storage (RNF-06).
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path'
+import { RUTA_MANIFIESTO } from '../datos/manifiesto.ts'
+import type { Resultado } from '../prereg.ts'
+import { crearCliente, ErrorCorrida, fallo, llamar, type Cliente, type OpcionesCorrida } from './supabase.ts'
+
+export const BUCKET_DATOS = 'datos-mercado'
+/** Fuentes de `descargar` (RF-03), en el orden en que se corren. */
+export const FUENTES = ['yahoo', 'fred', 'dukascopy', 'binance', 'bitstamp'] as const
+const PREFIJO_RAW = 'data/raw/'
+
+export type OpcionesDatos = Pick<OpcionesCorrida, 'raiz' | 'env' | 'fetch' | 'ejecutar'>
+
+const rutaObjeto = (path: string): string =>
+  `/storage/v1/object/${BUCKET_DATOS}/${path.split('/').map(encodeURIComponent).join('/')}`
+
+/** Un `path` del manifiesto es seguro si es relativo, empieza con `data/raw/`, no trae `.`, `..` ni `\` y queda dentro. */
+function rutaSegura(raiz: string, path: unknown): string | null {
+  if (typeof path !== 'string' || !path.startsWith(PREFIJO_RAW) || isAbsolute(path) || path.includes('\\')) return null
+  const partes = path.split('/')
+  if (partes.some((p) => p === '' || p === '.' || p === '..')) return null
+  const base = resolve(raiz, 'data', 'raw')
+  const destino = resolve(raiz, path)
+  return destino.startsWith(base + sep) ? destino : null
+}
+
+/** Valida las entradas del manifiesto y devuelve sus `path`. */
+function pathsDelManifiesto(raiz: string, valor: unknown, origen: string): string[] {
+  if (!Array.isArray(valor)) throw new ErrorCorrida(`${origen}: el manifiesto debe ser una lista de entradas`)
+  return valor.map((e) => {
+    const path = e !== null && typeof e === 'object' ? (e as Record<string, unknown>)['path'] : undefined
+    if (rutaSegura(raiz, path) === null)
+      throw new ErrorCorrida(`${origen}: el path «${String(path)}» no queda dentro de ${PREFIJO_RAW}; no se bajó ni se escribió nada`)
+    return path as string
+  })
+}
+
+async function correrOrden(o: OpcionesDatos, argv: string[]): Promise<void> {
+  const codigo = await o.ejecutar(argv)
+  if (codigo !== 0) throw new ErrorCorrida(`«${argv.join(' ')}» terminó con código ${codigo}; la corrida se detuvo ahí`)
+}
+
+/** Baja el manifiesto y los archivos del bucket. */
+async function bajarDelBucket(c: Cliente, raiz: string, manifiesto: Buffer): Promise<string> {
+  let valor: unknown
+  try {
+    valor = JSON.parse(manifiesto.toString('utf8'))
+  } catch {
+    throw new ErrorCorrida(`el ${RUTA_MANIFIESTO} del bucket ${BUCKET_DATOS} no es JSON válido`)
+  }
+  const paths = pathsDelManifiesto(raiz, valor, `${RUTA_MANIFIESTO} del bucket ${BUCKET_DATOS}`)
+  for (const path of paths) {
+    const r = await llamar(c, rutaObjeto(path), `bajar ${path} del bucket ${BUCKET_DATOS}`)
+    if (!r.ok) throw new ErrorCorrida(`Storage respondió ${r.status} al bajar ${path} del bucket ${BUCKET_DATOS}`)
+    const destino = join(raiz, path)
+    mkdirSync(dirname(destino), { recursive: true })
+    writeFileSync(destino, Buffer.from(await r.arrayBuffer()))
+  }
+  const ruta = join(raiz, RUTA_MANIFIESTO)
+  mkdirSync(dirname(ruta), { recursive: true })
+  writeFileSync(ruta, manifiesto)
+  return `datos: ${paths.length} archivo(s) bajados del bucket ${BUCKET_DATOS}\n`
+}
+
+async function subirArchivo(c: Cliente, raiz: string, path: string, tipo: string): Promise<void> {
+  const r = await llamar(c, rutaObjeto(path), `subir ${path} al bucket ${BUCKET_DATOS}`, {
+    metodo: 'POST',
+    cuerpo: new Uint8Array(readFileSync(join(raiz, path))),
+    extra: { 'Content-Type': tipo, 'x-upsert': 'true' },
+  })
+  if (!r.ok) throw new ErrorCorrida(`Storage respondió ${r.status} al subir ${path} al bucket ${BUCKET_DATOS}`)
+}
+
+/** Sube cada archivo del manifiesto local y al final el manifiesto. */
+async function subirAlBucket(c: Cliente, raiz: string): Promise<string> {
+  const ruta = join(raiz, RUTA_MANIFIESTO)
+  if (!existsSync(ruta)) throw new ErrorCorrida(`descargar no dejó ${RUTA_MANIFIESTO}; no se subió nada`)
+  let valor: unknown
+  try {
+    valor = JSON.parse(readFileSync(ruta, 'utf8'))
+  } catch {
+    throw new ErrorCorrida(`${RUTA_MANIFIESTO} local no es JSON válido; no se subió nada`)
+  }
+  const paths = pathsDelManifiesto(raiz, valor, `${RUTA_MANIFIESTO} local`)
+  for (const path of paths) await subirArchivo(c, raiz, path, 'text/csv')
+  await subirArchivo(c, raiz, RUTA_MANIFIESTO, 'application/json')
+  return `datos: ${paths.length} archivo(s) y el manifiesto subidos al bucket ${BUCKET_DATOS}\n`
+}
+
+export async function prepararDatos(o: OpcionesDatos): Promise<Resultado> {
+  const cliente = crearCliente(o.env, o.fetch)
+  if (typeof cliente === 'string') return fallo('', `datos: ${cliente}`)
+  let out = ''
+  try {
+    const r = await llamar(cliente, rutaObjeto(RUTA_MANIFIESTO), `consultar ${RUTA_MANIFIESTO} en el bucket ${BUCKET_DATOS}`)
+    if (r.ok) {
+      const manifiesto = Buffer.from(await r.arrayBuffer())
+      out += await bajarDelBucket(cliente, o.raiz, manifiesto)
+      await correrOrden(o, ['verificar-datos'])
+    } else if (r.status === 400 || r.status === 404) {
+      out += `datos: el bucket ${BUCKET_DATOS} no tiene ${RUTA_MANIFIESTO}; se descargan las ${FUENTES.length} fuentes\n`
+      for (const fuente of FUENTES) await correrOrden(o, ['descargar', fuente])
+      await correrOrden(o, ['verificar-datos'])
+      out += await subirAlBucket(cliente, o.raiz)
+    } else {
+      throw new ErrorCorrida(`Storage respondió ${r.status} al consultar ${RUTA_MANIFIESTO} en el bucket ${BUCKET_DATOS}`)
+    }
+    await correrOrden(o, ['velas'])
+    return { codigo: 0, stdout: out, stderr: '' }
+  } catch (e) {
+    if (e instanceof ErrorCorrida) return fallo(out, `datos: ${e.message}`)
+    throw e
+  }
+}

@@ -38,6 +38,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { criteriosCiegos } from '../../.claude/hooks/ceguera.mjs'
+import { leerMarca, textoPerdido } from '../../.claude/hooks/lease-marca.mjs'
 import { alcanceDeTarea, leerTabla } from './alcance.mjs'
 import { declaraBloqueo, lineaBloqueo } from './bloqueo.mjs'
 import { configFactory } from './config.mjs'
@@ -108,6 +109,9 @@ export function leer(raiz, id) {
 
 // Escritura atómica: archivo temporal en la misma carpeta + rename (nunca queda un estado.json a medias).
 function escribir(raiz, id, e) {
+  // DF-109: una sesión que perdió el lease de la tarea (otra la tomó) no escribe su estado, ni siquiera el motivo.
+  const lease = leerMarca(raiz, id)
+  if (lease?.perdido) falla(textoPerdido(id, lease.motivo))
   if (e.tanda) anotarCommits(raiz, e)
   const r = rutaEstado(raiz, id)
   const tmp = `${r}.${process.pid}.${Date.now()}.tmp`
@@ -399,11 +403,37 @@ export function esperar(raiz, id, motivo) {
   return e
 }
 
+/**
+ * DF-109: los relevos que dejó un corte que puede repetirse por culpa de la tarea (el lease venció sin señal, o la
+ * sesión terminó sin cerrar) cuentan como retoma al reanudarlos: dos seguidos sin avance la bloquean, igual que
+ * `retomar`. Los demás relevos (límite de uso, error de la API, cambio de cuenta o de motor, tope de bloques) no.
+ */
+export const CORTES_QUE_CUENTAN = ['corte: sin señal', 'corte: la sesión terminó sin cerrar']
+export const relevoCuenta = (motivo) => typeof motivo === 'string' && motivo.startsWith(MOTIVO_RELEVO) && CORTES_QUE_CUENTAN.some((c) => motivo.includes(c))
+
+/** Retomas seguidas sin avance en la etapa actual (las esperas y reanudaciones no cortan la cuenta). */
+function retomasSeguidas(e) {
+  let seguidas = 0
+  for (let i = e.historial.length - 1; i >= 0; i--) {
+    const h = e.historial[i]
+    if (h.etapa !== e.etapa) break
+    if (h.resultado === 'retomada') seguidas++
+    else if (!h.resultado.startsWith('en espera') && h.resultado !== 'reanudada') break
+  }
+  return seguidas
+}
+
 export function reanudar(raiz, id) {
   const e = leer(raiz, id)
   if (!e.espera) falla(`la tarea «${id}» no está en espera`)
+  const cuenta = relevoCuenta(e.espera.motivo)
+  if (cuenta) {
+    const seguidas = retomasSeguidas(e)
+    if (seguidas >= MAX_RETOMAS)
+      falla(`la tarea «${id}» ya se retomó ${seguidas} veces en «${e.etapa}» sin avanzar: usa «bloquear» con «${MAX_RETOMAS} reanudaciones sin avance en ${e.etapa}»`)
+  }
   e.espera = null
-  e.historial.push({ etapa: e.etapa, resultado: 'reanudada', ...marca() })
+  e.historial.push({ etapa: e.etapa, resultado: cuenta ? 'retomada' : 'reanudada', ...marca() })
   escribir(raiz, id, e)
   return e
 }
@@ -586,13 +616,7 @@ export function retomar(raiz, id) {
   const e = leer(raiz, id)
   if (e.etapa === 'bloqueada') falla(`la tarea «${id}» está bloqueada: no se retoma`)
   if (e.etapa === 'cerrada') falla(`la tarea «${id}» ya está cerrada`)
-  let seguidas = 0
-  for (let i = e.historial.length - 1; i >= 0; i--) {
-    const h = e.historial[i]
-    if (h.etapa !== e.etapa) break
-    if (h.resultado === 'retomada') seguidas++
-    else if (!h.resultado.startsWith('en espera') && h.resultado !== 'reanudada') break
-  }
+  const seguidas = retomasSeguidas(e)
   if (seguidas >= MAX_RETOMAS)
     falla(`la tarea «${id}» ya se retomó ${seguidas} veces en «${e.etapa}» sin avanzar: usa «bloquear» con «${MAX_RETOMAS} reanudaciones sin avance en ${e.etapa}»`)
   e.historial.push({ etapa: e.etapa, resultado: 'retomada', ...marca() })

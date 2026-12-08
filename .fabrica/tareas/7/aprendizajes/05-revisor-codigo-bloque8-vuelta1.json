@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T03:00:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/orquestar.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/plan.ts", "seccion": "BLOQUES", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "BLOQUES de RN-26 reescrito en corrida/orquestar.ts aunque ya se exporta desde matriz/plan.ts; constante con dos fuentes.",
+      "firma": "reutilizacion/constante-dos-fuentes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-05", "FA-55"],
+      "fuga": false,
+      "evidencia": [{ "ruta": "packages/backtest/src/corrida/orquestar.ts", "linea": 19 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": 0.9
+    }
+  ]
+}

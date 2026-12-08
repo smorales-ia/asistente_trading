@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T03:10:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 30,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/contexto.md", "util": "parcial" },
+      { "ruta": "packages/backtest/ci/backtest-corrida.yml", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La fábrica no escribe .github/: el cambio va en la fuente packages/backtest/ci/ y la copia queda para una persona.",
+      "sintoma": "El workflow real vive en .github/workflows/, ruta fija del candado.",
+      "solucion": "Se editó solo packages/backtest/ci/backtest-corrida.yml; el test C26 salta con aviso mientras no exista la copia.",
+      "firma": "factory/candado-github-fuente-en-paquete",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "linea": 221, "extracto": "C26 · la copia en .github es idéntica (salta si falta)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: medir la premisa antes de construir; el código .ts ya cumplía C6 y C7, solo cambió el YAML.",
+      "solucion": "Cambio mínimo en un archivo; C6 y C7 quedan como regresión.",
+      "firma": "metodo/premisa-medida-cambio-minimo",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter backtest exec vitest run src/corrida/workflow.test.ts src/corrida/orquestar.test.ts", "extracto": "Test Files 2 passed (2) · Tests 31 passed (31)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "En GitHub Actions un paso saltado deja sus outputs vacíos: la condición del paso siguiente debe cubrir el disparo que lo salta.",
+      "sintoma": "Con la firma saltada en workflow_dispatch, steps.firma.outputs.ya_firmado es '' y una condición solo con == '0' no correría la corrida.",
+      "causa_raiz": "Los outputs de un paso con if falso no existen.",
+      "solucion": "La corrida y el issue usan github.event_name == 'workflow_dispatch' || ya_firmado == '0'; el tag añade event_name == 'push'.",
+      "prevencion": "Al condicionar un paso a las salidas de otro que puede saltarse, revisar cada disparador por separado.",
+      "firma": "ci/outputs-de-paso-saltado",
+      "alcance": "plataforma:github-actions",
+      "evidencia": [
+        { "ruta": "packages/backtest/ci/backtest-corrida.yml", "extracto": "if: ${{ github.event_name == 'workflow_dispatch' || steps.firma.outputs.ya_firmado == '0' }}" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

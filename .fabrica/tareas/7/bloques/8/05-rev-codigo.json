@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/corrida/datos-mercado.ts",
+      "linea": 17,
+      "detalle": "FUENTES repite la lista de fuentes de packages/backtest/src/datos/fuentes.ts (NOMBRES_FUENTES). Sigue abierto de la vuelta 1; no bloquea.",
+      "sugerencia": "Usar NOMBRES_FUENTES si su orden coincide con el de descargar, o agregar un test que compare ambas listas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/ci/backtest-corrida.yml",
+      "linea": 1,
+      "detalle": "La copia en .github/workflows/ aún no existe (C26 pasa con aviso). Está previsto por la spec (S1) y queda en las notas del PR.",
+      "sugerencia": "Sin cambio de código: copiar el archivo tal cual antes del merge, con el OK de Sergio."
+    }
+  ]
+}

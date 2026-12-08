@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "d804ef15c327053cffd6dddd3b2093c661861b87",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc sin errores en backtest, radar-core y dashboard; tipos de rutas generados" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores de lint (3 de 4 proyectos del workspace)" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 131/131; dashboard 63/63; backtest 206/206 (46 archivos, incluye C1 a C7 de la tarea 29)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: pass 929, fail 0, skipped 24" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0; avisos 42 (tamaño de agentes, 60 líneas máximo; no bloquean)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "118 archivos revisados · 0 errores · 0 avisos; spec-mapa al día" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test: pass 2, fail 0" },
+    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard terminó (Done); sin variables de gate.entorno" }
+  ],
+  "fecha": "2026-12-05T03:07:27Z"
+}

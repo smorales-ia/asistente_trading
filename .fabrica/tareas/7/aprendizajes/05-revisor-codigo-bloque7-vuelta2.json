@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T02:10:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "pendientes y descartes", "util": "si" },
+      { "ruta": "apps/dashboard/lib/backtest/combinaciones.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Vuelta 2: la constante TIMEFRAMES duplicada se eliminó y se reutiliza la de corridas.ts; quedan solo deudas descartadas con razón.",
+      "firma": "reutilizacion/constante-dos-fuentes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-05", "FA-55"],
+      "fuga": false,
+      "evidencia": [{ "ruta": "apps/dashboard/lib/backtest/combinaciones.ts", "linea": 5 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": 0.9
+    }
+  ]
+}

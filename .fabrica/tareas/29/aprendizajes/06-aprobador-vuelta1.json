@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T03:20:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "issue": 29,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/04-gate.json", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/plan.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/origen.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

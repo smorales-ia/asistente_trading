@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T15:10:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.2, §3.3 RF-16, §8.2", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-15.md", "seccion": "§3, §4, C15, C29, C31, S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-17.md", "seccion": "§3, §4, C15-C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-13.md", "seccion": "§3, §4, C5-C10, S4-S10, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-14.md", "seccion": "combinaciones, S8, P4", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "seccion": "C10, S6, S12", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-11.md", "seccion": "C10", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" },
+      { "ruta": ".gitignore", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿La decisión por combinación (RF-16) y la del informe por estrategia (RF-13) deben salir de la misma evaluación?",
+        "donde_busco": ["Spec §3.3 RF-13 y RF-16", "Spec §5.5 RN-29 y RN-30", "01-spec-RF-13.md P1", "01-spec-INT-1.md P2"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-30 no dice con qué filas de backtests (por activo o agrupadas) se mide cada paso de la decisión por combinación; la spec de RF-16 fija R1-R6 como supuesto (S2-S4).",
+      "firma": "spec/rn30-decision-por-combinacion-fuentes",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 278, "extracto": "con las 30 filas de prueba de RF-11, la decisión automática coincide con la de RN-30 calculada a mano" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-16", "RN-28", "RN-29", "RN-30", "RN-31"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "packages/backtest/src/decision/decidir.test.ts › C1-C7",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«El tamaño es ejecutable» (RN-30) no tiene columna en backtests; supuesto: lo cubre RN-29 (sin operaciones no llega a 50 en prueba).",
+      "firma": "spec/rn30-tamano-ejecutable-sin-medida",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 278, "extracto": "con el resultado de RN-28 a RN-30" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-30", "RN-03"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Ninguna RF dice quién pone estrategias.activa = true al aprobar una estrategia; el radar lee solo combinaciones.",
+      "firma": "spec/estrategias-activa-sin-escritor",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0002_backtest.sql", "linea": 17, "extracto": "true solo cuando la estrategia aprobó fuera de muestra (RN-30)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-30", "RF-12", "RF-16"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El informe por estrategia (RF-13, desde results/*/metrics.json) y la decisión por combinación (RF-16, desde backtests clasificados) usan dos evaluaciones distintas de RN-28 a RN-30 y pueden contradecirse; RF-16 no reutiliza evaluarEstrategia (S15, P4).",
+      "firma": "spec/tanda7-informe-y-combinaciones-dos-evaluaciones",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-13.md", "linea": 275, "extracto": "si RF-16 no reutiliza `evaluarEstrategia`, pueden contradecirse" },
+        { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "linea": 170, "extracto": "¿el informe y `combinaciones` deben salir de la misma evaluación? INT-1 no lo une" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-13", "RF-16", "RN-29", "RN-30"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un test que, con los mismos datos, compare la decisión de evaluarEstrategia con la de decidirCombinaciones por estrategia",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Al rehacer la spec de una RF de un bloque cuando las hermanas ya existen, lo compartido (base de apps/dashboard, formato de números, hora de Chile) se reutiliza y sale de «Archivos a tocar»; la versión anterior listaba como «crear (o reutilizar)» archivos de RF-15 y hasta next-env.d.ts, que .gitignore ignora.",
+      "sintoma": "01-spec-RF-16.md traía 17 filas «crear (o reutilizar)» que duplicaban §4 de RF-15, un lib/formato.ts que chocaba con el formato de RF-15 (2,5 frente a 2,50) y next-env.d.ts, ignorado por git.",
+      "causa_raiz": "La primera versión se escribió antes que RF-15 y RF-17, sin dueño de la base compartida del bloque 7.",
+      "prevencion": "En una tanda, cuando una RF del bloque crea la base compartida, las demás specs del bloque la citan por ruta y criterio (p. ej. RF-15 C15, RF-17 C15) en vez de listarla en su §4.",
+      "firma": "factory/tanda-specs-paralelas-base-compartida",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-15.md", "linea": 53, "extracto": "apps/dashboard/package.json | crear | paquete dashboard" },
+        { "ruta": ".gitignore", "linea": 7, "extracto": "next-env.d.ts" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

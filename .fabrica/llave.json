@@ -1,8 +1,0 @@
-{
-  "id": "radar-tanda1-20261125",
-  "autorizo": "Sergio · 25-nov-2026 · «Acepto todas» (ASESORIA_PROYECTO-CASI-SOLO-20261125 §6, pregunta 11)",
-  "vence": "2026-12-25",
-  "requisitos": "docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md",
-  "tandas": ["A · backtest completo con su consola (IF-01)"],
-  "abre": ["arranque-sin-etiqueta", "sin-pausa-specs", "pr-listo"]
-}

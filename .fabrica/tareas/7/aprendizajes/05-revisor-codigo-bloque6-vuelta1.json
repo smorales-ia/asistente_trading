@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T00:30:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-12", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Desvíos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Recorrido de results/*/metrics.json duplicado entre fixtures.ts y informe/datos.ts.",
+      "firma": "reutilizacion/lectura-results-duplicada",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [{ "ruta": "packages/backtest/src/equivalencia/fixtures.ts", "linea": 75 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": 0.8
+    },
+    {
+      "id": "revisor-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Catálogo de estrategias y activos con dos fuentes (seed.sql y migración 0005) por exigencia de la spec.",
+      "firma": "datos/catalogo-dos-fuentes",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [{ "ruta": "supabase/migrations/0005_backtests_storage.sql", "linea": 27 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": 0.7
+    }
+  ]
+}

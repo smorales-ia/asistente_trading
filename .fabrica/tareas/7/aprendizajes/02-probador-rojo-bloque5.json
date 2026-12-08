@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T23:00:00Z",
+  "paso": "pruebas",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "tests permitidos del probador-rojo", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Nombres y firmas de las funciones de src/matriz/ (plan, elecciones, entrada, corrida, salida, correr)", "donde_busco": [".fabrica/tareas/7/01-spec.md"] },
+      { "pregunta": "Quién escribe el pgTAP (.test.sql) y el fixture JSON de una RF, si el probador-rojo solo puede escribir *.test.ts", "donde_busco": [".claude/skills/fabrica/referencia.md", ".claude/hooks/candado.mjs"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-01",
+      "tipo": "leccion",
+      "resumen": "La spec de RF-10 pide pruebas de funciones sin nombrar su API; el probador fijó el contrato en 02-pruebas.md y el constructor debe seguirlo",
+      "firma": "spec/api-sin-nombrar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter backtest exec vitest run src/matriz src/clasificacion-fixture.test.ts", "extracto": "Test Files 9 failed (9); Cannot find module './correr.ts' / './salida.ts' / './plan.ts'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-02",
+      "tipo": "leccion",
+      "resumen": "El candado del probador-rojo solo deja escribir *.test.ts(x): el pgTAP (.test.sql) y el fixture JSON que la spec de RF-11 le asigna a C10-C15 quedan para el constructor; los tests de vitest los exigen por existencia (C10, C11)",
+      "firma": "candado/pgtap-y-fixture-fuera-del-probador",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -n \"tests: true\" .claude/hooks/candado.mjs", "extracto": "'probador-rojo': { informes: ['02-'], captura: '02-probador-rojo', tests: true }" },
+        { "comando": "pnpm --filter radar-core exec vitest run src/clasificacion", "extracto": "Cannot find module './clasificar.ts' imported from clasificar.test.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

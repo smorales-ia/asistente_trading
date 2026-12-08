@@ -1,0 +1,26 @@
+{
+  "version": 3,
+  "issue": 32,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-05T03:10:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar en este repo", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques (backtest)", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea; Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-03, RF-04, RN-24, §3.4, §5.3, §7.1", "util": "si" },
+      { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "seccion": "§3 SC-24 y fila RF-04 · P4", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde está la fila del INDICE para el empalme de fuentes de datos (no solo el backtest en general)",
+        "donde_busco": ["docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "el INDICE trae una fila general de backtest; el detalle de descargas está en el código"
+      }
+    ]
+  },
+  "items": []
+}
