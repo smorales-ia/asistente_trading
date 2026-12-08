@@ -1,7 +1,8 @@
 # Ambientes, secretos y nube
 
-> Decisiones: [ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md) (dev → qa → prd, Supabase) y, heredadas de
-> la fábrica, [DF-004](../../.fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md) y [DF-005](../../.fabrica/brain/decisiones/DF-005-doppler-secretos.md)
+> Decisiones: [ADR-004](decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md) (solo dev y prd, sin qa; reemplaza los
+> ambientes de [ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md)) y, heredadas de la fábrica,
+> [DF-004](../../.fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md) y [DF-005](../../.fabrica/brain/decisiones/DF-005-doppler-secretos.md)
 > (Doppler). Norma: Spec §12. Aquí ningún valor secreto: solo nombres, refs y largos.
 
 ## Mapa (verificado 2026-11-17 · pantalla · cuentas-y-accesos)
@@ -9,10 +10,11 @@
 | Ambiente | Rama | Supabase (org `iapro`, Free, São Paulo, Nano) | Doppler (workplace `iapro`, proyecto `iapro`) | n8n | Dashboard (Vercel) | Quién lo toca |
 |---|---|---|---|---|---|---|
 | dev | `dev` | `iapro-dev` · ref `vhqszrayahmkgaeofhvr` | config `dev` | `radar-n8n-pruebas` (Tanda 2) | preview de `dev` | la fábrica (nube), Claude en el PC, Sergio |
-| qa | `qa` | `iapro-qa` · ref `dhlwmeqvybuzncdsmpxd` | config `qa` | `radar-n8n-pruebas` (prefijo `qa/`) | preview de `qa` | GitHub Actions al llegar a `qa`; Sergio prueba |
 | prd | `main` | **no existe**: se crea al pasar a producción (Puerta 2), org Pro aparte (~US$25/mes) | config `prd` (vacía) | `radar-n8n-prd` (Tanda 2) | producción | solo GitHub Actions al llegar a `main`; Sergio |
 
-Los tres ambientes tienen el mismo esquema (migraciones) y la misma semilla; difieren en secretos, URLs y datos.
+Los dos ambientes tienen el mismo esquema (migraciones) y la misma semilla; difieren en secretos, URLs y datos.
+**No hay qa** desde el 8-dic-2026 (ADR-004): `iapro-qa` (ref `dhlwmeqvybuzncdsmpxd`) quedó sin uso y lo borra o pausa
+Sergio; la config `qa` de Doppler y el environment `qa` de GitHub también sobran.
 
 ## Variables (nombres; los valores viven en Doppler)
 
@@ -21,17 +23,17 @@ SUPABASE_URL · SUPABASE_PROJECT_REF · SUPABASE_PUBLISHABLE_KEY · SUPABASE_DB_
 SUPABASE_ACCESS_TOKEN (solo en dev: token «fabrica-iapro-dev-qa») · SUPABASE_SECRET_KEY (vacía hasta que exista la app)
 ```
 
-| Variable | dev | qa | prd | Qué es | Largo esperado |
-|---|---|---|---|---|---|
-| `SUPABASE_URL` | sí | sí | — | `https://<ref>.supabase.co` del proyecto | 40 |
-| `SUPABASE_PROJECT_REF` | sí | sí | — | el ref del proyecto (no es secreto) | 20 |
-| `SUPABASE_PUBLISHABLE_KEY` | sí | sí | — | clave pública para la UI bajo RLS (`sb_publishable_…`) | 46 |
-| `SUPABASE_DB_PASSWORD` | sí | sí | — | contraseña de la base (la usa `supabase db push`) | 43 |
-| `SUPABASE_ACCESS_TOKEN` | sí | — | — | token personal con alcance **solo** `iapro-dev` e `iapro-qa`: lectura salvo Database y Migrations (lectura/escritura); vence el **1-nov-2027**; «Never used» hasta la primera corrida de la CLI | — |
-| `SUPABASE_SECRET_KEY` | vacía | vacía | — | service role (`sb_secret_…`); se llena cuando exista la app o una Edge Function que la use | — |
+| Variable | dev | prd | Qué es | Largo esperado |
+|---|---|---|---|---|
+| `SUPABASE_URL` | sí | — | `https://<ref>.supabase.co` del proyecto | 40 |
+| `SUPABASE_PROJECT_REF` | sí | — | el ref del proyecto (no es secreto) | 20 |
+| `SUPABASE_PUBLISHABLE_KEY` | sí | — | clave pública para la UI bajo RLS (`sb_publishable_…`) | 46 |
+| `SUPABASE_DB_PASSWORD` | sí | — | contraseña de la base (la usa `supabase db push`) | 43 |
+| `SUPABASE_ACCESS_TOKEN` | sí | — | token personal con alcance **solo** `iapro-dev` (y `iapro-qa`, que ya no se usa): lectura salvo Database y Migrations (lectura/escritura); vence el **1-nov-2027**; «Never used» hasta la primera corrida de la CLI | — |
+| `SUPABASE_SECRET_KEY` | vacía | — | service role (`sb_secret_…`); se llena cuando exista la app o una Edge Function que la use | — |
 
 Lo que llegue después (Tanda 1 y 2): `TV_SECRET`, `N8N_*`, `RESEND_API_KEY`, `PUSHOVER_*`, `ANTHROPIC_API_KEY`,
-`SENTRY_*`, `HEALTHCHECKS_PING_*` (Spec §12.2), siempre con el mismo nombre en las tres configs.
+`SENTRY_*`, `HEALTHCHECKS_PING_*` (Spec §12.2), siempre con el mismo nombre en las dos configs.
 
 ## Segundo lugar: GitHub Environments (copias de Doppler)
 
@@ -42,26 +44,25 @@ branches and tags» con la rama indicada. **Nunca como secretos del repo** (los 
 | Environment | Rama permitida | Environment secrets | Estado (26-nov-2026) |
 |---|---|---|---|
 | `dev` | `dev` | `SUPABASE_ACCESS_TOKEN` (= Doppler dev) · `SUPABASE_DB_PASSWORD` (= Doppler dev) · `SUPABASE_PROJECT_REF` = `vhqszrayahmkgaeofhvr` · `SUPABASE_SECRET_KEY` (clave `backtest-corrida`, para la corrida del backtest) | listo: los creó Claude el 25-nov-2026 y Sergio pegó los valores el 26-nov-2026 ([visita-1](visita-1.md)) |
-| `qa` | `qa` | `SUPABASE_ACCESS_TOKEN` (el mismo token; también alcanza qa) · `SUPABASE_DB_PASSWORD` (= Doppler qa) · `SUPABASE_PROJECT_REF` = `dhlwmeqvybuzncdsmpxd` | listo (26-nov-2026) |
 | `produccion` | `main` | vacío hasta crear prd | creado vacío el 25-nov-2026 |
 | `fabrica` | `main` | `FABRICA_FIRE_URL` · `FABRICA_FIRE_TOKEN` (rutina «Fábrica» de claude.ai/code; [rutinas-fabrica](rutinas-fabrica.md)) · después `FABRICA_ADJUNTOS_PAT` | creado el 25-nov-2026; **vacío a propósito**: las rutinas no tienen disparo por API y el Reanudador toma los issues ([rutinas-fabrica](rutinas-fabrica.md) §Identificadores) |
 
 ## Reglas
 
-- Una variable nueva se crea en las **tres** configs de Doppler para mantener la paridad (en `prd` vacía mientras prd
-  no exista); en Doppler, al guardar en `prd` ofrece aplicar a las otras: dejarlas desmarcadas.
-- Nada de prd va a dev o qa; nada de qa a dev. Las sesiones y los tests solo ven `dev`.
+- Una variable nueva se crea en las **dos** configs de Doppler (`dev` y `prd`) para mantener la paridad (en `prd`
+  vacía mientras prd no exista); en Doppler, al guardar en `prd` ofrece aplicar a las otras: dejarlas desmarcadas.
+- Nada de prd va a dev. Las sesiones y los tests solo ven `dev`.
 - Claude nunca escribe ni lee valores secretos: Sergio los pega; Claude verifica por nombre y largo. En el navegador de
   la app los botones «Copy» de Supabase y Doppler fallan: Sergio copia con **Ctrl+A / Ctrl+C** sobre el valor y pega.
 - `SUPABASE_PROJECT_REF` no es secreto, pero va igual en el environment para que el workflow no tenga el ref escrito.
 
 ## Promoción y rollback
 
-- `dev` se publica solo con lo que pasó por la fábrica (auto-merge con riesgo bajo o medio y auditoría PASA); `qa` y
-  `prd` esperan el clic de Sergio (PR `dev → qa` y `qa → main`). Todo por PR (ruleset «proteger dev-qa-main»).
+- `dev` se publica solo con lo que pasó por la fábrica (auto-merge con riesgo bajo o medio y auditoría PASA); `prd`
+  espera el clic de Sergio (PR `dev → main`). Todo por PR (ruleset «proteger dev-qa-main», que conserva su nombre).
 - Una migración que llegó a `dev` no se edita: el arreglo es otra migración (hacia adelante). Si hay que deshacer en
   `iapro-dev`, una migración nueva que revierta y, en el peor caso, `pnpm supabase db reset --linked` **solo en dev y
-  solo Sergio** (borra los datos de dev; prohibido en qa y prd).
+  solo Sergio** (borra los datos de dev; prohibido en prd).
 - Estado de un despliegue: GitHub → Actions → `supabase-deploy` → el run del push; el resumen dice a qué proyecto aplicó.
 
 ## Nube (claude.ai/code)

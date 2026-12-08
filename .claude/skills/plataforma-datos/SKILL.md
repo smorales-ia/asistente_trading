@@ -1,13 +1,14 @@
 ---
 name: plataforma-datos
-description: La base de datos de este proyecto (Supabase · Postgres) — es el cerebro (estados, reglas, triggers, pg_cron, Vault); RLS en todas las tablas; escrituras solo por RPC security definer o service role; migraciones en supabase/migrations/ y pgTAP; proyectos iapro-dev, iapro-qa y prd (se crea al pasar a producción); qué nunca se hace en tests ni desde una sesión; qué revisa seguridad y qué sube el riesgo. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, DF-028 · DF-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
+description: La base de datos de este proyecto (Supabase · Postgres) — es el cerebro (estados, reglas, triggers, pg_cron, Vault); RLS en todas las tablas; escrituras solo por RPC security definer o service role; migraciones en supabase/migrations/ y pgTAP; proyectos iapro-dev y prd (se crea al pasar a producción; sin qa); qué nunca se hace en tests ni desde una sesión; qué revisa seguridad y qué sube el riesgo. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, DF-028 · DF-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
 ---
 
 # Plataforma de datos · Supabase (Postgres)
 
 Skill de proyecto de nombre fijo (DF-028 · DF-032 de la fábrica). Si choca con la spec de la tarea, **gana esta
 skill** y lo reportas. Lectura de fondo: Spec §6 (modelo de datos) y RNF-04, `docs/brain/supabase.md`,
-`docs/brain/ambientes.md` y [ADR-001](../../../docs/brain/decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md).
+`docs/brain/ambientes.md`, [ADR-001](../../../docs/brain/decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md) y
+[ADR-004](../../../docs/brain/decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md) (solo dev y prd).
 
 ## La base es el cerebro (Spec §2.1 · §1.5 regla 10)
 - Postgres decide y ejecuta: la máquina de estados de `senales` y `posiciones`, `clasificar_backtest()`,
@@ -37,8 +38,8 @@ skill** y lo reportas. Lectura de fondo: Spec §6 (modelo de datos) y RNF-04, `d
 ## Proyectos y ambientes (Spec §12.1 · docs/brain/ambientes.md)
 - **`iapro-dev`** (ref `vhqszrayahmkgaeofhvr`, rama `dev`): el único que ve la fábrica y una sesión. Es
   `plataformas.datos.base_pruebas` de `factory.config.json`.
-- **`iapro-qa`** (ref `dhlwmeqvybuzncdsmpxd`, rama `qa`): solo lo escribe GitHub Actions al llegar a `qa`; Sergio
-  prueba ahí. **Ninguna sesión, test ni script lo toca.**
+- **No hay qa** (ADR-004, 8-dic-2026): `iapro-qa` (ref `dhlwmeqvybuzncdsmpxd`) quedó sin uso. **Ninguna sesión, test,
+  script ni workflow lo toca.**
 - **prd**: no existe hasta la Puerta 2 (org Pro aparte); `base_produccion` es un marcador. Al llegar a `main`
   lo aplica solo GitHub Actions (`.github/workflows/supabase-deploy.yml`, RF-39).
 - La URL y las claves salen de variables de entorno (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
@@ -47,7 +48,7 @@ skill** y lo reportas. Lectura de fondo: Spec §6 (modelo de datos) y RNF-04, `d
 - La CLI va fijada: `pnpm supabase <orden>` (script de `package.json`), nunca `supabase` global ni `latest`.
 
 ## Nunca en tests ni en la factory (RT-08)
-- Nunca se escribe a prd ni a qa desde tests, scripts o sesiones. Los tests usan **mocks del cliente de
+- Nunca se escribe a prd (ni al viejo `iapro-qa`) desde tests, scripts o sesiones. Los tests usan **mocks del cliente de
   Supabase** (`vi.mock`), fixtures congelados y, para el esquema, pgTAP contra la base local (`pnpm supabase start`
   + `db reset`), nunca contra un proyecto remoto.
 - `supabase db push`, `db reset --linked` y `functions deploy` los corre solo GitHub Actions; en una sesión están
@@ -62,9 +63,10 @@ skill** y lo reportas. Lectura de fondo: Spec §6 (modelo de datos) y RNF-04, `d
 - **revisor-seguridad:** una tabla sin RLS o una política `using (true)` para escribir; `UPDATE` directo a las tablas
   de estado; service role o `SUPABASE_SECRET_KEY` en un componente `"use client"`, en `NEXT_PUBLIC_*`, en un test o en
   un log; un ref o una URL de proyecto fijos en el código; un secreto fuera de Vault en una función SQL; una RPC
-  `security definer` sin `search_path` fijo; escritura posible a qa o prd desde tests o scripts = **bloqueante**.
-- **revisor-riesgo (juicio):** `supabase/migrations/**` es alto (al llegar a `dev`, `qa` y `main` se aplica en
-  `iapro-dev`, `iapro-qa` y prd; lo suma `riesgo.reglas_proyecto`); una RPC o trigger que cambia una transición de
+  `security definer` sin `search_path` fijo; escritura posible a prd (o al viejo `iapro-qa`) desde tests o scripts =
+  **bloqueante**.
+- **revisor-riesgo (juicio):** `supabase/migrations/**` es alto (al llegar a `dev` y `main` se aplica en
+  `iapro-dev` y prd; lo suma `riesgo.reglas_proyecto`); una RPC o trigger que cambia una transición de
   `senales`/`posiciones` → al menos `medio` aunque el archivo sea bajo; `supabase/functions/ingest/**` alto (entrada
   del webhook); una migración que borra o cambia tipo de columna con datos → `alto`.
 - **probador · constructor:** mocks siempre; afirmar tabla, RPC y argumentos de cada escritura; un pgTAP por tabla
