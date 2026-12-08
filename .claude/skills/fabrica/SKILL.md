@@ -536,7 +536,7 @@ llave vale solo leída de `origin/<integración>`; una en tu carpeta no existe).
   `motores.respaldo.minutos_por_corrida` y, si se corta, el workflow deja la tarea en «relevo de sesión · …» y sigue
   en otra corrida. Cuál motor manda lo dice `turno.mjs` (§1.0).
 - **Reanudador (rutina cada hora, a los :52):** [reanudador.md](reanudador.md). Con el motor de respaldo, lo
-  reemplaza `.github/workflows/fabrica-vigia.yml` (a los :22), que lanza `fabrica-motor.yml` con `modo=reanudar`.
+  reemplaza `.github/workflows/fabrica-vigia.yml` (su medición, una vez por hora a los :07), que lanza `fabrica-motor.yml` con `modo=reanudar`.
 - **Ensayo local:** en Claude Code sobre el repo, en una rama de ensayo, escribe «Ensayo: sigue la skill
   `fabrica` con este issue: #9001 · <título> · <cuerpo>». En ensayo no hay push ni PR (ni cupo ni
   reservas: se omiten los pasos de DF-020 que hablan con GitHub, y `issue.mjs`, porque #9001 no existe:

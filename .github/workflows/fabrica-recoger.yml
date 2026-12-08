@@ -26,7 +26,7 @@ name: fabrica-recoger
 
 on:
   schedule:
-    - cron: '41 10 * * *' # una vez al día (minuto 41: lejos del Reanudador :52, el vigía :22, issues :47, recolector :15 y el parte 11:07)
+    - cron: '41 10 * * *' # una vez al día (minuto 41: lejos del Reanudador :52, el vigía :07 y :37, issues :47, recolector :15 y el parte 11:07)
   workflow_dispatch:
 
 permissions:

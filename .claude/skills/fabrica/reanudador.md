@@ -2,7 +2,7 @@
 
 Lo corre la rutina «Reanudador» cada hora, a los :52 (`52 * * * *`, desde el 5-nov-2026; [rutinas](../../../.fabrica/brain/rutinas.md)). **Una sola
 tarea por corrida**; sin preguntas. Desde [DF-109](../../../.fabrica/brain/decisiones/DF-109-latido-lease-y-relanzador.md)
-lo urgente lo mueve el **relanzador** de GitHub Actions (cada 20 min y al tiro con cada relevo, sin modelo: dispara la
+lo urgente lo mueve el **relanzador** de GitHub Actions (cada 30 min, DF-110, y al tiro con cada relevo, sin modelo: dispara la
 rutina «Fábrica» por issue); el Reanudador queda de respaldo (si Actions se cae) y para el barrido del bibliotecario.
 Nadie trabaja una tarea sin su **lease** (`node scripts/fabrica/latido.mjs tomar <N>`, SKILL.md §1). Valen las «Reglas que no se negocian» de [SKILL.md](SKILL.md): nunca mergeas
 ni subes a una rama protegida; nunca lees secretos; comandos con ruta y valores literales (DF-008). Los valores

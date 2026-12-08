@@ -19,7 +19,7 @@ name: fabrica-parte
 
 on:
   schedule:
-    - cron: '7 11 * * *' # una vez al día (minuto 7: lejos del Reanudador :52, el vigía :22, issues :47 y recolector :15)
+    - cron: '7 11 * * *' # una vez al día (minuto 7: lejos del Reanudador :52, issues :47 y recolector :15; comparte minuto con la pasada del vigía que mide, cada una con su comentario)
   workflow_dispatch:
     inputs:
       simular:

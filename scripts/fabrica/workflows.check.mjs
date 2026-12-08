@@ -200,8 +200,13 @@ export function revisarVigia(texto) {
   const p = []
   const t = sinComentarios(texto)
   const on = bloque(t, 'on')
-  // DF-109: cada 20 min (el relanzador) en vez de cada hora; la medición del motor sigue siendo una por hora (:22).
-  if (!/^\s+schedule:/m.test(on) || !/cron:\s*'2,22,42 \* \* \* \*'/.test(on)) p.push('fabrica-vigia: falta el schedule «2,22,42 * * * *»')
+  // DF-109 · DF-110: cada 30 min (el relanzador), una línea `cron` por pasada; la medición del motor sigue siendo una
+  // por hora (la pasada de los :07), elegida por `github.event.schedule`: esa línea tiene que existir tal cual.
+  const crones = [...on.matchAll(/cron:\s*'([^']+)'/g)].map((m) => m[1])
+  if (!/^\s+schedule:/m.test(on) || crones.join(' | ') !== '7 * * * * | 37 * * * *') p.push('fabrica-vigia: falta el schedule «7 * * * *» y «37 * * * *» (cada 30 min)')
+  const pasada = /"\$\{PASADA:-\}" = "([^"]+)"/.exec(t)?.[1]
+  if (!pasada || !crones.includes(pasada)) p.push('fabrica-vigia: el paso «¿Toca medir?» no nombra una de las líneas cron (la medición no correría nunca)')
+  if (!/PASADA: \$\{\{ github\.event\.schedule \}\}/.test(t)) p.push('fabrica-vigia: la pasada que mide sale de github.event.schedule')
   for (const ev of ['push', 'pull_request', 'pull_request_target', 'issues', 'issue_comment', 'workflow_run'])
     if (new RegExp(`^\\s+${ev}:`, 'm').test(on)) p.push(`fabrica-vigia: no debe dispararse por «${ev}»`)
   const [vigia, relanzar = ''] = t.split(/\n(?=  relanzar:\s*\n)/)
@@ -263,7 +268,7 @@ test('DF-060 (C13): fabrica-motor solo por workflow_dispatch, con environment, f
   assert.deepEqual(revisarMotor(readFileSync(join(DIR, 'fabrica-motor.yml'), 'utf8')), [])
 })
 
-test('DF-060 · DF-109: fabrica-vigia cada 20 min, el job que decide sin secretos, el que actúa con el environment, sin Claude y en fila', () => {
+test('DF-060 · DF-109 · DF-110: fabrica-vigia cada 30 min, el job que decide sin secretos, el que actúa con el environment, sin Claude y en fila', () => {
   assert.deepEqual(revisarVigia(readFileSync(join(DIR, 'fabrica-vigia.yml'), 'utf8')), [])
 })
 
@@ -287,6 +292,9 @@ test('DF-060: las reglas del motor detectan lo prohibido', () => {
   assert.ok(hay(con('run: node scripts/fabrica/token-app.mjs', 'run: echo ${{ secrets.RESPALDO_APP_KEY }}'), /dentro de run/))
   const vigia = readFileSync(join(DIR, 'fabrica-vigia.yml'), 'utf8')
   assert.ok(revisarVigia(vigia.replace('GITHUB_TOKEN: ${{ github.token }}', 'CLAVE: ${{ secrets.FABRICA_CLAUDE_CREDENCIAL }}')).some((x) => /secretos/.test(x)))
+  // DF-110: si cambia la línea cron de la pasada que mide y no el paso, la medición no correría nunca
+  assert.ok(revisarVigia(vigia.replace("cron: '7 * * * *'", "cron: '8 * * * *'")).some((x) => /schedule/.test(x)))
+  assert.ok(revisarVigia(vigia.replace('= "7 * * * *"', '= "22 * * * *"')).some((x) => /no nombra una de las líneas cron/.test(x)))
 })
 
 test('todos los workflows del repo están bien formados', () => {

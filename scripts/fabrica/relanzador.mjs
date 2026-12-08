@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Relanzador sin modelo (DF-109). Corre en GitHub Actions, en `fabrica-vigia.yml` cada 20 min (`2,22,42 * * * *`) y
+// Relanzador sin modelo (DF-109). Corre en GitHub Actions, en `fabrica-vigia.yml` cada 30 min (a los :07 y :37, DF-110) y
 // cuando `fabrica-relevo.yml` avisa un relevo nuevo. No tiene credencial de Claude: decide con git y la API de GitHub,
 // y para trabajar llama a la rutina «Fábrica» (disparo.mjs en modo automático), que abre una sesión por issue.
 //
@@ -15,7 +15,8 @@
 //   - esperas que ya se liberaron (lo que esperaban entró o se bloqueó) y tandas cuya señal ya llegó (quitaron la
 //     etiqueta de revisión del PR borrador);
 //   - issues con la etiqueta de disparo sin rama ni lease (el disparo falló), con 15 min de gracia.
-// Dispara hasta `disparos_por_pasada` (3) y nunca la misma tarea antes de `redisparo_min` (30). Si tras un disparo no
+// Dispara hasta `disparos_por_pasada` (3) y nunca la misma tarea antes de `redisparo_min` (25: menos que una pasada,
+// así la pasada siguiente ya puede volver a dispararla; con 30 lo decidía el atraso del cron, DF-110). Si tras un disparo no
 // aparece latido ni commit en `sin_vida_min` (20), cuenta «disparo sin vida»; dos seguidos = «cuenta sin cupo» (un solo
 // aviso en el parte diario): desde ahí, una sola sonda por pasada (la de número más bajo) y, si un relevo dijo la hora
 // de reset, ninguna antes de reset + 2 min. Al volver la vida, avisa y dispara el resto.
@@ -55,8 +56,11 @@ export const ABANDONO_SIN_VIDA = 3 // disparos sin vida de un mismo issue (con c
 const ok = (s) => s >= 200 && s < 300
 const edadMin = (iso, ahora) => { const t = Date.parse(iso ?? ''); return Number.isFinite(t) ? (ahora - t) / MIN : Infinity }
 
+// Cada cuánto corre una pasada programada (fabrica-vigia.yml, DF-110): solo para los textos de los avisos.
+export const PASADA_MIN = 30
+
 export function umbrales(v = V) {
-  return { venceMin: v.vence_min ?? 20, redisparoMin: v.redisparo_min ?? 30, relevoMin: v.relevo_sin_reclamar_min ?? 10,
+  return { venceMin: v.vence_min ?? 20, redisparoMin: v.redisparo_min ?? 25, relevoMin: v.relevo_sin_reclamar_min ?? 10,
     porPasada: v.disparos_por_pasada ?? 3, sinVidaMin: v.sin_vida_min ?? 20, horas: 3 }
 }
 
@@ -239,14 +243,14 @@ export async function decidir({ env = process.env, git, fetch: f = globalThis.fe
 
 const AVISOS = {
   'sin-cupo': () => `@${CFG.proyecto.mencion_github} La cuenta de Claude parece **sin cupo**: los dos últimos disparos del relanzador no ` +
-    'dieron señal de vida en 20 min. Mientras tanto pruebo con una sola tarea por pasada (cada 20 min) y retomo el resto apenas vuelva. ' +
+    `dieron señal de vida en ${umbrales().sinVidaMin} min. Mientras tanto pruebo con una sola tarea por pasada (cada ${PASADA_MIN} min) y retomo el resto apenas vuelva. ` +
     'Si quieres seguir antes, cambia de cuenta con el workflow fabrica-cuenta (DF-109).',
   volvio: () => 'La cuenta de Claude volvió a responder: el relanzador retoma las tareas pendientes (DF-109).',
   'sin-rutina': () => 'El relanzador (DF-109) no tiene a qué rutina «Fábrica» llamar: faltan FABRICA_FIRE_URL y FABRICA_FIRE_TOKEN en el ' +
     'environment `fabrica` (o el repo no tiene la rutina). Mientras tanto, las tareas cortadas las retoma el Reanudador cada hora; lo vuelvo a probar en 24 h.',
   'relevo-fallido': (id) => `@${CFG.proyecto.mencion_github} El relanzador (DF-109) no pudo dejar en relevo la tarea #${id}: la rama ` +
     `rechazó el push ${TOPE_FALLOS_RELEVO} veces. Dejo de intentarlo; la retoma el Reanudador o hay que revisarla a mano.`,
-  'rutina-volvio': () => 'El relanzador ya puede llamar a la rutina «Fábrica»: retoma las tareas cortadas cada 20 min (DF-109).',
+  'rutina-volvio': () => `El relanzador ya puede llamar a la rutina «Fábrica»: retoma las tareas cortadas cada ${PASADA_MIN} min (DF-109).`,
 }
 
 /** `actuar`: vuelve a mirar (el estado pudo cambiar) y mueve: relevo por CAS, disparo, estado y avisos. */

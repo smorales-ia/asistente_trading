@@ -238,7 +238,7 @@ export function armarParte(d) {
     l.push(`**Trabajando (${t.trabajando.length})**`)
     if (!t.trabajando.length) l.push('- Ninguna.')
     else l.push(...lista(t.trabajando, (x) => `- #${x.id} · ${una(x.titulo, 90)} — etapa **${x.etapa}** · vuelta ${x.vueltas}/${MAX_VUELTAS}` +
-      ` · último avance ${x.ultimoCommit ? hace(x.ultimoCommit, ms) : 'sin fecha'}${x.quieta ? ' · ⚠️ quieta (la retoma el relanzador en ≤ 20 min)' : ''}${x.ultimoLatido?.estado === 'vivo' && !x.quieta ? ' · late' : ''}`))
+      ` · último avance ${x.ultimoCommit ? hace(x.ultimoCommit, ms) : 'sin fecha'}${x.quieta ? ' · ⚠️ quieta (la retoma el relanzador en ≤ 30 min)' : ''}${x.ultimoLatido?.estado === 'vivo' && !x.quieta ? ' · late' : ''}`))
     l.push('', `**En espera (${t.enEspera.length})** — frenos, DF-020: sin cupo o archivos tomados por otra tarea`)
     if (!t.enEspera.length) l.push('- Ninguna.')
     else l.push(...lista(t.enEspera, (x) => `- #${x.id} · ${una(x.titulo, 90)} — en **${x.etapa}** · ` +
