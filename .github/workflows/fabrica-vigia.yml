@@ -1,32 +1,42 @@
-# fabrica-vigia · vigía del motor de la factory y reanudador del motor de respaldo (DF-060).
+# fabrica-vigia · relanzador sin modelo (DF-109) y vigía del motor de la factory (DF-060).
 #
-# Cada hora (a los :22, lejos del Reanudador :52, adaptadores :45, issues :47 y recolector :15) corre
-# `node scripts/fabrica/motor.mjs vigia`, que:
-#   - con la etiqueta del interruptor puesta y trabajo pendiente, lanza fabrica-motor en modo reanudar (hace de
-#     reanudador del respaldo: la rutina «Reanudador» es de la cuenta principal);
-#   - mide si la cuenta principal se cayó (trabajo pendiente sin avance) y, solo con la variable
-#     FABRICA_MOTOR_AUTO=1, pone o quita el interruptor con histéresis (2 mediciones para cambiar, 6 h mínimas,
-#     vuelta de prueba con espera que se duplica). Con FABRICA_VIGIA_SIMULAR=1 solo dice qué haría;
-#   - guarda su estado en un comentario marcado del issue del parte diario y avisa ahí.
-# Seguridad: no tiene ninguna credencial de Claude (quien decide no es quien ejecuta); solo el token del workflow,
-# con permisos para comentar, poner o quitar la etiqueta y lanzar el motor. Nunca mergea, desbloquea ni re-etiqueta
-# issues, y no cambia de motor por fallas de una tarea (bloqueada, gate rojo).
+# Cada 20 min (a los :02, :22 y :42; lejos del Reanudador :52, adaptadores :45, issues :47 y recolector :15) y cuando
+# fabrica-relevo.yml avisa un relevo nuevo (workflow_dispatch con `issue`). Dos jobs, para no crear un deployment ni
+# cargar secretos en cada pasada:
+#   1. `vigia` (siempre, liviano, sin secretos ni environment): `node scripts/fabrica/relanzador.mjs decidir` mira, con
+#      un clon superficial, las ramas de las tareas, sus leases (`fabrica-latido/<N>`) y los issues, y dice si hay algo
+#      que mover (relevos sin reclamar, leases vencidos, esperas liberadas, señales de tanda, issues sin empezar). En la
+#      pasada de los :22 (o a mano, sin issue) también mide la cuenta principal como antes: `motor.mjs vigia` (con el
+#      interruptor puesto y trabajo pendiente lanza fabrica-motor; con FABRICA_MOTOR_AUTO=1 mueve el interruptor).
+#   2. `relanzar` (solo si el primero dijo `disparar=true`; environment `fabrica`, que solo acepta `main`):
+#      `relanzador.mjs actuar` vuelve a mirar, deja en relevo lo vencido (lease por CAS y push fast-forward: si algo
+#      late, no se toca), llama a la rutina «Fábrica» por issue (hasta 3 por pasada, nunca la misma antes de 30 min) y
+#      guarda su estado en la rama `fabrica-relanzador`.
+# Seguridad: ningún paso corre Claude. El primer job solo tiene el token del workflow (leer, comentar, lanzar el
+# respaldo); el segundo, además, los secretos del disparo (los mismos de fabrica-disparo) y `contents: write` para el
+# relevo y su estado. Nunca mergea, desbloquea ni re-etiqueta issues.
+# Costo (repos privados, 1 min mínimo por job): ~2.160 min/mes por proyecto el primer job + ~1 por relanzada (DF-109).
 
 name: fabrica-vigia
 
 on:
   schedule:
-    - cron: '22 * * * *' # cada hora, a los :22 UTC (GitHub puede atrasarlo unos minutos)
+    - cron: '2,22,42 * * * *' # cada 20 min (UTC; GitHub puede atrasarlo unos minutos)
   workflow_dispatch:
+    inputs:
+      issue:
+        description: Solo este issue (lo usa fabrica-relevo.yml para el relevo al tiro); vacío = pasada completa
+        required: false
+        default: ''
 
 permissions:
-  contents: read # leer las ramas de las tareas
-  issues: write # su comentario de estado, avisos y la etiqueta del interruptor
+  contents: read # leer las ramas de las tareas y sus leases
+  issues: write # el estado y los avisos del vigía del motor
   actions: write # lanzar fabrica-motor
-  pull-requests: read # contar los PR de la factory
+  pull-requests: read # contar los PR de la factory y leer la señal de las tandas
 
 concurrency:
-  group: fabrica-vigia
+  group: fabrica-vigia-${{ inputs.issue || 'pasada' }}
   cancel-in-progress: false
 
 jobs:
@@ -36,23 +46,92 @@ jobs:
     if: ${{ github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch }}
     runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
     timeout-minutes: 10
+    outputs:
+      disparar: ${{ steps.decidir.outputs.disparar }}
     steps:
-      - name: Traer el repo (de aquí salen el script y la config)
+      - name: Traer el repo (superficial; el script trae las ramas que mira)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
         with:
-          # Con credenciales (solo lectura): el vigía trae las ramas de las tareas con git. Aquí no corre ningún agente.
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Instalar Node (versión de .nvmrc)
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
         with:
           node-version-file: .nvmrc
 
+      - name: ¿Hay algo que relanzar?
+        id: decidir
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE: ${{ inputs.issue }}
+        run: |
+          if [ -f scripts/fabrica/relanzador.mjs ]; then
+            node scripts/fabrica/relanzador.mjs decidir --issue "${ISSUE:-}" --salida "$GITHUB_OUTPUT"
+          else
+            echo "La rama por defecto aún no trae el relanzador: solo el vigía." && echo "disparar=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: ¿Toca medir la cuenta principal? (la pasada de los :22, o a mano sin issue)
+        id: medir
+        env:
+          EVENTO: ${{ github.event_name }}
+          ISSUE: ${{ inputs.issue }}
+        run: |
+          minuto=$(date -u +%-M)
+          if { [ "$EVENTO" = "schedule" ] && [ "$minuto" -ge 20 ] && [ "$minuto" -lt 40 ]; } || { [ "$EVENTO" = "workflow_dispatch" ] && [ -z "${ISSUE:-}" ]; }; then
+            echo "medir=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "medir=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Vigía del motor
+        if: ${{ steps.medir.outputs.medir == 'true' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           FABRICA_MOTOR_AUTO: ${{ vars.FABRICA_MOTOR_AUTO }}
           FABRICA_VIGIA_SIMULAR: ${{ vars.FABRICA_VIGIA_SIMULAR }}
-        run: node scripts/fabrica/motor.mjs vigia
+        run: |
+          # motor.mjs mira si cada rama ya entró a la integración: necesita la historia completa.
+          git fetch --quiet --unshallow origin || true
+          node scripts/fabrica/motor.mjs vigia
+
+  relanzar:
+    name: relanzar
+    needs: vigia
+    if: ${{ needs.vigia.outputs.disparar == 'true' }}
+    runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
+    timeout-minutes: 10
+    environment: fabrica
+    permissions:
+      contents: write # el relevo en la rama de la tarea, el lease y el estado del relanzador
+      issues: write # el aviso de «cuenta sin cupo» en el parte diario
+      pull-requests: read # la señal de las tandas
+    concurrency:
+      group: fabrica-relanzador-${{ inputs.issue || 'pasada' }}
+      cancel-in-progress: false
+    steps:
+      - name: Traer la rama por defecto (de aquí sale el script; superficial)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA, AM2)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Relanzar lo cortado
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE: ${{ inputs.issue }}
+          FABRICA_FIRE_URL: ${{ secrets.FABRICA_FIRE_URL }}
+          FABRICA_FIRE_TOKEN: ${{ secrets.FABRICA_FIRE_TOKEN }}
+          FABRICA_FIRE_URL_PRO: ${{ secrets.FABRICA_FIRE_URL_PRO }}
+          FABRICA_FIRE_TOKEN_PRO: ${{ secrets.FABRICA_FIRE_TOKEN_PRO }}
+          DISPARO_SIMULAR: ${{ vars.FABRICA_DISPARO_SIMULAR }}
+        run: node scripts/fabrica/relanzador.mjs actuar --issue "${ISSUE:-}"

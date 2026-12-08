@@ -1,0 +1,24 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "bloque": "2/9",
+  "pendientes": [],
+  "descartes": [],
+  "deuda_baja": [
+    "rev-seguridad · packages/backtest/src/datos/dukascopy.test.ts:59 — el caso C4 no afirma wafMode 'off' ni wafTokenCache false; el test no está mal (C4 se cumple), es endurecimiento: llevarlo al bloque INT-1 (probador-rojo) para que una edición futura no vuelva a encender el navegador sin que falle un test",
+    "rev-seguridad · packages/backtest/src/datos/manifiesto.ts:44 — validar cada entrada (path bajo data/raw/ sin `..`, sha256 de 64 hex) antes de que RF-17/RF-18 traigan el manifiesto desde Storage; resolver en el bloque 7 u 8 (coincide con rev-codigo manifiesto.ts:44)",
+    "rev-seguridad · packages/backtest/src/datos/binance.ts:43 — tope `maxOutputLength` en inflateRawSync",
+    "rev-seguridad · pnpm-lock.yaml:837 — playwright-core transitivo de dukascopy-node: va en «Pendientes» del PR (ya anotado en 03-construccion.md «Notas para el PR»)",
+    "rev-codigo · packages/backtest/src/datos/descargar.ts:153 — avisar en stdout los meses anotados vacíos en data/meses-sin-datos.json",
+    "rev-codigo · packages/backtest/src/eventos/eventos.ts:49 — no cachear páginas que no producen filas, o documentar cómo refrescar",
+    "rev-codigo · packages/backtest/src/datos/dukascopy.ts:34 — leer la versión una vez y tipar INSTRUMENTOS sin `as never`"
+  ],
+  "verificado": [
+    "04-gate.json ok: true, sha 480a501 = commit del fix de la vuelta 2; `git diff --name-only 480a501 HEAD` solo lista archivos de .fabrica/tareas/7/",
+    "Pendiente de la vuelta 1 cerrado: `grep -n \"wafMode: 'off'\\|wafTokenCache: false\" packages/backtest/src/datos/dukascopy.ts` → líneas 65 y 66; `git diff a373867 480a501` fuera de .fabrica: solo dukascopy.ts, +4 líneas, ningún test tocado",
+    "03-construccion.md «Notas para el PR» anota playwright-core transitivo y que activar el modo WAF es decisión de Sergio, como pedía el pendiente",
+    "Revisores del carril sin-ui (alcance.mjs ver 7: seguridad y código; ux y ui omitidos a propósito): ambos `aprobado`, solo bajas; ninguna alta ni media abierta",
+    "Cn de RF-03 y RF-04: cubiertos en la vuelta 1 (45 casos en src/datos, src/velas y src/eventos; C21, C22 por comando y RF-04 · C22 por grep de cli.ts) y el gate de la vuelta 2 los mantiene verdes (backtest 58/58, radar-core 23/23)",
+    "alcance.mjs verificar 7: CE1 OK (153 archivos en la spec o la carpeta de la tarea), CE2 OK, CE3 OK; criterios estándar CUMPLE"
+  ]
+}

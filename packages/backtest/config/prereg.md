@@ -1,0 +1,131 @@
+# Pre-registro del backtest · Tanda 1 (RN-25)
+
+Este documento, junto con `params.yaml`, `criteria.yaml` e `instruments.yaml` de esta carpeta, queda congelado antes de
+la primera corrida. El hash de abajo es el `canonicalHash` de los tres yaml (como objetos) y de este texto sin la línea
+del hash; lo calcula y lo escribe `pnpm backtest prereg` (RF-02). Si cambia cualquier valor o cualquier palabra, cambia
+el hash. La firma es el merge del PR de la Tanda 1 a `dev`: el workflow de la corrida llama `firmar_preregistro()` antes
+de cualquier bloque (RF-18), y la firma no se repite.
+
+canonical_hash: c063dcc704c03ac95da61799d937d6a2c3743c81a1811eec2cd1bd61b96daf35
+
+## Reglas
+
+Las reglas exactas son las de la Spec §5 con los valores de `params.yaml`; aquí van en una línea cada una.
+
+- **Capital (RN-01):** 5.000 USD; la corrida base se repite con 3.000 USD para ver qué deja de ser ejecutable.
+- **Riesgo (RN-02):** 1 % por operación con escalera por drawdown (0–4 % → 1 %, 4–6 % → 0,75 %, 6–8 % → 0,5 % y sin
+  entradas el resto del mes, ≥ 10 % → cero y revisión); 3 pérdidas seguidas → 0,5 % hasta 2 ganancias; 5 → una semana
+  de pausa; semana a −3 % → sin entradas; máximo 2 entradas por día y 4 por semana.
+- **Tamaño (RN-03):** `pasos = floor(riesgo ÷ (distancia × valor_por_paso))`; la operación se salta si el riesgo real
+  queda fuera de 0,7–1,1 % o el margen supera el 25 % del capital libre.
+- **Portafolio (RN-04):** máximo 3 posiciones y 1 por clúster en la misma dirección; `risk_on` = S&P, Nasdaq y BTC;
+  `anti_usd` = EUR/USD largo, oro largo y largos risk-on; riesgo abierto + 1 % ≤ 3 %; riesgo neto en dirección USD ≤ 2 %;
+  margen usado ≤ 30 %; nocional total ≤ 3×.
+- **Timeframe (RN-05):** el diario es el principal; el 4h gana solo con las cuatro condiciones de RN-05.
+- **Entrada, stop y objetivo (RN-06, RN-07, RN-08):** orden stop en el extremo del tramo ± 0,1 ATR; stop en el extremo
+  del tramo o 1,5 × ATR(14), el más amplio, con tope de 2,5 % del precio en índices y oro y 1,2 % en EUR/USD; objetivo
+  2R (E3: media de Bollinger, exigiendo ≥ 1,0R).
+- **Salidas (RN-10, RN-11):** día 15 sin +1R → cerrar; día 25 → cerrar siempre; cierre diario contra la EMA50 → cerrar
+  (E1 y E2).
+- **Fin de semana (RN-12, RN-37):** sin llenados nuevos en índices, oro y plata el viernes: la señal del jueves no se
+  coloca y la del viernes se coloca el domingo 20:00–21:00, con validez hasta el cierre del lunes; riesgo abierto en CFD
+  cruzando el fin de semana ≤ 2 %.
+- **Dirección (RN-14):** largos y cortos en índices, oro y EUR/USD; BTC solo largos (spot).
+- **Costos y financiación (RN-15, RN-16):** el valor alto del rango de costos y las tasas de `instruments.yaml`.
+- **Indicadores (RN-18):** semilla Pine (EMA y RMA sembradas con la SMA; desviación poblacional en Bollinger).
+- **Estrategias (RN-20, RN-21, RN-22):** E1 pullback en tendencia, E2 ruptura con expansión de rango y E3 reversión en
+  rango, con los parámetros base de `params.yaml`; nunca parámetros por activo (RN-23).
+- **Períodos (RN-24):** diseño 2005-01-01 a 2018-12-31 (BTC 2017–2021); prueba 2019-01-01 a 2026-11-01, una sola
+  corrida; no vistos: todo el histórico de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros.
+
+## Variantes permitidas
+
+Son los únicos grados de libertad, declarados de antemano. Se eligen en el diseño y quedan fijas.
+
+- **Gestión (RN-09):** `sin_be`, `be_1r`, `be_1_5r`, `trailing_2atr_tras_1r`; se elige la mejor en el agregado
+  in-sample por estrategia.
+- **Veto macro (RN-13):** con y sin veto (24 h antes de FOMC, CPI y NFP); si empeora el PF, se quita.
+- **Robustez (RN-28, RN-31):** las 6 variantes ±20 % de `params.robustez.variantes` (stop a 1,2 y 1,8 ATR; ATR de 12 y
+  16 velas; objetivo a 2,4R; filtro «sin tendencia» de E3 a 1,2 ATR), iguales para las tres estrategias; pasa o no pasa,
+  nunca se adopta una variante.
+
+## Criterios
+
+Los umbrales están en `criteria.yaml`: diseño agrupando los 5 activos (RN-28), robustez (RN-28, RN-31), no vistos
+(RN-28), fuera de muestra una sola vez (RN-29), decisión final y Puerta 1 (RN-30) y elección de timeframe (RN-05).
+Todos deben cumplirse; no hay compensación ni categoría intermedia. Un fuera de muestra negativo descarta sin
+discusión (RN-25).
+
+## Expectativa a 6 meses
+
+Resultado base del backtest: 0 o 1 estrategias aprueban. Resultado esperado a 6 meses con capital real: −8 % a +5 %
+con 30–60 operaciones, estadísticamente indistinguible de cero. El éxito a 6 meses se mide por proceso (adherencia,
+coincidencia con el backtest, horas invertidas), no por resultado (Spec §1.4).
+
+## Respuestas del panel (28-nov-2026)
+
+Lo que la Spec no daba (antes `null`) o era un supuesto lo respondió un panel de expertos: trader de swing y riesgo,
+especialista en CFD de OANDA y datos de mercado, y arquitecto del backtest. Usaron la Spec y páginas públicas de OANDA,
+del NY Fed, del BCE y de Binance, leídas el 28-nov-2026. Ninguna regla de trading (RN) cambia. El porqué de cada valor y
+qué pasa si está mal están en `docs/_planes/RESPUESTAS_TANDA1-20261128.md`.
+
+**Supuestos confirmados (no eran null):**
+- `instruments.activos.usdjpy.permite_corto`: `true` (forex CFD como EUR/USD; RN-14).
+- `instruments.activos.xagusd.permite_corto`: `true` (metal CFD como el oro; RN-14).
+- `instruments.activos.ethusdt.permite_corto`: `false` (spot como BTC; RN-14, RT-11).
+- `params.gestion.variantes`: el nombre de RN-09, `trailing_2atr_tras_1r` (RF-06 lo abrevia `trailing_2atr`).
+
+**Escalera (RN-02):** `params.riesgo.escalera.3.riesgo_pct` = `0.5`, con `sin_entradas_resto_mes: true`. El tramo
+6–8 % rige hasta el umbral de revisión del 10 %; es lo que ya hace el motor. Fuente: Spec RN-02.
+
+**Robustez (RN-26, RN-28, RN-31):** `params.robustez.variantes` = `stop.atr_mult` 1,2 y 1,8; `stop.atr_periodo` 12 y
+16; `objetivo.r` 2,4; `e3.sin_tendencia_atr` 1,2. La lista es una sola para las tres estrategias, así que se eligieron
+parámetros que el motor sí lee y que mueven a las tres (cuatro variantes) o a la que más se juega en ellos (las dos
+últimas): cada estrategia enfrenta cinco variantes reales. Fuente: criterio del panel sobre RN-31 y `matriz/plan.ts`.
+
+**Tasas (RN-16, RN-17):** `tasa_revisada_el` = `"2026-11-28"` en los 9 activos; `tasa_fuente` en cada activo.
+
+| Activo | Largo | Corto | Fuente |
+|---|---|---|---|
+| spx, ndx | 6,39 | −1,39 | Spec RN-16 (sin cambio; SOFR vigente 3,95 %, NY Fed 2026-11-25) |
+| xauusd | 6 | 1,0 (paga) | largo Spec RN-16; corto: admin fee 1 % de OANDA, sin contar abono |
+| eurusd | 2,9 | −0,9 | Spec RN-16 |
+| btcusdt, ethusdt | 0 | 0 | Spec RN-16: spot sin financiación |
+| dax | 4,95 | 0,1 (paga) | OANDA índices: €STR ± 2,5 %; €STR 2,445 % (BCE, 2026-11-26) |
+| usdjpy | −1,5 (recibe) | 4,0 (paga) | OANDA forex: swap ± 1 %; SOFR 3,95 % − BoJ 1,25 % |
+| xagusd | 6 | 1,0 (paga) | como el oro: OANDA trata igual oro y plata (admin fee 1 %) |
+
+**Tamaño (RN-03):** `valor_por_paso` en USD por 1,0 de precio por paso; `margen_pct` es el margen retail de OANDA, el
+más exigente publicado (el de la cuenta BVI es menor); `minimo_nocional` = 0 en OANDA, que fija mínimos en unidades.
+
+| Activo | Paso | Valor por paso | Mínimo nocional | Margen % | Fuente |
+|---|---|---|---|---|---|
+| spx, ndx | 0,01 USD/pt | 0,01 | 0 | 5 | OANDA: 1 unidad = 1 USD/pt; retail 20:1 |
+| xauusd | 0,1 oz | 0,1 | 0 | 5 | OANDA: 1 unidad = 1 oz; retail 20:1 |
+| eurusd | 0,01 lote | 1000 | 0 | 3,33 | D-02: 0,01 lote = 1.000 EUR; retail 30:1 |
+| btcusdt | 0,00001 BTC | 0,00001 | 5 | 100 | Binance stepSize y minNotional; spot sin apalancamiento |
+| dax | 0,01 EUR/pt | 0,011 | 0 | 5 | 0,01 EUR × 1,10 USD/EUR; retail 20:1 |
+| usdjpy | 0,01 lote | 6,4 | 0 | 3,33 | 1.000 JPY ÷ 156 JPY/USD; retail 30:1 |
+| ethusdt | 0,0001 ETH | 0,0001 | 5 | 100 | Binance stepSize y minNotional; spot sin apalancamiento |
+| xagusd | 1 oz | 1 | 0 | 10 | OANDA: mínimo 1 oz en plata; retail 10:1 |
+
+**Costos, topes de stop y cierre de sesión (RN-07, RN-15, RN-19):**
+
+| Activo | Costo por lado | Tope de stop | Cierre diario UTC (invierno / verano) |
+|---|---|---|---|
+| dax | 2,5 pt (spread OANDA desde 1,2 pt, ×2 como el S&P) | 2,5 % (índice) | 22:00 / 21:00 (17:00 NY, D-03) |
+| usdjpy | 0,016 en precio = 1,6 pips JPY | 1,2 % (forex) | sin cambio |
+| ethusdt | 0,15 % (como BTC) | sin tope | 00:00 / 00:00 (vela de Binance) |
+| xagusd | 0,05 USD (2 × spread típico) | 2,5 % (metal, como el oro) | sin cambio |
+| btcusdt | sin cambio | sin tope | 00:00 / 00:00 (vela de Binance) |
+
+`instruments.activos.btcusdt.stop_tope_pct` y `instruments.activos.ethusdt.stop_tope_pct` quedan en `null` a propósito:
+`null` = sin tope. RN-07 no da tope a cripto spot y el tamaño ya lo acota RN-03. El costo del USD/JPY va en unidades de
+precio porque el motor convierte los pips con 0,0001, que es el pip del EUR/USD y no el de los pares con yen.
+
+**Fuentes leídas el 2026-11-28:** oanda.com/bvi-en/cfds/financing-costs · help.oanda.com/bvi/en/faqs/financing-costs.htm
+· oanda.com/uk-en/trading/financing-costs · help.oanda.com/bvi/en/faqs/margin-rules-bvi.htm ·
+oanda.com/uk-en/trading/spreads-margin · help.oanda.com/bvi/en/faqs/minimum-trade-size.htm ·
+help.oanda.com/au/en/faqs/minimum-trade-size.htm · oanda.com/bvi-en/cfds/hours-of-operation ·
+oanda.com/uk-en/trading/our-pricing · markets.newyorkfed.org (SOFR) · ecb.europa.eu (€STR) · api.binance.com
+(exchangeInfo BTCUSDT y ETHUSDT).

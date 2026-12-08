@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T12:30:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carpeta de una tarea · §Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "seccion": "§3 Alcance · §5 Criterios", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · gate", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Tests y gate · §Qué mira el auditor", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Qué mira el auditor", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "leccion",
+      "resumen": "El «Verifica» de C12 nombra un describe('#46 · …') que el test no usa: vive en «descargar · orden completa» como «#46 · C12 · …».",
+      "sintoma": "Al buscar el caso por el locador de la spec no aparece bajo ese describe; sí corre y pasa con otro padre.",
+      "causa_raiz": "La spec fijó el nombre del describe antes de que el probador decidiera reutilizar el describe existente del archivo (comparte el servidor falso y RANGO).",
+      "prevencion": "En el «Verifica» de una spec, fijar solo el nombre del `it` (con el #issue delante) y no el describe cuando el caso va en un archivo que ya tiene un describe que reutilizar.",
+      "firma": "spec/locador-verifica-describe",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/descargar.test.ts", "linea": 206, "extracto": "it('#46 · C12 · Yahoo, un pedido por serie en la orden completa'" },
+        { "comando": "pnpm --filter backtest exec vitest run src/datos/descargar.test.ts --reporter=verbose", "extracto": "✓ descargar.test.ts > descargar · orden completa > #46 · C12 · Yahoo, un pedido por serie en la orden completa" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "regla_aplicada",
+      "resumen": "La ceguera bloqueó un `ls` de `aprendizajes/`; no se rodeó: se leyó solo el schema con Read y se escribió la captura con Write.",
+      "firma": "factory/ceguera-auditor-carpeta",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "ls .fabrica/tareas/46/aprendizajes/", "extracto": "Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): «.fabrica/tareas/46/aprendizajes/» es una carpeta con informes que el auditor ciego no lee" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node --test .claude/hooks/ceguera.check.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

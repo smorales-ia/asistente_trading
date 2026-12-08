@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 32,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk77dsggGavXurwNUeA",
+  "fecha": "2026-12-05T03:29:59Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 29,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "La recepción propuso los archivos de descarga y el redactor de la spec los corrigió por los de velas (origen.ts, construir.ts): la spec es la que fija el alcance real, no la lista probable de la recepción.",
+      "firma": "recepcion/archivos-probables-vs-spec",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/alcance.mjs ver 32", "extracto": "desde recepcion: datos/binance.ts; desde spec: velas/origen.ts, construir.ts, alinear.ts" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

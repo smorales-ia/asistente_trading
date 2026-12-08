@@ -1,0 +1,37 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "tarea": 7,
+  "bloque": "3/9",
+  "vuelta": 2,
+  "sha_revisado": "1911fea",
+  "resumen": "Primera revisión de seguridad del bloque 3 (en la vuelta 1 el gate salió rojo y la revisión se omitió). Diff del bloque frente al cierre del bloque 2 (bf7f9e5): 28 archivos, todos bajo packages/radar-core/ (motor/*.ts, sus tests, fixtures/casos/e1–e3.json, mod.ts) y packages/backtest/src/eventos/cargar.ts + cargar.test.ts; +3.185 líneas, 0 borradas. Desde la construcción v1 (b4da679) solo cambiaron escalera.test.ts y simular.test.ts (b83725e, 5 líneas); 5792302 y 1911fea tocan solo .fabrica/tareas/7/. Releído entero cada archivo: sin secretos en código, tests, fixtures ni informes; sin .env*, package.json, lockfile ni tsconfig tocados; sin refs ni URLs de Supabase o n8n; sin cambios en .claude/, .github/, hooks ni *.check.mjs; packages/backtest/config/** intacto; ninguna escritura a la base, al orquestador ni a disco desde radar-core; cargar.ts solo lee archivos locales y los tests escriben únicamente en carpetas mkdtempSync del tmpdir; sin red en tests ni en código (grep de fetch/http vacío salvo una URL ficticia de federalreserve.gov como dato de prueba). radar-core/src/motor cumple RT-01 y RNF-02: sin Date.now, Math.random, process.env, new Date() sin argumento ni imports node:/npm:/jsr: (grep código 1); mod.ts solo relativos .ts; deno:check verde en el gate. Las decisiones de riesgo (escalera, portafolio, tamaño, stop solo a favor) viven en radar-core (Spec §1.5 reglas 2, 5 y 8). Sin carpeta adjuntos/ ni 00-adjuntos.md: FA-147 no aplica. Queda una baja de endurecimiento en cargar.ts.",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/eventos/cargar.ts",
+      "linea": 20,
+      "detalle": "`cargarEventosMacro(dirEventos, eventos)` arma la ruta con `join(dirEventos, `${evento}.csv`)` (líneas 20–21) sin acotar el nombre: `eventos` llega como `readonly string[]` desde `veto_macro.eventos` de params.yaml (opcionesVetos, líneas 59–61, solo comprueba que sean strings). Un nombre con `..` o `/` leería un archivo fuera de `events/`. Hoy no hay vector real: params.yaml es pre-registro bajo candado (riesgo alto) y nadie llama a cargar.ts fuera de su test (grep: solo cargar.ts y cargar.test.ts); si el archivo ajeno se lee, falla en el encabezado (línea 27) sin devolver su contenido, y el error solo nombra el archivo y la carpeta. RF-04 ya exporta la lista cerrada `EVENTOS` y el tipo `Evento` en eventos.ts:12–13, que este módulo no reutiliza (FA-125).",
+      "sugerencia": "Código (constructor, en un bloque posterior o INT-1, cuando RF-10 enganche opcionesVetos): tipar `eventos` como `readonly Evento[]` reutilizando `EVENTOS` de './eventos.ts', o rechazar nombrando el valor cuando no calce con `/^[a-z0-9_-]+$/` antes del `join` (línea 21). No cambia ningún criterio de RF-07 ni el veredicto del bloque."
+    }
+  ],
+  "verificado": [
+    "git log origin/dev..HEAD: HEAD 1911fea (gate v2) ← 5792302 (informe de construcción v2) ← b83725e (tests corregidos por el probador-rojo) ← a1acb57, 9fe6167, a3d1dad (informes v1) ← b4da679 (construcción v1) ← 3bc5324 (tests en rojo) ← c080a9e (mezcla dev) ← bf7f9e5 (cierre del bloque 2)",
+    "git diff --stat bf7f9e5..HEAD -- . ':(exclude).fabrica': 28 archivos, 3.185 inserciones, 0 borrados; todos bajo packages/radar-core/ y packages/backtest/src/eventos/",
+    "git diff --stat b4da679..HEAD -- . ':(exclude).fabrica': escalera.test.ts (+2 −1) y simular.test.ts (+3 −1); 03-construccion.md dice la verdad: la vuelta 2 no cambió código",
+    "git show --stat 5792302 y 1911fea: solo .fabrica/tareas/7/ (03-construccion.md, estado.json, tanda.md, aprendizajes/); 04-gate.json ok true con sha 5792302 y 10 pasos en verde, incluido deno:check sobre mod.ts",
+    "git diff --name-only bf7f9e5..HEAD | grep package.json|pnpm-lock|tsconfig|deno.json → vacío: sin dependencias nuevas ni configuración tocada en el bloque",
+    "Líneas agregadas del bloque (sin .fabrica ni lockfile): grep -i de sb_secret|sb_publishable|service_role|Bearer|x-api-key|api[_-]?key|token|password|webhook|secret|eyJ…|hooks.slack|AKIA|-----BEGIN → vacío",
+    "grep de vhqszrayahmkgaeofhvr|dhlwmeqvybuzncdsmpxd|supabase.co|railway|n8n|https?:// en las líneas agregadas de packages/: solo cargar.test.ts:14 `https://www.federalreserve.gov/ejemplo` (dato inventado de una fila CSV; dominio público, sin clave)",
+    "git diff --name-status origin/dev...HEAD | grep -i '\\.env' → vacío; git diff --name-only bf7f9e5..HEAD fuera de packages/ y .fabrica/ → vacío (sin .claude/, .github/, hooks ni *.check.mjs)",
+    "Pureza RT-01/RNF-02: grep -rnE 'Date\\.now|Math\\.random|process\\.env|new Date\\(\\)|from (node:|npm:|jsr:)|require\\(|fetch\\(|import\\(' en packages/radar-core/src/motor sin tests → código 1 (nada); tipos.ts:191 `new Date(ms)` lleva argumento y tipos.ts:192 usa Date.UTC (aritmética determinista); imports no relativos en radar-core/src sin tests → código 1",
+    "Red y disco en tests: grep de fetch|http|node:https|adjuntos|.env en los 13 tests → solo la URL ficticia de cargar.test.ts:14; escrituras solo con mkdtempSync(join(tmpdir(), 'rf07-…')) en cargar.test.ts:18 y :66; ningún test de radar-core toca el disco",
+    "Escrituras en src (no test): grep writeFile|mkdir|rmSync|unlink en packages/radar-core/src/motor y packages/backtest/src/eventos/cargar.ts → ninguna; cargar.ts solo existsSync/readFileSync (líneas 22–23)",
+    "Datos personales: grep de correos, RUT y teléfonos chilenos en fixtures/casos/*.json, motor/ y cargar.* → código 1; fixtures con ids idx-prueba, fx-prueba, oro-prueba, btc-prueba y nota «datos inventados»; sin strings de ≥ 32 caracteres (posibles tokens) en los JSON",
+    "Mensajes de error: simular.ts (79–103, 126), gestion.ts (65–67, 112), tamano.ts:39, costos.ts:7, vetos.ts:15, cargar.ts (22–31, 41–46, 60) nombran id de activo, fecha, índice, archivo o clave de params.yaml; ningún secreto, ruta de ambiente ni contenido de archivo ajeno. Son errores de CLI/motor, no mensajes de pantalla (no aplica el canónico)",
+    "Spec §1.5: la escalera (escalera.ts:9–14, riesgo 1 % con escalones 0,75/0,5/0), los límites de 3 posiciones y 1 por clúster (portafolio.ts:8–16, 57–66), el stop solo a favor (gestion.ts:116–120) y la salida sin mirar el futuro (casos.test.ts C30, gestion.test.ts C14) viven en radar-core; no hay copia en backtest ni en pantalla",
+    "packages/backtest/config/** y supabase/** sin cambios en el bloque (no aparecen en git diff --name-only bf7f9e5..HEAD); sin escritura posible a iapro-dev, iapro-qa ni prd",
+    "ls .fabrica/tareas/7/adjuntos/ → No such file or directory; sin 00-adjuntos.md: FA-147 no aplica",
+    "FA-125: eventos.ts:12–13 exporta `Evento` y `EVENTOS` (lista cerrada fomc|cpi|nfp) que cargar.ts no reutiliza; base del único hallazgo (baja)"
+  ]
+}

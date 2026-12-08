@@ -160,7 +160,15 @@ export function probar({ raiz = RAIZ_FABRICA } = {}) {
       lineas.push(`brain:check: ${brainOk ? 'ok' : `falla (código ${b.status})`}`)
       if (!brainOk) lineas.push(cola(`${b.stdout ?? ''}${b.stderr ?? ''}`))
     }
-    return { codigo: pruebasOk && brainOk ? 0 : 1, salida: `${lineas.join('\n')}\n` }
+    // 5. El libro mayor sembrado y el cerebro de la fábrica medido en el proyecto armado (issue #10): las pruebas corren
+    // con la marca del proyecto mínimo, así que el caso de proyecto-minimo.check.mjs que lo mide no se registra aquí.
+    const libro = fs.existsSync(path.join(destino, '.fabrica', 'aprendizajes', 'registro.json'))
+    const c = spawnSync(process.execPath, [path.join(destino, ...'scripts/fabrica/cerebro.mjs'.split('/')), 'comprobar', '--raiz', destino],
+      { cwd: destino, encoding: 'utf8', env: entornoLimpio(), maxBuffer: 64 * MB })
+    const cerebroOk = libro && c.status === 0
+    lineas.push(`libro mayor: ${libro ? 'ok' : 'falla (instalar.mjs nuevo no lo sembró)'}`, `cerebro: ${c.status === 0 ? 'ok' : `falla (código ${c.status})`}`)
+    if (c.status !== 0) lineas.push(cola(`${c.stdout ?? ''}${c.stderr ?? ''}`))
+    return { codigo: pruebasOk && brainOk && cerebroOk ? 0 : 1, salida: `${lineas.join('\n')}\n` }
   } catch (e) {
     if (!(e instanceof ErrorPrueba)) throw e
     lineas.push(`no se pudo probar la fuente: ${e.message}`)

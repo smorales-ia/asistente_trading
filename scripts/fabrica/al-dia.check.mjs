@@ -152,3 +152,12 @@ test('F11 · fabrica-al-dia.yml: en el push a dev pasa los archivos del push al 
   assert.match(codigo, /compare\/\$ANTES\.\.\.\$DESPUES/)
   assert.match(codigo, /--cambios "\$RUNNER_TEMP\/cambios\.txt"/)
 })
+
+test('DF-109 · con el lease de la tarea vivo (una sesión todavía late), su rama no se toca', () => {
+  const vivo = decidirPR(pr({ lease_vivo: true, atras: 3 }), { evento: 'push', puedeGate: true })
+  assert.equal(vivo.accion, 'nada')
+  assert.match(vivo.motivo, /lease vivo/)
+  const pedido = decidirPR(pr({ lease_vivo: true, atras: 3, etiquetas: [ETQ_ACTUALIZAR] }), { evento: 'etiqueta', etiqueta: ETQ_ACTUALIZAR, puedeGate: true })
+  assert.equal(pedido.accion, 'avisar')
+  assert.equal(decidirPR(pr({ lease_vivo: false, atras: 3 }), { evento: 'push', puedeGate: true }).accion, 'actualizar')
+})

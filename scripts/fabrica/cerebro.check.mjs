@@ -182,7 +182,15 @@ test('FB-04 · C3 · toda regla de la fábrica y toda regla citada tiene su FA',
 
 // ── C5 ──────────────────────────────────────────────────────────────────────────────────────────
 test('FB-04 · C5 · la regla que pasa deja su lápida y la de proyecto no se mueve', () => {
-  const con = (lineas) => ({ ...completo(), 'docs/brain/reglas/comandos.md': `# Comandos\n\n${lineas}\n- **${RO}91 · Regla del proyecto.** texto\n` })
+  // La regla 89 (también pasada, con su lápida) prueba que este es el proyecto de origen aunque la 90 esté mal (issue #10).
+  const libro = JSON.parse(registro())
+  libro.firmas['metodo/ro-89'] = { ro: `${RO}89`, alcance: 'factory', escalon: 'regla', origen: 'siembra', ocurrencias: [] }
+  const con = (lineas) => ({
+    ...completo(),
+    '.fabrica/brain/README.md': readme({ reglas: [`| 89 | ${FA}01 | sí |`, `| 90 | ${FA}01 | sí |`, `| 91 | ${FA}02 | no |`] }),
+    '.fabrica/aprendizajes/registro.json': JSON.stringify(libro, null, 2),
+    'docs/brain/reglas/comandos.md': `# Comandos\n\n- **${RO}89 · pasó a ${FA}01 el 2026-11-22.**\n${lineas}\n- **${RO}91 · Regla del proyecto.** texto\n`,
+  })
   const sano = comprobar(repo(con(`- **${RO}90 · pasó a ${FA}01 el 2026-11-22.**`)))
   assert.equal(sano.codigo, 0, JSON.stringify(sano.problemas))
   assert.deepEqual(clase(sano, 'sin-lapida'), [])
@@ -341,6 +349,39 @@ test('FB-04 · C12 · sin el cerebro del proyecto solo revisa el de la fábrica'
   assert.ok(clase(rota, 'cita-rota').length >= 1, 'sigue revisando las citas rotas')
   const formato = comprobar(repo({ ...soloFabrica(), '.fabrica/brain/decisiones/DF-7-x.md': '# x\n' }))
   assert.ok(clase(formato, 'formato').length >= 1, 'sigue revisando el formato')
+})
+
+// ── C14 · issue #10 ─────────────────────────────────────────────────────────────────────────────
+test('FB-04 · C14 · en un proyecto que no es el origen (libro semilla) la tabla no se cruza con sus reglas ni sus ADR', () => {
+  const semilla = JSON.stringify({ version: 1, semilla: '2026-12-01', tareas_procesadas: [], firmas: {
+    'comandos/ro-01': { ro: `${RO}01`, alcance: 'proyecto', escalon: 'regla', origen: 'siembra', ocurrencias: [] } } }, null, 2)
+  const otro = {
+    ...completo(),
+    '.fabrica/aprendizajes/registro.json': semilla,
+    // sus propias reglas 01 y 90 (mismos números que la tabla, otras reglas) y su propia decisión 950 sin flecha
+    'docs/brain/reglas/comandos.md': `# Comandos\n\n- **${RO}01 · Gestor de paquetes.** texto\n- **${RO}90 · Otra regla suya.** texto\n`,
+    [`docs/brain/decisiones/${ADR}950-prueba.md`]: `# ${ADR}950 · Suya\n\ntexto sin flecha\n`,
+  }
+  const r = comprobar(repo(otro))
+  assert.equal(r.codigo, 0, JSON.stringify(r.problemas))
+  // un libro viejo sin marca (sembrado a mano) con la regla 90 de alcance factory, «sí» en la tabla, pero
+  // sin la lápida «pasó a» en sus temas: que calce el número no lo hace origen
+  const radar = comprobar(repo({ ...otro, '.fabrica/aprendizajes/registro.json': registro() }))
+  assert.equal(radar.codigo, 0, JSON.stringify(radar.problemas))
+  // el origen lo prueba una lápida «pasó a» de la misma FA que la tabla: entonces sí se mide (otra FA no basta)
+  const origen = comprobar(repo({ ...otro, '.fabrica/aprendizajes/registro.json': registro(),
+    'docs/brain/reglas/comandos.md': `# Comandos\n\n- **${RO}90 · pasó a ${FA}01 el 2026-11-22.**\n- **${RO}91 · pasó a ${FA}02 el 2026-11-22.**\n` }))
+  assert.ok(clase(origen, 'movida-de-proyecto').length >= 1, `el origen sigue midiendo · ${JSON.stringify(origen.problemas)}`)
+  assert.ok(clase(origen, 'sin-flecha').length >= 1, 'el origen sigue pidiendo la flecha')
+  const otraFa = comprobar(repo({ ...otro, '.fabrica/aprendizajes/registro.json': registro(),
+    'docs/brain/reglas/comandos.md': `# Comandos\n\n- **${RO}90 · pasó a ${FA}02 el 2026-11-22.**\n` }))
+  assert.equal(clase(otraFa, 'sin-flecha').length, 0, 'una lápida de otra FA no prueba el origen')
+  // un libro ilegible (o con BOM) no apaga las comprobaciones en silencio
+  const roto = comprobar(repo({ ...completo(), '.fabrica/aprendizajes/registro.json': '{ roto' }))
+  assert.equal(roto.codigo, 1)
+  assert.ok(clase(roto, 'formato').some((x) => /no es JSON válido/.test(x.detalle ?? JSON.stringify(x))), JSON.stringify(roto.problemas))
+  const conBom = comprobar(repo({ ...completo(), '.fabrica/aprendizajes/registro.json': `\uFEFF${registro()}` }))
+  assert.equal(conBom.codigo, 0, JSON.stringify(conBom.problemas))
 })
 
 // ── C13 ─────────────────────────────────────────────────────────────────────────────────────────

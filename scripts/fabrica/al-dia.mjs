@@ -103,6 +103,9 @@ export function decidirPR(pr, { evento = 'push', etiqueta = null, puedeGate = fa
         comentario: `${MARCA}\n**Rama al día** · la tarea sigue en curso (etapa \`${pr.etapa}\`): no se toca su rama para no pisar el trabajo de la fábrica. El director mezcla \`${INTEGRACION}\` antes de abrir o cerrar el PR.` })
       : res('nada', `${plural(atras, 'commit', 'commits')} atrás, pero la tarea sigue en curso (etapa ${pr.etapa})`)
   }
+  // DF-109: si una sesión todavía late en el lease de la tarea, su rama no se toca (un push ajeno le rechazaría el suyo).
+  if (pr.lease_vivo === true) return res(pidio ? 'avisar' : 'nada', 'una sesión de la fábrica todavía trabaja la tarea (lease vivo)', pidio ? { quitar: [ETQ_ACTUALIZAR],
+    comentario: `${MARCA}\n**Rama al día** · una sesión de la fábrica todavía trabaja esta tarea: no se toca su rama ahora. Vuelve a poner la etiqueta en unos minutos.` } : {})
   if (!puedeGate) {
     return res('avisar', 'el gate no se puede lanzar solo todavía', { quitar: [ETQ_ACTUALIZAR],
       comentario: `${MARCA}\n**Rama atrasada** · le faltan ${plural(atras, 'commit', 'commits')} de \`${INTEGRACION}\`. Todavía no se actualiza sola: falta que la mejora DF-066 (gate lanzable por la fábrica) llegue a \`${CFG.repo.rama_produccion}\`.` })

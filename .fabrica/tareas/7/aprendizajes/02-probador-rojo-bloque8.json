@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T02:15:00Z",
+  "paso": "pruebas",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".fabrica/tareas/7/01-spec.md",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-01",
+      "tipo": "leccion",
+      "resumen": "El candado del probador-rojo no deja escribir el pgTAP (.test.sql) aunque la spec lo liste en su tabla de archivos; la spec debe mandarlo al constructor o dejarlo como verificación con comando.",
+      "firma": "spec/pgtap-fuera-del-candado",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "Write supabase/tests/0007_datos_mercado.test.sql",
+          "extracto": "Bloqueado por el candado de probador-rojo: fuera de lo que puede escribir (tests *.test.ts, *.test.tsx)"
+        }
+      ],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-02",
+      "tipo": "leccion",
+      "resumen": "Una spec que manda varias funciones sin nombrarlas obliga a fijar el contrato en el test; un solo despachador (ejecutarCorrida) con dobles inyectados cubre C9-C21 sin tocar cli.ts, que ejecuta main al importarse.",
+      "firma": "spec/api-sin-nombrar",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run packages/backtest/src/corrida",
+          "extracto": "Test Files 5 failed (5); Cannot find module './firmar.ts'; ENOENT backtest-corrida.yml"
+        }
+      ],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

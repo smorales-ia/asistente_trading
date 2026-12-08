@@ -1,0 +1,22 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/ci/backtest-corrida.yml",
+      "linea": 63,
+      "detalle": "El job `automatica` declara `permissions: contents: write` (líneas 63-65) para el paso del tag (línea 93-105). Con el input `modo = automatica` ese paso ya no corre (`if` en línea 94 exige `push`), pero el relanzamiento a mano sigue recibiendo un token con `contents: write` que ningún paso usa. GitHub Actions no permite condicionar `permissions` por evento, así que no es un error del cambio: es privilegio sobrante en el camino nuevo. Mitigantes verificados: `persist-credentials: false` (línea 73), ningún `${{` dentro de `run:` (test C25), `environment: dev` con rama permitida `dev` (docs/brain/ambientes.md línea 44) y repo privado. La spec §6 ya lo declara como riesgo aceptado.",
+      "sugerencia": "Aceptarlo como está (ya consta en la spec §6). Si algún día se quiere mínimo privilegio estricto, la opción es un tercer job `relanzar` con `permissions: { contents: read, issues: write }` que reutilice los mismos pasos; eso es otra tarea y amplía la superficie del archivo, no la reduce necesariamente."
+    }
+  ],
+  "verificado": {
+    "secretos": "ninguna línea agregada del diff (`git diff origin/dev...HEAD`) con token, clave, URL de webhook, `Bearer` ni `x-api-key`; ningún `.env*` agregado; `SUPABASE_SECRET_KEY` solo como `${{ secrets.* }}` en `env:` del job (sin cambios, líneas 67-68 y 147-148); en `orquestar.test.ts` la clave es `clave-de-prueba-123` y la URL `https://ejemplo.invalid` (valores de prueba obvios)",
+    "inyeccion": "el input nuevo `modo` es `type: choice` y solo se usa en expresiones `if:` (líneas 58 y 139), nunca dentro de `run:`; `inputs.bloque` sigue entrando por `env:` (línea 168); el test C25 sigue prohibiendo `${{`, `set -x`, `printenv` y `SUPABASE_SECRET_KEY` en todo `run`",
+    "datos_produccion": "el job `automatica` tiene `environment: dev` fijo (línea 62) e ignora `ambiente`; no hay camino a `iapro-qa` ni a prd desde el relanzamiento; `firmar_preregistro` (irreversible, RN-25) queda solo en `push` (línea 88) y el tag solo en `push && ya_firmado == '0'` (línea 94); `orquestar.ts:42-44` rechaza cualquier corrida sin pre-registro firmado y `oos.ts:72-73` se niega con `oos_corrido = true` (tests C6, C7 y C9 lo fijan con dobles); `concurrency` con `cancel-in-progress: false` evita dos corridas a la vez",
+    "tests_sin_red": "`orquestar.test.ts` stubbea `fetch` global para lanzar error (líneas 57-60) y usa un doble por llamada; `workflow.test.ts` solo lee archivos",
+    "artefacto_events": "`packages/backtest/events/{cpi,fomc,nfp}.csv` son `date_utc,event,source_url` (fechas macro públicas, hoy solo cabecera); repo privado (`gh api repos/... → private: true`), el artefacto lo ve solo quien ya lee el repo; misma acción `upload-artifact` por SHA que `results`",
+    "permisos_fabrica": "el diff no toca `.claude/`, `.github/`, hooks ni `*.check.mjs`; `.github/workflows/backtest-corrida.yml` no existe en la rama (la copia sigue siendo del PR #20)",
+    "adjuntos": "la tarea no trae adjuntos (no existe `.fabrica/tareas/30/adjuntos/`); en los informes solo aparece el handle público del responsable, que ya está en `factory.config.json`"
+  }
+}

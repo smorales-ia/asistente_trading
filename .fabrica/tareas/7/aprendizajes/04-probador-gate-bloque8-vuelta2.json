@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-11-28T02:40:00Z",
+  "paso": "gate",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Comandos, tests y dependencias", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "comandos y entorno", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos del gate y alcance", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate (completo y liviano), sin gate.entorno", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Carril, Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "bloque 8/9, RF-18 y §4 Archivos a tocar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "leccion",
+      "resumen": "Un log de pnpm install con ruta relativa a la raíz salió del repo; el candado no deja borrarlo.",
+      "sintoma": "Al limpiar el log de install con rm, el candado de probador-gate bloqueó el comando porque nombraba un archivo fuera de su alcance.",
+      "causa_raiz": "La ruta relativa de la redirección (../../../../) subió más niveles de los previstos y dejó el log fuera del repo, en el directorio padre; el probador solo puede escribir su carpeta de tarea.",
+      "solucion": "Dejar el archivo sin borrar y anotarlo en el informe; no reintentar el rm por otra vía.",
+      "prevencion": "Redirigir cada log de comandos del gate al scratchpad con ruta absoluta, nunca con rutas relativas que suben de la raíz.",
+      "firma": "factory/comandos-log-fuera-del-repo",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-135"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "rm -f <raiz>/tmp_install.log && ...", "extracto": "Bloqueado por el candado de probador-gate (.claude/hooks/candado.mjs): «tmp_install.log» está fuera de lo que probador-gate puede escribir." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "alta"
+    }
+  ]
+}

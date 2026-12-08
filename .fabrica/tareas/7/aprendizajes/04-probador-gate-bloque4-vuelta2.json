@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-11-27T22:34:51Z",
+  "paso": "gate",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-138, FA-141)", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "items y lecturas", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

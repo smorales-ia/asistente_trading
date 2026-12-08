@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T21:20:00Z",
+  "paso": "aprobacion",
+  "issue": 7,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-05 §2 (líneas 66-67), C7, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/02-pruebas.md", "seccion": "Candado, Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/fills.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "líneas 70-130, 200-300", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Una media del revisor-codigo (stop falso tras un llenado en el tramo L→C) se descartó por falsa: con OHLC coherente, una orden stop solo llena en O (gap), O→H (largo) o H→L (corto). Su escenario necesitaba una vela con C > H.",
+      "sintoma": "05-rev-codigo.json pide otra vuelta por simular.ts:256 con un caso de prueba «largo con H por debajo del nivel y cierre sobre el nivel».",
+      "causa_raiz": "El revisor razonó sobre la expresión Math.min(3, ll.tramo + 1) sin comprobar qué tramos puede devolver llenarOrdenStop con una vela válida (H >= max(O,C), L <= min(O,C)).",
+      "solucion": "Descartar con la prueba del código (fills.ts:29-34 y 41-46) y dejar como deuda que el motor no valida la coherencia OHLC.",
+      "prevencion": "Revisor: antes de reportar un caso de borde de una simulación de velas, construir la vela del caso y comprobar que respeta los invariantes OHLC. Si no los respeta, el hallazgo es la falta de validación (baja), no el camino.",
+      "firma": "revision/caso-borde-con-vela-imposible",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-05"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/fills.ts", "linea": 41 },
+        { "ruta": "packages/radar-core/src/motor/simular.ts", "linea": 256 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test de propiedad: para velas aleatorias con H >= max(O,C) y L <= min(O,C), llenarOrdenStop nunca devuelve tramo 3",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

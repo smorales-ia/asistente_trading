@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-05T12:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "issue": 31,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "§Arquitectura de datos · §Cosas que Claude Code NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · C8 · S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Qué mira cada agente aquí · revisor-seguridad (radar-core sin node:* ni process.env)", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "§Qué mira cada agente aquí", "util": "no" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "seccion": "§Qué mira cada agente aquí", "util": "no" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El grep de C8 (RT-01 · RNF-02) sobre vetos.ts y simular.ts salió vacío: el motor sigue puro, sin node:*, process.env ni reloj.",
+      "firma": "tests/radar-core-puro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-07", "RN-12", "RN-37"],
+      "evidencia": [
+        { "comando": "grep -nE \"from ['\\\"](node|npm|jsr):|Date\\.now|new Date\\(\\)|Math\\.random|process\\.env\" packages/radar-core/src/motor/vetos.ts packages/radar-core/src/motor/simular.ts", "extracto": "(sin salida) exit=1" },
+        { "ruta": "packages/radar-core/src/motor/simular.ts", "linea": 286, "extracto": "const llenado = a.velas[i + 1]" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El mismo grep de C8 de la spec, extendido a packages/radar-core/src/**/*.ts sin tests, como paso del gate (ya lo cubre en parte pnpm deno:check).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "El barrido de secretos sobre el diff completo solo pescó la frase estándar «CE2 ninguna línea agregada con un secreto» de la spec: falso positivo fijo en toda tarea.",
+      "sintoma": "Al grepear las líneas agregadas con palabras como secret|token|api-key, la única coincidencia fue el texto de los criterios estándar de 01-spec.md (línea 72), no un valor.",
+      "causa_raiz": "La plantilla de spec repite literalmente la palabra «secreto» en CE2; un barrido por palabra la encuentra siempre.",
+      "solucion": "Buscar patrones de valor (asignación `= <12+ chars>`, prefijos eyJ/ghp_/dop_/sk_, cabeceras con valor) y no solo la palabra, o excluir `.fabrica/tareas/*/01-spec.md` del barrido por palabra.",
+      "prevencion": "Que el agente revisor-seguridad traiga en su prompt el patrón de barrido por forma de valor (no por palabra), para que el informe no arrastre este falso positivo.",
+      "firma": "secretos/grep-falso-positivo-ce2",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD | grep -nE '^\\+' | grep -iE 'bearer|x-api-key|api[_-]?key|token|secret|password|webhook|eyJ|ghp_|dop_|service_role|supabase\\.co'", "extracto": "136:+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto · CE3" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Correr el barrido por palabra sobre cualquier .fabrica/tareas/*/01-spec.md: siempre imprime la línea de CE2; el barrido por forma de valor no.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

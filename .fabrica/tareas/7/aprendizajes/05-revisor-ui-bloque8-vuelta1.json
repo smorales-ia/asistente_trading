@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T12:00:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "§3 y §4 RF-18", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Archivos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

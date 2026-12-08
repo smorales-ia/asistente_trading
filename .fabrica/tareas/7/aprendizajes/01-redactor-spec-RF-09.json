@@ -1,0 +1,144 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-27T15:30:00Z",
+  "paso": "spec",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/estado.json", "seccion": "historial (bloqueo FA-137 y desbloqueo)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/tanda.md", "seccion": "Preguntas para Sergio", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-09, RN-06…RN-23, §3.3, §5.x", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "seccion": "§3.3 (263-297), §5.1-§5.2 (382-452)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-01.md", "seccion": "§3 SÍ, §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "seccion": "C5, C8, C9, C11, §3 NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "seccion": "§2, §3, §4, C24-C31, S1", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-06.md", "seccion": "§3 SÍ gestionarPosicion, §3 NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-10.md", "seccion": "§3 SÍ corrida", "util": "parcial" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos, EXCLUYE_FABRICA", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Dónde va la orden de entrada de E2 y E3 (RN-21 y RN-22 no tienen fila «Entrada»)?", "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §5.1 RN-06", "§5.2 RN-21, RN-22"] },
+      { "pregunta": "¿Qué períodos de EMA y RSI usa E3, y qué EMA de extensión usa E2, en params.yaml?", "donde_busco": [".fabrica/tareas/7/01-spec-RF-02.md C5", "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md §5.2"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-21 (E2) y RN-22 (E3) no fijan el nivel de la orden de entrada; RN-06 habla del «tramo», que solo E1 define.",
+      "firma": "spec/entrada-e2-e3-sin-tramo",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 391, "extracto": "Buy-stop (sell-stop) en el máximo (mínimo) del tramo ± 0,1 ATR" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 433, "extracto": "Stop | Bajo el nivel roto o 1,5 ATR, el más amplio" }
+      ],
+      "solucion": "Supuesto S1 de 01-spec-RF-09.md: E2 en la vela de ruptura; E3 en las velas de extremo y confirmación; queda en pendientes del PR (P1).",
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-06", "RN-21", "RN-22", "RF-09"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-22 pide «ATR(14) diario» en el filtro de tendencia de E3 sin decir cómo se usa en 4h ni si la pendiente de la EMA50 usa el mismo ATR.",
+      "firma": "spec/e3-atr-diario-en-4h",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 441, "extracto": "|EMA50 − EMA200| < 1,0 × ATR(14) diario y |EMA50 − EMA50 hace 10 velas| < 0,5 × ATR" }
+      ],
+      "solucion": "Supuesto S7: ATR de la última vela diaria cerrada (alinearDiario) para ambos; P2.",
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-22", "RF-09"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-07 solo da tope de stop a índices, oro y EUR/USD; BTC y los no vistos quedan sin tope (y ETH no aparece en la excepción de sesión de RN-21).",
+      "firma": "spec/tope-stop-y-sesion-cripto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 392, "extracto": "Tope 2,5 % del precio en índices y oro, 1,2 % en EUR/USD; si lo supera, no se opera" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 432, "extracto": "Vela de señal cierra entre 07:00 y 21:00 UTC; BTC sin filtro" }
+      ],
+      "solucion": "Supuestos S9 y S10; P3 y P4.",
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-07", "RN-21", "RF-09"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-22 dice que el objetivo de E3 es la media de Bollinger, sin decir si queda fijo al valor de la vela de señal o sigue a la media con la posición abierta.",
+      "firma": "spec/e3-objetivo-media-fija-o-movil",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 444, "extracto": "Objetivo | Media de Bollinger (SMA20), solo si la distancia es ≥ 1,0R" }
+      ],
+      "solucion": "Supuesto S8 (fijo, coherente con RF-05 y RF-06); P5.",
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-08", "RN-22", "RF-09"],
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_tomada",
+      "resumen": "El C5 de RF-02 no lista la EMA20 de E2 ni EMA50/EMA200/RSI 14 de E3 (valores que la Spec sí da); RF-09 los agrega a params.yaml y regenera el hash de prereg.md; RF-02 §3 NO ya se lo deja.",
+      "firma": "spec/params-yaml-periodos-e2-e3",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 431, "extracto": "Filtro de extensión | Cierre a no más de 2 ATR de la EMA20" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_1_0.md", "linea": 448, "extracto": "Parámetros base: Bollinger 20 / 2, RSI 14, ATR 14 × 1,5." },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-02.md", "linea": 46, "extracto": "Las claves `e2.ema_extension`, `e3.ema` y `e3.rsi_periodo` de `params.yaml` (→ RF-09 de esta tanda #7" }
+      ],
+      "solucion": "S11 y P6 de 01-spec-RF-09.md.",
+      "destino_sugerido": "ninguno",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-21", "RN-22", "RF-02", "RF-09"],
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Specs hermanas de bloques distintos desalineadas: RF-05 define `Instrumento` (motor) sin tope de stop y RF-09 tenía otro `Instrumento` (choque de nombres en mod.ts); RF-09 citaba C26/C27 de RF-05 cuando sus casos son C29/C30; RF-06 usa `ts` en la vela y RF-05 `tiempoCierreUtc`.",
+      "firma": "spec/tanda-tipos-compartidos-desalineados",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "linea": 49, "extracto": "`Instrumento = { id, clase, permiteCorto, valorPorPaso, costo: { valor," },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-05.md", "linea": 285, "extracto": "**C29** · Dado `packages/radar-core/fixtures/casos/e1.json`" },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-06.md", "linea": 52, "extracto": "`velas` (`{ ts, open, high, low, close, cierreDiario? }[]`" }
+      ],
+      "solucion": "RF-09 reescrita: `InstrumentoEstrategia`, Vela y Senal importadas de motor/tipos.ts (C21 con grep y pnpm typecheck), C18 cita C29 y C30, C14 arma las velas con la forma de RF-06. El `ts` frente a `tiempoCierreUtc` entre RF-05 y RF-06 queda para INT-1 o el constructor del bloque 3.",
+      "destino_sugerido": "bitacora",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "leccion",
+      "resumen": "Anteponer velas de calentamiento a un fixture cambia los índices de vela del caso (senal.indice); «sin cambiar senal» era imposible de cumplir literalmente. La spec debe decir qué campos se corren y cuáles quedan fijos.",
+      "firma": "spec/fixture-calentamiento-corre-indices",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-09.md", "extracto": "Al anteponer k velas, `senal.indice` y todo índice de vela del caso suben en k" }
+      ],
+      "destino_sugerido": "bitacora",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

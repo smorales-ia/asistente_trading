@@ -1,0 +1,54 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "tarea": 7,
+  "bloque": "2/9",
+  "vuelta": 2,
+  "sha_revisado": "63a87eb",
+  "resumen": "Vuelta 2: el único cambio de código desde la vuelta 1 son 4 líneas en dukascopy.ts (480a501) que atienden el hallazgo medio: `wafMode: 'off'` y `wafTokenCache: false` en la llamada a getHistoricalRates (líneas 65–66), tipos aceptados por la librería (index.d.ts:7670 `type WafMode = 'auto' | 'off'`, :7702, :7706) y gate verde en 480a501. Releído entero cada archivo tocado del bloque: sin secretos en código, tests, fixtures ni informes; sin .env* ni .npmrc; sin refs ni URLs de Supabase o n8n; sin cambios en .claude/, .github/, hooks ni *.check.mjs; radar-core y packages/backtest/config/** intactos; ninguna escritura a la base ni al orquestador (solo data/ y events/ bajo `raiz`); URLs fijas solo de fuentes públicas sin clave; tests sin red (fetch inyectado, vi.mock de dukascopy-node, bomba global afirmada no llamada). Sin adjuntos en el pedido. Quedan solo bajas: el test C4 no fija wafMode (el constructor no lo tocó por el candado) y las tres bajas de endurecimiento de la vuelta 1, sin cambio, que el aprobador dejó en deuda_baja.",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/dukascopy.test.ts",
+      "linea": 59,
+      "detalle": "El caso C4 inspecciona los argumentos de cada llamada a getHistoricalRates (líneas 58–61: `timeframe` e `instrument`) pero no afirma `wafMode` ni `wafTokenCache`. El arreglo de la vuelta 2 (dukascopy.ts:65–66) depende solo de la lectura del código: si una edición futura quita esas dos líneas, la librería vuelve a su valor por defecto (`wafMode: 'auto'`, Chromium headless con playwright-core y token en ~/.dukascopy-node/) sin que falle ningún test. El constructor lo dejó anotado en «Tests que creo mal» porque el archivo está en el candado del probador.",
+      "sugerencia": "Que el aprobador pida al probador-rojo (o lo deje para INT-1) agregar en el bucle de la línea 58: `expect((arg as { wafMode?: string })?.wafMode).toBe('off')` y `expect((arg as { wafTokenCache?: boolean })?.wafTokenCache).toBe(false)`. No cambia el veredicto del bloque."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "pnpm-lock.yaml",
+      "linea": 837,
+      "detalle": "Sin cambio desde la vuelta 1: `dukascopy-node@1.51.1` arrastra `playwright-core@1.64.1` (con `hasBin`). Con `wafMode: 'off'` el descargador ya no lo usa, pero sigue instalándose en Actions y en el PC. Verificado: sin `requiresBuild` ni scripts de instalación, versiones con `integrity`, import dinámico solo dentro del descargador (dukascopy.ts:47). El constructor lo anotó en «Notas para el PR» (03-construccion.md:99–101) como pedía el aprobador.",
+      "sugerencia": "Ninguna acción de código. Mantener la nota en «Pendientes» del PR para que Sergio sepa que una librería de navegador entra como transitiva y que activar el modo WAF es decisión suya."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/binance.ts",
+      "linea": 43,
+      "detalle": "Sin cambio desde la vuelta 1 (deuda_baja del aprobador): `inflateRawSync(datos)` sin `maxOutputLength`. El `.CHECKSUM` (líneas 76–78) viene del mismo origen que el ZIP, así que un ZIP que se expande a gigabytes pasa el checksum y tumba la corrida (Actions o PC). Sin servidor expuesto ni datos de terceros: solo el fallo de una corrida.",
+      "sugerencia": "`inflateRawSync(datos, { maxOutputLength: 256 * 1024 * 1024 })` y rechazar nombrando el ZIP si se supera. Puede ir en un bloque posterior sin tocar C5–C7."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/manifiesto.ts",
+      "linea": 44,
+      "detalle": "Sin cambio desde la vuelta 1 (deuda_baja del aprobador): `leerManifiesto` devuelve `valor as EntradaManifiesto[]` sin validar cada entrada; leer.ts:23, verificar-datos.ts:20 y descargar.ts:73 hacen `join(raiz, e.path)` y leen. Hoy el manifiesto lo escribe este mismo código (sin vector); RF-17/RF-18 lo traerán desde el bucket `datos-mercado`, y entonces un `path` con `..` leería fuera de `packages/backtest/` (`startsWith(carpeta)` en leer.ts:20 no lo frena).",
+      "sugerencia": "Validar cada entrada en `leerManifiesto` (`path` que calce con `/^data\\/raw\\/[A-Za-z0-9_\\-\\/]+\\.csv$/` sin `..`, `sha256` de 64 hex) y rechazar nombrando la entrada. Conviene resolverlo en el bloque 7 u 8, antes de que el manifiesto venga de Storage."
+    }
+  ],
+  "verificado": [
+    "git log: HEAD 63a87eb (gate) ← 480a501 (fix vuelta 2) ← 1327661, 2efd249, 4c1e698 (informes) ← a373867 (construcción vuelta 1); git diff --stat a373867..HEAD sin .fabrica: 1 archivo, packages/backtest/src/datos/dukascopy.ts, +4 líneas (comentario de 2 líneas, wafMode: 'off', wafTokenCache: false)",
+    "04-gate.json: ok true, sha 480a501 = commit del fix; después de él solo cambió .fabrica/tareas/7/ (63a87eb)",
+    "Tipos de la librería: node_modules/.pnpm/dukascopy-node@1.51.1/node_modules/dukascopy-node/dist/index.d.ts:7670 `type WafMode = 'auto' | 'off'`; :7702 `wafMode?: WafMode`; :7706 `wafTokenCache?: boolean` → las dos opciones nuevas calzan sin cast",
+    "git diff --name-status 260dd2b...HEAD sin .fabrica: 52 archivos, todos bajo packages/backtest/ más pnpm-lock.yaml; ningún .env*, .npmrc, .claude/, .github/, hooks ni *.check.mjs (grep vacío)",
+    "Líneas agregadas del bloque (sin .fabrica ni lockfile): grep de api_key|secret|token|bearer|passw|x-api-key|webhook|AKIA|sk-|ghp_|eyJ (JWT)|supabase.co|refs vhqszrayahmkgaeofhvr y dhlwmeqvybuzncdsmpxd|SERVICE_ROLE|NEXT_PUBLIC|process.env|.env|@radix-ui|asChild|dangerouslySetInnerHTML|child_process|execSync|spawn|eval(|new Function|n8n|railway|doppler → solo cli.ts:42 (`env: process.env` hacia ejecutarPrereg, revisado en el bloque 1), el comentario nuevo de dukascopy.ts:63 (nombra `token` para decir que no se guarda) y fred.test.ts (afirma que la URL no lleva `api_key`)",
+    "Líneas agregadas en .fabrica/tareas/7 en el bloque: grep de JWT, PAT, AKIA, sk-, Bearer, x-api-key, correos, RUT y teléfonos chilenos → vacío (solo la línea del informe anterior que cita su propio patrón de grep)",
+    "URLs fijas en src (no test): data.binance.vision, bitstamp.net/api/v2/ohlc, fred.stlouisfed.org/graph/fredgraph.csv (sin api_key), query1.finance.yahoo.com/v8, federalreserve.gov/monetarypolicy, bls.gov/schedule y bls.gov/bls/news-release; ninguna con clave",
+    "Escrituras en disco (grep writeFileSync|mkdirSync|homedir|tmpdir en src no test): construir.ts:99–100 (data/velas bajo raiz), eventos.ts:52–53 y :153–154 (data/raw/eventos y events/ bajo raiz), descargar.ts:65–66 y :135–136 (data/ bajo raiz), manifiesto.ts:66–67 (data/manifest.json bajo raiz), prereg.ts:55 (bloque 1); en tests raiz es siempre mkdtempSync",
+    "Rutas: carpetaSimbolo quita todo fuera de [A-Za-z0-9_-] (manifiesto.ts:20); fuente sale de DESCARGADORES/FUENTES (descargar.ts:84–87); --desde/--hasta con FORMA_MES (descargar.ts:79–81, 88–89); nombre de caché de páginas sale del pathname de URLs fijas (eventos.ts:47)",
+    "Red en tests: dukascopy.test.ts vi.mock('dukascopy-node') + fetch que lanza, afirmado no llamado (línea 84); descargar.test.ts y eventos.test.ts con bomba global vi.stubGlobal('fetch') afirmada no llamada (revisado en la vuelta 1, archivos sin cambio)",
+    "Sin escrituras a Supabase ni n8n en el bloque; sin refs de proyecto; radar-core y packages/backtest/config/** sin cambios (git diff --name-status no los lista)",
+    "Sin carpeta adjuntos/ ni 00-adjuntos.md en la tarea (ls: No such file or directory): FA-147 no aplica",
+    "03-construccion.md:99–101 «Notas para el PR» anota playwright-core transitivo y que activar el modo WAF es decisión de Sergio, como pedía el pendiente del aprobador"
+  ]
+}

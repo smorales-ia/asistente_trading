@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk7smU8tSqWWrokFZF8",
+  "fecha": "2026-12-05T12:30:03Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 33,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Varios agentes se lanzaron en segundo plano aunque se pidió run_in_background=false; terminar el turno y esperar el aviso (FA-159) evitó cerrar con el hook de cierre, que avisa una vez por etapa y se responde explicando la espera.",
+      "firma": "director/agente-en-segundo-plano-espera",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-159", "DF-027"],
+      "fuga": false,
+      "evidencia": [{ "comando": "Agent redactor-spec / probador-gate / revisor-seguridad / auditor-ciego", "extracto": "Async agent launched successfully" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "version": 3,
+  "issue": 7,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-11-27T20:30:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea (vueltas)", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/03-construccion.md", "seccion": "Archivos de la vuelta 2 · Pendientes del aprobador · Notas para el PR · Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-seguridad.json", "seccion": "vuelta 1: hallazgos y verificado, para contrastar con el disco (FA-111)", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "pendientes y deuda_baja de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-03 §3 Alcance · §4 Archivos a tocar · C4, C13, C20–C22", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Nube", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "En una vuelta 2 el diff de código suele ser mínimo: el camino rápido es `git diff <construcción vuelta 1>..HEAD` para acotar, y después releer entero lo tocado y repetir los grep del bloque completo en el turno (FA-172).",
+      "sintoma": "El cambio de la vuelta 2 fue 4 líneas en un archivo; sin acotar primero se habría releído el bloque completo (52 archivos) desde cero sin saber qué cambió.",
+      "causa_raiz": "El informe de la vuelta anterior orienta pero no vale como evidencia del estado actual (FA-111): hay que medir de nuevo, pero medir sabiendo dónde mirar.",
+      "solucion": "Dos diffs: `git diff --stat <sha construcción vuelta 1>..HEAD -- . ':(exclude).fabrica'` (qué cambió) y `git diff --name-status <cierre bloque anterior>...HEAD` (alcance completo), y los grep de secretos sobre el bloque completo otra vez.",
+      "prevencion": "En vuelta K ≥ 2, anotar en `verificado` el sha de la construcción anterior y la lista exacta de archivos que cambiaron desde él, para que el aprobador contraste sin releer todo.",
+      "firma": "metodo/revision-vuelta-2-acotar-y-remedir",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat a373867..HEAD -- . ':(exclude).fabrica'", "extracto": "packages/backtest/src/datos/dukascopy.ts | 4 ++++\n 1 file changed, 4 insertions(+)" },
+        { "ruta": "packages/backtest/src/datos/dukascopy.ts", "linea": 65, "extracto": "wafMode: 'off',\n      wafTokenCache: false," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Cuando el arreglo de un hallazgo es pasar una opción a una librería, la aserción en el test queda fuera del alcance del constructor (candado del probador): el revisor debe pedirla al aprobador, no al constructor.",
+      "sintoma": "La vuelta 1 sugirió «afirmarlo en dukascopy.test.ts C4»; el constructor atendió el código (dukascopy.ts:65–66) pero no el test porque está en el candado y un test nuevo saldría de la tabla §4 (CE1). La protección queda solo en la lectura del código.",
+      "causa_raiz": "La sugerencia del revisor mezcló dos destinatarios: el código (constructor) y el test (probador-rojo, vía aprobador). El flujo de una vuelta solo relanza al constructor.",
+      "solucion": "Hallazgo bajo en la vuelta 2 dirigido al aprobador: que lo pida al probador-rojo o lo deje para INT-1.",
+      "prevencion": "En la sugerencia de un hallazgo, separar «código (constructor)» de «test (probador-rojo; el aprobador decide)» cuando el test ya existe y está en el candado; así el aprobador sabe que la parte del test no se resuelve sola en la vuelta.",
+      "firma": "metodo/sugerencia-con-dos-destinatarios",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/7/03-construccion.md", "linea": 68, "extracto": "No agregué la aserción `expect(arg?.wafMode).toBe('off')` que sugería el revisor: `dukascopy.test.ts` está en el candado y un archivo de test nuevo saldría de la tabla §4 de la spec (CE1)." },
+        { "ruta": "packages/backtest/src/datos/dukascopy.test.ts", "linea": 58, "extracto": "for (const arg of [a, b]) { expect(arg?.timeframe).toBe('h1'); expect(String(arg?.instrument).toLowerCase()).toBe('xauusd') }" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Comprobar en los tipos de la librería (`index.d.ts`) que la opción que apaga una conducta existe y acepta el valor, antes de dar el hallazgo por cerrado.",
+      "sintoma": "El fix pasa `wafMode: 'off'` y `wafTokenCache: false`; sin mirar los tipos no se sabría si la librería los lee o los ignora.",
+      "prevencion": "Para cada opción de seguridad pasada a una dependencia: grep en su `.d.ts` del nombre y del tipo del valor, y citar línea.",
+      "firma": "secretos/verificar-opcion-en-tipos-de-la-libreria",
+      "alcance": "plataforma:node",
+      "reglas_relacionadas": ["RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -nE \"wafMode|wafTokenCache|type WafMode\" node_modules/.pnpm/dukascopy-node@1.51.1/node_modules/dukascopy-node/dist/index.d.ts", "extracto": "7670:type WafMode = 'auto' | 'off';\n7702:    wafMode?: WafMode;\n7706:    wafTokenCache?: boolean;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El `verificado` del informe del revisor cita archivo y línea del `.d.ts` para cada opción de seguridad pasada a una dependencia.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

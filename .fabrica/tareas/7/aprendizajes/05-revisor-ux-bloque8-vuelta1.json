@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-28T03:00:00Z",
+  "paso": "revision",
+  "issue": 7,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-01",
+      "tipo": "leccion",
+      "resumen": "Bloque sin pantalla: el único texto para el dueño es el cuerpo del issue Puerta 1; se revisa como mensaje.",
+      "firma": "ui/texto-de-issue-generado",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [{ "ruta": "packages/backtest/src/corrida/puerta1.ts", "linea": 82 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": 0.7
+    }
+  ]
+}

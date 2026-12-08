@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-11-27T23:50:00Z",
+  "paso": "pruebas",
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec.md", "seccion": "RF-12, RF-13, RF-14", "util": "si" },
+      { "ruta": "packages/backtest/src/prereg.test.ts", "seccion": "molde de fetch inyectado", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/elecciones.ts", "seccion": "agrupar, pfPorCombinacion", "util": "si" },
+      { "ruta": "supabase/tests/0004_backtests.test.sql", "seccion": "molde pgTAP", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "El candado de probador-rojo niega los pgTAP (*.test.sql) aunque la spec los pida: C16 y C17 de RF-12 quedan sin test.",
+      "sintoma": "Write a supabase/tests/0005_backtests_storage.test.sql bloqueado por candado.mjs.",
+      "causa_raiz": "El candado solo permite tests *.test.ts y *.test.tsx; la spec de RF-12 manda un pgTAP en supabase/tests/.",
+      "solucion": "Se anota el Cn sin test en 02-pruebas.md con su verificacion (pnpm supabase test db) para el responsable.",
+      "prevencion": "El redactor de la spec debe separar los criterios pgTAP en una fila que el candado deje escribir, o el candado debe abrir supabase/tests/*.test.sql al probador-rojo.",
+      "firma": "factory/candado-pgtap-probador",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "Write supabase/tests/0005_backtests_storage.test.sql", "extracto": "Bloqueado por el candado de probador-rojo: fuera de lo que probador-rojo puede escribir (solo ... tests (*.test.ts, *.test.tsx))." }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/candado.mjs",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "decision_tomada",
+      "resumen": "La spec no nombra las funciones de subir, informe y fixtures: el test fija el contrato (ejecutarSubir, ejecutarInforme, ejecutarFixtures, compararFixtures, reunirDatos, evaluarEstrategia, escribirInforme).",
+      "firma": "spec/contrato-api-en-el-test",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter backtest exec vitest run src/subir.test.ts src/informe src/equivalencia", "extracto": "Test Files 7 failed (7) · Cannot find module './subir.ts' ... (modulos que la spec crea)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

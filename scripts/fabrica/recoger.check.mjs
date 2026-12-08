@@ -253,7 +253,9 @@ test('C13 · la lista de proyectos es válida y una mala se rechaza', {
 }, () => {
   const real = JSON.parse(fs.readFileSync(LISTA_REAL, 'utf8'))
   assert.deepEqual(validarProyectos(real), [])
-  assert.equal(real.length, 2)
+  // La lista crece con cada proyecto que se da de alta: se exige el mínimo, no un número fijo.
+  assert.ok(real.length >= 2, `la lista trae ${real.length} proyectos`)
+  assert.equal(new Set(real.map((p) => p.repo)).size, real.length, "un repo repetido en la lista")
   assert.ok(real.every((p) => p.rama === 'dev'))
 })
 

@@ -1,0 +1,33 @@
+{
+  "nivel": "medio",
+  "motivos": [
+    "script: packages/radar-core/src/motor/simular.ts — medio — motor de simulación compartido con el radar (packages/radar-core/src/motor/**)",
+    "script: packages/radar-core/src/motor/vetos.ts — medio — motor de simulación compartido con el radar (packages/radar-core/src/motor/**)",
+    "juicio: packages/radar-core/src/motor/simular.ts — medio (se mantiene, no sube) — cambia una regla de trading (RN-12 · RN-37: el freno del viernes pasa de la vela de la señal a la vela de llenado) en el motor que comparten backtest y radar; es la decisión de Sergio del 5-dic-2026 ya escrita en la Spec v1.2.0 (RF-07, RN-12, RN-37), cubierta por C2–C6 en vetos-simular.test.ts; no toca producción, base, orquestador, secretos, autenticación ni archivos de la factory; el gate probó el sha 35a033c, que es el último commit de código (después solo cambió .fabrica/)",
+    "juicio: packages/radar-core/src/motor/vetos.ts — medio (se mantiene) — `bloqueaViernes` suma la plata (SC-16), cubierta por C1 en vetos.test.ts",
+    "juicio: packages/backtest/config/prereg.md — nota, no sube — fuera del diff; hasta que entre el PR #38 el pre-registro dice «índices y oro» y el código «índices, oro y plata» con el freno en la vela de llenado: va a «Pendientes» del PR para que Sergio no corra el backtest que firma el pre-registro (PR #20) antes de mezclar el #38",
+    "juicio: hallazgos — ninguno `alta`; el aprobador no descartó nada (descartes vacío)"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "medio",
+    "auto_merge": true,
+    "motivos": [
+      {
+        "archivo": "packages/radar-core/src/motor/simular.ts",
+        "nivel": "medio",
+        "regla": "motor de simulación compartido con el radar (packages/radar-core/src/motor/**)"
+      },
+      {
+        "archivo": "packages/radar-core/src/motor/vetos.ts",
+        "nivel": "medio",
+        "regla": "motor de simulación compartido con el radar (packages/radar-core/src/motor/**)"
+      }
+    ],
+    "lineas": 13,
+    "lineas_fabrica": 941,
+    "lineas_tests": 112,
+    "archivos": 25,
+    "confirmacion": null
+  }
+}

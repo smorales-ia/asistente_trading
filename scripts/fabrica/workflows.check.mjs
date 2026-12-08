@@ -11,6 +11,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
+import { reaccionaALatido, workflowsQueReaccionan } from './workflows-latido.mjs'
+
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.github', 'workflows')
 const CLAVES = '(?:run|uses|with|env|name|if|id|shell|timeout-minutes|environment|runs-on|steps|needs|permissions|concurrency)'
 // «clave: valor   otraClave: …» en una misma línea (lo que dejó roto fabrica-disparo.yml).
@@ -198,27 +200,70 @@ export function revisarVigia(texto) {
   const p = []
   const t = sinComentarios(texto)
   const on = bloque(t, 'on')
-  if (!/^\s+schedule:/m.test(on) || !/cron:\s*'22 \* \* \* \*'/.test(on)) p.push('fabrica-vigia: falta el schedule «22 * * * *»')
+  // DF-109: cada 20 min (el relanzador) en vez de cada hora; la medición del motor sigue siendo una por hora (:22).
+  if (!/^\s+schedule:/m.test(on) || !/cron:\s*'2,22,42 \* \* \* \*'/.test(on)) p.push('fabrica-vigia: falta el schedule «2,22,42 * * * *»')
   for (const ev of ['push', 'pull_request', 'pull_request_target', 'issues', 'issue_comment', 'workflow_run'])
     if (new RegExp(`^\\s+${ev}:`, 'm').test(on)) p.push(`fabrica-vigia: no debe dispararse por «${ev}»`)
-  if (/secrets\./.test(t)) p.push('fabrica-vigia: no puede tener secretos (no lleva credencial de Claude)')
-  if (/^\s+environment:/m.test(t)) p.push('fabrica-vigia: no usa environment')
+  const [vigia, relanzar = ''] = t.split(/\n(?=  relanzar:\s*\n)/)
+  // El job que corre siempre: sin secretos ni environment (no crea un deployment ni carga secretos en cada pasada).
+  if (/secrets\./.test(vigia)) p.push('fabrica-vigia: el job vigia no puede tener secretos (no lleva credencial de Claude)')
+  if (/^\s+environment:/m.test(vigia)) p.push('fabrica-vigia: el job vigia no usa environment')
+  // El que actúa: solo si el primero dijo disparar, con el environment `fabrica` y solo los secretos del disparo.
+  if (!relanzar) p.push('fabrica-vigia: falta el job relanzar')
+  else {
+    if (!/^\s+needs:\s*vigia\s*$/m.test(relanzar)) p.push('fabrica-vigia: relanzar debe esperar a vigia (needs)')
+    if (!/if: \$\{\{ needs\.vigia\.outputs\.disparar == 'true' \}\}/.test(relanzar)) p.push('fabrica-vigia: relanzar solo con disparar == true')
+    if (!/^\s+environment:\s*fabrica\s*$/m.test(relanzar)) p.push('fabrica-vigia: relanzar usa el environment fabrica')
+    for (const m of relanzar.matchAll(/secrets\.([A-Z_]+)/g))
+      if (!/^FABRICA_FIRE_(URL|TOKEN)(_PRO)?$/.test(m[1])) p.push(`fabrica-vigia: relanzar recibe un secreto que no es del disparo (${m[1]})`)
+    if (!/node scripts\/fabrica\/relanzador\.mjs actuar/.test(relanzar)) p.push('fabrica-vigia: relanzar no corre relanzador.mjs actuar')
+  }
   if (/(^|\s)claude\s+-p\b/m.test(t)) p.push('fabrica-vigia: no corre Claude')
   for (const re of PROHIBIDO) if (re.test(t)) p.push(`fabrica-vigia: aparece ${re.source}`)
   for (const m of t.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) if (!/@[0-9a-f]{40}$/.test(m[1])) p.push(`fabrica-vigia: acción sin SHA «${m[1]}»`)
-  const tm = /timeout-minutes:\s*(\d+)/.exec(t)
-  if (!tm || Number(tm[1]) > 10) p.push('fabrica-vigia: timeout-minutes ≤ 10')
+  const tms = [...t.matchAll(/timeout-minutes:\s*(\d+)/g)].map((m) => Number(m[1]))
+  if (tms.length < 2 || tms.some((n) => n > 10)) p.push('fabrica-vigia: timeout-minutes ≤ 10 en cada job')
   if (!/^concurrency:\s*\n\s+group:\s*fabrica-vigia/m.test(t)) p.push('fabrica-vigia: falta concurrency fabrica-vigia')
-  if (!/node scripts\/fabrica\/motor\.mjs vigia/.test(t)) p.push('fabrica-vigia: no corre motor.mjs vigia')
+  if (!/node scripts\/fabrica\/motor\.mjs vigia/.test(vigia)) p.push('fabrica-vigia: no corre motor.mjs vigia')
+  if (!/node scripts\/fabrica\/relanzador\.mjs decidir/.test(vigia)) p.push('fabrica-vigia: no corre relanzador.mjs decidir')
   p.push(...interpolacionEnRun(texto).map((x) => `fabrica-vigia: ${x}`))
   return p
 }
+
+test('DF-109: ningún workflow `on: push` corre con las ramas de los leases ni con el estado del relanzador', () => {
+  for (const f of readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x)))
+    assert.deepEqual(reaccionaALatido(readFileSync(join(DIR, f), 'utf8')), [], f)
+  // la regla detecta un workflow nuevo sin el filtro
+  assert.deepEqual(reaccionaALatido("on:\n  push:\n    paths:\n      - 'x'\njobs:\n"), ['fabrica-latido/7', 'fabrica-latido/123', 'fabrica-relanzador'])
+  assert.deepEqual(reaccionaALatido("on:\n  push:\n    branches: [dev, main]\njobs:\n"), [])
+  assert.deepEqual(reaccionaALatido("on:\n  push:\n    branches-ignore:\n      - 'fabrica-latido/**'\njobs:\n"), ['fabrica-relanzador'])
+  assert.equal(reaccionaALatido('on: [push, pull_request]\njobs:\n').length, 3)
+  assert.deepEqual(reaccionaALatido("on:\n  workflow_dispatch:\njobs:\n"), [])
+})
+
+test('DF-109: workflowsQueReaccionan solo nombra los propios del proyecto (o los declarados como desvío)', () => {
+  const raiz = join(DIR, '..', '..')
+  assert.deepEqual(workflowsQueReaccionan(raiz, { archivosFabrica: {} }), [], 'ningún workflow de este repo reacciona')
+})
+
+test('DF-109: fabrica-relevo avisa el relevo sin secretos ni environment y lanza el vigía con el issue', () => {
+  const t = sinComentarios(readFileSync(join(DIR, 'fabrica-relevo.yml'), 'utf8'))
+  assert.doesNotMatch(t, /secrets\./)
+  assert.doesNotMatch(t, /^\s+environment:/m)
+  assert.match(bloque(t, 'permissions'), /^\s+actions:\s*write/m)
+  assert.match(t, /node scripts\/fabrica\/relanzador\.mjs relevo-push/)
+  assert.deepEqual(interpolacionEnRun(readFileSync(join(DIR, 'fabrica-relevo.yml'), 'utf8')), [])
+})
+
+test('DF-109: fabrica-cierre borra el lease de la tarea al cerrar el PR', () => {
+  assert.match(readFileSync(join(DIR, 'fabrica-cierre.yml'), 'utf8'), /git\/refs\/heads\/fabrica-latido\/\$issue/)
+})
 
 test('DF-060 (C13): fabrica-motor solo por workflow_dispatch, con environment, fila única, SHAs y sin secretos en el paso de claude', () => {
   assert.deepEqual(revisarMotor(readFileSync(join(DIR, 'fabrica-motor.yml'), 'utf8')), [])
 })
 
-test('DF-060: fabrica-vigia cada hora a los :22, sin secretos ni Claude, corto y en fila', () => {
+test('DF-060 · DF-109: fabrica-vigia cada 20 min, el job que decide sin secretos, el que actúa con el environment, sin Claude y en fila', () => {
   assert.deepEqual(revisarVigia(readFileSync(join(DIR, 'fabrica-vigia.yml'), 'utf8')), [])
 })
 

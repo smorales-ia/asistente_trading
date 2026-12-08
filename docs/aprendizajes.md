@@ -49,3 +49,130 @@ mismo mensaje y descarta el stderr (las mediciones dieron 0,12–0,15 s, sin fal
 ese repo) y van por el buzón (firmas `factory/ceguera-exclude-dir-backtick` y
 `factory/guardia-config-remota-intermitente`). Mientras tanto, validar cada `01-spec` con `criteriosCiegos()` desde el
 PC y mandar los comandos de a uno si el guardia empieza a fallar.
+
+### 2026-12-05 — Tanda 1 (#7): specs que no se cruzan, tests imposibles del probador y candados que frenan lo inocente
+**Contexto:** barrido ligero de la tarea #7 (Tanda: Radar A · backtest completo con su consola, IF-01; cerrada el
+28-nov-2026). Números de `recolectar-senales.mjs tarea 7`: 1943 min (1166 en la fase «solo specs»), gate 12 verdes y
+3 rojos, 6 «otra vuelta» del aprobador en 9 bloques, 1 retoma, 3 esperas, 3 agentes relanzados, auditoría PASA.
+108 capturas válidas y 8 inválidas (se saltaron).
+**Inconveniente:** (1) las specs hermanas se escribieron en paralelo y chocaron: alcance sin dueño (INT-1), tipos y
+esquemas desalineados, una constante de dominio repetida entre bloques (bloque 8 volvió una vez); (2) los bloques 3, 4
+y 5 perdieron la vuelta 1 por tests del probador que no podían pasar (`toBeCloseTo(NaN)`, `beforeEach` que devuelve el
+espía, helpers mal tipados con `noUncheckedIndexedAccess`); (3) el candado del probador no deja escribir pgTAP ni
+fixtures JSON, y el candado y el guardia frenaron comandos de solo lectura (carpetas temporales, logs, `grep` con
+«env», «claude» o rutas de la fábrica); (4) los pgTAP quedaron NO VERIFICABLE en la nube (sin Docker);
+(5) `test -d node_modules` no instaló los paquetes nuevos del workspace (fuga de FA-138) y dos ediciones salieron por
+`python3` y `sed -i` en vez de Edit (fugas de FA-135); (6) `dukascopy-node` trae `wafMode` automático (abre un
+navegador y guarda tokens fuera del repo): 1 vuelta del aprobador.
+**Causa raíz:** la fase «solo specs» no tiene pasada de cruce entre hermanas; el probador no corre `typecheck` ni sus
+propios tests; los candados leen texto del comando como orden o ruta; no había job de pgTAP en el CI.
+**Solución aplicada:** las specs se corrigieron en la rama (27-nov-2026); el constructor arregló los tests con
+diagnóstico medido; los pgTAP se midieron en un Postgres de usar y tirar; `wafMode: 'off'`; `pnpm install
+--frozen-lockfile` antes del gate. El 28-nov-2026 entró `.github/workflows/supabase-test.yml` (PR #19), que corre
+los pgTAP en cada PR que toca `supabase/**`.
+**Prevención futura:** las lecciones de la fábrica y de las plataformas viajan por el buzón
+(`.fabrica/aprendizajes/para-la-fabrica.json`, 24 pedidos nuevos: `tanda/specs-paralelas-sin-cruce`,
+`factory/probador-entrega-tests-imposibles`, `factory/candado-probador-pgtap-y-fixtures`,
+`factory/candado-falsos-positivos`, `factory/guardia-texto-leido-como-orden`, `entorno/node-modules-parcial-monorepo`,
+`supabase/pgtap-sin-docker-ni-ci`, entre otras). Lo del proyecto queda en el libro mayor: `reutilizacion/constante-dos-fuentes`
+(fuga de FA-125) y `spec/huecos-tanda-1` (80 huecos de la Spec que eran decisión de Sergio, casi todos ya respondidos).
+
+### 2026-12-05 — #29 (SC-04): la Spec quedó con una cifra vieja y el probador midió el rojo sin dependencias
+**Contexto:** barrido ligero de la tarea #29 (S&P y Nasdaq solo en diario, sin hacer caer el bloque base; cerrada el
+5-dic-2026). `recolectar-senales.mjs tarea 29`: 1 vuelta, gate verde a la primera, 0 hallazgos, riesgo medio por
+juicio, 2 bloqueos del guardia, 11 capturas válidas.
+**Inconveniente:** (1) RN-26 y RF-18 de la Spec siguen diciendo «base = 30 corridas» y el borrador de respuestas dice
+26, pero con la decisión de Sergio el código arma 24; (2) el probador corrió Vitest en un clon sin `node_modules` y el
+primer rojo fue «Cannot find package 'yaml'», no el comportamiento (fuga de FA-138); (3) el guardia cortó el `gh api`
+del PR por el ampersand de «S&P» en el título; (4) `riesgo.mjs` dio «bajo» al plan de la matriz y el juicio lo subió a
+medio.
+**Causa raíz:** (1) la decisión SC-04 no se llevó todavía a la Spec; (2) la nube arranca sin dependencias; (3) el
+guardia lee el `&` como separador de comandos; (4) `riesgo.reglas_proyecto` no nombra `packages/backtest/src/matriz/`.
+**Solución aplicada:** el plan filtra con la tabla `ORIGEN` (una sola fuente de qué velas existen); `pnpm install
+--frozen-lockfile` antes de medir; título del PR sin ampersand; riesgo medio por juicio.
+**Prevención futura:** pregunta a Sergio por la cifra (issue pedido `spec/rn-26-base-sin-4h-indices`); el riesgo del
+plan y de la fuente del workflow va en el issue pedido `factory/riesgo-workflow-fuera-de-github`; el guardia y FA-138
+ya están en el buzón (`factory/guardia-texto-leido-como-orden`, `entorno/node-modules-parcial-monorepo`).
+
+### 2026-12-05 — #30 (SC-01 y SC-02): condiciones de Actions con pasos saltados y permisos que no dependen del evento
+**Contexto:** barrido ligero de la tarea #30 (relanzar la corrida automática sin volver a firmar; cerrada el
+5-dic-2026). `recolectar-senales.mjs tarea 30`: 1 vuelta, gate verde a la primera, 2 hallazgos bajos, riesgo medio
+por juicio, 11 capturas válidas.
+**Inconveniente:** (1) en GitHub Actions un paso saltado deja sus `outputs` vacíos, y la condición del paso siguiente
+tenía que cubrir el disparo que lo salta; (2) los `permissions` de un job no se pueden condicionar por evento: al abrir
+el job a un disparo a mano, ese camino hereda el permiso de escritura; (3) `riesgo.mjs` dio «bajo» a la fuente del
+workflow en `packages/backtest/ci/` (segunda vez, ya pasó en #7); (4) RF-18 de la Spec no nombra el modo
+«automatica» ni el artefacto de eventos, y con ese modo el campo «bloque» sigue obligatorio aunque se ignora.
+**Causa raíz:** semántica de contextos de Actions (`inputs` vacío fuera de `workflow_dispatch`, `||` que corta); la
+fábrica no escribe `.github/` y la copia fuente vive en un paquete que `riesgo.reglas_proyecto` no nombra; SC-01 y
+SC-02 no están todavía en la Spec.
+**Solución aplicada:** condiciones del workflow que cubren push y relanzar, con el test C25 que prohíbe `${{` dentro de
+`run:`; artefacto revisado por contenido (fechas macro públicas) y por quién lo ve (repo privado).
+**Prevención futura:** issues pedidos `factory/riesgo-workflow-fuera-de-github` (dos reglas «medio» en
+`factory.config.json`) y `spec/rf18-relanzar-automatica` (pregunta a Sergio); las lecciones de Actions y de la
+fábrica van por el buzón (`ci/outputs-de-paso-saltado`, `factory/permisos-job-por-evento`,
+`factory/regresion-verde-desde-el-inicio`, `factory/brain-check-avisos-previos`).
+
+### 2026-12-05 — #32 (SC-24): el empalme de BTC vive en las velas, no en las descargas
+**Contexto:** barrido ligero de la tarea #32 (empalme de BTC: Bitstamp hasta 2017-08-16 y Binance desde 2017-08-17;
+cerrada el 5-dic-2026). `recolectar-senales.mjs tarea 32`: 1 vuelta, gate verde a la primera, 2 hallazgos bajos,
+riesgo medio por juicio, 10 capturas válidas y 1 inválida (`05-revisor-codigo-vuelta1.json`, sin ítems).
+**Inconveniente:** (1) la recepción listó los archivos de descarga y el empalme vive en la construcción de velas
+(`packages/backtest/src/velas/origen.ts` y `construir.ts`); (2) re-muestrear desde 4h con la lógica de 1h perdía el
+último día de Bitstamp; (3) `riesgo.mjs` dio «bajo» a `origen.ts`, que decide de qué fuente salen las velas;
+(4) el probador midió el rojo sin `node_modules` (fuga de FA-138, tercera vez); (5) la Spec 1.2.0 no registra la
+costura (SC-24) y en RN-24 el diseño de BTC (2017–2021) se cruza con la prueba (desde 2019).
+**Causa raíz:** el empalme es de RF-04 (velas), no de RF-03 (descarga); el cierre de la última vela depende del
+timeframe de la fuente; `riesgo.reglas_proyecto` no nombra lo que decide qué datos entran al backtest; SC-24 y SE-11
+siguen fuera de la Spec.
+**Solución aplicada:** el redactor de la spec midió la premisa con Grep y fijó el alcance real (FA-48);
+`alinearVelas` recibe el timeframe de la fuente (test C2); el constructor reutilizó el único escritor del manifiesto
+(FA-125); riesgo medio por juicio.
+**Prevención futura:** issues pedidos `factory/riesgo-origen-de-datos-backtest` (regla «medio» en
+`factory.config.json`), `spec/btc-empalme-bitstamp-binance` y `spec/rn24-btc-diseno-solapa-prueba` (preguntas a
+Sergio); FA-138 y el candado ya están en el buzón (`entorno/node-modules-parcial-monorepo`,
+`factory/candado-falsos-positivos`).
+
+### 2026-12-05 — #31 (SC-15 y SC-16): el freno del viernes mira la vela de llenado
+**Contexto:** barrido ligero de la tarea #31 (índices, oro y plata no se llenan el viernes; la señal del viernes se
+coloca para el lunes; cerrada el 5-dic-2026). `recolectar-senales.mjs tarea 31`: 1 vuelta, gate verde a la primera,
+2 hallazgos bajos, riesgo medio, auditoría PASA, 11 capturas válidas, 18 ítems, 3 lecturas sin encontrar; 299 min, de
+ellos 61 en recepción y 216 en auditoría.
+**Inconveniente:** (1) la recepción se bloqueó tres veces: la Spec aún no traía la decisión, faltaba el OK de Sergio
+para el pre-registro y, con el OK escrito en el issue, la skill `reglas-proyecto` (línea de recepción) seguía frenando
+`packages/backtest/config/**` sin la excepción «con tarea y OK de Sergio» que da `CLAUDE.md`; (2) mientras no entró el
+PR #38, `prereg.md` (línea 30) y el motor nombraban activos distintos; (3) el PR #33 quedó borrador con el título del
+bloqueo porque el guardia no deja actualizar un PR; (4) otra vez faltaban `node_modules` de `apps/dashboard` y el
+binario `deno` en la nube con la raíz instalada (FA-138 aplicada, sin fuga); (5) la Spec deja abiertos la validez de la
+orden del viernes en 4h (RN-37 contra RN-06) y el caso del viernes feriado (RF-07).
+**Causa raíz:** la skill y `CLAUDE.md` dicen cosas distintas sobre el pre-registro y la skill gana; el texto del
+pre-registro lo cambia solo un PR manual; `test -d node_modules` no prueba que el monorepo esté completo.
+**Solución aplicada:** el cambio de `prereg.md` y su hash salió del alcance al PR #38 (a mano, OK de Sergio); el motor
+frena por la vela de llenado (`motor/simular.ts`, `decidir`) y `motor/vetos.ts` suma la plata; `pnpm install
+--frozen-lockfile` dejó el gate en verde.
+**Prevención futura:** propuestas en el PR «Aprendizajes · reglas» (excepción de la skill para la recepción, fila del
+índice del freno del viernes, `comandos.md` con instalación siempre en la nube y dos preguntas de batería); issues
+pedidos `spec/viernes-validez-4h`, `spec/viernes-feriados` (preguntas a Sergio) y `spec/prereg-desalineado-con-motor`
+(aviso automático); al buzón `secretos/grep-falso-positivo-ce2`. Para la Tanda 2 queda `spec/viernes-sin-vela-siguiente`:
+en vivo no hay vela siguiente y el radar debe pasarle a `radar-core` la próxima sesión (RN-37 «calendario»).
+
+### 2026-12-05 — #46 (RF-03): Yahoo en un pedido por serie y esperas largas ante 429
+**Contexto:** barrido ligero de la tarea #46 (la corrida del 5-dic chocó con el límite de Yahoo; ahora se pide la serie
+entera y se espera más ante un 429; cerrada el 5-dic-2026). `recolectar-senales.mjs tarea 46`: 1 vuelta, gate verde a
+la primera, 2 hallazgos bajos, riesgo bajo, auditoría PASA, 11 capturas válidas, 19 ítems, 2 lecturas sin encontrar;
+34 min, de ellos 11 en auditoría y 7 en el gate.
+**Inconveniente:** (1) con un solo pedido por serie, una respuesta vacía de Yahoo anota de una vez todos los meses del
+rango en `data/meses-sin-datos.json` (`descargar.ts`, línea 155) y no se vuelven a pedir; (2) las esperas largas
+pueden sumar unos 75 min dentro del job de 240 min de la corrida (`backtest-corrida.yml`, línea 61); (3) el servidor
+falso de los tests viejos daba velas por mes y hubo que darlas por rango; (4) el «Verifica» de C12 nombraba un
+describe que el test no usa; (5) otra vez faltaban las dependencias del dashboard en la nube (FA-138 aplicada, sin fuga).
+**Causa raíz:** la marca de «mes vacío» vive en el llamador y supone un pedido por mes; el cambio de granularidad no la
+tocó porque `descargar.ts` estaba fuera del alcance. La spec fijó el describe antes de que el probador eligiera dónde
+poner el caso.
+**Solución aplicada:** `http.ts` respeta `Retry-After` solo con tope de 300 s (C8 y C9); Yahoo reutiliza el patrón de
+FRED (FA-125) sin tocar `descargar.ts`; la marca resultó reversible (fuera de git, `.gitignore` línea 16);
+`pnpm install --frozen-lockfile` dejó el gate en verde.
+**Prevención futura:** issue pedido `tests/lote-vacio-marca-irreversible` (que una respuesta vacía de la serie entera
+sea error, con su test); al buzón `spec/locador-verifica-describe`. Quedan para el carril reglas, cuando el PR
+«Aprendizajes · reglas» baje de 10 propuestas, cómo nombrar los casos de un fix en un test ajeno (`reglas/tests.md`) y
+si `meses-sin-datos.json` persiste entre corridas (índice y batería).

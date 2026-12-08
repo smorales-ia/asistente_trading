@@ -88,7 +88,13 @@ export function lineaArchivos(cuerpo) {
     `quita la etiqueta \`${ETIQUETA}\`, corrige el issue y vuelve a ponerla.`
 }
 
-export async function disparar(env, { fetch: f = globalThis.fetch, log = console.log } = {}) {
+/**
+ * `auto: true` = lo llama el relanzador de Actions (DF-109, relanzador.mjs), no una etiqueta: no hay remitente que
+ * revisar (lo decidió el vigía), no comenta en el issue por cada intento (lo anota el vigía en su estado), no mira si
+ * la rama está «en curso» (eso lo decide el lease: la sesión nueva sale sola si otra late) y no lanza el motor de
+ * respaldo (con el respaldo al mando, el relanzador no dispara). Pausa, motor y cuenta se revisan igual.
+ */
+export async function disparar(env, { fetch: f = globalThis.fetch, log = console.log, auto = false } = {}) {
   const ev = revisarEvento(env)
   if (!ev.sigue) { log(`No corresponde disparar: ${ev.motivo}.`); return { accion: 'nada', motivo: ev.motivo } }
   const repo = env.GITHUB_REPOSITORY
@@ -104,15 +110,17 @@ export async function disparar(env, { fetch: f = globalThis.fetch, log = console
     return r.status === 204 ? null : r.json()
   }
   const comentar = async (texto) => {
+    if (auto) { log(`(relanzador) no comento en #${numero}: ${texto}`); return }
     if (simular) { log(`(simulado) comentaría en #${numero}: ${texto}`); return }
     await gh(`repos/${repo}/issues/${numero}/comments`, { method: 'POST', body: JSON.stringify({ body: texto }) })
   }
 
   // 1. Solo el dueño o un colaborador con escritura enciende la factory.
   const remitente = env.REMITENTE ?? ''
-  if (!/^[\w-]+(\[bot\])?$/.test(remitente)) { log('No corresponde disparar: no sé quién puso la etiqueta.'); return { accion: 'nada', motivo: 'remitente desconocido' } }
-  let permiso = 'none'
-  try { permiso = (await gh(`repos/${repo}/collaborators/${encodeURIComponent(remitente)}/permission`))?.permission ?? 'none' } catch { /* sin permiso */ }
+  if (auto) { /* DF-109: el relanzador no tiene remitente; lo decidió el vigía con las ramas y los leases */ }
+  else if (!/^[\w-]+(\[bot\])?$/.test(remitente)) { log('No corresponde disparar: no sé quién puso la etiqueta.'); return { accion: 'nada', motivo: 'remitente desconocido' } }
+  let permiso = auto ? 'write' : 'none'
+  if (!auto) try { permiso = (await gh(`repos/${repo}/collaborators/${encodeURIComponent(remitente)}/permission`))?.permission ?? 'none' } catch { /* sin permiso */ }
   if (!PERMISOS_OK.has(permiso)) {
     log(`No corresponde disparar: «${remitente}» tiene permiso «${permiso}» (hace falta write, maintain o admin).`)
     return { accion: 'nada', motivo: `permiso ${permiso}` }
@@ -138,6 +146,7 @@ export async function disparar(env, { fetch: f = globalThis.fetch, log = console
     headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GITHUB_TOKEN}`, 'X-GitHub-Api-Version': '2022-11-28' },
   }).then((r) => r.status, () => 0)
   const respaldo = interruptor >= 200 && interruptor < 300
+  if (auto && respaldo) { log(`No disparo #${numero}: manda el motor de respaldo (lo lanza su vigía).`); return { accion: 'respaldo-manda' } }
   if (!respaldo && interruptor !== 404) {
     await comentar(`No pude revisar qué motor manda (GitHub respondió ${interruptor || 'sin conexión'}). No empiezo este issue: lo toma el reanudador en su próxima vuelta.`)
     log(`No pude leer el interruptor del motor (${interruptor}).`)
@@ -150,7 +159,7 @@ export async function disparar(env, { fetch: f = globalThis.fetch, log = console
   //    sesión que repite el chequeo que la detuvo (si se liberó, sigue; si no, la deja esperando sin tocar nada).
   //    La rama puede ser `<prefijo>/<N>-<slug>` o, con otro prefijo de repo.prefijos_tarea, la de una sesión en la nube
   //    `claude/<nombre-al-azar>` que trae `.fabrica/tareas/<N>/estado.json` con su propia rama (DF-075).
-  const ramas = await ramasDeTarea(gh, { repo, numero })
+  const ramas = auto ? [] : await ramasDeTarea(gh, { repo, numero })
   const vivas = []
   for (const rama of ramas) {
     let enDev = false

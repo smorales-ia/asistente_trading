@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "issue": 31,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T12:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md", "seccion": "§3.3 RF-07 · §5.1 RN-12 · §5.7 RN-37 · §5.8", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-07, RN-12, RN-37, RN-04", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-07.md", "seccion": "S1, S4, S8, P1, P4", "util": "si" },
+      { "ruta": "docs/_planes/RESPUESTAS_TANDA1-20261128.md", "seccion": "RF-07 · P1, P4; SC-15, SC-16; pregunta 1", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "llenar l. 242 · decidir l. 284", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "seccion": "bloqueaViernes", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos-simular.test.ts", "seccion": "C7–C11 de RF-07", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿RN-37 «vale hasta el cierre del lunes» aplica también a órdenes en 4h, cuya validez de RN-06 es una vela?",
+        "donde_busco": ["Spec §5.1 RN-05 y RN-06", "Spec §5.7 RN-37 y RN-41", "docs/_planes/RESPUESTAS_TANDA1-20261128.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-37 fija la validez de la orden del viernes hasta el cierre del lunes, pero no dice qué pasa en 4h, donde RN-06 la deja en una vela.",
+      "firma": "spec/viernes-validez-4h",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-06", "RN-37", "RN-05"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md", "linea": 530, "extracto": "la del viernes se coloca el domingo 20:00–21:00 y vale hasta el cierre del lunes" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md", "linea": 392, "extracto": "RN-06 · Buy-stop ... válida hasta el próximo cierre" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Feriados: la Spec dice «la señal del jueves no se coloca» y el issue «el freno mira la vela de llenado»; difieren si el viernes no tiene sesión.",
+      "firma": "spec/viernes-feriados",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-07", "RN-12", "RN-37"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md", "linea": 270, "extracto": "en índices, oro y plata, ningún llenado el viernes: la señal del jueves no se coloca" },
+        { "ruta": ".fabrica/tareas/31/issue.md", "linea": 18, "extracto": "El freno mira la vela de llenado, no la de la señal." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "vetos-simular.test.ts › «C5 · el freno mira la vela de llenado» caso (a)",
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Un fix del motor que cambia una regla ya probada debe nombrar qué tests viejos se reemplazan y cuáles quedan: si no, el constructor borra el test que contradice sin decirlo.",
+      "firma": "metodo/spec-reemplaza-tests-previos",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/vetos-simular.test.ts", "linea": 80, "extracto": "it('C8 · la señal de un viernes en índice u oro no entra'" },
+        { "ruta": "packages/radar-core/src/motor/vetos.test.ts", "linea": 37, "extracto": "['plata', '2024-03-08T22:00:00Z', false]" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

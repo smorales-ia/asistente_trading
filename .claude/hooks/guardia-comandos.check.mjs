@@ -16,7 +16,7 @@ import { after, test } from 'node:test'
 import { POR_DEFECTO } from '../../scripts/fabrica/config.mjs'
 import { tmpLimpio } from '../../scripts/fabrica/tmp-limpio.mjs'
 import {
-  ErrorConfigGuardia, configDeGuardia, decidir, ejecutorGit, esRecuperacion, evaluar as evaluarCon, herramientasDeGuardia, leerConfigRemota,
+  ErrorConfigGuardia, TOPE_GIT_MS, configDeGuardia, decidir, ejecutorGit, esRecuperacion, evaluar as evaluarCon, herramientasDeGuardia, leerConfigRemota,
 } from './guardia-comandos.mjs'
 
 const CONFIG = POR_DEFECTO
@@ -513,6 +513,23 @@ test('AA13 · leerConfigRemota: dos saltos por ref completa (HEAD del remoto →
   falla({ [blob('HEAD')]: JSON.stringify(principal), [blob('dev')]: '{malo' }, /ilegible/)
 })
 
+test('DF-039 · git lento: cada lectura espera hasta 15 s y, si git no responde a tiempo, la guardia bloquea igual', () => {
+  assert.ok(TOPE_GIT_MS >= 15_000, '3 s no alcanzaba en Windows: el tope por llamada a git es de al menos 15 s')
+  // Un «git» que contesta tarde: Node con «-C <raiz>» (una condición inofensiva para Node) y un script con espera.
+  const conRetraso = (tope, ms) => {
+    const exe = ejecutorGit(tmpdir(), [process.execPath], tope)
+    return () => exe(['-e', `setTimeout(() => process.stdout.write(${JSON.stringify(JSON.stringify(POR_DEFECTO))}), ${ms})`])
+  }
+  const aTiempo = conRetraso(10_000, 300)
+  assert.equal(leerConfigRemota(aTiempo).repo.rama_integracion, POR_DEFECTO.repo.rama_integracion, 'lento pero dentro del tope: lee la config')
+  assert.equal(decidir('pnpm build', { cargarConfig: () => leerConfigRemota(aTiempo) }), null)
+  assert.notEqual(decidir(d('gi~t push origin main'), { cargarConfig: () => leerConfigRemota(aTiempo) }), null)
+
+  const colgado = conRetraso(100, 5_000)
+  assert.throws(() => leerConfigRemota(colgado), (e) => e instanceof ErrorConfigGuardia && /no encuentro factory\.config\.json/.test(e.message))
+  for (const cmd of ['pnpm build', 'ls']) assert.notEqual(decidir(cmd, { cargarConfig: () => leerConfigRemota(colgado) }), null, `git colgado bloquea «${cmd}»`)
+})
+
 const gitReal = (() => {
   try { ejecutorGit(tmpdir())(['--version']); return true } catch { return false }
 })()
@@ -637,4 +654,39 @@ test('ADR-070: merge de PR del plan n8n desde el PC, solo con todo en orden', ()
   assert.match(con(cmd(), pr({ headRefName: 'feat/n8n-otra' })), /no devolvió el PR/)
   assert.match(evaluar(d(cmd()), { leerScripts: false, env: PC }), /no puedo consultar/)
   assert.match(evaluar(d(cmd()), { leerScripts: false, env: PC, consultarPr: () => { throw new Error('sin red') } }), /sin red/)
+})
+
+test('DF-109 · en la rama de la tarea no se trae lo del remoto: pull, rebase, reset o merge de esa rama (OK de Sergio, 7-dic-2026)', () => {
+  const t = { ramaActual: 'fabrica/7-arreglo', conLease: true }
+  bloquea('gi~t pull', t)
+  bloquea('gi~t pull origin fabrica/7-arreglo', t)
+  bloquea('gi~t pull --rebase origin dev', t)
+  bloquea('gi~t rebase origin/dev', t)
+  bloquea('gi~t reset --hard origin/fabrica/7-arreglo', t)
+  bloquea('gi~t merge origin/fabrica/7-arreglo', t)
+  bloquea('gi~t merge FETCH_HEAD', t)
+  bloquea('gi~t fetch origin && gi~t reset --hard @{u}', t)
+  deja('gi~t merge --no-edit origin/dev', t)
+  deja('gi~t reset HEAD .fabrica/tareas/7/05-rev-ui.json', t)
+  deja('gi~t status', t)
+  // fuera de una rama de tarea, la regla no aplica
+  deja('gi~t pull origin dev', { ramaActual: 'feat/otra' })
+  deja('gi~t rebase origin/dev', { ramaActual: 'claude-trabajo' })
+  // una sesión sin el lease de la rama (una persona en el PC o en la nube) hace lo que quiera
+  const humano = { ramaActual: 'claude/x', conLease: false }
+  deja('gi~t pull origin dev', humano)
+  deja('gi~t rebase origin/dev', humano)
+  deja('gi~t pull --rebase', { ramaActual: 'fabrica/7-arreglo' })
+  deja('gi~t rebase --continue', humano)
+  // merge-base nunca es una mezcla
+  deja('gi~t merge-base --is-ancestor HEAD origin/fabrica/7-arreglo', t)
+  deja('gi~t merge-base HEAD origin/claude/x', { ramaActual: 'claude/x', conLease: true })
+})
+
+test('DF-109 · decidir: la regla de la rama solo con el lease de la rama actual', () => {
+  const cargarConfig = () => CONFIG
+  const cmd = d('gi~t pull origin dev')
+  assert.ok(decidir(cmd, { cargarConfig, ramaActual: 'fabrica/7-x', conLease: (r) => r === 'fabrica/7-x' }))
+  assert.equal(decidir(cmd, { cargarConfig, ramaActual: 'fabrica/7-x', conLease: (r) => r === 'fabrica/8-y' }), null)
+  assert.equal(decidir(cmd, { cargarConfig, ramaActual: 'fabrica/7-x' }), null)
 })

@@ -15,6 +15,8 @@
 | Rutina «Fábrica» | rutinas de la nube del modelo · disparo por **API** | Una sesión por issue: lleva la tarea de punta a punta (skill `fabrica`). |
 | Rutina «Reanudador» | rutinas de la nube · **programada** cada hora (a los :52 UTC) | Retoma UNA tarea cortada o empieza UN issue con la etiqueta de disparo que no arrancó; si no hay tarea, el barrido del bibliotecario (completo como máximo uno al día, con la batería ciega). |
 | `fabrica-disparo.yml` | GitHub Actions (rige desde `<producción>`) | Al poner la etiqueta de disparo (`etiquetas.disparo`) a un issue, llama a la rutina «Fábrica» (`scripts/fabrica/disparo.mjs`). |
+| `fabrica-vigia.yml` · relanzador | GitHub Actions, cada 20 min (`2,22,42 * * * *`) y al tiro con cada relevo | Sin modelo (DF-109): retoma lo cortado llamando a la rutina «Fábrica» por issue (relevos, leases vencidos, esperas liberadas, señales de tanda, issues sin empezar; hasta 3 por pasada). En la pasada de los :22 mide además la cuenta principal (`motor.mjs vigia`, DF-060). |
+| `fabrica-relevo.yml` | GitHub Actions, push de un relevo | Avisa al relanzador apenas una sesión deja su tarea en relevo (relevo al tiro, DF-109). |
 | Environment `fabrica` | GitHub → Settings → Environments | Guarda `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN` (cuenta principal) y `FABRICA_FIRE_URL_PRO` y `FABRICA_FIRE_TOKEN_PRO` (cuenta gemela; se usan si el repo tiene la etiqueta `etiquetas.cuenta_pro`, DF-062 · DF-092); solo `<producción>` lo puede usar. |
 
 ## Configuración de las rutinas
@@ -74,6 +76,28 @@ hay nada que hacer, termina diciendo «nada que hacer». Nunca subas a <integrac
 y nunca mergees.
 ```
 Este texto rige desde que `reanudador.md` llega a `<producción>` (DF-022).
+
+## Latido, lease y relanzador (DF-109)
+
+- **Lease:** nadie trabaja una tarea sin su lease, la rama `fabrica-latido/<N>` (commits de árbol vacío con un JSON;
+  sin force: el push es el compare-and-swap). La sesión lo toma al empezar (`node scripts/fabrica/latido.mjs tomar <N>`),
+  el hook `latido.mjs` late cada `motores.vigia.latido_min` (5) min mientras hay herramientas (también las de los
+  subagentes) y lo suelta al dejar la tarea (`liberar`). Vence a los `vence_min` (20) min sin latido. Quien pierde el
+  lease queda «perdido»: los hooks le bloquean el push y los agentes, y termina sin tocar nada.
+- **Marca al morir:** el hook `StopFailure` (límite de uso, error de la API) y el segundo `Stop` sin cerrar dejan la
+  tarea «en relevo de sesión · corte: …» y sueltan el lease; con el límite de uso anotan la hora de reset si la saben.
+- **Relanzador** (`scripts/fabrica/relanzador.mjs`, en `fabrica-vigia.yml`): cada 20 min decide con git y la API (job
+  `vigia`, sin secretos) y, si hay algo, actúa (job `relanzar`, environment `fabrica`): relevo de lo vencido y disparo
+  de la rutina «Fábrica» (hasta `disparos_por_pasada` = 3, nunca la misma tarea antes de `redisparo_min` = 30). Si dos
+  disparos seguidos no dan señal de vida en `sin_vida_min` (20), marca «cuenta sin cupo» (un aviso en el parte diario)
+  y prueba con una sola tarea por pasada; con la hora de reset conocida, no antes de reset + 2 min. Su estado vive en la
+  rama `fabrica-relanzador`. `fabrica-relevo.yml` lo lanza al tiro con el issue de cada relevo nuevo.
+- **El Reanudador** (rutina de los :52) queda de respaldo si Actions se cae y para el barrido del bibliotecario.
+- **Frecuencias:** rutinas de la nube, mínimo 1 h (no se cambian desde una sesión); Actions, cada 20 min. Costo y peor
+  caso por escenario: DF-109.
+- **Por proyecto:** nada que configurar si el environment `fabrica` ya tiene los secretos del disparo. Sin ellos, el
+  relanzador avisa una vez en el parte diario y el Reanudador sigue de respaldo. Un archivo de la fábrica personalizado
+  se declara en `.fabrica/desvios.json` para que la actualización no lo pise (DF-109 §En todos los proyectos).
 
 ## GitHub
 

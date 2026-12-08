@@ -10,7 +10,7 @@
   Desde ADR-060 (OK de Sergio 5-nov-2026) bloquea también lanzar otro `claude` (o `@anthropic-ai/claude-code`, o las
   banderas `--dangerously-skip-permissions` y `--setting-sources`), `set` solo y nombrar la credencial del motor de respaldo.
 - Desde AA13 el guardia lee `factory.config.json` de `refs/remotes/origin/<integración>` (dos lecturas con
-  `git cat-file`), nunca del árbol de trabajo; sin config legible bloquea todo salvo `git fetch origin`, y
+  `git cat-file`, hasta `TOPE_GIT_MS` = 15 s cada una: 3 s no alcanzaba en Windows), nunca del árbol de trabajo; sin config legible bloquea todo salvo `git fetch origin`, y
   bloquea falsificar esa copia local ([ADR-039](../../docs/brain/decisiones/ADR-039-manifiesto-y-guardia-con-config-remota.md)). Sin humano, `remoto-al-dia.mjs`
   (SessionStart, OK de Sergio 3-nov-2026) hace ese fetch y `set-head --auto` al abrir la sesión; nunca bloquea ([ADR-052](../../docs/brain/decisiones/ADR-052-remoto-al-dia-al-arrancar.md)).
   Un cambio en un archivo de esta carpeta exige regenerar `.fabrica/manifiesto.json` (RO-150).
@@ -36,5 +36,5 @@
 - Un hook bloquea con `exit 2` (stderr le llega a Claude como motivo). Ante una entrada que no puede leer, un hook de seguridad bloquea;
   si el hook mismo se cae (error, timeout, sin Node), el guardia, el candado y la ceguera también bloquean: llevan `onFailure: block` (AM2, OK de Sergio 31-oct-2026).
 - `settings.json` limita los subagentes a un nivel (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`, AM2: el director lanza agentes; un agente no lanza otros).
-  Los hooks corren en la carpeta de la sesión y los de `settings.json` van con ruta relativa (`node .claude/hooks/…`): un `cd` que se quedara en otra carpeta los dejaría sin archivo y, con `onFailure: block`,
-  bloquearía todo (#123, 1-nov-2026); por eso `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` devuelve cada comando a la raíz del proyecto (OK de Sergio, 1-nov-2026).
+  Los hooks corren en la carpeta de la sesión y los de `settings.json` van con ruta relativa (`node .claude/hooks/…`): un `cd` que se quedara en otra carpeta los dejaría sin archivo y, con `onFailure: block`, bloquearía todo (#123, 1-nov-2026); por eso `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` devuelve cada comando a la raíz del proyecto (OK de Sergio, 1-nov-2026).
+- **Latido y lease** ([DF-109](../../.fabrica/brain/decisiones/DF-109-latido-lease-y-relanzador.md), OK de Sergio 7-dic-2026): `latido.mjs` (PreToolUse y PostToolUse, matcher `*`) corre en cada herramienta de la sesión y de sus subagentes; sin marca de lease en `.git/` sale al tiro. Solo cuenta la marca de la tarea de la rama actual: late en segundo plano cada `motores.vigia.latido_min` y, si esa marca está perdida (o un `ls-remote` muestra que la punta del lease no es suya), bloquea `git push` y lanzar agentes. `corte-sesion.mjs` (StopFailure) y el segundo Stop de `cierre-director.mjs` dejan la tarea en relevo con `scripts/fabrica/corte.mjs`. Ninguno bloquea por un error propio (sin `onFailure`). `lease-marca.mjs` (solo `node:`) lee y escribe las marcas. Sin humano y con ese lease tomado, la guardia bloquea además `git pull`, `rebase` y el `reset`/`merge` que nombra la rama de la tarea.

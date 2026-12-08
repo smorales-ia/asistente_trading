@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-11-28T02:35:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "issue": 7,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · vueltas · capturas", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/05-rev-codigo.json", "seccion": "hallazgos", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/plan.ts", "seccion": "BLOQUES", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la corrida reutiliza BLOQUES de matriz/plan.ts en vez de mantener una segunda copia; antes se comprobó que ningún archivo importaba BLOQUES desde orquestar.ts, así que no hizo falta reexportarla",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -rn \"BLOQUES\" packages/backtest/src --include=*.ts", "extracto": "solo orquestar.ts la usa; los tests definen su propia lista local" },
+        { "comando": "grep -n \"matriz/plan.ts\" packages/backtest/src/corrida/orquestar.ts", "extracto": "10:import { BLOQUES } from '../matriz/plan.ts'" },
+        { "comando": "pnpm exec vitest run packages/backtest/src/corrida", "extracto": "Test Files 5 passed (5) · Tests 40 passed (40)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Se ajustó el cambio a la verificación literal del pendiente (grep de matriz/plan.ts con 1 línea): una reexportación opcional habría dado 2 líneas y un falso rojo para el aprobador",
+      "firma": "metodo/verificacion-literal-del-pendiente",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -n \"const BLOQUES\" packages/backtest/src/corrida/orquestar.ts", "extracto": "sin salida (código 1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
