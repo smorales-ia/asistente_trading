@@ -36,10 +36,11 @@ function revisarInstalado(destino) {
   assert.ok(comandos(s, 'StopFailure').includes('|node .claude/hooks/corte-sesion.mjs'), 'StopFailure')
   for (const rel of ['.claude/hooks/latido.mjs', '.claude/hooks/lease-marca.mjs', '.claude/hooks/corte-sesion.mjs', 'scripts/fabrica/latido.mjs',
     'scripts/fabrica/relanzador.mjs', 'scripts/fabrica/corte.mjs', '.github/workflows/fabrica-relevo.yml']) assert.ok(leer(destino, rel).length > 0, rel)
-  assert.match(leer(destino, '.github/workflows/fabrica-vigia.yml'), /cron: '2,22,42 \* \* \* \*'/)
+  assert.match(leer(destino, '.github/workflows/fabrica-vigia.yml'), /cron: '37 \* \* \* \*'/)
+  for (const rel of ['scripts/fabrica/cierre-pendiente.mjs', '.github/workflows/fabrica-cierre.yml']) assert.ok(leer(destino, rel).length > 0, rel)
   // Las claves nuevas de la config salen de los valores por defecto: el proyecto no tiene que agregarlas.
   const v = leerConfig({ raiz: destino }).config.motores.vigia
-  assert.deepEqual([v.latido_min, v.vence_min, v.redisparo_min], [5, 20, 30])
+  assert.deepEqual([v.latido_min, v.vence_min, v.redisparo_min], [5, 20, 25])
 }
 
 test('proyecto nuevo: latido, lease y relanzador instalados, con los valores por defecto', { skip: salto }, () => {

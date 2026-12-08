@@ -49,14 +49,15 @@ sesión se enteraba 20–40 min tarde de que otra tenía la tarea.
    «quieta» a la que tiene el lease libre o vencido y 20 min sin commit; una rama sin lease conserva las 3 h
    (transición). `reanudar` de un relevo «corte: sin señal» o «terminó sin cerrar» cuenta como retoma (tope de 2); el
    límite de uso no.
-7. **Relanzador sin modelo** (`scripts/fabrica/relanzador.mjs`, en `fabrica-vigia.yml`, cron `2,22,42 * * * *`, que
-   reemplaza el de :22). Job `vigia` liviano (clon superficial, sin secretos ni environment) que decide; job
+7. **Relanzador sin modelo** (`scripts/fabrica/relanzador.mjs`, en `fabrica-vigia.yml`, que reemplaza el de :22; nació
+   con cron `2,22,42 * * * *` y desde [DF-110](DF-110-vigia-30-min-y-cierre-tras-auto-merge.md) pasa cada 30 min, a los :07 y :37). Job `vigia` liviano (clon superficial, sin secretos ni environment) que decide; job
    `relanzar` (solo si hay algo, environment `fabrica`) que actúa: relevos sin reclamar 10 min, leases vencidos (primero
    suelta el lease por CAS, luego el relevo con push fast-forward: si algo late, no se toca), esperas liberadas, señales
    de tanda e issues sin rama (15 min de gracia: los hooks de inicio pueden tardar más de 6 min antes de `tomar`). Un
    relevo que la rama rechaza 3 veces se deja, con un aviso. Dispara la rutina «Fábrica» por `disparo.mjs` en modo automático
-   (sin comentar, sin exigir remitente) hasta 3 por pasada y nunca la misma antes de 30 min. Estado en la rama
-   `fabrica-relanzador`. La medición de la cuenta principal (`motor.mjs vigia`) sigue una vez por hora (pasada de :22).
+   (sin comentar, sin exigir remitente) hasta 3 por pasada y nunca la misma antes de 30 min (25 desde DF-110: menos
+   que una pasada). Estado en la rama `fabrica-relanzador`. La medición de la cuenta principal (`motor.mjs vigia`)
+   sigue una vez por hora (pasada de :22; desde DF-110, la de :07).
    **Cuenta sin cupo:** si tras un disparo no aparece latido ni commit en 20 min, «disparo sin vida»; dos seguidos =
    «cuenta sin cupo» (un aviso en el parte diario), una sola sonda por pasada y, con la hora de reset conocida, ninguna
    antes de reset + 2 min; la vida se ve apenas aparece un latido y entonces se dispara el resto.
@@ -73,14 +74,17 @@ sesión se enteraba 20–40 min tarde de que otra tenía la tarea.
 
 ## Peor caso, antes y después
 
+Con las pasadas cada 30 min de [DF-110](DF-110-vigia-30-min-y-cierre-tras-auto-merge.md) (al nacer eran cada 20 min:
+entre paréntesis, el valor de entonces).
+
 | Escenario | Antes | Después |
 |---|---|---|
-| Relevo planificado / cambio de turno | ≤ 60 min | 2–5 min (relevo al tiro); si falla el aviso, ≤ 40 min (pasada) |
+| Relevo planificado / cambio de turno | ≤ 60 min | 2–5 min (relevo al tiro); si falla el aviso, ≤ 10 + 30 (pasada) + atraso ≈ 45 min (40) |
 | Corte con marca (StopFailure o Stop sin cerrar) | ~4 h | 2–5 min (el relevo dispara al tiro) |
-| Muerte silenciosa / fin de contexto | ~4 h | ≤ 20 (vence) + 20 (pasada) + atraso del cron (~5) + arranque (~3) ≈ 50 min |
-| Límite de uso de la cuenta | ~4 h desde el reset | con la hora de reset: ≤ 25–30 min después del reset; sin ella: la sonda en ≤ 20 min y el resto ≤ 45 min. Antes del reset nadie puede trabajar con esa cuenta (o se cambia de cuenta con fabrica-cuenta) |
-| Dos o más tareas cortadas a la vez | hasta 5 h | 3 en la misma pasada; cada 3 más, +20 min |
-| Issue nuevo cuyo disparo falló | ≤ 60 min | ≤ 15 (gracia) + 20 + atraso + arranque ≈ 40 min |
+| Muerte silenciosa / fin de contexto | ~4 h | ≤ 20 (vence) + 30 (pasada) + atraso del cron (~5) + arranque (~3) ≈ 60 min (50) |
+| Límite de uso de la cuenta | ~4 h desde el reset | con la hora de reset: ≤ 35 min después del reset (25–30); sin ella: la sonda en ≤ 30 min (20) y el resto ≤ 65 min (45). Antes del reset nadie puede trabajar con esa cuenta (o se cambia de cuenta con fabrica-cuenta) |
+| Dos o más tareas cortadas a la vez | hasta 5 h | 3 en la misma pasada; cada 3 más, +30 min (+20) |
+| Issue nuevo cuyo disparo falló | ≤ 60 min | ≤ 15 (gracia) + 30 + atraso + arranque ≈ 55 min (40) |
 | Rutina Reanudador deshabilitada | ∞ | igual ≤ 1 h (lo cubre Actions) |
 | Actions caído | — | ≤ 20 + 60 + arranque ≈ 85 min con el Reanudador (límite conocido) |
 | Dos sesiones sobre la misma tarea | posible | imposible sin robo explícito |
@@ -93,7 +97,8 @@ Repos privados: cada job se cobra como mínimo 1 min (Linux, ×1). Por proyecto 
 más que antes. El plan Free incluye 2.000 min/mes y Pro/Team 3.000 por cuenta: con varios proyectos privados se pasa.
 Para bajarlo: el cron cada 30 min (`7,37 * * * *`) deja 1.440 min/mes y suma ~10 min al peor caso de la muerte
 silenciosa (≈ 60 min); el relevo al tiro y los cortes con marca no cambian. Los commits de latido no gastan minutos
-(ningún workflow los mira).
+(ningún workflow los mira). **Así quedó desde el 8-dic-2026** ([DF-110](DF-110-vigia-30-min-y-cierre-tras-auto-merge.md)):
+~1.440 min/mes el job `vigia`, ≈ 1.530 en total por proyecto.
 
 ## En todos los proyectos (actuales y futuros)
 

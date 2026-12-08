@@ -28,7 +28,7 @@ name: fabrica-issues
 
 on:
   schedule:
-    - cron: '47 */3 * * *' # cada 3 h (minuto 47: antes del Reanudador :52, DF-057, y lejos del vigía :22, DF-060); cuida los minutos de Actions
+    - cron: '47 */3 * * *' # cada 3 h (minuto 47: antes del Reanudador :52, DF-057, y lejos del vigía :07 y :37, DF-110); cuida los minutos de Actions
   workflow_dispatch:
     inputs:
       simular:

@@ -20,7 +20,7 @@ name: fabrica-actualizar
 
 on:
   schedule:
-    - cron: '29 12 * * 1' # lunes 12:29 UTC (minuto 29: lejos del Reanudador :52, el vigía :22, issues :47, recolector :15, recoger :41 y el parte :07)
+    - cron: '29 12 * * 1' # lunes 12:29 UTC (minuto 29: lejos del Reanudador :52, el vigía :07 y :37, issues :47, recolector :15, recoger :41 y el parte :07)
   workflow_dispatch:
 
 permissions:
