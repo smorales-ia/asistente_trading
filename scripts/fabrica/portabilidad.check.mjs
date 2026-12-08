@@ -395,3 +395,21 @@ test('FB-04 · C4 · los textos del cerebro de la fábrica se revisan', () => {
     for (const h of buscar(readFileSync(join(RAIZ, archivo), 'utf8'), voc, { prosa: true })) delCerebro.push(`${archivo}:${h.linea} «${h.nombre}»`)
   assert.deepEqual(delCerebro, [], 'el cerebro de la fábrica no nombra al proyecto')
 })
+
+// ── Proyectos registrados ───────────────────────────────────────────────────────────────────────
+// El vocabulario de arriba sale de la config del proyecto donde corre: en la fábrica no incluye los nombres de los
+// otros proyectos, y un texto que nombra a uno de ellos pasaba aquí y fallaba recién en ese proyecto al actualizarse
+// (DF-109 en 1.1.3). Por eso los textos de la factory tampoco nombran el repo de ningún proyecto de .fabrica/proyectos.json.
+test('los textos de la factory no nombran a ningún proyecto registrado (.fabrica/proyectos.json)', () => {
+  // En una copia está en .fabrica/; en la fábrica, solo en fuente/.fabrica/ (la lista viaja con la fuente).
+  const ruta = ['.fabrica/proyectos.json', 'fuente/.fabrica/proyectos.json'].map((r) => join(RAIZ, r)).find((r) => existsSync(r))
+  if (!ruta) return
+  const nombres = [...new Set(JSON.parse(readFileSync(ruta, 'utf8')).map((p) => String(p.repo ?? '').split('/')[1]).filter(Boolean))]
+    .filter((n) => !esPalabraDeLaFabrica(n))
+  const sobran = []
+  for (const archivo of textosDeLaFactory())
+    readFileSync(join(RAIZ, archivo), 'utf8').split('\n').forEach((l, i) => {
+      for (const n of nombres) if (new RegExp(`(^|[^\\w-])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\w-])`).test(l)) sobran.push(`${archivo}:${i + 1} «${n}»`)
+    })
+  assert.deepEqual(sobran, [], 'nombra un proyecto registrado: escribe «un proyecto» o léelo de la config')
+})

@@ -1,6 +1,6 @@
 {
   "_leeme": "Archivos de la Software Factory y su huella (DF-039). Se regenera con: node scripts/fabrica/manifiesto.mjs generar. A mano solo se edita «deriva» (lo del proyecto que vive en una carpeta de la factory: ruta → motivo) y las claves de «parciales» (los JSON del proyecto donde solo esas claves son de la factory); generar los conserva.",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "archivos": {
     ".claude/agents/aprobador.md": "sha256-M8di1WvWygE5+H0DUoly0wVKunnFtbNTi+31x6wcAPM=",
     ".claude/agents/auditor-ciego.md": "sha256-L2l2MrqnXyGiR38sfKb+iCywijjzr1m2qkwPuuF5DQA=",
@@ -118,7 +118,7 @@
     ".fabrica/brain/decisiones/DF-092-cambio-de-cuenta-parte-al-tiro.md": "sha256-uVuHkYJXv9McYNf+CGcBEVK61I/cMpbQIPeMcaHq3U0=",
     ".fabrica/brain/decisiones/DF-107-llave-de-tanda.md": "sha256-EJG0vFnUc5IM0Eg7PAwyJays5u1CqUQ0Fkd1OQ4kWxk=",
     ".fabrica/brain/decisiones/DF-108-desbloquear-sin-perder-lo-hecho.md": "sha256-q1fV2L2y+0f2rmXoWV0M4T7sY8mDvG8WnUy2Y/zonvk=",
-    ".fabrica/brain/decisiones/DF-109-latido-lease-y-relanzador.md": "sha256-nJoj9mdubvv/Uw/o6qy7FevNbFK5mlVSzZgiHqrb2xw=",
+    ".fabrica/brain/decisiones/DF-109-latido-lease-y-relanzador.md": "sha256-BoDM4fINm7VyVWsKhmcyL0n8GaKTlkrVbF/ntaHNuC8=",
     ".fabrica/brain/reglas.md": "sha256-hfpN8HU0keV0r10+SLSD34fQMB/y5XcvkFoWs4ywec4=",
     ".fabrica/brain/respuestas.json": "sha256-fajROTJh4ANxdpf2TK1D1tPRvunFxfIu0JAnc9n+8bI=",
     ".fabrica/brain/rutinas.md": "sha256-hmM1tLPIBhSbqbYdFWOiEXDft4MPWjOhQ97CJfh7+Zc=",
@@ -291,7 +291,7 @@
     "scripts/fabrica/motor.mjs": "sha256-ducP5I2sKmFs834hXrXSvL954nDgyKp9eW2biHzitko=",
     "scripts/fabrica/parte-diario.check.mjs": "sha256-EEqpeWyHWuTCIkq+ndTF2LIbCetBmYrJWyylyHxTFpc=",
     "scripts/fabrica/parte-diario.mjs": "sha256-p1U66TdAq7iu+LfeQJwMD5GsyivGRfoggmC4f8xazY0=",
-    "scripts/fabrica/portabilidad.check.mjs": "sha256-237oxdI6rwYm03FOLSGU7cmcjkPqm/Lgqj/7B8v49/Y=",
+    "scripts/fabrica/portabilidad.check.mjs": "sha256-ku5UmnC8YZgF6ovFXO7fJY1FxjReha2w8qhKCoFtgJE=",
     "scripts/fabrica/probar-fuente.check.mjs": "sha256-3spb8r3ustD8LeYQ+AgKQVN61D+qmhSYnnaV/uANKnI=",
     "scripts/fabrica/probar-fuente.mjs": "sha256-pG5o/YzQuQcUE67Bs8GuI51ecH+jDAPCdt//LqI31vQ=",
     "scripts/fabrica/proyecto-minimo.check.mjs": "sha256-3xI65qe6dcpls6SpUu/tMUeQ8nU9mm6bhlk8tJ50D0M=",

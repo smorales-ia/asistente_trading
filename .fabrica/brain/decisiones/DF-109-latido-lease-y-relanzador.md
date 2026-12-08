@@ -6,7 +6,7 @@
 
 **Problema.** El Reanudador (rutina, `52 * * * *`, una tarea por corrida) solo retomaba una tarea viva cuyo último commit
 tenía 3 h o más, porque no había forma de distinguir «sesión viva trabajando sin commitear» (una respec de tanda dura
-hasta 2 h 16 m sin commit) de «sesión muerta». Peor caso medido en SASS: ~4 h (sesión muerta por el límite de uso de la
+hasta 2 h 16 m sin commit) de «sesión muerta». Peor caso medido en un proyecto real: ~4 h (sesión muerta por el límite de uso de la
 cuenta, sin marca), hasta 5 h con dos tareas cortadas. Y el único candado era el push fast-forward de la rama: una
 sesión se enteraba 20–40 min tarde de que otra tenía la tarea.
 
