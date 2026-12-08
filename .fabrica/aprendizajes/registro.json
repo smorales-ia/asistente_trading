@@ -1,22 +1,23 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-12-05",
+  "actualizado": "2026-12-07",
   "tareas_procesadas": [
     7,
     29,
     30,
     31,
-    32
+    32,
+    46
   ],
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
     "2026-11-27-fa137-exclude-dir"
   ],
   "barrido": {
-    "version_fabrica": "1.1.1",
-    "ultimo": "2026-12-05",
-    "ultimo_completo": "2026-12-05"
+    "version_fabrica": "1.1.3",
+    "ultimo": "2026-12-07",
+    "ultimo_completo": "2026-12-07"
   },
   "firmas": {
     "fabrica/ro-03": {
@@ -278,6 +279,11 @@
           "issue": 32,
           "fecha": "2026-12-05",
           "fuga": false
+        },
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
         }
       ],
       "fugas": 1,
@@ -430,6 +436,11 @@
         },
         {
           "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 46,
           "fecha": "2026-12-05",
           "fuga": false
         }
@@ -1529,6 +1540,7 @@
         "entorno/monorepo-dependencias-parciales",
         "entorno/node-modules-faltante",
         "entorno/node-modules-incompletos",
+        "entorno/typecheck-sin-deps",
         "nube/instalar-dependencias-antes-de-vitest",
         "tests/typecheck-por-paquete"
       ],
@@ -1550,6 +1562,11 @@
         },
         {
           "issue": 31,
+          "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 46,
           "fecha": "2026-12-05",
           "fuga": false
         }
@@ -2631,13 +2648,20 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-05",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "factory/listo-primera-vuelta"
+      ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
           "fuga": false
         }
       ],
@@ -3305,10 +3329,17 @@
       "creada": "2026-12-05",
       "ultima_cita": "2026-12-05",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "director/agente-en-segundo-plano-espera"
+      ],
       "ocurrencias": [
         {
           "issue": 30,
+          "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 46,
           "fecha": "2026-12-05",
           "fuga": false
         }
@@ -3316,7 +3347,8 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Dos tareas (#30 y #46): agentes lanzados en segundo plano aunque se pidió esperar; terminar el turno y esperar el aviso (FA-159) evitó cerrar antes. Sin síntoma, causa y prevención completos en las capturas: no se envía todavía."
     },
     "spec/btc-empalme-bitstamp-binance": {
       "alcance": "proyecto",
@@ -3678,60 +3710,328 @@
       "nota": "El PR #33 quedó borrador con el título del bloqueo; se mergeó después. Si vuelve, pedirle al director síntoma, causa y prevención para enviarla.",
       "escalon": "captura",
       "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "brain/spec-yahoo-cache": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · regla aplicada (D-11 y RF-03 en docs/brain/spec-mapa.md)"
+    },
+    "spec/reintentos-yahoo-429": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Yahoo: 6 intentos, 15 s que se duplican, tope de 300 s para Retry-After (.fabrica/tareas/46/01-spec.md).",
+      "escalon": "captura",
+      "destino_actual": "captura · ya lo cubre http.test.ts (#46 · C6–C9)"
+    },
+    "tests/nombres-casos-por-issue": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Un fix que agrega casos a un test ajeno los agrupa en describe('#<issue> · …') (vetos.test.ts:30). El redactor no lo encontró en docs/brain/reglas/tests.md (lecturas.no_encontrado de #46): fila de tests.md y pregunta de batería pendientes para el carril reglas cuando el PR «Aprendizajes · reglas» baje de 10 propuestas.",
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/timeout-corrida-backtest": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Las esperas largas ante 429 pueden sumar ~75 min de Yahoo dentro del job de 240 min (.github/workflows/backtest-corrida.yml:61) que también baja Dukascopy. Riesgo anotado, sin cambio; si una corrida se corta por tiempo, sube a RO.",
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "tests/servidor-falso-por-rango": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "gate/tiempo-test-hooks": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "test:hooks tardó 353 s en #46 (dato, no inconveniente).",
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "tests/candado-respetado": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · regla aplicada (candado de tests del probador)"
+    },
+    "tests/lote-vacio-marca-irreversible": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [
+        "tests/yahoo-respuesta-vacia"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Dos capturas de #46 (revisor-seguridad-01 y aprobador-02): con Yahoo en un pedido por serie, un 200 vacío marca todos los meses del rango en data/meses-sin-datos.json (descargar.ts:155). Es reversible: el archivo vive fuera de git (.gitignore:16) y no se sube (revisor-riesgo-01). Pariente de spec/cache-mes-vacio (#7), que creó esa marca.",
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)"
+    },
+    "api/retry-after-con-tope": {
+      "alcance": "plataforma:node",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "secretos/diff-limpio": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · regla aplicada (sin secretos ni red en el diff)"
+    },
+    "factory/riesgo-persistencia-de-marca": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Responde la lectura no encontrada de revisor-seguridad en #46 (¿data/meses-sin-datos.json persiste entre corridas?): no, .gitignore:16 y packages/backtest/src/corrida/datos-mercado.ts. Fila del índice y pregunta de batería pendientes para el carril reglas cuando el PR «Aprendizajes · reglas» baje de 10 propuestas.",
+      "escalon": "captura",
+      "destino_actual": "captura · regla aplicada"
+    },
+    "spec/locador-verifica-describe": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/ceguera-auditor-carpeta": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-05",
+      "ultima_cita": "2026-12-05",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 46,
+          "fecha": "2026-12-05",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · regla aplicada (la ceguera del auditor bloqueó y no se rodeó)"
     }
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-05",
-    "ventana_tareas": 5,
+    "fecha": "2026-12-07",
+    "ventana_tareas": 6,
     "vueltas_promedio_aprobador": 1,
     "vueltas_extra_promedio": 0,
-    "gates_rojos_por_tarea": 0.6,
+    "gates_rojos_por_tarea": 0.5,
     "auditorias_falla": 0,
     "fugas_30d": 2,
-    "no_encontrado_por_tarea": 14.2,
+    "no_encontrado_por_tarea": 12.17,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.706,
       "factory": 0.4,
       "proyecto": 0.833,
-      "fecha": "2026-12-05"
+      "fecha": "2026-12-07"
     },
     "fugas": 5,
     "fabrica": {
-      "enviadas": 33,
+      "enviadas": 34,
       "respondidas": 23,
       "fugas_fa": 5
     },
     "anterior": {
-      "fecha": "2026-11-29",
-      "ventana_tareas": 0,
-      "vueltas_promedio_aprobador": null,
-      "vueltas_extra_promedio": null,
-      "gates_rojos_por_tarea": null,
+      "fecha": "2026-12-05",
+      "ventana_tareas": 6,
+      "vueltas_promedio_aprobador": 1,
+      "vueltas_extra_promedio": 0,
+      "gates_rojos_por_tarea": 0.5,
       "auditorias_falla": 0,
-      "fugas_30d": 0,
-      "no_encontrado_por_tarea": null,
+      "fugas_30d": 2,
+      "no_encontrado_por_tarea": 12.17,
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
-        "puntaje": 0.824,
-        "factory": 0.8,
+        "puntaje": 0.706,
+        "factory": 0.4,
         "proyecto": 0.833,
-        "fecha": "2026-11-29"
+        "fecha": "2026-12-05"
       },
-      "fugas": 0,
+      "fugas": 5,
       "fabrica": {
-        "enviadas": 4,
+        "enviadas": 34,
         "respondidas": 23,
-        "fugas_fa": 0
+        "fugas_fa": 5
       }
     },
     "flechas": {
-      "vueltas_extra_promedio": "·",
-      "gates_rojos_por_tarea": "·",
-      "fugas_30d": "↑ peor",
-      "no_encontrado_por_tarea": "·",
-      "bateria_ciega": "↓ peor"
+      "vueltas_extra_promedio": "=",
+      "gates_rojos_por_tarea": "=",
+      "fugas_30d": "=",
+      "no_encontrado_por_tarea": "=",
+      "bateria_ciega": "="
     },
     "historial": [
       {},
@@ -3826,6 +4126,29 @@
           "respondidas": 23,
           "fugas_fa": 0
         }
+      },
+      {
+        "fecha": "2026-12-05",
+        "ventana_tareas": 6,
+        "vueltas_promedio_aprobador": 1,
+        "vueltas_extra_promedio": 0,
+        "gates_rojos_por_tarea": 0.5,
+        "auditorias_falla": 0,
+        "fugas_30d": 2,
+        "no_encontrado_por_tarea": 12.17,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.706,
+          "factory": 0.4,
+          "proyecto": 0.833,
+          "fecha": "2026-12-05"
+        },
+        "fugas": 5,
+        "fabrica": {
+          "enviadas": 34,
+          "respondidas": 23,
+          "fugas_fa": 5
+        }
       }
     ]
   },
@@ -3906,6 +4229,14 @@
       "firma": "spec/prereg-desalineado-con-motor",
       "titulo": "Aviso si el freno del viernes del motor y el pre-registro nombran activos distintos",
       "cuerpo": "Qué pasó: en la tarea #31 el motor empezó a frenar el viernes también la plata, mientras el pre-registro (packages/backtest/config/prereg.md, línea 30) todavía decía solo índices y oro; quedó parejo cuando entró el PR #38, hecho a mano.\nEvidencia: .fabrica/tareas/31/aprendizajes/07-revisor-riesgo.json (revisor-riesgo-02) y 08-auditor-ciego.json (auditor-ciego-03); .fabrica/tareas/31/01-spec.md línea 142.\nQué check y en qué archivo: un script de producto en scripts/producto/ que lea las clases de bloqueaViernes en packages/radar-core/src/motor/vetos.ts y compruebe que cada una aparece en la línea «Fin de semana (RN-12, RN-37)» de prereg.md; como aviso (no error) en el gate. No cambia prereg.md.",
+      "pedido": "2026-12-05"
+    },
+    {
+      "clave": "tests/lote-vacio-marca-irreversible",
+      "tipo": "aprendizaje-a-codigo",
+      "firma": "tests/lote-vacio-marca-irreversible",
+      "titulo": "Backtest: una respuesta vacía de Yahoo no debe marcar todos los meses como sin datos",
+      "cuerpo": "Qué pasó: desde la tarea #46 Yahoo se pide en un solo pedido por serie. Si Yahoo responde 200 sin velas, descargar.ts anota todos los meses del rango en data/meses-sin-datos.json y no los vuelve a pedir (el archivo vive fuera de git, así que se arregla borrándolo a mano).\nEvidencia: .fabrica/tareas/46/aprendizajes/05-revisor-seguridad-vuelta1.json (revisor-seguridad-01) y 06-aprobador-vuelta1.json (aprobador-02); packages/backtest/src/datos/yahoo.ts línea 63 y packages/backtest/src/datos/descargar.ts línea 155.\nQué check y en qué archivo: un test en packages/backtest/src/datos/descargar.test.ts con un fetch falso que devuelve chart.result[0].timestamp = [] para 3 meses: la descarga de Yahoo rechaza la respuesta y no crea data/meses-sin-datos.json; el arreglo, en yahoo.ts (un cuerpo sin velas para toda la serie es error, no meses vacíos).",
       "pedido": "2026-12-05"
     }
   ]
