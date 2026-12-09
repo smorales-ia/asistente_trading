@@ -1,6 +1,6 @@
 ---
 name: plataforma-automatizacion
-description: El orquestador de este proyecto (n8n Community autoalojado en Railway) — solo transporta y avisa (Resend, Pushover, calendario macro, watchdog, error workflow, informe mensual); nunca recibe el webhook de TradingView ni decide una señal; firma HMAC en todo webhook; dos instancias (pruebas para dev y qa, prd); pruebas/ riesgo bajo y prd/ alto; secretos nunca en un JSON; qué revisa seguridad y qué sube el riesgo. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, DF-028 · DF-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
+description: El orquestador de este proyecto (n8n Community autoalojado en Railway) — solo transporta y avisa (Resend, Pushover, calendario macro, watchdog, error workflow, informe mensual); nunca recibe el webhook de TradingView ni decide una señal; firma HMAC en todo webhook; dos instancias (pruebas para dev, prd); pruebas/ riesgo bajo y prd/ alto; secretos nunca en un JSON; qué revisa seguridad y qué sube el riesgo. La cargan todos los agentes de la fábrica (skill de proyecto de nombre fijo, DF-028 · DF-032 de la fábrica); si choca con la spec de una tarea, gana esta skill.
 ---
 
 # Plataforma de automatización · n8n
@@ -28,7 +28,7 @@ skill** y lo reportas. Lectura de fondo: Spec §9 (n8n), §2.3 DE-04 y DE-05, §
   entre marcas `<rd-puro>` y un test verifica que ambos son idénticos.
 - Todo webhook que recibe n8n **verifica la firma HMAC-SHA256** (Webhook con cuerpo crudo + Code con
   `timingSafeEqual`; 401 si no calza); la firma sale de `N8N_HMAC_SECRET` (Vault en Supabase, credencial en n8n).
-- Dos instancias en Railway: **`radar-n8n-pruebas`** (dev y qa) y **`radar-n8n-prd`** (dominio propio, fuera de la
+- Dos instancias en Railway: **`radar-n8n-pruebas`** (dev) y **`radar-n8n-prd`** (dominio propio, fuera de la
   red de la nube de la fábrica; su host es `plataformas.automatizacion.hosts_api`, hoy un marcador). La fábrica y las
   sesiones solo alcanzan n8n-pruebas (`N8N_API_KEY_PRUEBAS`, Doppler `dev`); n8n-prd cambia solo por GitHub Actions
   al llegar a `main` (workflow `n8n-prd`, Spec §9.4; no existe todavía), y solo con la variable `N8N_PRD_APLICAR_HABILITADO=true`.

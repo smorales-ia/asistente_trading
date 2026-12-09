@@ -33,8 +33,8 @@
 ## Merges y promociones
 
 - Con el gate todavía corriendo, se le marca **«Enable auto-merge»** en el PR; el merge entra solo cuando el gate pase.
-- Promoción `dev → qa` y `qa → main` (FA-164): rama congelada `promo/<rama>-<sha8>` creada en el commit revisado y PR por
-  `gh pr create`; Sergio aprieta el botón verde.
+- Promoción `dev → main` (FA-164; sin `qa`, ADR-004): rama congelada `promo/<rama>-<sha8>` creada en el commit
+  revisado y PR por `gh pr create`; Sergio aprieta el botón verde.
 - Desde el PC funcionan `gh workflow run <workflow>` y `gh run rerun <id>`: cuando un job falló por un secreto que faltaba,
   se repite así después de que él pegue el valor, sin pedirle que entre a Actions.
 

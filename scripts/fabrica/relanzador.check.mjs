@@ -20,7 +20,7 @@ const ETQ = CFG.etiquetas.disparo
 const RAMA7 = `${PREFIJO}/7-x`
 const AHORA = Date.parse('2026-12-07T12:00:00Z')
 const hace = (min) => new Date(AHORA - min * 60e3).toISOString()
-const U = { ...umbrales(), venceMin: 20, redisparoMin: 30, relevoMin: 10, porPasada: 3, sinVidaMin: 20, horas: 3 }
+const U = { ...umbrales(), venceMin: 20, redisparoMin: 25, relevoMin: 10, porPasada: 3, sinVidaMin: 20, horas: 3 }
 const t = (id, extra = {}) => ({ id: String(id), rama: `${PREFIJO}/${id}-x`, etapa: 'construccion', mergeada: false, espera: null, ultimoCommit: hace(40), ultimoLatido: null, ...extra })
 const relevo = (min, motivo = `${MOTIVO_RELEVO} · corte: sin señal`) => ({ motivo, desde: hace(min), ultima: hace(min) })
 const plan = (o) => planificar({ ahora: AHORA, u: U, ...o })
@@ -60,7 +60,7 @@ test('esperas liberadas, señal de tanda e issues sin rama (con gracia de 10 min
   assert.ok(p.omitidos.some((o) => o.id === '12' && /reciente/.test(o.motivo)))
 })
 
-test('no re-disparar antes de 30 min y tope de 3 por pasada', () => {
+test('no re-disparar antes de 25 min (menos que una pasada de 30) y tope de 3 por pasada', () => {
   const tareas = [1, 2, 3, 4, 5].map((n) => t(n, { espera: relevo(15) }))
   const estado = { issues: { 1: { disparo: hace(10), evaluado: false, sinVida: 0 } } }
   const p = plan({ tareas, estado })

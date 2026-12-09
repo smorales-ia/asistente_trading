@@ -13,9 +13,9 @@
   "repo": {
     "github": "smorales-ia/asistente_trading",
     "rama_integracion": "dev",
-    "ramas_promocion": ["qa", "main"],
+    "ramas_promocion": ["main"],
     "rama_produccion": "main",
-    "ramas_protegidas": ["main", "master", "qa", "dev"],
+    "ramas_protegidas": ["main", "master", "dev"],
     "prefijos_tarea": ["fabrica", "claude"],
     "ramas_bibliotecario": {
       "registro": "fabrica/bitacora",
@@ -31,17 +31,17 @@
     { "id": "IF-02", "nombre": "Dashboard", "scope": "radar", "capitulo_spec": 4 }
   ],
   "plataformas": {
-    "_leeme": "base_pruebas = ref del proyecto Supabase iapro-dev (lo que ve la fábrica). iapro-qa (dhlwmeqvybuzncdsmpxd) vive en docs/brain/ambientes.md. base_produccion y el host de n8n-prd son marcadores hasta que existan (Spec §16.1): la guardia los exige y los usa para bloquear comandos que nombren producción.",
+    "_leeme": "Dos ambientes, dev y prd, sin qa (ADR-004). base_pruebas = ref del proyecto Supabase iapro-dev (lo que ve la fábrica). base_produccion y el host de n8n-prd son marcadores hasta que existan (Spec §16.1): la guardia los exige y los usa para bloquear comandos que nombren producción.",
     "datos": {
       "nombre": "Supabase",
-      "hosts_api": ["api.supabase.com", "vhqszrayahmkgaeofhvr.supabase.co", "dhlwmeqvybuzncdsmpxd.supabase.co"],
+      "hosts_api": ["api.supabase.com", "vhqszrayahmkgaeofhvr.supabase.co"],
       "base_produccion": "iapro_prd_pendiente",
       "base_pruebas": "vhqszrayahmkgaeofhvr"
     },
     "automatizacion": { "nombre": "n8n", "hosts_api": ["radar-n8n-prd.pendiente.invalid"] },
     "app": { "nombre": "Next.js", "hosting": "Vercel", "autenticacion": "Supabase Auth" },
     "secretos": { "nombre": "Doppler" },
-    "errores": { "nombre": "Sentry", "ambientes": ["qa", "production"] }
+    "errores": { "nombre": "Sentry", "ambientes": ["production"] }
   },
   "etiquetas": {
     "disparo": "fabrica",
@@ -74,7 +74,7 @@
   "riesgo": {
     "_leeme": "Reglas de riesgo propias del proyecto: scripts/fabrica/riesgo.mjs las suma después de las suyas. Solo alto o medio (Spec §16.1).",
     "reglas_proyecto": [
-      { "nivel": "alto", "patron": "supabase/migrations/**", "motivo": "esquema, RLS y RPC: al llegar a dev, qa y main se aplican en iapro-dev, iapro-qa y prd", "excepto_tests": false },
+      { "nivel": "alto", "patron": "supabase/migrations/**", "motivo": "esquema, RLS y RPC: al llegar a dev y main se aplican en iapro-dev y prd", "excepto_tests": false },
       { "nivel": "alto", "patron": "supabase/functions/ingest/**", "motivo": "entrada del webhook de TradingView", "excepto_tests": false },
       { "nivel": "alto", "patron": "n8n/workflows/prd/**", "motivo": "workflows de n8n-prd: al llegar a main se aplican en producción", "excepto_tests": false },
       { "nivel": "alto", "patron": "infra/n8n/prd/**", "motivo": "versión y configuración de n8n-prd", "excepto_tests": false },

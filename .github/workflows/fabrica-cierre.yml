@@ -6,8 +6,15 @@
 #      lee issues en el celular);
 #   2. le pone la etiqueta etiquetas.en_integracion (el issue se cierra solo cuando el commit «Closes #N» llega
 #      a producción);
-#   3. borra la rama: el merge que hace el bot del auto-merge no la borra, y una rama viva se veía como
+#   3. borra la rama: el merge no la borra (salvo que el repo lo tenga configurado), y una rama viva se veía como
 #      «tarea en curso» (ramas de #37 y #74).
+# OJO (DF-110): el auto-merge lo activa auto-merge.yml con el token del workflow, así que ese merge lo hace
+# github-actions[bot] y GitHub NO crea corridas por eventos de ese token (salvo workflow_dispatch y repository_dispatch):
+# tras un auto-merge este workflow no corre por `pull_request_target`. Por eso también acepta `workflow_dispatch` con
+# el número del PR (`pr`): lo lanza el vigía (fabrica-vigia.yml · cierre-pendiente.mjs) para cada PR de tarea mergeado
+# sin su cierre, o una persona a mano. Hace lo mismo que con el evento, con tres cuidados porque puede llegar tarde:
+# no repite el comentario (marca `fabrica-cierre:pr-<N>` o el texto de antes), no comenta en un issue ya cerrado y
+# no borra una rama ni un lease que cambiaron después del merge (otra punta, o un latido posterior).
 # En los dos casos borra también la rama temporal `adjuntos/<N>` de los archivos del pedido (plan B · DF-046) y la del
 # lease de la tarea, `fabrica-latido/<N>` (DF-109).
 # Al CERRARLO SIN MERGEAR (AD6 · DF-037: un PR que salió mal, o el borrador de una tarea bloqueada o frenada):
@@ -20,6 +27,9 @@
 # - `pull_request_target`: GitHub toma este archivo SIEMPRE de `main`: rige al llegar a `main` (DF-016).
 #   Del repo solo se traen factory.config.json y su lector, de la base ANTES del merge (AA11 · DF-031); nada
 #   del PR se ejecuta: solo se usan datos del evento, todos por `env:`.
+# - `workflow_dispatch` (DF-110): solo desde la rama por defecto; la config sale de ella y los datos del PR, de la
+#   API (`pulls/<pr>`), como datos. Se exige lo mismo que al evento: PR cerrado, hacia la rama de integración, desde
+#   este repo, de una rama de tarea que no sea del bibliotecario.
 # - Rama `claude/*` (DF-075): igual que auto-merge.yml, solo es de la fábrica si el diff del PR trae
 #   `.fabrica/tareas/<id>/estado.json` con `rama` igual a la rama del PR; el número del issue sale de su `id`. Se leen por
 #   la API como datos (lista de archivos del PR y el estado.json en la cabeza del PR). Un PR `claude/*` normal no se toca.
@@ -28,42 +38,62 @@
 # - El token es el del workflow (`GITHUB_TOKEN`): sus etiquetas y comentarios no disparan la factory (DF-021).
 
 name: fabrica-cierre
+# En el `workflow_dispatch` el título del run nombra el PR: así el vigía cuenta cuántas veces ya lo lanzó (DF-110).
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('cierre del PR #{0} (lanzado a mano o por el vigía)', inputs.pr) || github.event.pull_request.title }}
 
 on:
   pull_request_target:
     types: [closed]
     branches: [dev]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Número del PR de la tarea, ya cerrado hacia la rama de integración (lo lanza el vigía tras un auto-merge)
+        required: true
 
 permissions:
   contents: write # borrar la rama de la tarea
   issues: write # comentar y etiquetar el issue
   pull-requests: read
 
+concurrency:
+  # Un cierre por PR a la vez: el evento y un lanzamiento del vigía no se pisan.
+  group: fabrica-cierre-${{ inputs.pr || github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   cierre:
     name: cierre
+    # A mano o desde el vigía: solo desde la rama por defecto (las ramas y el PR se revisan en el primer paso).
     if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch) ||
+      (github.event_name == 'pull_request_target' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       (startsWith(github.event.pull_request.head.ref, 'fabrica/') || startsWith(github.event.pull_request.head.ref, 'claude/')) &&
       github.event.pull_request.head.ref != 'fabrica/bitacora' &&
-      github.event.pull_request.head.ref != 'fabrica/aprendizajes'
+      github.event.pull_request.head.ref != 'fabrica/aprendizajes')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
-      PR_NUMERO: ${{ github.event.pull_request.number }}
-      RAMA: ${{ github.event.pull_request.head.ref }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      MERGEADO: ${{ github.event.pull_request.merged }}
-      CERRADO_EN: ${{ github.event.pull_request.closed_at }}
-      ETIQUETAS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-      AUTO: ${{ github.event.pull_request.auto_merge != null }}
+      EVENTO: ${{ github.event_name }}
+      PR_PEDIDO: ${{ inputs.pr }}
+      EV_PR_NUMERO: ${{ github.event.pull_request.number }}
+      EV_RAMA: ${{ github.event.pull_request.head.ref }}
+      EV_REPO_CABEZA: ${{ github.event.pull_request.head.repo.full_name }}
+      EV_BASE: ${{ github.event.pull_request.base.ref }}
+      EV_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      EV_MERGEADO: ${{ github.event.pull_request.merged }}
+      EV_ESTADO: ${{ github.event.pull_request.state }}
+      EV_CERRADO_EN: ${{ github.event.pull_request.closed_at }}
+      EV_ETIQUETAS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+      EV_AUTO: ${{ github.event.pull_request.auto_merge != null }}
     steps:
-      - name: Traer la config de la factory (de la base, antes del merge)
+      - name: Traer la config de la factory (de la base antes del merge; a mano, de la rama por defecto)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA, AM2)
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
           sparse-checkout: |
             factory.config.json
@@ -81,8 +111,12 @@ jobs:
           en_integracion=$(cfg etiquetas.en_integracion)
           disparo=$(cfg etiquetas.disparo)
           riesgo=$(cfg etiquetas.riesgo)
+          registro=$(cfg repo.ramas_bibliotecario.registro)
+          reglas=$(cfg repo.ramas_bibliotecario.reglas)
           {
             echo "INTEGRACION=$integracion"
+            echo "RAMA_REGISTRO=$registro"
+            echo "RAMA_REGLAS=$reglas"
             echo "PROMOCION=$(jq -r 'map("`" + . + "`") | join(" y ")' <<<"$promocion")"
             echo "PREFIJO=$prefijo"
             echo "PREFIJOS=$(jq -r 'join(" ")' <<<"$prefijos")"
@@ -93,9 +127,50 @@ jobs:
             echo "ETQ_RIESGO_ALTO=$(jq -r '.[2]' <<<"$riesgo")"
           } >> "$GITHUB_ENV"
 
+      - name: Datos del PR (del evento; a mano o desde el vigía, de la API)
+        run: |
+          set -euo pipefail
+          # Cada dato va a GITHUB_ENV en una sola línea: un valor con salto de línea no puede inventar otra variable.
+          poner() { printf '%s=%s\n' "$1" "$(printf '%s' "$2" | tr -d '\r\n')" >> "$GITHUB_ENV"; }
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            if [[ ! "$PR_PEDIDO" =~ ^[0-9]{1,9}$ ]]; then echo "::error::El input pr debe ser el número del PR."; exit 1; fi
+            pr="$RUNNER_TEMP/pr.json"
+            gh api "repos/$REPO/pulls/$PR_PEDIDO" > "$pr" || { echo "::error::No pude leer el PR #$PR_PEDIDO."; exit 1; }
+            dato() { jq -r "$1" "$pr"; }
+            poner MODO despacho
+            poner PR_NUMERO "$(dato '.number')"
+            poner RAMA "$(dato '.head.ref')"
+            poner REPO_CABEZA "$(dato '.head.repo.full_name // ""')"
+            poner BASE "$(dato '.base.ref')"
+            poner HEAD_SHA "$(dato '.head.sha')"
+            poner MERGEADO "$(dato '.merged')"
+            poner ESTADO_PR "$(dato '.state')"
+            poner CERRADO_EN "$(dato '.closed_at // ""')"
+            poner ETIQUETAS "$(dato '[.labels[].name] | join(",")')"
+            # Tras el merge del bot, `auto_merge` puede venir vacío: quién mergeó también lo dice.
+            poner AUTO "$(dato '(.auto_merge != null) or ((.merged_by.type // "") == "Bot")')"
+          else
+            poner MODO evento
+            poner PR_NUMERO "$EV_PR_NUMERO"
+            poner RAMA "$EV_RAMA"
+            poner REPO_CABEZA "$EV_REPO_CABEZA"
+            poner BASE "$EV_BASE"
+            poner HEAD_SHA "$EV_HEAD_SHA"
+            poner MERGEADO "$EV_MERGEADO"
+            poner ESTADO_PR "$EV_ESTADO"
+            poner CERRADO_EN "$EV_CERRADO_EN"
+            poner ETIQUETAS "$EV_ETIQUETAS"
+            poner AUTO "$EV_AUTO"
+          fi
+
       - name: Avisar en el issue, etiquetar y borrar la rama
         run: |
           set -uo pipefail
+          # Lo mismo que exige el `if:` del job, ahora con la config (el `workflow_dispatch` llega sin filtrar).
+          if [ "$ESTADO_PR" != "closed" ]; then echo "El PR #$PR_NUMERO no está cerrado: no hay nada que cerrar."; exit 0; fi
+          if [ "$BASE" != "$INTEGRACION" ]; then echo "El PR #$PR_NUMERO va a «$BASE», no a $INTEGRACION: no hago nada."; exit 0; fi
+          if [ "$REPO_CABEZA" != "$REPO" ]; then echo "La rama del PR #$PR_NUMERO es de otro repo: no hago nada."; exit 0; fi
+          if [ "$RAMA" = "$RAMA_REGISTRO" ] || [ "$RAMA" = "$RAMA_REGLAS" ]; then echo "Rama del bibliotecario: no hago nada."; exit 0; fi
           # ¿De qué prefijo de tarea es la rama? (repo.prefijos_tarea; el `if:` ya filtró a los de hoy)
           pref=""
           for p in $PREFIJOS; do
@@ -127,9 +202,26 @@ jobs:
             echo "Rama «$RAMA»: tarea del issue #$issue (según su estado.json)."
           fi
           cuerpo="$RUNNER_TEMP/cierre.md"
+          # DF-110: el comentario de este cierre lleva una marca; con ella (o con el texto de antes) no se repite.
+          marca="<!-- fabrica-cierre:pr-${PR_NUMERO} -->"
+          ya_comentado() {
+            local c="$RUNNER_TEMP/comentarios.txt"
+            if ! gh api --paginate "repos/$REPO/issues/$issue/comments?per_page=100" --jq '.[].body' > "$c" 2>/dev/null; then
+              # Sin poder leerlos: lanzado a mano o por el vigía, mejor no comentar que comentar dos veces.
+              echo "::warning::No pude leer los comentarios del issue #$issue."; [ "$MODO" = "despacho" ]; return
+            fi
+            grep -qF -e "$marca" -e "$1" "$c"
+          }
 
           # La rama se borra PRIMERO: con ella viva, una etiqueta puesta de nuevo haría decir al disparo «ya en curso».
-          if gh api --method DELETE "repos/$REPO/git/refs/heads/$RAMA" >/dev/null 2>&1; then
+          # Lanzado a mano o por el vigía (puede ser días después), solo si su punta sigue siendo la que se mergeó.
+          punta=""
+          if [ "$MODO" = "despacho" ]; then
+            punta=$(gh api "repos/$REPO/git/ref/heads/$RAMA" --jq '.object.sha' 2>/dev/null || true)
+          fi
+          if [ -n "$punta" ] && [ "$punta" != "$HEAD_SHA" ]; then
+            borrada="no"; echo "La rama $RAMA cambió después del cierre del PR (punta $punta): no la borro."
+          elif gh api --method DELETE "repos/$REPO/git/refs/heads/$RAMA" >/dev/null 2>&1; then
             borrada="sí"; echo "Rama $RAMA borrada."
           else
             borrada="no"; echo "La rama $RAMA ya no existía o no se pudo borrar (puede haberla borrado GitHub al mergear)."
@@ -144,12 +236,18 @@ jobs:
           # DF-109: el lease de la tarea (rama fabrica-latido/<N>) ya no sirve: con la rama borrada, una sesión que siga
           # viva queda «perdida» en su próximo latido y no vuelve a subir nada. Solo si el último latido es de ESTA rama:
           # con dos ramas del mismo issue, cerrar el PR de la duplicada no le quita el lease a la sesión de la otra.
-          rama_lease=$(gh api "repos/$REPO/commits/fabrica-latido/$issue" --jq '.commit.message' 2>/dev/null \
-            | jq -r 'try ((if type == "string" then fromjson else . end) | .rama // "") catch ""' 2>/dev/null || true)
+          # Lanzado a mano o por el vigía, además solo si ese último latido es de antes del cierre del PR: uno posterior
+          # es de una sesión que volvió a tomar el issue.
+          lease=$(gh api "repos/$REPO/commits/fabrica-latido/$issue" --jq '.commit.message' 2>/dev/null || true)
+          rama_lease=$(jq -r 'try ((if type == "string" then fromjson else . end) | .rama // "") catch ""' <<<"$lease" 2>/dev/null || true)
+          hora_lease=$(jq -r 'try ((if type == "string" then fromjson else . end) | .hora // "") catch ""' <<<"$lease" 2>/dev/null || true)
+          seg() { date -u -d "$1" +%s 2>/dev/null || echo 0; }
           if [ -z "$rama_lease" ]; then
             echo "No había lease fabrica-latido/$issue (tarea de antes del latido) o no se pudo leer."
           elif [ "$rama_lease" != "$RAMA" ]; then
             echo "El lease fabrica-latido/$issue es de otra rama ($rama_lease): no lo toco."
+          elif [ "$MODO" = "despacho" ] && { [ -z "$hora_lease" ] || [ -z "$CERRADO_EN" ] || [ "$(seg "$hora_lease")" -gt "$(seg "$CERRADO_EN")" ]; }; then
+            echo "El lease fabrica-latido/$issue latió después del cierre del PR (o no lo pude fechar): no lo toco."
           elif gh api --method DELETE "repos/$REPO/git/refs/heads/fabrica-latido/$issue" >/dev/null 2>&1; then
             echo "Lease fabrica-latido/$issue borrado."
           else
@@ -168,13 +266,21 @@ jobs:
             if [ "$AUTO" = "true" ]; then quien="entró solo (auto-merge)"; else quien="lo mergeó una persona"; fi
 
             gh label create "$ETQ_EN_INTEGRACION" --color 0E8A16 --description "El cambio de la factory ya está en $INTEGRACION" >/dev/null 2>&1 || true
-            {
-              echo "La factory terminó esta tarea: **entró a \`${INTEGRACION}\`** con el PR #${PR_NUMERO} (riesgo ${riesgo:-sin calcular}; ${quien})."
-              echo
-              echo "Sigue la promoción a ${PROMOCION} (tu clic). Este issue se cierra solo cuando el cambio llega a producción."
-            } > "$cuerpo"
-            gh api --method POST "repos/$REPO/issues/$issue/comments" -F "body=@$cuerpo" >/dev/null \
-              || echo "::warning::No pude comentar en el issue #$issue."
+            estado_issue=$(gh api "repos/$REPO/issues/$issue" --jq .state 2>/dev/null || echo "desconocido")
+            if ya_comentado "con el PR #${PR_NUMERO} ("; then
+              echo "El issue #$issue ya tiene el aviso de este PR: no lo repito."
+            elif [ "$MODO" = "despacho" ] && [ "$estado_issue" = "closed" ]; then
+              echo "El issue #$issue ya está cerrado (el cambio llegó a producción): no comento, solo lo etiqueto."
+            else
+              {
+                echo "$marca"
+                echo "La factory terminó esta tarea: **entró a \`${INTEGRACION}\`** con el PR #${PR_NUMERO} (riesgo ${riesgo:-sin calcular}; ${quien})."
+                echo
+                echo "Sigue la promoción a ${PROMOCION} (tu clic). Este issue se cierra solo cuando el cambio llega a producción."
+              } > "$cuerpo"
+              gh api --method POST "repos/$REPO/issues/$issue/comments" -F "body=@$cuerpo" >/dev/null \
+                || echo "::warning::No pude comentar en el issue #$issue."
+            fi
             gh api --method POST "repos/$REPO/issues/$issue/labels" -f "labels[]=$ETQ_EN_INTEGRACION" >/dev/null \
               || echo "::warning::No pude poner la etiqueta $ETQ_EN_INTEGRACION al issue #$issue."
           else
@@ -197,8 +303,11 @@ jobs:
               fi
             fi
             estado=$(gh api "repos/$REPO/issues/$issue" --jq .state 2>/dev/null || echo "desconocido")
-            if [ "$estado" = "open" ]; then
+            if [ "$MODO" = "despacho" ] && ya_comentado "Cerraste el PR #${PR_NUMERO} sin mergear"; then
+              echo "El issue #$issue ya tiene el aviso de este PR: no lo repito."
+            elif [ "$estado" = "open" ]; then
               {
+                echo "$marca"
                 echo "Cerraste el PR #${PR_NUMERO} sin mergear: ${hecho}."
                 echo
                 if [ "$otra_vez" = "sí" ]; then

@@ -1,27 +1,36 @@
 # fabrica-vigia · relanzador sin modelo (DF-109) y vigía del motor de la factory (DF-060).
 #
-# Cada 20 min (a los :02, :22 y :42; lejos del Reanudador :52, adaptadores :45, issues :47 y recolector :15) y cuando
-# fabrica-relevo.yml avisa un relevo nuevo (workflow_dispatch con `issue`). Dos jobs, para no crear un deployment ni
-# cargar secretos en cada pasada:
+# Cada 30 min (a los :07 y :37; lejos del Reanudador :52, adaptadores :45, issues :47 y recolector :15; 1.1.5 · DF-110,
+# para cuidar los minutos de Actions) y cuando fabrica-relevo.yml avisa un relevo nuevo (workflow_dispatch con `issue`).
+# Dos jobs, para no crear un deployment ni cargar secretos en cada pasada:
 #   1. `vigia` (siempre, liviano, sin secretos ni environment): `node scripts/fabrica/relanzador.mjs decidir` mira, con
 #      un clon superficial, las ramas de las tareas, sus leases (`fabrica-latido/<N>`) y los issues, y dice si hay algo
 #      que mover (relevos sin reclamar, leases vencidos, esperas liberadas, señales de tanda, issues sin empezar). En la
-#      pasada de los :22 (o a mano, sin issue) también mide la cuenta principal como antes: `motor.mjs vigia` (con el
-#      interruptor puesto y trabajo pendiente lanza fabrica-motor; con FABRICA_MOTOR_AUTO=1 mueve el interruptor).
+#      pasada de los :07 (o a mano, sin issue) también mide la cuenta principal como antes, una vez por hora:
+#      `motor.mjs vigia` (con el interruptor puesto y trabajo pendiente lanza fabrica-motor; con FABRICA_MOTOR_AUTO=1
+#      mueve el interruptor). Es la pasada más lejos del grupo :45–:52 (adaptadores, issues y Reanudador); cuál pasada
+#      es lo dice `github.event.schedule` (cada pasada tiene su propia línea `cron`), no el reloj: un atraso del cron no
+#      cambia de pasada la medición. En cada pasada (no en el relevo al tiro) `cierre-pendiente.mjs lanzar` busca los PR
+#      de tareas mergeados a la integración cuyo cierre no corrió (el auto-merge con el token del workflow no dispara
+#      fabrica-cierre.yml) y lanza fabrica-cierre.yml para cada uno (DF-110).
 #   2. `relanzar` (solo si el primero dijo `disparar=true`; environment `fabrica`, que solo acepta `main`):
 #      `relanzador.mjs actuar` vuelve a mirar, deja en relevo lo vencido (lease por CAS y push fast-forward: si algo
 #      late, no se toca), llama a la rutina «Fábrica» por issue (hasta 3 por pasada, nunca la misma antes de 30 min) y
 #      guarda su estado en la rama `fabrica-relanzador`.
 # Seguridad: ningún paso corre Claude. El primer job solo tiene el token del workflow (leer, comentar, lanzar el
 # respaldo); el segundo, además, los secretos del disparo (los mismos de fabrica-disparo) y `contents: write` para el
-# relevo y su estado. Nunca mergea, desbloquea ni re-etiqueta issues.
-# Costo (repos privados, 1 min mínimo por job): ~2.160 min/mes por proyecto el primer job + ~1 por relanzada (DF-109).
+# relevo y su estado. Nunca mergea, desbloquea ni re-etiqueta issues (el cierre que lanza lo hace fabrica-cierre.yml).
+# Costo (repos privados, 1 min mínimo por job): ~1.440 min/mes por proyecto el primer job (antes, cada 20 min: ~2.160)
+# + ~1 por relanzada + ~1 por cada cierre que haya que lanzar (DF-109 · DF-110).
 
 name: fabrica-vigia
 
 on:
   schedule:
-    - cron: '2,22,42 * * * *' # cada 20 min (UTC; GitHub puede atrasarlo unos minutos)
+    # Cada 30 min (UTC; GitHub puede atrasarlo unos minutos). Dos líneas y no «7,37»: así el paso «¿Toca medir?»
+    # sabe por `github.event.schedule` cuál pasada es. Si cambias una, cambia también ese paso.
+    - cron: '7 * * * *'
+    - cron: '37 * * * *'
   workflow_dispatch:
     inputs:
       issue:
@@ -32,8 +41,8 @@ on:
 permissions:
   contents: read # leer las ramas de las tareas y sus leases
   issues: write # el estado y los avisos del vigía del motor
-  actions: write # lanzar fabrica-motor
-  pull-requests: read # contar los PR de la factory y leer la señal de las tandas
+  actions: write # lanzar fabrica-motor y, para un cierre pendiente, fabrica-cierre
+  pull-requests: read # contar los PR de la factory, leer la señal de las tandas y los PR mergeados sin cierre
 
 concurrency:
   group: fabrica-vigia-${{ inputs.issue || 'pasada' }}
@@ -72,14 +81,30 @@ jobs:
             echo "La rama por defecto aún no trae el relanzador: solo el vigía." && echo "disparar=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: ¿Toca medir la cuenta principal? (la pasada de los :22, o a mano sin issue)
+      - name: ¿Quedó un cierre sin hacer? (PR auto-mergeado; en cada pasada, no en el relevo al tiro)
+        if: ${{ github.event_name == 'schedule' || inputs.issue == '' }}
+        continue-on-error: true # un cierre pendiente nunca frena la medición ni al job relanzar
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          # Este job solo corre programado o desde la rama por defecto: ref_name es esa rama.
+          RAMA_POR_DEFECTO: ${{ github.event.repository.default_branch || github.ref_name }}
+        run: |
+          if [ -f scripts/fabrica/cierre-pendiente.mjs ]; then
+            node scripts/fabrica/cierre-pendiente.mjs lanzar
+          else
+            echo "La rama por defecto aún no trae cierre-pendiente.mjs: nada que revisar."
+          fi
+
+      - name: ¿Toca medir la cuenta principal? (la pasada de los :07, o a mano sin issue)
         id: medir
         env:
           EVENTO: ${{ github.event_name }}
+          PASADA: ${{ github.event.schedule }}
           ISSUE: ${{ inputs.issue }}
         run: |
-          minuto=$(date -u +%-M)
-          if { [ "$EVENTO" = "schedule" ] && [ "$minuto" -ge 20 ] && [ "$minuto" -lt 40 ]; } || { [ "$EVENTO" = "workflow_dispatch" ] && [ -z "${ISSUE:-}" ]; }; then
+          # Una vez por hora: la pasada de la línea `cron: '7 * * * *'` (ver `on.schedule`), aunque GitHub la atrase.
+          if { [ "$EVENTO" = "schedule" ] && [ "${PASADA:-}" = "7 * * * *" ]; } || { [ "$EVENTO" = "workflow_dispatch" ] && [ -z "${ISSUE:-}" ]; }; then
             echo "medir=true" >> "$GITHUB_OUTPUT"
           else
             echo "medir=false" >> "$GITHUB_OUTPUT"
