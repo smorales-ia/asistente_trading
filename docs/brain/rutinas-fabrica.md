@@ -79,15 +79,19 @@ nada que hacer, termina diciendo «nada que hacer». Nunca subas a dev, qa ni ma
 
 > 25-nov-2026: los environments (sin secretos), la rama `qa`, el ruleset (id `28089290`), «Allow auto-merge» y el
 > permiso de Actions para abrir PR ya los creó Claude con la autorización de Sergio. Faltan los secretos: [visita-1](visita-1.md).
+> 8-dic-2026: sin qa ([ADR-004](decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md)); la rama `qa`, su environment y su
+> lugar en el ruleset se retiran a mano después del merge a `main`. Las instrucciones de las rutinas siguen diciendo
+> «nunca subas a dev, qa ni main»: es una prohibición y no hace falta volver a pegarlas.
 
 - **Environment `fabrica`:** Settings → Environments → New environment `fabrica` → Deployment branches and tags →
   «Selected branches and tags» → `main`. Secretos: `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN`. (La cuenta gemela Pro de
   la fábrica, `FABRICA_FIRE_URL_PRO` y `FABRICA_FIRE_TOKEN_PRO`, se agrega solo si Sergio la quiere para este repo.)
 - **Etiquetas del repo:** las crea Claude con `gh label create` (lista en [fabrica](fabrica.md) §Etiquetas).
 - **Ruleset «proteger dev-qa-main»:** Settings → Rules → Rulesets → New branch ruleset → nombre `proteger dev-qa-main`
-  → Enforcement «Active» → Target branches: `dev`, `qa`, `main` → reglas: «Restrict deletions», «Require a pull request
-  before merging» (0 aprobaciones; el gate es el control), «Require status checks to pass» con `gate` y `secretos`
-  (aparecen en la lista cuando ya corrieron una vez), «Block force pushes». Sin bypass para nadie.
+  → Enforcement «Active» → Target branches: `dev`, `main` (sin `qa` desde el 8-dic-2026; el nombre se conserva) →
+  reglas: «Restrict deletions», «Require a pull request before merging» (0 aprobaciones; el gate es el control),
+  «Require status checks to pass» con `gate` y `secretos` (aparecen en la lista cuando ya corrieron una vez), «Block
+  force pushes». Sin bypass para nadie.
 - La etiqueta `fabrica` la pone **una persona** (Sergio). Una puesta por otro workflow no dispara nada.
 
 ## Identificadores (no son secretos)

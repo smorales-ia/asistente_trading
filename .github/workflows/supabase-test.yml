@@ -4,10 +4,10 @@
 # Por qué existe: la nube de la fábrica no tiene Docker, así que los pgTAP que acompañan a cada migración nunca
 # corrían. Aquí el runner levanta la base local de Supabase (`supabase/config.toml`, CLI 3.2.0 fijada en package.json),
 # aplica las migraciones y la semilla, y corre `supabase test db` (pg_prove dentro de Docker).
-#   - PR hacia dev, qa o main que toca supabase/** o este archivo → job `pgtap`.
+#   - PR hacia dev o main que toca supabase/** o este archivo → job `pgtap`.
 #   - workflow_dispatch → lo mismo, a mano.
 # Nunca toca un proyecto remoto: sin `--remote`, sin `link`, sin `db push`, sin secretos (`secrets.*` no aparece).
-# iapro-dev, iapro-qa y prd no se enteran. Si `supabase/tests/` no tiene archivos, avisa y termina en verde.
+# iapro-dev y prd no se enteran. Si `supabase/tests/` no tiene archivos, avisa y termina en verde.
 # Los pasos usan `pnpm supabase` (script de package.json): una sola fuente para la versión de la CLI.
 # Datos del evento solo por `env:`; nada se interpola dentro de `run:`. Nunca pull_request_target.
 
@@ -15,7 +15,7 @@ name: supabase-test
 
 on:
   pull_request:
-    branches: [dev, qa, main]
+    branches: [dev, main]
     paths: ['supabase/**', '.github/workflows/supabase-test.yml']
   workflow_dispatch:
 

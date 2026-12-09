@@ -1,11 +1,11 @@
-# supabase-deploy · lleva el esquema de `supabase/` a cada proyecto de Supabase (Spec RF-39 · §12.4 · ADR-001).
+# supabase-deploy · lleva el esquema de `supabase/` a cada proyecto de Supabase (Spec RF-39 · §12.4 · ADR-004).
 #
 # Es del PRODUCTO, no de la fábrica (no está en .fabrica/manifiesto.json).
-#   - PR hacia dev, qa o main que toca supabase/**  → job `validar`, sin red ni secretos: migraciones numeradas,
+#   - PR hacia dev o main que toca supabase/**  → job `validar`, sin red ni secretos: migraciones numeradas,
 #     correlativas y únicas, SQL legible, config.toml presente. El gate corre aparte (gate.yml).
 #   - push a dev  → job `desplegar` con el environment `dev`  → `supabase db push` a iapro-dev.
-#   - push a qa   → environment `qa`  → iapro-qa.
 #   - push a main → environment `produccion` → prd, que hoy NO existe: sin secretos el job avisa y termina en verde.
+# Dos ambientes, sin qa (ADR-004): dev y prd.
 # Los secretos viven SOLO en los environments (copias de Doppler, nunca del repo): SUPABASE_ACCESS_TOKEN,
 # SUPABASE_DB_PASSWORD y SUPABASE_PROJECT_REF del ambiente. Sin ellos el job avisa y termina en verde («sin secretos»),
 # para que Sergio los pegue y relance con «Re-run jobs» (docs/brain/supabase.md §Lo que hace Sergio).
@@ -16,10 +16,10 @@ name: supabase-deploy
 
 on:
   pull_request:
-    branches: [dev, qa, main]
+    branches: [dev, main]
     paths: ['supabase/**', '.github/workflows/supabase-deploy.yml']
   push:
-    branches: [dev, qa, main]
+    branches: [dev, main]
     paths: ['supabase/**', '.github/workflows/supabase-deploy.yml']
   workflow_dispatch:
 
@@ -56,7 +56,7 @@ jobs:
     needs: validar
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # El environment es el nombre del ambiente de la rama: dev → dev · qa → qa · main → produccion.
+    # El environment es el nombre del ambiente de la rama: dev → dev · main → produccion.
     environment: ${{ github.ref_name == 'main' && 'produccion' || github.ref_name }}
     env:
       RAMA: ${{ github.ref_name }}

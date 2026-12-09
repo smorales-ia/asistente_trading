@@ -3,6 +3,9 @@
 > De dónde sale: [ASESORIA_PROYECTO-CASI-SOLO-20261125](../_planes/ASESORIA_PROYECTO-CASI-SOLO-20261125.md) §2 y Spec §16.3.
 > Claude te acompaña en el chat y te marca cada botón. Aquí no hay ningún valor secreto, solo dónde copiar y dónde
 > pegar. Copia siempre con Ctrl+A / Ctrl+C sobre el valor (los botones «Copy» fallan en el navegador de la app).
+> **8-dic-2026:** el Radar ya no tiene qa ([ADR-004](decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md)). Lo de qa
+> que aparece abajo (rama, environment, secretos, promoción `dev` → `qa`) es historia de esta visita; hoy un cambio
+> pasa de `dev` a `main` con un solo PR.
 
 ## Lo que ya quedó hecho (25-nov-2026, por Claude con tu autorización)
 

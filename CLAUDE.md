@@ -14,8 +14,8 @@ este repo (`docs/brain/fabrica.md`); el producto es independiente de ella (Spec 
 - Monorepo **pnpm 9.15** · Node 22 · TypeScript 5.7.3 · Vitest 4.1 · Next.js 16.2 (App Router) en `apps/dashboard`
 - **Supabase** (Postgres, Auth magic link, Storage, Edge Functions, pg_cron, Vault) es el cerebro · **n8n** solo
   transporta y avisa · TradingView (Pine v6) · OANDA · Resend · Pushover · Claude API · Sentry · Doppler · Vercel
-- Ambientes **dev → qa → prd**: Supabase `iapro-dev` (`dev`), `iapro-qa` (`qa`); prd se crea al pasar a producción
-  (`docs/brain/ambientes.md`, [ADR-001](docs/brain/decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md))
+- Ambientes **dev → prd**, sin qa: Supabase `iapro-dev` (`dev`); prd (`main`) se crea al pasar a producción
+  (`docs/brain/ambientes.md`, [ADR-004](docs/brain/decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md))
 
 **Idioma:** todo lo que se le dice a Sergio (dueño del producto, no técnico) va en español de Chile simple (tuteo),
 sin excepción: avisos, recaps, preguntas, PR y botones, aunque lo leído venga en inglés.
@@ -24,12 +24,12 @@ sin excepción: avisos, recaps, preguntas, PR y botones, aunque lo leído venga 
 
 1. **Al empezar:** `docs/brain/INDICE.md` → la fila de lo que vas a tocar → su archivo en `docs/brain/reglas/`.
    **Antes de proponer cualquier comando de terminal, lee `docs/brain/reglas/comandos.md`.**
-2. **La Spec** (`docs/_md/Radar_Especificacion_Proyecto_v1_2_0.md`, única y normativa) se lee por el mapa
+2. **La Spec** (`docs/_md/Radar_Especificacion_Proyecto_v1_2_1.md`, única y normativa) se lee por el mapa
    (`docs/brain/spec-mapa.md`, skill `leer-spec`), nunca entera. Lo que no está en la Spec no se construye.
 3. **Una RF por tarea.** Excepciones: las dos tandas de la Spec §16.4 (Backtest y Radar), cada una en un PR con
    fase «solo specs» y bloques (§3.4 · §4.5).
 4. Trabaja en una rama propia (`fabrica/<N>-<slug>` o `claude/<slug>`) desde `dev` y abre PR a `dev`; nunca push
-   directo ni forzado a `dev`, `qa` o `main`; el merge lo pide Sergio o el auto-merge con gate verde.
+   directo ni forzado a `dev` o `main`; el merge lo pide Sergio o el auto-merge con gate verde.
 5. Gate limpio antes del merge (`factory.config.json` → `gate.completo`), en la nube o en el CI; en el PC de Sergio
    no se compila ni se instalan dependencias.
 6. **En la nube nadie responde preguntas** (hook `nube-sin-preguntas.mjs`): aplica la Spec; si no está cubierto,
@@ -49,9 +49,9 @@ favor · parámetros versionados, una vez al mes · **la base es el cerebro, n8n
 - **RLS en todas las tablas**; escrituras solo por RPC `security definer` o service role; la UI lee con la clave
   `publishable` (Server Components + RPC). Nunca `UPDATE` directo a `senales`, `posiciones`, `parametros`.
 - **Migraciones** en `supabase/migrations/NNNN_*.sql` con pgTAP; nunca cambios en el panel. Las aplica solo GitHub
-  Actions (`.github/workflows/supabase-deploy.yml`) al llegar a `dev`, `qa` y `main`.
+  Actions (`.github/workflows/supabase-deploy.yml`) al llegar a `dev` y `main`.
 - Tests con **mocks** del cliente de Supabase, de n8n, de Resend, de Pushover y de Claude; fixtures congelados, sin red
-  (DE-12, RT-08). **Nunca se escribe a qa ni a prd** desde tests, scripts o sesiones.
+  (DE-12, RT-08). **Nunca se escribe a prd** desde tests, scripts o sesiones.
 - Secretos en Doppler (workplace `iapro`, proyecto `iapro`) y Vault; copias por environment en GitHub. Nunca leer ni
   imprimir un secreto: se verifica por nombre y largo.
 - Detalle: skills `plataforma-datos`, `plataforma-automatizacion`, `stack-app` · `docs/brain/supabase.md`.
@@ -81,11 +81,11 @@ Scope: `backtest` para IF-01, `radar` para IF-02 y para todo lo demás. Tipos: `
 
 ## Cosas que Claude Code NO debe hacer
 
-- Escribir a `iapro-qa` ni a prd; correr `supabase db push`, `db reset --linked` o `functions deploy` desde una sesión.
+- Escribir a prd ni al viejo `iapro-qa`; correr `supabase db push`, `db reset --linked` o `functions deploy` desde una sesión.
 - Cambiar una regla de trading (RN), un parámetro pre-registrado (`packages/backtest/config/**`), un criterio de
   aprobación o un archivo de `pine/` sin una tarea que lo pida y el OK de Sergio.
 - Descargar datos de mercado en la nube de la fábrica (Stooq, Dukascopy, Binance): eso es Actions o el PC (RT-12).
-- Leer o imprimir valores secretos; llevar un secreto de prd a dev o qa.
+- Leer o imprimir valores secretos; llevar un secreto de prd a dev.
 - Crear el proyecto Supabase prd, comprar TradingView u otro servicio: lo decide y lo hace Sergio.
 - Nombrar en el producto a la empresa o las plataformas del proyecto de origen de la fábrica (RT-13).
 
