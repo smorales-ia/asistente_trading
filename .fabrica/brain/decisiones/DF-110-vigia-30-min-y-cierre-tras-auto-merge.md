@@ -80,3 +80,12 @@ del workflow. Ojo: `fabrica-cierre.yml` y `fabrica-vigia.yml` rigen desde la ram
 del cierre empieza a correr cuando la versión llega ahí. En la primera pasada busca hacia atrás 7 días, así que los
 PR auto-mergeados de esa semana se cierran solos (hasta 3 por pasada); uno más antiguo se cierra a mano lanzando
 `fabrica-cierre` con su número.
+
+**El `run-name` sin comillas (1.1.8).** De la 1.1.5 a la 1.1.7 `fabrica-cierre.yml` fue un archivo inválido para GitHub: su
+`run-name` iba sin comillas y el texto «cierre del PR #{0}» trae un espacio seguido de `#`, que en YAML empieza un
+comentario. La expresión quedaba cortada en `format('cierre del PR`, el cierre no corría (ni por el evento ni lanzado por
+el vigía) y cada push dejaba una corrida fallida de un evento (`push`) que el workflow no declara: **esa es la señal de un
+workflow inválido**. Desde 1.1.8 el valor va entre comillas dobles y `workflows.check.mjs` (`valoresCortados`) pone rojo el
+gate si cualquier workflow del repo, de la fábrica o del proyecto, tiene un ` #` sin comillas que corta un valor. Un
+comentario al final de la línea se escribe «# » con espacio. Los PR que se mergearon con el archivo inválido los cierra
+solo el vigía si son de los últimos 7 días cuando la versión llega a producción; uno más antiguo se cierra a mano.

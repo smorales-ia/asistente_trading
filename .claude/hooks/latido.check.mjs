@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
 import { decidir, esDelicada } from './latido.mjs'
-import { escribirMarca, esMarcaDeRama, leerMarca, marcas, ramaDeHead } from './lease-marca.mjs'
+import { agentesActivos, AGENTES_VIVOS_MS, escribirMarca, esDeAgente, esMarcaDeRama, leerMarca, marcas, ramaDeHead, sellarAgentes } from './lease-marca.mjs'
 
 const HOOK = fileURLToPath(new URL('./latido.mjs', import.meta.url))
 const T0 = Date.parse('2026-12-07T12:00:00Z')
@@ -24,6 +24,25 @@ test('esDelicada: push y agentes sí; leer, editar y otros comandos no', () => {
   assert.equal(esDelicada({ tool_name: 'Task' }), 'lanzar agentes')
   assert.equal(esDelicada(leer), null)
   assert.equal(esDelicada({ tool_name: 'Bash', tool_input: { command: 'git status' } }), null)
+})
+
+test('esDeAgente: lanzar un agente o una herramienta de un subagente sí; la del director no', () => {
+  assert.equal(esDeAgente(agente), true)
+  assert.equal(esDeAgente({ tool_name: 'Task' }), true)
+  assert.equal(esDeAgente({ ...leer, agent_id: 'a1', agent_type: 'redactor-spec' }), true)
+  assert.equal(esDeAgente(leer), false)
+  assert.equal(esDeAgente(push), false)
+})
+
+test('sello de agentes: fresco por AGENTES_VIVOS_MS, después no; sin sello, no', () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'agentes-'))
+  try {
+    mkdirSync(join(raiz, '.git'))
+    assert.equal(agentesActivos(raiz, T0), false)
+    sellarAgentes(raiz, T0)
+    assert.equal(agentesActivos(raiz, T0 + 60e3), true)
+    assert.equal(agentesActivos(raiz, T0 + AGENTES_VIVOS_MS + 1), false)
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
 })
 
 test('sin marcas no hace nada (camino rápido)', () => {

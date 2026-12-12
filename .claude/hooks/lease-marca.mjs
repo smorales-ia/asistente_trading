@@ -6,7 +6,7 @@
 // `liberar` la borra. Si un latido es rechazado (otra sesión tomó el lease), queda con `perdido` y desde ahí los hooks
 // bloquean el push y los agentes, y `estado.mjs` no escribe: la sesión zombi termina sin tocar nada.
 //   { id, sesion, nonce, rama, ultimo (sha del último latido propio), latido (ISO), perdido (ISO|null), motivo }
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 
 const RE_ID = /^[a-z0-9][a-z0-9-]{0,59}$/
@@ -88,4 +88,32 @@ export function esMarcaDeRama(raiz, marca, rama) {
   const n = /^[^/]+\/(\d+)-/.exec(rama)?.[1]
   if (n && String(marca.id) === n) return true
   try { return JSON.parse(leer(join(raiz, '.fabrica', 'tareas', String(marca.id), 'estado.json')) ?? 'null')?.rama === rama } catch { return false }
+}
+
+// Agentes en segundo plano (FA-159 · DF-109). El director que lanza agentes que
+// vuelven en segundo plano termina su turno y espera su aviso de fin; la sesión sigue viva. Para que el cierre no la
+// tome por muerta, `latido.mjs` sella `.git/fabrica-agentes-activos` al lanzar un agente y en cada herramienta de un
+// subagente; con el sello fresco el cierre del director no frena ni deja la tarea en relevo. Si la sesión muere de
+// verdad, el sello envejece y el lease vence solo (20 min): el relanzador la retoma igual.
+export const AGENTES_VIVOS_MS = 10 * 60e3
+const SELLO_AGENTES = 'fabrica-agentes-activos'
+
+/** ¿La herramienta es de un subagente (trae `agent_id` o `agent_type`) o lanza uno (Agent/Task)? */
+export const esDeAgente = (entrada) =>
+  Boolean(entrada?.agent_id || entrada?.agent_type) || ['Agent', 'Task'].includes(entrada?.tool_name)
+
+/** Sella la actividad de agentes con la hora `ahora` (fecha de modificación del sello). */
+export function sellarAgentes(raiz, ahora = Date.now()) {
+  const g = dirGit(raiz)
+  if (!g) return
+  const ruta = join(g, SELLO_AGENTES)
+  writeFileSync(ruta, new Date(ahora).toISOString())
+  try { utimesSync(ruta, new Date(ahora), new Date(ahora)) } catch { /* queda la hora del disco */ }
+}
+
+/** ¿Hubo actividad de agentes hace menos de `ventana` ms? */
+export function agentesActivos(raiz, ahora = Date.now(), ventana = AGENTES_VIVOS_MS) {
+  const g = dirGit(raiz)
+  if (!g) return false
+  try { const t = statSync(join(g, SELLO_AGENTES)).mtimeMs; return t <= ahora + 60e3 && ahora - t < ventana } catch { return false }
 }

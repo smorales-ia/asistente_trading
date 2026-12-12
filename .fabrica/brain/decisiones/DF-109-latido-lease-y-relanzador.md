@@ -120,3 +120,17 @@ silenciosa (≈ 60 min); el relevo al tiro y los cortes con marca no cambian. Lo
   (sin rutinas) el latido y el lease funcionan igual y el relanzador queda en ese aviso.
 - **Qué hace falta por proyecto:** normalmente nada (los secretos del disparo ya están en el environment `fabrica`).
   Revisar el gasto de minutos de Actions (arriba) si el plan de la cuenta es justo.
+
+**Agentes en segundo plano (1.1.6).** Un director que lanza agentes que vuelven en segundo plano termina su turno y espera
+su aviso de fin (FA-159): la sesión sigue viva. Hasta 1.1.5 el segundo Stop de `cierre-director.mjs` la tomaba por
+muerta y dejaba la tarea en relevo («corte: la sesión terminó sin cerrar») a los ~30 s; cada retoma repetía lo mismo y
+a la tercera `reanudar` respondía RECHAZADO, con el trabajo de los agentes sin commit (una tanda quedó BLOQUEADA en la
+fase «solo specs» con sus specs escritas). Desde 1.1.6 `latido.mjs` sella `.git/fabrica-agentes-activos` al lanzar un
+agente (Agent/Task) y en cada herramienta de un subagente (`agent_id`/`agent_type`); con el sello de menos de
+`AGENTES_VIVOS_MS` (10 min) el cierre no frena ni deja la tarea en relevo. Si la sesión muere de verdad, el sello
+envejece y el lease vence solo: el relanzador la retoma como antes. Lo prueban `cierre-director.check.mjs`,
+`latido.check.mjs` y `corte.check.mjs`.
+
+**1.1.7.** C10 de `scripts/brain/verificar-brain.test.mjs` salió intermitente en el gate de la nube (suite completa en
+paralelo: estado 0 o 1 sin la línea «RO en otras ramas»; sola, pasa) y dejó una tanda en espera por «falla ajena».
+Ahora se reintenta hasta 2 veces y, si falla, su mensaje muestra el estado y el final de stderr para hallar la causa.
