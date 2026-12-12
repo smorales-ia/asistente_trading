@@ -39,7 +39,8 @@
 
 name: fabrica-cierre
 # En el `workflow_dispatch` el título del run nombra el PR: así el vigía cuenta cuántas veces ya lo lanzó (DF-110).
-run-name: ${{ github.event_name == 'workflow_dispatch' && format('cierre del PR #{0} (lanzado a mano o por el vigía)', inputs.pr) || github.event.pull_request.title }}
+# Va entre comillas dobles: sin ellas, el « #» del texto empieza un comentario de YAML y GitHub rechaza el archivo.
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('cierre del PR #{0} (lanzado a mano o por el vigía)', inputs.pr) || github.event.pull_request.title }}"
 
 on:
   pull_request_target:

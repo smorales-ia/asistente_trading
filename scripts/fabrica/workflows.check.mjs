@@ -44,6 +44,43 @@ export function revisarWorkflow(texto) {
   return p
 }
 
+const ENTRE_COMILLAS = /'(?:[^']|'')*'|"(?:[^"\\]|\\.)*"/
+const COMILLAS_AL_PRINCIPIO = new RegExp(`^(?:${ENTRE_COMILLAS.source})`)
+const COMILLAS_EN_CUALQUIER_PARTE = new RegExp(ENTRE_COMILLAS.source, 'g')
+
+/**
+ * Valores que un « #» sin comillas corta (lista vacía = bien). En YAML, un espacio seguido de «#» empieza un comentario
+ * dentro de un valor sin comillas: lo que sigue se pierde sin aviso (12-dic-2026: el `run-name` de fabrica-cierre.yml
+ * quedó en «${{ … format('cierre del PR», GitHub dio el archivo por inválido y el cierre dejó de correr).
+ * Un comentario al final de la línea se acepta si se ve como comentario: «# » con espacio y el valor de antes completo
+ * (sin un `${{` abierto). Entre comillas y dentro de un bloque `|` o `>` el «#» es texto.
+ */
+export function valoresCortados(texto) {
+  const p = []
+  let bloque = null // columna de la clave que abrió el bloque `|` o `>` en curso
+  String(texto).split(/\r?\n/).forEach((l, i) => {
+    const sangria = l.match(/^\s*/)[0].length
+    if (bloque !== null) {
+      if (l.trim() === '' || sangria > bloque) return
+      bloque = null
+    }
+    if (/^\s*(#|$)/.test(l)) return
+    const [, guiones, clave] = l.match(/^(\s*(?:- +)*)((?:[\w.-]+|'[^']*'|"[^"]*"):(?:\s+|$))?/)
+    const valor = l.slice(guiones.length + (clave?.length ?? 0))
+    if (/^[|>][-+\d]*\s*(#.*)?$/.test(valor)) { bloque = clave ? guiones.length : sangria; return }
+    // lo que va entre comillas se tapa: al principio del valor o, en una lista o un mapa en línea, en cualquier parte
+    const tapar = (x) => '_'.repeat(x.length)
+    const v = valor.replace(/^[[{]/.test(valor) ? COMILLAS_EN_CUALQUIER_PARTE : COMILLAS_AL_PRINCIPIO, tapar)
+    const corte = v.search(/\s+#/)
+    if (corte < 0) return
+    const antes = v.slice(0, corte)
+    const expresionAbierta = antes.lastIndexOf('${{') > antes.lastIndexOf('}}')
+    if (expresionAbierta || !/^\s+#+(\s|$)/.test(v.slice(corte)))
+      p.push(`línea ${i + 1}: un « #» sin comillas corta el valor en «${valor.slice(0, corte).slice(-60)}» (pon el valor entre comillas; si es un comentario, escríbelo «# » con espacio)`)
+  })
+  return p
+}
+
 test('detecta dos claves pegadas en una línea y tabuladores (el error de fabrica-disparo.yml del 1-nov)', () => {
   const malo = [
     'jobs:', '  disparo:', '    steps:', '      - name: Encender', '        env:',
@@ -295,6 +332,35 @@ test('DF-060: las reglas del motor detectan lo prohibido', () => {
   // DF-110: si cambia la línea cron de la pasada que mide y no el paso, la medición no correría nunca
   assert.ok(revisarVigia(vigia.replace("cron: '7 * * * *'", "cron: '8 * * * *'")).some((x) => /schedule/.test(x)))
   assert.ok(revisarVigia(vigia.replace('= "7 * * * *"', '= "22 * * * *"')).some((x) => /no nombra una de las líneas cron/.test(x)))
+})
+
+test('detecta un valor cortado por un « #» sin comillas (el run-name de fabrica-cierre.yml del 12-dic-2026)', () => {
+  for (const malo of [
+    "run-name: ${{ github.event_name == 'workflow_dispatch' && format('cierre del PR #{0} (a mano)', inputs.pr) || github.event.pull_request.title }}",
+    "          TITULO: ${{ format('PR # {0}', inputs.pr) }}",
+    '    name: cierre del PR #7',
+    '      - name: Avisar en #general',
+    '      - issue #7',
+    "    branches: ['a #b', c #d]",
+    'jobs:\n  a:\n    if: >-\n      x #y\n    name: PR #7', // después de un bloque se sigue revisando
+    '    steps:\n      - run: |\n          x #y\n        name: PR #7',
+  ]) assert.equal(valoresCortados(malo).length, 1, malo)
+  for (const bien of [
+    'run-name: "${{ format(\'cierre del PR #{0}\', inputs.pr) }}"',
+    "    name: 'it''s el PR #7' # comentario",
+    '        run: |\n          echo "PR #7" #pegado\n\n          x #y',
+    "    if: >-\n      contains(github.event.issue.title, 'PR #7')",
+    '  contents: write # borrar la rama',
+    '  group: x-${{ inputs.pr }} # uno por PR (#7)',
+    "    branches: ['a #b', \"c #d\"] # dos",
+    '        uses: dueno/accion@abc#def',
+    '  #comentario en su propia línea',
+  ]) assert.deepEqual(valoresCortados(bien), [], bien)
+})
+
+test('ningún workflow del repo tiene un valor cortado por un « #» sin comillas', () => {
+  for (const f of readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x)))
+    assert.deepEqual(valoresCortados(readFileSync(join(DIR, f), 'utf8')), [], f)
 })
 
 test('todos los workflows del repo están bien formados', () => {
