@@ -9,7 +9,7 @@ import { test } from 'node:test'
 
 import { cortarSiQuedaAbierta } from '../../.claude/hooks/cierre-director.mjs'
 import { corteDe } from '../../.claude/hooks/corte-sesion.mjs'
-import { escribirMarca, leerMarca } from '../../.claude/hooks/lease-marca.mjs'
+import { AGENTES_VIVOS_MS, escribirMarca, leerMarca, sellarAgentes } from '../../.claude/hooks/lease-marca.mjs'
 import { marcarCorte, motivoDeCorte, resetDe, resetDeMotivo, tareaDeRama } from './corte.mjs'
 import { configFactory } from './config.mjs'
 import { iniciar, leer } from './estado.mjs'
@@ -96,6 +96,12 @@ test('cierre-director, segundo Stop: solo sin humano, con lease propio y la tare
     assert.equal(await cortarSiQuedaAbierta({ stop_hook_active: true }, { env: {}, raiz: m.raiz, corte }), null, 'en el PC no')
     assert.equal(await cortarSiQuedaAbierta({ stop_hook_active: true }, { env, raiz: m.raiz, corte }), 'RELEVO')
     assert.deepEqual(llamadas, ['relevo de sesión · corte: la sesión terminó sin cerrar'])
+    const t = Date.now()
+    sellarAgentes(m.raiz, t)
+    assert.equal(await cortarSiQuedaAbierta({ stop_hook_active: true }, { env, raiz: m.raiz, corte, ahora: t + 30e3 }), null, 'con agentes en segundo plano no corta (FA-159)')
+    assert.equal(llamadas.length, 1)
+    assert.equal(await cortarSiQuedaAbierta({ stop_hook_active: true }, { env, raiz: m.raiz, corte, ahora: t + AGENTES_VIVOS_MS + 1e3 }), 'RELEVO', 'con el sello viejo corta')
+    assert.equal(llamadas.length, 2)
   } finally { m.limpiar() }
 })
 

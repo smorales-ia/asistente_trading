@@ -8,7 +8,9 @@
 //   - antes de un `git push` o de lanzar un agente, compara la punta remota del lease con su último latido
 //     (`git ls-remote`, ~1 s, con caché de 60 s): si no es suya, la marca queda perdida y bloquea;
 //   - si el último latido tiene `motores.vigia.latido_min` (5) o más, lanza en segundo plano
-//     `node scripts/fabrica/latido.mjs latir <N> --si-toca` (sin esperar: la herramienta no se demora).
+//     `node scripts/fabrica/latido.mjs latir <N> --si-toca` (sin esperar: la herramienta no se demora);
+//   - lanzar un agente (Agent/Task) o una herramienta de un subagente sella `.git/fabrica-agentes-activos`: con ese
+//     sello fresco el cierre del director no toma por muerta a una sesión que espera a sus agentes (FA-159).
 // Con una herramienta larga (hasta 10 min, BASH_DEFAULT_TIMEOUT_MS) el lease no vence: late antes de empezarla y
 // vence a los 20 min. Nunca bloquea por un error propio (sin onFailure): un hook caído no frena a nadie.
 // Solo `node:` y esta carpeta: corre en cada herramienta y tiene que ser barato.
@@ -17,7 +19,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { borrarMarca, dirGit, escribirMarca, esMarcaDeRama, leerMarca, marcas, ramaDeHead, textoPerdido } from './lease-marca.mjs'
+import { borrarMarca, dirGit, escribirMarca, esDeAgente, esMarcaDeRama, leerMarca, marcas, ramaDeHead, sellarAgentes, textoPerdido } from './lease-marca.mjs'
 
 export const CACHE_MS = 60e3
 const MIN = 60e3
@@ -125,6 +127,8 @@ async function main() {
     const lista = marcas(raiz)
     if (!lista.length) process.exit(0)
     const ahora = Date.now()
+    // Agentes en segundo plano: lanzar uno o usar una herramienta desde uno sella su actividad (lease-marca.mjs).
+    if (esDeAgente(entrada)) { try { sellarAgentes(raiz, ahora) } catch { /* sin disco: sigue */ } }
     const g = dirGit(raiz)
     const rutaCache = (id) => join(g, `fabrica-lease-${id}.verificado`)
     const cache = (id) => { try { return JSON.parse(readFileSync(rutaCache(id), 'utf8')) } catch { return null } }

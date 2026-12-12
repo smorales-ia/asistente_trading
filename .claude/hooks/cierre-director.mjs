@@ -9,7 +9,8 @@
 // Con `stop_hook_active` deja terminar (la sesión ya tuvo su aviso: p. ej. otra sesión trabaja la tarea); desde DF-109,
 // si aun así la tarea quedó a medias y esta sesión tiene su lease, la deja en relevo («corte: la sesión terminó sin
 // cerrar», scripts/fabrica/corte.mjs) para que el relanzador la retome al tiro. Con el lease PERDIDO deja terminar
-// siempre y no toca nada (otra sesión es la dueña).
+// siempre y no toca nada (otra sesión es la dueña). Con agentes en segundo plano activos (sello de `latido.mjs`, menos
+// de 10 min) no frena ni corta: el director espera su aviso de fin (FA-159) y la sesión sigue viva.
 // Nunca bloquea por un error propio. En el PC no hace nada.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -17,7 +18,7 @@ import { isAbsolute, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { configFactory } from '../../scripts/fabrica/config.mjs'
-import { esMarcaDeRama, marcas } from './lease-marca.mjs'
+import { agentesActivos, esMarcaDeRama, marcas } from './lease-marca.mjs'
 import { sinHumano } from './sin-humano.mjs'
 
 const leer = (ruta) => { try { return readFileSync(ruta, 'utf8') } catch { return null } }
@@ -84,9 +85,10 @@ export function razon(id, lista) {
 }
 
 /** Todo el cierre. Devuelve el JSON de salida del hook o null. */
-export function cerrar(entrada, { env = process.env, raiz = env.CLAUDE_PROJECT_DIR || entrada?.cwd || process.cwd(), git = gitReal } = {}) {
+export function cerrar(entrada, { env = process.env, raiz = env.CLAUDE_PROJECT_DIR || entrada?.cwd || process.cwd(), git = gitReal, ahora = Date.now() } = {}) {
   if (!sinHumano(env) || entrada?.stop_hook_active) return null
   if (marcas(raiz).some((m) => m.perdido)) return null // DF-109: perdió el lease, termina sin tocar nada
+  if (agentesActivos(raiz, ahora)) return null // FA-159: espera a sus agentes en segundo plano; la sesión sigue viva
   const rama = ramaActual(raiz)
   const id = idDeRama(rama)
   if (!id || !existsSync(join(raiz, '.fabrica', 'tareas', id, 'estado.json'))) return null
@@ -98,10 +100,11 @@ export function cerrar(entrada, { env = process.env, raiz = env.CLAUDE_PROJECT_D
  * DF-109 · segundo Stop (`stop_hook_active`): la sesión termina igual. Si la tarea de la rama sigue sin cerrar,
  * bloquear ni esperar y esta sesión tiene su lease (vivo, no perdido), la deja en relevo. → texto o null.
  */
-export async function cortarSiQuedaAbierta(entrada, { env = process.env, raiz = env.CLAUDE_PROJECT_DIR || entrada?.cwd || process.cwd(), corte = null } = {}) {
+export async function cortarSiQuedaAbierta(entrada, { env = process.env, raiz = env.CLAUDE_PROJECT_DIR || entrada?.cwd || process.cwd(), corte = null, ahora = Date.now() } = {}) {
   if (!sinHumano(env) || !entrada?.stop_hook_active) return null
   const propias = marcas(raiz)
   if (!propias.length || propias.some((m) => m.perdido)) return null
+  if (agentesActivos(raiz, ahora)) return null // FA-159: sus agentes siguen; no es un corte
   const rama = ramaActual(raiz)
   const m = propias.find((x) => esMarcaDeRama(raiz, x, rama)) ?? null
   const id = m?.id ?? idDeRama(rama)
