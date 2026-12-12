@@ -688,6 +688,90 @@
       ],
       "tarea": 46,
       "version_fabrica": "1.1.1"
+    },
+    {
+      "firma": "git/diff-de-bloque-en-tanda",
+      "alcance": "factory",
+      "resumen": "En una tanda, el revisor de un bloque necesita dos diffs: el del bloque (desde el commit que cerró el anterior) y el de la rama entera solo para el filtro de rutas prohibidas.",
+      "sintoma": "El filtro sobre `origin/dev...HEAD` devolvió archivos de riesgo alto (package.json, pnpm-lock.yaml, packages/backtest/config) que eran de bloques ya cerrados; el diff del bloque desde su commit anterior estaba vacío para esas rutas.",
+      "causa_raiz": "La referencia fija un solo diff para la tarea entera; en una tanda el revisor trabaja «solo ese bloque» (§Tanda), pero el filtro de seguridad de la rama no distingue bloques.",
+      "prevencion": "En referencia.md §Tanda, para los revisores: el diff del bloque es `<bloques[k-1].commit>..HEAD`; el filtro de rutas prohibidas va sobre `origin/<integración>...HEAD` y lo que salga de bloques cerrados se cita, no se vuelve a juzgar.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque7-vuelta2.json",
+          "linea": 98
+        },
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque8-vuelta1.json",
+          "linea": 219
+        },
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque9-vuelta1.json",
+          "linea": 64
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.8"
+    },
+    {
+      "firma": "factory/archivo-preparado-fuera-de-su-ruta",
+      "alcance": "factory",
+      "resumen": "Un workflow que la llave no deja poner en .github/ se deja preparado en otra carpeta con un test que exige la copia idéntica; así lo revisado y lo que corre en Actions no pueden diferir.",
+      "sintoma": "RF-18 pide un workflow en `.github/workflows/`, pero `.github/**` está bajo el candado y la llave de la tanda no lo abre; el constructor lo dejó en `packages/backtest/ci/` y la copia la hace después una sesión con el OK del responsable.",
+      "causa_raiz": "El flujo de revisión termina antes de la copia; sin la prueba de identidad, lo revisado y lo que corre en Actions podrían diferir sin que ningún agente lo vea.",
+      "prevencion": "En referencia.md §Con llave: si una spec deja un archivo de la fábrica preparado fuera de su ruta, la spec trae un test que exige la copia idéntica; los revisores lo revisan como si estuviera en su ruta final y el revisor-riesgo lo sube al nivel de esa ruta.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque8-vuelta1.json",
+          "linea": 181
+        },
+        {
+          "ruta": "packages/backtest/src/corrida/workflow.test.ts",
+          "linea": 163
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.8"
+    },
+    {
+      "firma": "metodo/hallazgos-bajos-persisten-entre-vueltas",
+      "alcance": "factory",
+      "resumen": "Un hallazgo bajo que el aprobador no pasó a pendientes desaparece del informe de la vuelta siguiente si el revisor omite lo que no cambió; debe repetirse marcado «sin cambio».",
+      "sintoma": "Dos hallazgos bajos de la vuelta 1 no estaban en `06-aprobacion.json → pendientes` y el constructor no los tocó; el informe de la vuelta 2 podía perderlos.",
+      "causa_raiz": "Los informes 05 se sobrescriben por vuelta; si el revisor omite lo que no cambió, el aprobador y el PR pierden el rastro de una superficie abierta aunque sea baja.",
+      "prevencion": "En referencia.md §Vueltas: un revisor repite en su informe los hallazgos abiertos de la vuelta anterior que el aprobador no descartó, marcados «sin cambio»; el informe de la última vuelta es la lista completa que ve el PR.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/05-revisor-seguridad-bloque8-vuelta2.json",
+          "linea": 131
+        },
+        {
+          "ruta": ".fabrica/tareas/7/06-aprobacion.json",
+          "linea": 5
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.8"
+    },
+    {
+      "firma": "factory/probador-rojo-solo-test-mal",
+      "alcance": "factory",
+      "resumen": "El prefijo [probador-rojo] es para un test que contradice la Spec, no para endurecer uno que ya cumple; el endurecimiento va a deuda o al bloque de integración.",
+      "sintoma": "El constructor propuso en «Tests que creo mal» que el probador agregara una aserción que la spec no pedía; el revisor de seguridad la dejó como baja.",
+      "causa_raiz": "El test no estaba mal (el criterio se cumplía); solo no fijaba una opción que la spec no pedía, y relanzar al probador por eso cuesta una vuelta.",
+      "prevencion": "Usar [probador-rojo] solo cuando el test está mal frente a la Spec; el endurecimiento de tests va a deuda o al bloque de integración.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/7/aprendizajes/06-aprobador-bloque2-vuelta2.json",
+          "linea": 29
+        },
+        {
+          "ruta": "packages/backtest/src/datos/dukascopy.test.ts",
+          "linea": 59
+        }
+      ],
+      "tarea": 7,
+      "version_fabrica": "1.1.8"
     }
   ]
 }
