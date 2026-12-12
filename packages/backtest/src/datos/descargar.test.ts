@@ -69,14 +69,19 @@ function archivos(dir: string): string[] {
 
 const PASO_BINANCE: Record<string, number> = { '4h': 14400000, '1d': 86400000 }
 
-/** Servidor falso de las fuentes por HTTP. `fallaYahooDesde` = period1 (segundos) desde el que Yahoo responde 503. */
-function servidor(fallaYahooDesde?: number) {
+/** Servidor falso de las fuentes por HTTP. `fallaNdx` = Yahoo responde siempre 503 a `^NDX` (ruta `%5ENDX`). */
+function servidor(fallaNdx = false) {
   return vi.fn(async (url: string | URL | Request, _init?: RequestInit): Promise<Response> => {
     const u = new URL(String(url))
     if (u.host === 'query1.finance.yahoo.com') {
+      if (fallaNdx && u.pathname.includes('%5ENDX')) return new Response(null, { status: 503 })
+      // un pedido por serie: 3 velas al inicio de cada mes de [period1, period2)
       const p1 = Number(u.searchParams.get('period1'))
-      if (fallaYahooDesde !== undefined && p1 >= fallaYahooDesde) return new Response(null, { status: 503 })
-      const ts = [0, 1, 2].map((i) => p1 + i * 86400)
+      const p2 = Number(u.searchParams.get('period2'))
+      const ts: number[] = []
+      for (let t = p1 * 1000; t < p2 * 1000; t = Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth() + 1, 1)) {
+        for (const d of [0, 1, 2]) ts.push(t / 1000 + d * 86400)
+      }
       const q = {
         open: ts.map((_, i) => 100 + i),
         high: ts.map((_, i) => 101 + i),
@@ -173,31 +178,45 @@ describe('descargar · orden completa', () => {
     expect(manifiesto(raiz).equals(primero)).toBe(true)
   })
 
-  it('C14 · un mes que falla no borra lo ya bajado', async () => {
+  it('C14 · una serie que falla no borra lo ya bajado', async () => {
     const raiz = mkdtempSync(join(tmpdir(), 'descargar-'))
-    const f = servidor(Date.UTC(2024, 2, 1) / 1000) // marzo en adelante: 503
+    const f = servidor(true) // ^NDX siempre 503
     await expect(
       descargar('yahoo', {
         raiz,
         desde: '2024-01',
         hasta: '2024-03',
-        simbolo: '^NDX',
         fetch: f as unknown as typeof fetch,
         sleep: async () => {},
         ahora: () => new Date('2026-11-26T20:00:00Z'),
       }),
     ).rejects.toThrow()
 
-    const guardados = archivos(join(raiz, 'data', 'raw', 'yahoo'))
-    expect(guardados).toHaveLength(2)
-    expect(guardados.some((g) => g.includes('2024-01'))).toBe(true)
-    expect(guardados.some((g) => g.includes('2024-02'))).toBe(true)
-    expect(guardados.some((g) => g.includes('2024-03'))).toBe(false)
+    const base = join(raiz, 'data', 'raw', 'yahoo', 'GSPC', '1d')
+    expect(archivos(base).map((a) => a.slice(base.length + 1)).sort()).toEqual(['2024-01.csv', '2024-02.csv', '2024-03.csv'])
     const m = JSON.parse(manifiesto(raiz).toString('utf8')) as { path: string }[]
-    expect(m).toHaveLength(2)
-    expect(m.some((e) => e.path.includes('2024-01'))).toBe(true)
-    expect(m.some((e) => e.path.includes('2024-02'))).toBe(true)
-    expect(m.some((e) => e.path.includes('2024-03'))).toBe(false)
+    expect(m).toHaveLength(3)
+    expect(m.every((e) => e.path.includes('GSPC'))).toBe(true)
+    expect(archivos(join(raiz, 'data', 'raw')).some((g) => g.includes('NDX') || g.includes('GDAXI'))).toBe(false)
+    expect(m.some((e) => e.path.includes('NDX') || e.path.includes('GDAXI'))).toBe(false)
+    const pedidosNdx = f.mock.calls.filter((c) => String(c[0]).includes('%5ENDX'))
+    expect(pedidosNdx).toHaveLength(6)
+  })
+
+  it('#46 · C12 · Yahoo, un pedido por serie en la orden completa', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'descargar-'))
+    const f = servidor()
+    await descargar('yahoo', {
+      raiz,
+      ...RANGO,
+      fetch: f as unknown as typeof fetch,
+      sleep: async () => {},
+      ahora: () => new Date('2026-11-26T20:00:00Z'),
+    })
+    const pedidos = f.mock.calls.filter((c) => new URL(String(c[0])).host === 'query1.finance.yahoo.com')
+    expect(pedidos).toHaveLength(3)
+    expect(new Set(pedidos.map((c) => new URL(String(c[0])).pathname)).size).toBe(3)
+    expect(archivos(join(raiz, 'data', 'raw', 'yahoo'))).toHaveLength(6)
   })
 
   it('C15 · fuente desconocida', async () => {

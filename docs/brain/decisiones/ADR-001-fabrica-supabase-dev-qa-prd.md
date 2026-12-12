@@ -1,7 +1,8 @@
 # ADR-001 · La fábrica se instala en este repo; Supabase es la plataforma de datos; ambientes dev → qa → prd
 
 - **Fecha:** 17-nov-2026 · **Decidió:** Sergio (Fase 0 de la Spec, con la infraestructura de Supabase y Doppler que
-  dejó lista ese día) · **Estado:** vigente al llegar a `dev`
+  dejó lista ese día) · **Estado:** vigente en los puntos 1 y 2; **el punto 3 (dev → qa → prd) fue reemplazado** por
+  [ADR-004](ADR-004-dos-ambientes-dev-prd-sin-qa.md) el 8-dic-2026: el Radar tiene solo dev y prd
 - **Normado en:** Spec §2.1 (principios heredados), §2.3 DE-03 y DE-06, §6 (modelo de datos), §12 (ambientes),
   §16 (cómo construye la fábrica). Este ADR deja constancia y apunta ahí.
 - **Código:** `factory.config.json` · `.fabrica/manifiesto.json` · las 4 skills de proyecto · `supabase/` ·
@@ -23,7 +24,8 @@ proyectos Supabase `iapro-dev` e `iapro-qa` y Doppler `iapro` con configs `dev`,
 2. **Supabase es la plataforma de datos y el cerebro** (Spec §1.5 regla 10): RLS en todas las tablas, escrituras solo
    por RPC `security definer` o service role, migraciones en `supabase/migrations/` con pgTAP, Vault para los secretos
    de las funciones SQL. n8n no decide nada.
-3. **Tres ambientes, igual que la fábrica: dev → qa → prd.** `dev` ↔ `iapro-dev` (ref `vhqszrayahmkgaeofhvr`), `qa` ↔
+3. ⛔ *Reemplazado por [ADR-004](ADR-004-dos-ambientes-dev-prd-sin-qa.md) (8-dic-2026): solo dev y prd, sin qa.*
+   **Tres ambientes, igual que la fábrica: dev → qa → prd.** `dev` ↔ `iapro-dev` (ref `vhqszrayahmkgaeofhvr`), `qa` ↔
    `iapro-qa` (ref `dhlwmeqvybuzncdsmpxd`), `main` ↔ prd, que **no existe** y se crea al pasar a producción (Puerta 2) en
    una org Pro aparte. Se construye y se prueba con dev y qa. Las migraciones las aplica solo GitHub Actions al llegar a
    cada rama, con los secretos del environment de ese ambiente (copias de Doppler); ninguna sesión escribe a qa ni a prd.

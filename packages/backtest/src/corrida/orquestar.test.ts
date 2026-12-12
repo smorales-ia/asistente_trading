@@ -17,7 +17,7 @@ const URL_BASE = 'https://ejemplo.invalid'
 const CLAVE = 'clave-de-prueba-123'
 const OBJETOS = `${URL_BASE}/storage/v1/object/datos-mercado`
 const COMBINACIONES = `${URL_BASE}/rest/v1/combinaciones?select=estrategia_id,activo_id,timeframe,decision,motivo&order=estrategia_id,activo_id,timeframe`
-const ESQUEMA = /\/rest\/v1\/(combinaciones|preregistros|criterios|backtests)\?select=id&limit=1$/
+const ESQUEMA = /\/rest\/v1\/(combinaciones|preregistros|criterios|backtests)\?select=\*&limit=1$/
 const FILA_FIRMADA = { id: '00000000-0000-4000-8000-000000000001', firmado_en: '2026-11-27T02:00:00Z' }
 const FILA_SIN_FIRMAR = { id: '00000000-0000-4000-8000-000000000001', firmado_en: null }
 const BLOQUES = ['base', 'gestion', 'veto', 'sesgo', 'robustez', 'no_vistos', 'portafolio', 'prueba']

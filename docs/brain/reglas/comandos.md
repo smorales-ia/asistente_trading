@@ -26,8 +26,8 @@ cerebro, [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md) (FA-16,
 - El guardia de comandos (`.claude/hooks/guardia-comandos.mjs`) lee `factory.config.json` de `origin/dev`: en un clon
   nuevo, primero `git fetch origin` y `git remote set-head origin --auto`. Escribe las rutas de los scripts completas y
   literales (con variables no las puede abrir y bloquea).
-- Ramas: trabajo en `fabrica/<N>-<slug>` o `claude/<slug>` desde `dev`; PR a `dev`; nunca push a `dev`, `qa` ni
-  `main` (ruleset y guardia). El merge lo pide Sergio o el auto-merge con gate verde.
+- Ramas: trabajo en `fabrica/<N>-<slug>` o `claude/<slug>` desde `dev`; PR a `dev`; nunca push a `dev` ni `main`
+  (ruleset y guardia). El merge lo pide Sergio o el auto-merge con gate verde.
 - Después de tocar `package.json`: `pnpm install --lockfile-only` y `pnpm install --frozen-lockfile`, donde se compile.
 - En la nube, antes de medir el gate, siempre `pnpm install --frozen-lockfile` (FA-138), aunque exista `node_modules`
   en la raíz: pueden faltar los de `apps/dashboard` y el binario `deno` (devDependency de `package.json`: así se

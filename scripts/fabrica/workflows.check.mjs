@@ -11,6 +11,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
+import { reaccionaALatido, workflowsQueReaccionan } from './workflows-latido.mjs'
+
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.github', 'workflows')
 const CLAVES = '(?:run|uses|with|env|name|if|id|shell|timeout-minutes|environment|runs-on|steps|needs|permissions|concurrency)'
 // «clave: valor   otraClave: …» en una misma línea (lo que dejó roto fabrica-disparo.yml).
@@ -39,6 +41,43 @@ export function revisarWorkflow(texto) {
     if (/^\s*- name:/.test(cuerpo) && !/\n?\s*(run|uses):/.test(cuerpo.split('\n').slice(1).join('\n')) && !/^\s*- name:.*\b(run|uses):/.test(cuerpo))
       p.push(`el paso «${cuerpo.split('\n')[0].replace(/^\s*- name:\s*/, '').slice(0, 60)}» no tiene run ni uses`)
   }
+  return p
+}
+
+const ENTRE_COMILLAS = /'(?:[^']|'')*'|"(?:[^"\\]|\\.)*"/
+const COMILLAS_AL_PRINCIPIO = new RegExp(`^(?:${ENTRE_COMILLAS.source})`)
+const COMILLAS_EN_CUALQUIER_PARTE = new RegExp(ENTRE_COMILLAS.source, 'g')
+
+/**
+ * Valores que un « #» sin comillas corta (lista vacía = bien). En YAML, un espacio seguido de «#» empieza un comentario
+ * dentro de un valor sin comillas: lo que sigue se pierde sin aviso (12-dic-2026: el `run-name` de fabrica-cierre.yml
+ * quedó en «${{ … format('cierre del PR», GitHub dio el archivo por inválido y el cierre dejó de correr).
+ * Un comentario al final de la línea se acepta si se ve como comentario: «# » con espacio y el valor de antes completo
+ * (sin un `${{` abierto). Entre comillas y dentro de un bloque `|` o `>` el «#» es texto.
+ */
+export function valoresCortados(texto) {
+  const p = []
+  let bloque = null // columna de la clave que abrió el bloque `|` o `>` en curso
+  String(texto).split(/\r?\n/).forEach((l, i) => {
+    const sangria = l.match(/^\s*/)[0].length
+    if (bloque !== null) {
+      if (l.trim() === '' || sangria > bloque) return
+      bloque = null
+    }
+    if (/^\s*(#|$)/.test(l)) return
+    const [, guiones, clave] = l.match(/^(\s*(?:- +)*)((?:[\w.-]+|'[^']*'|"[^"]*"):(?:\s+|$))?/)
+    const valor = l.slice(guiones.length + (clave?.length ?? 0))
+    if (/^[|>][-+\d]*\s*(#.*)?$/.test(valor)) { bloque = clave ? guiones.length : sangria; return }
+    // lo que va entre comillas se tapa: al principio del valor o, en una lista o un mapa en línea, en cualquier parte
+    const tapar = (x) => '_'.repeat(x.length)
+    const v = valor.replace(/^[[{]/.test(valor) ? COMILLAS_EN_CUALQUIER_PARTE : COMILLAS_AL_PRINCIPIO, tapar)
+    const corte = v.search(/\s+#/)
+    if (corte < 0) return
+    const antes = v.slice(0, corte)
+    const expresionAbierta = antes.lastIndexOf('${{') > antes.lastIndexOf('}}')
+    if (expresionAbierta || !/^\s+#+(\s|$)/.test(v.slice(corte)))
+      p.push(`línea ${i + 1}: un « #» sin comillas corta el valor en «${valor.slice(0, corte).slice(-60)}» (pon el valor entre comillas; si es un comentario, escríbelo «# » con espacio)`)
+  })
   return p
 }
 
@@ -198,27 +237,75 @@ export function revisarVigia(texto) {
   const p = []
   const t = sinComentarios(texto)
   const on = bloque(t, 'on')
-  if (!/^\s+schedule:/m.test(on) || !/cron:\s*'22 \* \* \* \*'/.test(on)) p.push('fabrica-vigia: falta el schedule «22 * * * *»')
+  // DF-109 · DF-110: cada 30 min (el relanzador), una línea `cron` por pasada; la medición del motor sigue siendo una
+  // por hora (la pasada de los :07), elegida por `github.event.schedule`: esa línea tiene que existir tal cual.
+  const crones = [...on.matchAll(/cron:\s*'([^']+)'/g)].map((m) => m[1])
+  if (!/^\s+schedule:/m.test(on) || crones.join(' | ') !== '7 * * * * | 37 * * * *') p.push('fabrica-vigia: falta el schedule «7 * * * *» y «37 * * * *» (cada 30 min)')
+  const pasada = /"\$\{PASADA:-\}" = "([^"]+)"/.exec(t)?.[1]
+  if (!pasada || !crones.includes(pasada)) p.push('fabrica-vigia: el paso «¿Toca medir?» no nombra una de las líneas cron (la medición no correría nunca)')
+  if (!/PASADA: \$\{\{ github\.event\.schedule \}\}/.test(t)) p.push('fabrica-vigia: la pasada que mide sale de github.event.schedule')
   for (const ev of ['push', 'pull_request', 'pull_request_target', 'issues', 'issue_comment', 'workflow_run'])
     if (new RegExp(`^\\s+${ev}:`, 'm').test(on)) p.push(`fabrica-vigia: no debe dispararse por «${ev}»`)
-  if (/secrets\./.test(t)) p.push('fabrica-vigia: no puede tener secretos (no lleva credencial de Claude)')
-  if (/^\s+environment:/m.test(t)) p.push('fabrica-vigia: no usa environment')
+  const [vigia, relanzar = ''] = t.split(/\n(?=  relanzar:\s*\n)/)
+  // El job que corre siempre: sin secretos ni environment (no crea un deployment ni carga secretos en cada pasada).
+  if (/secrets\./.test(vigia)) p.push('fabrica-vigia: el job vigia no puede tener secretos (no lleva credencial de Claude)')
+  if (/^\s+environment:/m.test(vigia)) p.push('fabrica-vigia: el job vigia no usa environment')
+  // El que actúa: solo si el primero dijo disparar, con el environment `fabrica` y solo los secretos del disparo.
+  if (!relanzar) p.push('fabrica-vigia: falta el job relanzar')
+  else {
+    if (!/^\s+needs:\s*vigia\s*$/m.test(relanzar)) p.push('fabrica-vigia: relanzar debe esperar a vigia (needs)')
+    if (!/if: \$\{\{ needs\.vigia\.outputs\.disparar == 'true' \}\}/.test(relanzar)) p.push('fabrica-vigia: relanzar solo con disparar == true')
+    if (!/^\s+environment:\s*fabrica\s*$/m.test(relanzar)) p.push('fabrica-vigia: relanzar usa el environment fabrica')
+    for (const m of relanzar.matchAll(/secrets\.([A-Z_]+)/g))
+      if (!/^FABRICA_FIRE_(URL|TOKEN)(_PRO)?$/.test(m[1])) p.push(`fabrica-vigia: relanzar recibe un secreto que no es del disparo (${m[1]})`)
+    if (!/node scripts\/fabrica\/relanzador\.mjs actuar/.test(relanzar)) p.push('fabrica-vigia: relanzar no corre relanzador.mjs actuar')
+  }
   if (/(^|\s)claude\s+-p\b/m.test(t)) p.push('fabrica-vigia: no corre Claude')
   for (const re of PROHIBIDO) if (re.test(t)) p.push(`fabrica-vigia: aparece ${re.source}`)
   for (const m of t.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) if (!/@[0-9a-f]{40}$/.test(m[1])) p.push(`fabrica-vigia: acción sin SHA «${m[1]}»`)
-  const tm = /timeout-minutes:\s*(\d+)/.exec(t)
-  if (!tm || Number(tm[1]) > 10) p.push('fabrica-vigia: timeout-minutes ≤ 10')
+  const tms = [...t.matchAll(/timeout-minutes:\s*(\d+)/g)].map((m) => Number(m[1]))
+  if (tms.length < 2 || tms.some((n) => n > 10)) p.push('fabrica-vigia: timeout-minutes ≤ 10 en cada job')
   if (!/^concurrency:\s*\n\s+group:\s*fabrica-vigia/m.test(t)) p.push('fabrica-vigia: falta concurrency fabrica-vigia')
-  if (!/node scripts\/fabrica\/motor\.mjs vigia/.test(t)) p.push('fabrica-vigia: no corre motor.mjs vigia')
+  if (!/node scripts\/fabrica\/motor\.mjs vigia/.test(vigia)) p.push('fabrica-vigia: no corre motor.mjs vigia')
+  if (!/node scripts\/fabrica\/relanzador\.mjs decidir/.test(vigia)) p.push('fabrica-vigia: no corre relanzador.mjs decidir')
   p.push(...interpolacionEnRun(texto).map((x) => `fabrica-vigia: ${x}`))
   return p
 }
+
+test('DF-109: ningún workflow `on: push` corre con las ramas de los leases ni con el estado del relanzador', () => {
+  for (const f of readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x)))
+    assert.deepEqual(reaccionaALatido(readFileSync(join(DIR, f), 'utf8')), [], f)
+  // la regla detecta un workflow nuevo sin el filtro
+  assert.deepEqual(reaccionaALatido("on:\n  push:\n    paths:\n      - 'x'\njobs:\n"), ['fabrica-latido/7', 'fabrica-latido/123', 'fabrica-relanzador'])
+  assert.deepEqual(reaccionaALatido("on:\n  push:\n    branches: [dev, main]\njobs:\n"), [])
+  assert.deepEqual(reaccionaALatido("on:\n  push:\n    branches-ignore:\n      - 'fabrica-latido/**'\njobs:\n"), ['fabrica-relanzador'])
+  assert.equal(reaccionaALatido('on: [push, pull_request]\njobs:\n').length, 3)
+  assert.deepEqual(reaccionaALatido("on:\n  workflow_dispatch:\njobs:\n"), [])
+})
+
+test('DF-109: workflowsQueReaccionan solo nombra los propios del proyecto (o los declarados como desvío)', () => {
+  const raiz = join(DIR, '..', '..')
+  assert.deepEqual(workflowsQueReaccionan(raiz, { archivosFabrica: {} }), [], 'ningún workflow de este repo reacciona')
+})
+
+test('DF-109: fabrica-relevo avisa el relevo sin secretos ni environment y lanza el vigía con el issue', () => {
+  const t = sinComentarios(readFileSync(join(DIR, 'fabrica-relevo.yml'), 'utf8'))
+  assert.doesNotMatch(t, /secrets\./)
+  assert.doesNotMatch(t, /^\s+environment:/m)
+  assert.match(bloque(t, 'permissions'), /^\s+actions:\s*write/m)
+  assert.match(t, /node scripts\/fabrica\/relanzador\.mjs relevo-push/)
+  assert.deepEqual(interpolacionEnRun(readFileSync(join(DIR, 'fabrica-relevo.yml'), 'utf8')), [])
+})
+
+test('DF-109: fabrica-cierre borra el lease de la tarea al cerrar el PR', () => {
+  assert.match(readFileSync(join(DIR, 'fabrica-cierre.yml'), 'utf8'), /git\/refs\/heads\/fabrica-latido\/\$issue/)
+})
 
 test('DF-060 (C13): fabrica-motor solo por workflow_dispatch, con environment, fila única, SHAs y sin secretos en el paso de claude', () => {
   assert.deepEqual(revisarMotor(readFileSync(join(DIR, 'fabrica-motor.yml'), 'utf8')), [])
 })
 
-test('DF-060: fabrica-vigia cada hora a los :22, sin secretos ni Claude, corto y en fila', () => {
+test('DF-060 · DF-109 · DF-110: fabrica-vigia cada 30 min, el job que decide sin secretos, el que actúa con el environment, sin Claude y en fila', () => {
   assert.deepEqual(revisarVigia(readFileSync(join(DIR, 'fabrica-vigia.yml'), 'utf8')), [])
 })
 
@@ -242,6 +329,38 @@ test('DF-060: las reglas del motor detectan lo prohibido', () => {
   assert.ok(hay(con('run: node scripts/fabrica/token-app.mjs', 'run: echo ${{ secrets.RESPALDO_APP_KEY }}'), /dentro de run/))
   const vigia = readFileSync(join(DIR, 'fabrica-vigia.yml'), 'utf8')
   assert.ok(revisarVigia(vigia.replace('GITHUB_TOKEN: ${{ github.token }}', 'CLAVE: ${{ secrets.FABRICA_CLAUDE_CREDENCIAL }}')).some((x) => /secretos/.test(x)))
+  // DF-110: si cambia la línea cron de la pasada que mide y no el paso, la medición no correría nunca
+  assert.ok(revisarVigia(vigia.replace("cron: '7 * * * *'", "cron: '8 * * * *'")).some((x) => /schedule/.test(x)))
+  assert.ok(revisarVigia(vigia.replace('= "7 * * * *"', '= "22 * * * *"')).some((x) => /no nombra una de las líneas cron/.test(x)))
+})
+
+test('detecta un valor cortado por un « #» sin comillas (el run-name de fabrica-cierre.yml del 12-dic-2026)', () => {
+  for (const malo of [
+    "run-name: ${{ github.event_name == 'workflow_dispatch' && format('cierre del PR #{0} (a mano)', inputs.pr) || github.event.pull_request.title }}",
+    "          TITULO: ${{ format('PR # {0}', inputs.pr) }}",
+    '    name: cierre del PR #7',
+    '      - name: Avisar en #general',
+    '      - issue #7',
+    "    branches: ['a #b', c #d]",
+    'jobs:\n  a:\n    if: >-\n      x #y\n    name: PR #7', // después de un bloque se sigue revisando
+    '    steps:\n      - run: |\n          x #y\n        name: PR #7',
+  ]) assert.equal(valoresCortados(malo).length, 1, malo)
+  for (const bien of [
+    'run-name: "${{ format(\'cierre del PR #{0}\', inputs.pr) }}"',
+    "    name: 'it''s el PR #7' # comentario",
+    '        run: |\n          echo "PR #7" #pegado\n\n          x #y',
+    "    if: >-\n      contains(github.event.issue.title, 'PR #7')",
+    '  contents: write # borrar la rama',
+    '  group: x-${{ inputs.pr }} # uno por PR (#7)',
+    "    branches: ['a #b', \"c #d\"] # dos",
+    '        uses: dueno/accion@abc#def',
+    '  #comentario en su propia línea',
+  ]) assert.deepEqual(valoresCortados(bien), [], bien)
+})
+
+test('ningún workflow del repo tiene un valor cortado por un « #» sin comillas', () => {
+  for (const f of readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x)))
+    assert.deepEqual(valoresCortados(readFileSync(join(DIR, f), 'utf8')), [], f)
 })
 
 test('todos los workflows del repo están bien formados', () => {

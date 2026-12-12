@@ -132,3 +132,47 @@ siguen fuera de la Spec.
 `factory.config.json`), `spec/btc-empalme-bitstamp-binance` y `spec/rn24-btc-diseno-solapa-prueba` (preguntas a
 Sergio); FA-138 y el candado ya están en el buzón (`entorno/node-modules-parcial-monorepo`,
 `factory/candado-falsos-positivos`).
+
+### 2026-12-05 — #31 (SC-15 y SC-16): el freno del viernes mira la vela de llenado
+**Contexto:** barrido ligero de la tarea #31 (índices, oro y plata no se llenan el viernes; la señal del viernes se
+coloca para el lunes; cerrada el 5-dic-2026). `recolectar-senales.mjs tarea 31`: 1 vuelta, gate verde a la primera,
+2 hallazgos bajos, riesgo medio, auditoría PASA, 11 capturas válidas, 18 ítems, 3 lecturas sin encontrar; 299 min, de
+ellos 61 en recepción y 216 en auditoría.
+**Inconveniente:** (1) la recepción se bloqueó tres veces: la Spec aún no traía la decisión, faltaba el OK de Sergio
+para el pre-registro y, con el OK escrito en el issue, la skill `reglas-proyecto` (línea de recepción) seguía frenando
+`packages/backtest/config/**` sin la excepción «con tarea y OK de Sergio» que da `CLAUDE.md`; (2) mientras no entró el
+PR #38, `prereg.md` (línea 30) y el motor nombraban activos distintos; (3) el PR #33 quedó borrador con el título del
+bloqueo porque el guardia no deja actualizar un PR; (4) otra vez faltaban `node_modules` de `apps/dashboard` y el
+binario `deno` en la nube con la raíz instalada (FA-138 aplicada, sin fuga); (5) la Spec deja abiertos la validez de la
+orden del viernes en 4h (RN-37 contra RN-06) y el caso del viernes feriado (RF-07).
+**Causa raíz:** la skill y `CLAUDE.md` dicen cosas distintas sobre el pre-registro y la skill gana; el texto del
+pre-registro lo cambia solo un PR manual; `test -d node_modules` no prueba que el monorepo esté completo.
+**Solución aplicada:** el cambio de `prereg.md` y su hash salió del alcance al PR #38 (a mano, OK de Sergio); el motor
+frena por la vela de llenado (`motor/simular.ts`, `decidir`) y `motor/vetos.ts` suma la plata; `pnpm install
+--frozen-lockfile` dejó el gate en verde.
+**Prevención futura:** propuestas en el PR «Aprendizajes · reglas» (excepción de la skill para la recepción, fila del
+índice del freno del viernes, `comandos.md` con instalación siempre en la nube y dos preguntas de batería); issues
+pedidos `spec/viernes-validez-4h`, `spec/viernes-feriados` (preguntas a Sergio) y `spec/prereg-desalineado-con-motor`
+(aviso automático); al buzón `secretos/grep-falso-positivo-ce2`. Para la Tanda 2 queda `spec/viernes-sin-vela-siguiente`:
+en vivo no hay vela siguiente y el radar debe pasarle a `radar-core` la próxima sesión (RN-37 «calendario»).
+
+### 2026-12-05 — #46 (RF-03): Yahoo en un pedido por serie y esperas largas ante 429
+**Contexto:** barrido ligero de la tarea #46 (la corrida del 5-dic chocó con el límite de Yahoo; ahora se pide la serie
+entera y se espera más ante un 429; cerrada el 5-dic-2026). `recolectar-senales.mjs tarea 46`: 1 vuelta, gate verde a
+la primera, 2 hallazgos bajos, riesgo bajo, auditoría PASA, 11 capturas válidas, 19 ítems, 2 lecturas sin encontrar;
+34 min, de ellos 11 en auditoría y 7 en el gate.
+**Inconveniente:** (1) con un solo pedido por serie, una respuesta vacía de Yahoo anota de una vez todos los meses del
+rango en `data/meses-sin-datos.json` (`descargar.ts`, línea 155) y no se vuelven a pedir; (2) las esperas largas
+pueden sumar unos 75 min dentro del job de 240 min de la corrida (`backtest-corrida.yml`, línea 61); (3) el servidor
+falso de los tests viejos daba velas por mes y hubo que darlas por rango; (4) el «Verifica» de C12 nombraba un
+describe que el test no usa; (5) otra vez faltaban las dependencias del dashboard en la nube (FA-138 aplicada, sin fuga).
+**Causa raíz:** la marca de «mes vacío» vive en el llamador y supone un pedido por mes; el cambio de granularidad no la
+tocó porque `descargar.ts` estaba fuera del alcance. La spec fijó el describe antes de que el probador eligiera dónde
+poner el caso.
+**Solución aplicada:** `http.ts` respeta `Retry-After` solo con tope de 300 s (C8 y C9); Yahoo reutiliza el patrón de
+FRED (FA-125) sin tocar `descargar.ts`; la marca resultó reversible (fuera de git, `.gitignore` línea 16);
+`pnpm install --frozen-lockfile` dejó el gate en verde.
+**Prevención futura:** issue pedido `tests/lote-vacio-marca-irreversible` (que una respuesta vacía de la serie entera
+sea error, con su test); al buzón `spec/locador-verifica-describe`. Quedan para el carril reglas, cuando el PR
+«Aprendizajes · reglas» baje de 10 propuestas, cómo nombrar los casos de un fix en un test ajeno (`reglas/tests.md`) y
+si `meses-sin-datos.json` persiste entre corridas (índice y batería).

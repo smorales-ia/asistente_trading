@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T12:10:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/02-pruebas.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/descargar.ts", "seccion": "pendientes, guardar y meses-sin-datos", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/fred.ts", "seccion": "una serie partida por mes", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: con node_modules a medias (falta el del dashboard) typecheck falla por «next: not found»; pnpm install --frozen-lockfile lo deja verde.",
+      "firma": "entorno/typecheck-sin-deps",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "apps/dashboard typecheck: sh: 1: next: not found · WARN Local package.json exists, but node_modules missing" },
+        { "comando": "pnpm install --frozen-lockfile && pnpm typecheck", "extracto": "packages/backtest typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test -d apps/dashboard/node_modules además de test -d node_modules antes de typecheck",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: Yahoo por serie reutiliza el patrón de FRED (un pedido, partir por mes al guardar) y la caché de descargar.ts, sin tocar descargar.ts.",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/fred.ts", "extracto": "Entrega la serie entera en un pedido; se parte por mes al guardar (RF-03 S3)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

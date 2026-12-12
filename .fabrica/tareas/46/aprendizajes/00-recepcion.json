@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "issue": 46,
+  "fecha": "2026-12-05T12:00:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar / Cosas que NO debe hacer", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques (backtest, tests)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-03, §3.3, §7.1, D-11, DE-12, RT-12, RN-25", "util": "si" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/reglas/README.md", "seccion": "Numeración (RO-xx)", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La Spec ya cubre Yahoo como fuente de índices (D-11) y la caché por mes de RF-03; el pedido no añade decisión de producto.",
+      "firma": "brain/spec-yahoo-cache",
+      "evidencia": [
+        { "ruta": "docs/brain/spec-mapa.md", "linea": 1046, "extracto": "D-11 resuelto: Yahoo fuente principal de ^GSPC, ^NDX y ^GDAXI" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "fuga": false
+    }
+  ]
+}

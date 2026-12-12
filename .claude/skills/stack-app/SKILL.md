@@ -47,11 +47,11 @@ dice; las heredadas con `^` las fija `pnpm-lock.yaml`. **Un solo lenguaje: TypeS
 - **Servidor:** Server Components que leen Supabase con la clave `publishable` bajo RLS y llaman RPC (skill
   `plataforma-datos`); Edge Functions en `supabase/functions/`. **No hay Route Handlers con lógica de negocio.**
 - **Sesión:** Supabase Auth con magic link (DE-08); `usuarios.rol` decide (`dueno`, `lector`); RLS es la segunda capa.
-- **Secretos:** Doppler (workplace `iapro`, proyecto `iapro`, configs `dev`/`qa`/`prd`); nunca leer `.env*` ni
-  imprimir un secreto; ambientes `dev → qa → prd` (`docs/brain/ambientes.md`).
+- **Secretos:** Doppler (workplace `iapro`, proyecto `iapro`, configs `dev`/`prd`); nunca leer `.env*` ni
+  imprimir un secreto; ambientes `dev → prd`, sin qa (`docs/brain/ambientes.md`, ADR-004).
 - **Errores a Sentry** (RNF-06): servidor con `@sentry/nextjs`, Edge Functions con `npm:@sentry/deno`; nunca
   payloads, secretos ni precios de una señal en el evento.
-- Hosting: Vercel Hobby (`dev` y `qa` como previews, `main` producción; D-05).
+- Hosting: Vercel Hobby (`dev` como preview, `main` producción; D-05).
 
 ## Tests y gate
 - Vitest, tests **co-ubicados** (`*.test.ts`, sin carpetas `tests/`), sin dependencias de testing nuevas. Mocks del

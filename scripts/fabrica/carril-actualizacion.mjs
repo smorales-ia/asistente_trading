@@ -21,6 +21,7 @@ import { pathToFileURL } from 'node:url'
 import { configFactory } from './config.mjs'
 import { ARCHIVO as MANIFIESTO, ARCHIVO_VERSION as VERSION, canonico, erroresDeManifiesto, huella, huellaParcial, RE_VERSION } from './manifiesto.mjs'
 import { cambiosDesdeGit, elegirGit } from './riesgo.mjs'
+import { esSemilla, REGISTRO } from './sembrar-registro.mjs'
 
 export const RESPUESTAS = '.fabrica/brain/respuestas.json'
 /** Entran si se crean o se modifican, sin mirar su huella (plan, fila FB-18: «más VERSION, manifiesto y respuestas.json»). */
@@ -93,6 +94,13 @@ export function evaluarActualizacion(cambios, { textos } = {}) {
     }
     // 3. La versión, el manifiesto y las respuestas de la fábrica.
     if (SIEMPRE.includes(ruta)) continue
+    // 3b. El libro mayor (issue #10): la actualización solo lo crea, como semilla, en un proyecto que no lo tenía.
+    if (ruta === REGISTRO) {
+      const t = leer(ruta)
+      if (estado !== 'A') no(ruta, 'el libro mayor ya existe: solo lo cambia el bibliotecario (carril registro)')
+      else if (!t || t.despues == null || !esSemilla(t.despues)) no(ruta, 'el libro mayor nuevo no es una semilla (trae tareas, ocurrencias o lápidas)')
+      continue
+    }
     // 5. Un parcial: solo sus claves de la fábrica, con su huella; lo demás es del proyecto y no cambia.
     if (Object.hasOwn(manifiesto.parciales, ruta)) {
       const { claves, huella: esperada } = manifiesto.parciales[ruta]

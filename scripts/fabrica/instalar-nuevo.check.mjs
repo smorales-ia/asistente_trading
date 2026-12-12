@@ -186,6 +186,26 @@ test('C8 · guía de puesta en marcha con su botón exacto', { skip: saltoFichas
   for (const t of [...dominios, ...secretos, 'docs/brain/puesta-en-marcha.md']) assert.ok(salida.includes(t), `la salida de nuevo no nombra «${t}»`)
 })
 
+test('C10 · siembra el libro mayor: el barrido lo lee y la siembra y el cerebro quedan en verde (issue #10)', { skip: saltoFichas }, () => {
+  const { destino, salida } = proyecto()
+  const rel = '.fabrica/aprendizajes/registro.json'
+  assert.ok(existsSync(join(destino, rel)), `nuevo no sembró ${rel}`)
+  assert.ok(salida.includes(rel), 'la salida de nuevo nombra el libro mayor')
+  const s = node(destino, [join(destino, 'scripts/fabrica/sembrar-registro.mjs'), '--raiz', destino, '--comprobar'])
+  assert.equal(s.codigo, 0, s.salida)
+  const c = node(destino, [join(destino, 'scripts/fabrica/cerebro.mjs'), 'comprobar', '--raiz', destino])
+  assert.equal(c.codigo, 0, c.salida)
+  // el barrido lee el libro de la rama de integración (en una copia con git, para no tocar la carpeta compartida)
+  const copia = tmpLimpio('instalar-nuevo-barrido-')
+  const git = (...a) => { const r = spawnSync('git', ['-c', 'user.name=ensayo', '-c', 'user.email=ensayo@example.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd: copia, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr) }
+  for (const r of ['factory.config.json', rel]) { mkdirSync(dirname(join(copia, r)), { recursive: true }); writeFileSync(join(copia, r), leer(destino, r)) }
+  git('init', '-q'); git('add', '-A'); git('commit', '-q', '--no-verify', '-m', 'semilla')
+  git('update-ref', `refs/remotes/origin/${leerConfig({ raiz: destino }).config.repo.rama_integracion}`, 'HEAD')
+  const b = node(copia, [join(destino, 'scripts/fabrica/frenos.mjs'), 'barrido', '--raiz', copia, '--sin-fetch', '--json'])
+  assert.equal(b.codigo, 0, b.salida)
+  assert.equal(JSON.parse(b.salida).tipo, 'completo', b.salida)
+})
+
 const anidada = process.env[MARCA] ? 'no aplica · prueba anidada' : saltoFichas
 test('C9 · test:hooks en verde en el proyecto nuevo', { skip: anidada, timeout: 30 * 60_000 }, () => {
   const { destino } = proyecto()

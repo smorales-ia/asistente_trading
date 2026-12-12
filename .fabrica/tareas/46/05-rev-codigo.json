@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/yahoo.ts",
+      "linea": 59,
+      "detalle": "velasYahoo recorre toda la serie por cada mes pendiente (hasta ~790 meses x ~5.500 velas). Es barato (millones de comparaciones), pero repite trabajo que se podría agrupar una vez.",
+      "sugerencia": "Opcional: agrupar los timestamps por mes una sola vez antes del bucle. No hace falta para cerrar la tarea."
+    }
+  ]
+}

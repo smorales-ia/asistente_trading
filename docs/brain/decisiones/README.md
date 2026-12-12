@@ -11,9 +11,10 @@ decisiones de la fábrica se llaman DF-nnn y viven en su propio cerebro (abajo).
 
 | ADR | Decisión | Fecha |
 |---|---|---|
-| [001](ADR-001-fabrica-supabase-dev-qa-prd.md) | La fábrica se instala en este repo; Supabase es la plataforma de datos y el cerebro; ambientes dev → qa → prd (prd se crea al pasar a producción) | 17-nov-2026 |
+| [001](ADR-001-fabrica-supabase-dev-qa-prd.md) | La fábrica se instala en este repo; Supabase es la plataforma de datos y el cerebro; ambientes dev → qa → prd (prd se crea al pasar a producción); los ambientes los reemplazó ADR-004 | 17-nov-2026 |
 | [002](ADR-002-backtest-en-typescript.md) | El backtest se escribe en TypeScript: una sola implementación (`radar-core`) para backtest y radar (DE-02) | 17-nov-2026 |
-| [003](ADR-003-despertador-supabase-n8n.md) | El despertador de Supabase (`RD-despertador`) corre en el n8n de pruebas de la fábrica hasta que exista el del Radar: dos veces al día, consulta real con la clave publicable | 28-nov-2026 |
+| [003](ADR-003-despertador-supabase-n8n.md) | El despertador de Supabase (`RD-despertador`) corre en el n8n de pruebas de la fábrica hasta que exista el del Radar: dos veces al día, consulta real con la clave publicable (desde el 8-dic-2026, solo `iapro-dev`) | 28-nov-2026 |
+| [004](ADR-004-dos-ambientes-dev-prd-sin-qa.md) | Dos ambientes, dev y prd: el Radar no tiene qa (`iapro-qa` queda sin uso; reemplaza los ambientes de ADR-001) | 8-dic-2026 |
 
 ## Las decisiones de la fábrica (DF-nnn)
 

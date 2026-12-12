@@ -1,6 +1,7 @@
 # La Software Factory instalada en este repo
 
-> Decisión: [ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md). Qué es fábrica y qué es producto: Spec §12.6.
+> Decisiones: [ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md) y [ADR-004](decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md)
+> (solo dev y prd: `ramas_promocion` = `["main"]`). Qué es fábrica y qué es producto: Spec §12.6.
 > Cómo opera: `.fabrica/README.md`, skill `fabrica`, `.claude/skills/fabrica/referencia.md`. Decisiones de la fábrica:
 > [DF-028](../../.fabrica/brain/decisiones/DF-028-portabilidad.md) (portabilidad) y [DF-039](../../.fabrica/brain/decisiones/DF-039-manifiesto-y-guardia-con-config-remota.md) (manifiesto).
 
@@ -56,14 +57,14 @@ proyectos y lo devuelve como FA en la versión siguiente. `respuestas-fabrica.mj
 
 **Lo que se borró el 25-nov-2026:** los 46 resúmenes de decisiones (números 003 a 092) y las 23 reglas
 (su archivo de reglas heredadas) que se habían copiado de `if-ejecutiva` el 17-nov. Cada cita del proyecto pasó a su DF o FA con el
-mismo número, y las 23 lecciones del libro mayor se cerraron apuntando a su FA. Las decisiones propias siguen siendo
-[ADR-001](decisiones/ADR-001-fabrica-supabase-dev-qa-prd.md) y [ADR-002](decisiones/ADR-002-backtest-en-typescript.md).
+mismo número, y las 23 lecciones del libro mayor se cerraron apuntando a su FA. Las decisiones propias están en
+[decisiones/](decisiones/README.md) (ADR-001 en adelante).
 
 ## Pruebas de la fábrica que no corren aquí
 
-Ningún archivo excluido. Dos pruebas sueltas omitidas, con su motivo, en `PRUEBAS_OMITIDAS` de
-`scripts/producto/test-hooks.mjs`: «código de la factory sin palabras del proyecto» (pendientes 1 y 2) e «INT-1 · C8 · las
-dos revisiones de citas…» (pendiente 5).
+Ningún archivo excluido. Tres pruebas sueltas omitidas, con su motivo, en `PRUEBAS_OMITIDAS` de
+`scripts/producto/test-hooks.mjs`: «código de la factory sin palabras del proyecto» (pendientes 1 y 2), «INT-1 · C8 · las
+dos revisiones de citas…» (pendiente 5) y «ambientes: por defecto qa y production; configurable» (pendiente 8).
 
 ## Pendientes para la fábrica (se piden en `smorales-ia/fabrica`)
 
@@ -94,6 +95,11 @@ dos revisiones de citas…» (pendiente 5).
    descarta el stderr, así que el motivo real se pierde. **Salida mientras tanto:** repetir el mismo comando; al segundo
    intento pasa. Pedido en `smorales-ia/fabrica` ([issue 13](https://github.com/smorales-ia/fabrica/issues/13)):
    distinguir «la ref no trae el archivo» de «git falló o tardó», mostrar el stderr y reintentar una vez antes de bloquear.
+8. **`recolector-sentry.check.mjs` asume que el proyecto tiene qa** (8-dic-2026, [ADR-004](decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md)).
+   La prueba «ambientes: por defecto qa y production; configurable» compara el valor por defecto con `["qa",
+   "production"]`, pero ese valor sale de `plataformas.errores.ambientes` del `factory.config.json` del repo donde corre;
+   aquí es `["production"]`. Debería comparar contra la config leída, no contra una lista fija. El resto de la fábrica
+   acepta un solo `ramas_promocion` sin cambios.
 
 ## Validar specs y desbloquear una tanda sin la nube
 
@@ -119,4 +125,6 @@ Lo que se aprendió el 27-nov-2026 al desbloquear la Tanda 1 (issue #7, PR #9 bo
 ## Lo que Sergio deja listo una vez (Fase 0)
 
 Ver [visita-1](visita-1.md): ahí está lo que ya hizo Claude el 25-nov-2026 (rama `qa`, environments, ruleset,
-auto-merge, permisos de Actions) y lo que falta de Sergio (secretos, ambiente de nube, rutinas, los 3 merges).
+auto-merge, permisos de Actions) y lo que falta de Sergio (secretos, ambiente de nube, rutinas, los 3 merges). Desde
+el 8-dic-2026 no hay `qa` ([ADR-004](decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md)): la rama, el environment y
+el proyecto `iapro-qa` se retiran a mano.

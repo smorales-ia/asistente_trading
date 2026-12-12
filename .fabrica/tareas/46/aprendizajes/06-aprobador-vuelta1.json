@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-05T12:20:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/05-rev-seguridad.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Listo en la vuelta 1: gate verde en el sha del código, 2 revisores del carril sin-ui aprobados (solo bajas), C1–C12 con su caso en verde y C13 da 0.",
+      "firma": "factory/listo-primera-vuelta",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/backtest/src/datos/{yahoo,http,descargar}.test.ts", "extracto": "Test Files 3 passed (3) · Tests 20 passed (20)" },
+        { "comando": "git diff origin/dev...HEAD -- packages/backtest/src/datos/http.test.ts packages/backtest/src/datos/yahoo.test.ts ':(exclude).fabrica' | grep -cE '^-($|[^-])'", "extracto": "0" },
+        { "comando": "git diff --name-only 85f610a HEAD", "extracto": "solo .fabrica/tareas/46/* (el gate probó el código final)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Deuda baja de rev-seguridad: una respuesta 200 de Yahoo sin timestamps marca todos los meses pendientes en meses-sin-datos.json; conviene rechazar un cuerpo vacío.",
+      "firma": "tests/yahoo-respuesta-vacia",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/yahoo.ts", "linea": 63, "extracto": "for (const mes of pendientes) { const velas = velasYahoo(cuerpo, mes, url); if (velas.length > 0) ctx.guardar(...) }" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test: fetch falso con chart.result[0].timestamp = [] para 3 meses → descargar rechaza y no existe data/meses-sin-datos.json",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -44,7 +44,7 @@ const PAUSA = CFG.etiquetas.pausa
 export const ETIQUETA_PARTE = { name: CFG.etiquetas.parte_diario, color: '075899', description: 'Issue fijo donde la factory deja su parte de cada mañana (AA9)' }
 export const TITULO_ISSUE = 'Parte diario de la factory'
 export const MENCION_POR_DEFECTO = CFG.proyecto.mencion_github
-export const HORAS_QUIETA = 3 // como el Reanudador (`frenos.mjs tareas --quietas 3`): viva y sin commits hace 3 h
+export const HORAS_QUIETA = 3 // ramas sin lease (de antes de DF-109): viva y sin commits hace 3 h. Con lease: vencido y 20 min sin commit
 export const HORAS_MERGE = 24
 export const ETIQUETA_REVISION = CFG.etiquetas.revision
 const MAX_FILAS = 20
@@ -78,7 +78,7 @@ export function fechaChile(ahora = new Date()) {
 
 /**
  * Reparte las tareas de `listarTareas` (frenos.mjs). Las que ya entraron a dev no cuentan; las que abrieron PR
- * (etapa cerrada) van a la sección de PR. `quieta` = viva sin commits hace HORAS_QUIETA (la retoma el Reanudador).
+ * (etapa cerrada) van a la sección de PR. `quieta` = viva con el lease vencido o libre y sin commits en 20 min (DF-109; sin lease, HORAS_QUIETA): la retoma el relanzador.
  */
 export function clasificarTareas(tareas, ahora = Date.now()) {
   const pendientes = (tareas ?? []).filter((t) => !t.mergeada)
@@ -238,11 +238,11 @@ export function armarParte(d) {
     l.push(`**Trabajando (${t.trabajando.length})**`)
     if (!t.trabajando.length) l.push('- Ninguna.')
     else l.push(...lista(t.trabajando, (x) => `- #${x.id} · ${una(x.titulo, 90)} — etapa **${x.etapa}** · vuelta ${x.vueltas}/${MAX_VUELTAS}` +
-      ` · último avance ${x.ultimoCommit ? hace(x.ultimoCommit, ms) : 'sin fecha'}${x.quieta ? ' · ⚠️ quieta (la retoma el Reanudador)' : ''}`))
+      ` · último avance ${x.ultimoCommit ? hace(x.ultimoCommit, ms) : 'sin fecha'}${x.quieta ? ' · ⚠️ quieta (la retoma el relanzador en ≤ 30 min)' : ''}${x.ultimoLatido?.estado === 'vivo' && !x.quieta ? ' · late' : ''}`))
     l.push('', `**En espera (${t.enEspera.length})** — frenos, DF-020: sin cupo o archivos tomados por otra tarea`)
     if (!t.enEspera.length) l.push('- Ninguna.')
     else l.push(...lista(t.enEspera, (x) => `- #${x.id} · ${una(x.titulo, 90)} — en **${x.etapa}** · ` +
-      `${x.liberada ? '**ya liberada** (lo que esperaba entró o se bloqueó; la retoma el Reanudador en su próxima vuelta) · antes: ' : ''}` +
+      `${x.liberada ? '**ya liberada** (lo que esperaba entró o se bloqueó; la retoma el relanzador en su próxima pasada) · antes: ' : ''}` +
       `${una(x.espera?.motivo ?? 'sin motivo', 160)}` +
       `${x.espera?.desde ? ` (${hace(x.espera.desde, ms)})` : ''}`))
     l.push('', `**Bloqueadas (${t.bloqueadas.length})**`)

@@ -32,6 +32,9 @@ export const REGISTRO = '.fabrica/aprendizajes/registro.json'
 const RE_REGLA = /^\s*-\s+(?:\S+\s+)?\*\*RO-(\d+)\b(.*)/
 const RE_FUNDIDA = /^[\s·*]*fundida en \**RO-(\d+)/i
 const RE_RETIRADA = /^[\s·*]*(retirad|anulad)/i
+// La lápida «pasó a FA-yy» (cerebro.mjs): solo la escribe el proyecto de origen de la fábrica, cuando una regla suya pasa
+// a ella. Las tablas de clasificación de abajo numeran SUS reglas: en otro proyecto los mismos números son otras reglas.
+const RE_PASO = /^[\s·*]*pas[oó] a \**FA-(\d+)/i
 
 // ── Clasificación (decisión D2 del plan de autoaprendizaje · Excel «Pendientes» A15) ──────────────────
 // La revisó el equipo regla por regla; el responsable la acepta en el PR de siembra. Una RO sin fila aquí toma el
@@ -70,7 +73,7 @@ class ErrorUso extends Error {}
 
 const numeroRo = (x) => { const m = /^RO-(\d+)\b/.exec(String(x ?? '')); return m ? Number(m[1]) : null }
 
-/** Reglas de docs/brain/reglas/*.md (sin README): { num, ro, tema, dominio, archivo, linea, lapida }. */
+/** Reglas de docs/brain/reglas/*.md (sin README): { num, ro, tema, dominio, archivo, linea, lapida, paso }. */
 export function leerReglas(raiz) {
   const dir = path.join(raiz, REGLAS_DIR)
   const reglas = []
@@ -81,14 +84,25 @@ export function leerReglas(raiz) {
       const m = RE_REGLA.exec(txt)
       if (!m) return
       const lapida = RE_FUNDIDA.test(m[2]) || RE_RETIRADA.test(m[2])
-      reglas.push({ num: Number(m[1]), ro: `RO-${m[1]}`, tema, dominio: dominioDeTema(tema), archivo, linea: i + 1, lapida })
+      const paso = RE_PASO.exec(m[2])
+      reglas.push({ num: Number(m[1]), ro: `RO-${m[1]}`, tema, dominio: dominioDeTema(tema), archivo, linea: i + 1, lapida, paso: paso ? Number(paso[1]) : null })
     })
   }
   return reglas.sort((a, b) => a.num - b.num)
 }
 
-/** Alcance, marca crítica y si se puede comprobar con código, según la clasificación de arriba. */
-export function clasificar(regla) {
+/**
+ * ¿Es el proyecto de origen de la fábrica? Lo prueba una lápida «pasó a FA-yy» en sus archivos de tema: ningún otro
+ * proyecto las escribe (issue #10). Un libro viejo sin la marca «semilla» (sembrado a mano) no lo convierte en origen.
+ */
+export const esOrigen = (reglas) => reglas.some((r) => r.paso != null)
+
+/**
+ * Alcance, marca crítica y si se puede comprobar con código, según la clasificación de arriba. Fuera del proyecto de
+ * origen (issue #10) las tablas no valen: toda RO es de alcance proyecto, sin marca crítica ni escalón a código.
+ */
+export function clasificar(regla, { origen = true } = {}) {
+  if (!origen) return { alcance: 'proyecto', critica: false, verificable: false }
   return {
     alcance: ALCANCE_EXCEPCIONES[regla.num] ?? ALCANCE_POR_TEMA[regla.dominio] ?? 'proyecto',
     critica: CRITICAS.has(regla.num),
@@ -133,7 +147,7 @@ const lapidasDe = (registro, reglas) => new Set([
  * Qué haría la siembra: { nuevas: [{ nombre, firma }], fusiones: [{ nombre, ro, agregar, critica }],
  * ligadas: [{ ro, nombre }], lapidas: [RO-nn], avisos: [] }. Pura: no lee ni escribe archivos.
  */
-export function planSiembra(registro, reglas, { fecha }) {
+export function planSiembra(registro, reglas, { fecha, origen = true }) {
   const firmas = registro?.firmas ?? {}
   const lapidas = lapidasDe(registro, reglas)
   const porNum = new Map()
@@ -145,14 +159,14 @@ export function planSiembra(registro, reglas, { fecha }) {
     const n = vinculoCandidato(f)
     if (n !== null && !conRo.has(n) && vinculo(f) === null && viva(f)) ligar(n, nombre)
   }
-  for (const [num, nombre] of Object.entries(FUSIONES)) if (firmas[nombre] && vinculo(firmas[nombre]) === null && !conRo.has(Number(num))) ligar(Number(num), nombre)
+  for (const [num, nombre] of Object.entries(origen ? FUSIONES : {})) if (firmas[nombre] && vinculo(firmas[nombre]) === null && !conRo.has(Number(num))) ligar(Number(num), nombre)
 
   const plan = { nuevas: [], fusiones: [], ligadas: [], lapidas: [...lapidas].sort((a, b) => a - b).map((n) => `RO-${String(n).padStart(2, '0')}`), avisos: [] }
   const vistas = new Set()
   for (const r of reglas) {
     if (r.lapida || lapidas.has(r.num) || vistas.has(r.num)) continue
     vistas.add(r.num)
-    const clas = clasificar(r)
+    const clas = clasificar(r, { origen })
     const ligadas = porNum.get(r.num) ?? []
     if (ligadas.length) {
       if (ligadas.length > 1) plan.avisos.push(`${r.ro} tiene ${ligadas.length} lecciones (${ligadas.join(', ')}): se completa solo la primera`)
@@ -230,8 +244,71 @@ export function aplicarAlTexto(texto, plan) {
   return salida
 }
 
+// ── Semilla (issue #10): el libro mayor de un proyecto que aún no lo tiene ──────────────────────────
+/** Plazos de los datos que vencen en un libro recién nacido (las clases que no son de ninguna plataforma). */
+export const VENCIMIENTOS_SEMILLA = Object.freeze({ 'cuentas-y-accesos': 90, 'entorno-maquina': 30, otro: 90 })
+
+/** Reglas del repo, o ninguna si el repo aún no tiene `docs/brain/reglas/`. */
+export const reglasSiHay = (raiz) => (fs.existsSync(path.join(raiz, REGLAS_DIR)) ? leerReglas(raiz) : [])
+
+/**
+ * Texto del libro mayor recién nacido: sin tareas, sesiones, barrido, lápidas ni salud, y una lección por RO vigente
+ * del repo (la siembra de siempre, en el formato que editan aplicarAlTexto, entradas y respuestas-fabrica). Toda
+ * lección nace de alcance «proyecto»: un repo sin libro mayor nunca pasó una regla a la fábrica (sus lecciones de
+ * alcance factory viajan por el buzón), y la tabla de equivalencias del cerebro numera las reglas del proyecto de origen.
+ */
+export const DESCRIPCION_SEMILLA = 'Libro mayor del aprendizaje de la fábrica en este repo (DF-012). Lo escribe solo el bibliotecario en su barrido; nació como semilla de instalar.mjs (una lección por cada RO vigente).'
+const CLAVES_SEMILLA = ['_descripcion', 'version', 'semilla', 'actualizado', 'tareas_procesadas', 'sesiones_procesadas', 'barrido',
+  'firmas', 'lapidas', 'salud', 'vencimientos', 'issues_pedidos']
+const CLAVES_FIRMA_SEMILLA = ['ro', 'alcance', 'critica', 'escalon', 'destino_actual', 'origen', 'sembrada', 'ultima_cita', 'guarda',
+  'alias', 'ocurrencias', 'fugas', 'carpetas']
+
+export function semilla(reglas, { fecha }) {
+  const base = [
+    '{',
+    `  "_descripcion": ${JSON.stringify(DESCRIPCION_SEMILLA)},`,
+    '  "version": 1,',
+    `  "semilla": ${JSON.stringify(fecha)},`,
+    `  "actualizado": ${JSON.stringify(fecha)},`,
+    '  "tareas_procesadas": [],', '  "sesiones_procesadas": [],', '  "barrido": {},',
+    '  "firmas": {', '  },',
+    '  "lapidas": {},', '  "salud": {},',
+    `  "vencimientos": ${enLinea(VENCIMIENTOS_SEMILLA)},`,
+    '  "issues_pedidos": []', '}', '',
+  ].join('\n')
+  return aplicarAlTexto(base, planSiembra(JSON.parse(base), reglas, { fecha, origen: false }))
+}
+
+/**
+ * ¿El texto es exactamente una semilla, tal como la escribe semilla()? La usa carril-actualizacion.mjs para dejarla
+ * entrar sin el bibliotecario, así que es estricta: las mismas claves, nada procesado ni contado, la descripción de
+ * siempre y cada lección de alcance proyecto, sin marca crítica, sin citas y apuntando a su RO.
+ */
+export function esSemilla(texto) {
+  let j
+  try { j = JSON.parse(String(texto).replace(/^\uFEFF/, '')) } catch { return false }
+  const vacia = (x) => Array.isArray(x) && x.length === 0
+  const obj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x)
+  const objVacio = (x) => obj(x) && Object.keys(x).length === 0
+  const mismas = (o, claves) => { const k = Object.keys(o); return k.length === claves.length && claves.every((c) => k.includes(c)) }
+  if (!obj(j) || !mismas(j, CLAVES_SEMILLA)) return false
+  if (j._descripcion !== DESCRIPCION_SEMILLA || j.version !== 1) return false
+  if (typeof j.semilla !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(j.semilla) || j.actualizado !== j.semilla) return false
+  if (!vacia(j.tareas_procesadas) || !vacia(j.sesiones_procesadas) || !vacia(j.issues_pedidos)) return false
+  if (!objVacio(j.barrido) || !objVacio(j.lapidas) || !objVacio(j.salud) || !obj(j.firmas)) return false
+  if (!isDeepStrictEqual(j.vencimientos, { ...VENCIMIENTOS_SEMILLA })) return false
+  return Object.entries(j.firmas).every(([nombre, f]) => {
+    if (!obj(f) || !mismas(f, CLAVES_FIRMA_SEMILLA)) return false
+    const m = typeof f.ro === 'string' ? /^RO-(\d+)$/.exec(f.ro) : null
+    if (!m || !new RegExp(`^[a-z0-9-]+/ro-${m[1]}$`).test(nombre)) return false
+    if (typeof f.destino_actual !== 'string' || !new RegExp(`^RO-${m[1]} \\(${REGLAS_DIR}/[a-z0-9-]+\\.md\\)$`).test(f.destino_actual)) return false
+    return f.alcance === 'proyecto' && f.critica === false && f.escalon === 'regla' && f.origen === 'siembra' && f.sembrada === j.semilla &&
+      f.ultima_cita === null && f.guarda === null && vacia(f.alias) && vacia(f.ocurrencias) && vacia(f.carpetas) && f.fugas === 0
+  })
+}
+
 /** Problemas del libro mayor frente a las reglas (vacío = en verde). */
-export function comprobar(registro, reglas) {
+export function comprobar(registro, reglas, { origen = esOrigen(reglas) } = {}) {
   const p = []
   const firmas = registro?.firmas ?? {}
   const lapidas = lapidasDe(registro, reglas)
@@ -256,18 +333,18 @@ export function comprobar(registro, reglas) {
     const ligadas = porNum.get(r.num) ?? []
     if (!ligadas.length) p.push(`${r.ro} (${r.archivo}:${r.linea}) no tiene lección en el libro mayor`)
     else if (ligadas.length > 1) p.push(`${r.ro} tiene ${ligadas.length} lecciones: ${ligadas.join(', ')}`)
-    else if (CRITICAS.has(r.num) && firmas[ligadas[0]].critica !== true) p.push(`${r.ro} es crítica y su lección «${ligadas[0]}» no lo marca`)
+    else if (origen && CRITICAS.has(r.num) && firmas[ligadas[0]].critica !== true) p.push(`${r.ro} es crítica y su lección «${ligadas[0]}» no lo marca`)
   }
   return p
 }
 
 /** Conteo de la clasificación de las RO vigentes: { vigentes, factory, proyecto, criticas }. */
-export function resumen(reglas, registro = null) {
+export function resumen(reglas, registro = null, { origen = esOrigen(reglas) } = {}) {
   const lapidas = lapidasDe(registro, reglas)
   const vig = [...new Map(reglas.filter((r) => !r.lapida && !lapidas.has(r.num)).map((r) => [r.num, r])).values()]
-  const c = vig.map(clasificar)
+  const c = vig.map((r) => clasificar(r, { origen }))
   return { vigentes: vig.length, factory: c.filter((x) => x.alcance === 'factory').length, proyecto: c.filter((x) => x.alcance === 'proyecto').length,
-    criticas: vig.filter((r) => CRITICAS.has(r.num)).map((r) => r.ro) }
+    criticas: c.map((x, i) => (x.critica ? vig[i].ro : null)).filter(Boolean) }
 }
 
 // ── línea de comandos ────────────────────────────────────────────────────────
@@ -294,8 +371,8 @@ export function principal(argv) {
   const op = { raiz: process.cwd(), fecha: null, modo: 'mostrar', json: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
-    if (a === '--escribir' || a === '--comprobar') {
-      if (op.modo !== 'mostrar') throw new ErrorUso('usa solo uno: --escribir o --comprobar')
+    if (a === '--escribir' || a === '--comprobar' || a === '--semilla') {
+      if (op.modo !== 'mostrar') throw new ErrorUso('usa solo uno: --escribir, --comprobar o --semilla')
       op.modo = a.slice(2)
     } else if (a === '--json') op.json = true
     else if (a === '--raiz' || a === '--fecha') {
@@ -307,6 +384,13 @@ export function principal(argv) {
   const fecha = op.fecha ?? new Date().toISOString().slice(0, 10)
   const raiz = path.resolve(op.raiz)
   const rutaReg = path.join(raizDeLaFabrica(raiz), REGISTRO)
+  if (op.modo === 'semilla') {
+    if (fs.existsSync(rutaReg)) return { codigo: 0, salida: `${REGISTRO} ya existe: la semilla no lo toca.` }
+    const texto = semilla(reglasSiHay(raiz), { fecha })
+    fs.mkdirSync(path.dirname(rutaReg), { recursive: true })
+    fs.writeFileSync(rutaReg, texto)
+    return { codigo: 0, salida: `Sembré ${REGISTRO} con ${Object.keys(JSON.parse(texto).firmas).length} lección(es).` }
+  }
   const reglas = leerReglas(raiz)
   let { texto, valor } = leerRegistro(rutaReg)
 
@@ -317,7 +401,9 @@ export function principal(argv) {
         : `EN VERDE: las ${resumen(reglas, valor).vigentes} RO vigentes tienen su lección y ninguna lección apunta a una lápida.`
     return { codigo: problemas.length ? 1 : 0, salida }
   }
-  const plan = planSiembra(valor, reglas, { fecha })
+  // Fuera del proyecto de origen (sin lápidas «pasó a FA-yy»: una semilla o un libro viejo sembrado a mano) toda lección
+  // nueva nace de alcance proyecto: las tablas de clasificación de arriba numeran las reglas del origen (issue #10).
+  const plan = planSiembra(valor, reglas, { fecha, origen: esOrigen(reglas) })
   const res = resumen(reglas, valor)
   if (op.modo === 'mostrar') {
     return { codigo: 0, salida: op.json ? JSON.stringify({ ...plan, resumen: res }, null, 2) : `${textoPlan(plan, res, fecha)}\nNo escribí nada. Para escribir: --escribir` }

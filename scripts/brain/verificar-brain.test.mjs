@@ -52,9 +52,11 @@ describe('verificar-brain · carpeta revisada', () => {
     for (const h of [...j.avisos, ...j.errores]) expect(h.regla).not.toBe('ro-otra-rama')
   }, 60000)
 
-  it('C10 · la salida dice qué revisó en otras ramas', () => {
+  // Intermitente en el gate de la nube con la suite completa en paralelo (dic-2026): salió 0 o 1 sin la
+  // línea. Se reintenta y, si falla, la aserción muestra stderr para ver la causa.
+  it('C10 · la salida dice qué revisó en otras ramas', { retry: 2, timeout: 60000 }, () => {
     const r = correr([], T)
-    expect([0, 1]).toContain(r.status)
-    expect(r.stdout.split('\n').some((l) => l.startsWith('RO en otras ramas: '))).toBe(true)
-  }, 60000)
+    expect([0, 1], `estado ${r.status} · ${r.error?.message ?? ''} · stderr: ${String(r.stderr).slice(-500)}`).toContain(r.status)
+    expect(r.stdout.split('\n').some((l) => l.startsWith('RO en otras ramas: ')), `sin la línea · estado ${r.status} · stderr: ${String(r.stderr).slice(-500)} · stdout: ${String(r.stdout).slice(-300)}`).toBe(true)
+  })
 })

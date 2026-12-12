@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-05T13:10:00Z",
+  "paso": "gate",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "leccion",
+      "resumen": "El gate completo de la tarea 46 corrió en verde en el entorno de la nube (9 pasos, sin variables de gate.entorno). test:hooks tardó unos 5,9 min; con un proyecto así, el límite de 45 min del job sigue lejos.",
+      "firma": "gate/tiempo-test-hooks",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm run test:hooks", "extracto": "# pass 929 · # fail 0 · # skipped 24 · duration_ms 353159" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

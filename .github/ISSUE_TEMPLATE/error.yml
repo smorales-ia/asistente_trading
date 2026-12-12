@@ -45,7 +45,6 @@ body:
       label: ¿En qué ambiente?
       options:
         - Producción (la app real)
-        - QA (pruebas antes de producción)
         - Dev (pruebas)
         - No sé
     validations:

@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpLimpio } from '../../scripts/fabrica/tmp-limpio.mjs'
 import { cerrar, idDeRama, motivoEtapa, ramaActual } from './cierre-director.mjs'
+import { AGENTES_VIVOS_MS, sellarAgentes } from './lease-marca.mjs'
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const NUBE = { CLAUDE_CODE_REMOTE: 'true' }
@@ -75,6 +76,15 @@ test('en la nube con la tarea a medio camino: frena una vez y dice qué hacer', 
   assert.match(s.reason, /etapa «construccion»/)
   assert.match(s.reason, /estado\.mjs bloquear 7/)
   assert.match(s.reason, /sale una sola vez/)
+})
+
+test('esperando a sus agentes en segundo plano (FA-159): no frena; con el sello viejo, frena como siempre', () => {
+  const raiz = armar('fabrica/7-x', '7', { etapa: 'spec' })
+  const t = Date.parse('2026-12-11T20:49:12Z')
+  sellarAgentes(raiz, t)
+  assert.equal(cerrar(ENTRADA, { env: NUBE, raiz, git: gitFalso(), ahora: t + 14e3 }), null)
+  assert.equal(cerrar(ENTRADA, { env: NUBE, raiz, git: gitFalso(), ahora: t + AGENTES_VIVOS_MS - 1e3 }), null)
+  assert.equal(cerrar(ENTRADA, { env: NUBE, raiz, git: gitFalso(), ahora: t + AGENTES_VIVOS_MS + 1e3 }).decision, 'block')
 })
 
 test('cerrada pero sin commit o sin subir: frena', () => {

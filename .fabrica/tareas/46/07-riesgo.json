@@ -1,0 +1,21 @@
+{
+  "nivel": "bajo",
+  "motivos": [
+    "script: sin motivos — bajo — 5 archivos de packages/backtest/src/datos/ (71 líneas de código, 261 de tests, 887 de la fábrica); ninguna regla de riesgo.reglas_proyecto aplica",
+    "juicio: packages/backtest/src/datos/http.ts, yahoo.ts — bajo (se mantiene) — lógica nueva (reintentos con Retry-After y un pedido por serie) cubierta por C1–C12 en yahoo.test.ts, http.test.ts y descargar.test.ts; gate verde en el sha 85f610a y los commits posteriores solo tocan .fabrica/tareas/46/",
+    "juicio: packages/backtest/src/datos/** — bajo — sin escrituras a Supabase, Storage ni n8n; sin secretos, autenticación ni producción; no toca packages/backtest/config/** (pre-registro RN-25) ni .github/**; las demás fuentes siguen sin el cuarto parámetro",
+    "juicio: packages/backtest/src/datos/yahoo.ts — bajo (nota, no sube) — un 200 vacío de Yahoo marcaría todos los meses pendientes de la serie en data/meses-sin-datos.json (hallazgo baja de seguridad, no descartado); fuera de git (.gitignore data/*) y no se sube al bucket, así que en Actions no persiste y en el PC se corrige borrando el archivo: reversible",
+    "juicio: operación — bajo (nota, no sube) — en el peor caso Yahoo espera ~23 a 75 min por las tres series dentro del timeout de 240 min del job automatica (spec §6); si no alcanza, la corrida falla visible y se relanza, sin escritura irreversible"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 71,
+    "lineas_fabrica": 887,
+    "lineas_tests": 261,
+    "archivos": 24,
+    "confirmacion": null
+  }
+}

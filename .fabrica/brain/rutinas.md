@@ -15,6 +15,9 @@
 | Rutina «Fábrica» | rutinas de la nube del modelo · disparo por **API** | Una sesión por issue: lleva la tarea de punta a punta (skill `fabrica`). |
 | Rutina «Reanudador» | rutinas de la nube · **programada** cada hora (a los :52 UTC) | Retoma UNA tarea cortada o empieza UN issue con la etiqueta de disparo que no arrancó; si no hay tarea, el barrido del bibliotecario (completo como máximo uno al día, con la batería ciega). |
 | `fabrica-disparo.yml` | GitHub Actions (rige desde `<producción>`) | Al poner la etiqueta de disparo (`etiquetas.disparo`) a un issue, llama a la rutina «Fábrica» (`scripts/fabrica/disparo.mjs`). |
+| `fabrica-vigia.yml` · relanzador | GitHub Actions, cada 30 min (`7 * * * *` y `37 * * * *`, DF-110) y al tiro con cada relevo | Sin modelo (DF-109): retoma lo cortado llamando a la rutina «Fábrica» por issue (relevos, leases vencidos, esperas liberadas, señales de tanda, issues sin empezar; hasta 3 por pasada). En la pasada de los :07 mide además la cuenta principal (`motor.mjs vigia`, DF-060). En cada pasada lanza `fabrica-cierre.yml` para los PR de tareas mergeados sin su cierre, como los del auto-merge (`cierre-pendiente.mjs`, DF-110). |
+| `fabrica-cierre.yml` | GitHub Actions, al cerrar un PR de tarea hacia `<integración>` y por `workflow_dispatch` (`pr`) | Comenta en el issue, le pone `etiquetas.en_integracion` y borra la rama, su `adjuntos/<N>` y su lease. Tras un auto-merge el evento no llega (lo hace el token del workflow): lo lanza el vigía (DF-110). |
+| `fabrica-relevo.yml` | GitHub Actions, push de un relevo | Avisa al relanzador apenas una sesión deja su tarea en relevo (relevo al tiro, DF-109). |
 | Environment `fabrica` | GitHub → Settings → Environments | Guarda `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN` (cuenta principal) y `FABRICA_FIRE_URL_PRO` y `FABRICA_FIRE_TOKEN_PRO` (cuenta gemela; se usan si el repo tiene la etiqueta `etiquetas.cuenta_pro`, DF-062 · DF-092); solo `<producción>` lo puede usar. |
 
 ## Configuración de las rutinas
@@ -75,6 +78,28 @@ y nunca mergees.
 ```
 Este texto rige desde que `reanudador.md` llega a `<producción>` (DF-022).
 
+## Latido, lease y relanzador (DF-109)
+
+- **Lease:** nadie trabaja una tarea sin su lease, la rama `fabrica-latido/<N>` (commits de árbol vacío con un JSON;
+  sin force: el push es el compare-and-swap). La sesión lo toma al empezar (`node scripts/fabrica/latido.mjs tomar <N>`),
+  el hook `latido.mjs` late cada `motores.vigia.latido_min` (5) min mientras hay herramientas (también las de los
+  subagentes) y lo suelta al dejar la tarea (`liberar`). Vence a los `vence_min` (20) min sin latido. Quien pierde el
+  lease queda «perdido»: los hooks le bloquean el push y los agentes, y termina sin tocar nada.
+- **Marca al morir:** el hook `StopFailure` (límite de uso, error de la API) y el segundo `Stop` sin cerrar dejan la
+  tarea «en relevo de sesión · corte: …» y sueltan el lease; con el límite de uso anotan la hora de reset si la saben.
+- **Relanzador** (`scripts/fabrica/relanzador.mjs`, en `fabrica-vigia.yml`): cada 30 min (DF-110) decide con git y la API (job
+  `vigia`, sin secretos) y, si hay algo, actúa (job `relanzar`, environment `fabrica`): relevo de lo vencido y disparo
+  de la rutina «Fábrica» (hasta `disparos_por_pasada` = 3, nunca la misma tarea antes de `redisparo_min` = 25, menos que una pasada). Si dos
+  disparos seguidos no dan señal de vida en `sin_vida_min` (20), marca «cuenta sin cupo» (un aviso en el parte diario)
+  y prueba con una sola tarea por pasada; con la hora de reset conocida, no antes de reset + 2 min. Su estado vive en la
+  rama `fabrica-relanzador`. `fabrica-relevo.yml` lo lanza al tiro con el issue de cada relevo nuevo.
+- **El Reanudador** (rutina de los :52) queda de respaldo si Actions se cae y para el barrido del bibliotecario.
+- **Frecuencias:** rutinas de la nube, mínimo 1 h (no se cambian desde una sesión); Actions, cada 30 min. Costo y peor
+  caso por escenario: DF-109 y DF-110.
+- **Por proyecto:** nada que configurar si el environment `fabrica` ya tiene los secretos del disparo. Sin ellos, el
+  relanzador avisa una vez en el parte diario y el Reanudador sigue de respaldo. Un archivo de la fábrica personalizado
+  se declara en `.fabrica/desvios.json` para que la actualización no lo pise (DF-109 §En todos los proyectos).
+
 ## GitHub
 
 - **Environment `fabrica`:** Settings → Environments → New environment `fabrica` → Deployment branches and tags:
@@ -125,7 +150,7 @@ solo nombres.
 |---|---|---|
 | Etiqueta interruptor (`motores.etiqueta_respaldo`) | GitHub → Issues → Labels | Si existe, manda el respaldo: las rutinas responden «nada que hacer» y el disparo lanza el workflow. Si no existe, manda la cuenta principal. Si no se puede leer, no trabaja nadie |
 | `.github/workflows/fabrica-motor.yml` | GitHub Actions (rige desde `<producción>`) | Corre Claude Code CLI (`claude -p`, versión fija `motores.respaldo.version_cli`) con esta misma skill: `modo=issue` (un issue), `modo=reanudar` (lo que haría el Reanudador) o `modo=sonda` (prueba sin tarea). Una corrida a la vez, de a lo más `motores.respaldo.minutos_por_corrida` min; si se corta, deja la tarea en «relevo de sesión · …» y se relanza sola (tope `motores.respaldo.corridas_por_dia`) |
-| `.github/workflows/fabrica-vigia.yml` | GitHub Actions, cada hora a los :22 UTC, sin credencial del modelo | Reemplaza al Reanudador mientras manda el respaldo (lanza `fabrica-motor.yml` con `modo=reanudar` si hay trabajo). Mide si la principal se cayó y, con `FABRICA_MOTOR_AUTO=1`, pone o quita la etiqueta con histéresis. Su estado y sus avisos van en el issue del parte diario |
+| `.github/workflows/fabrica-vigia.yml` | GitHub Actions; esta medición, cada hora en la pasada de los :07 UTC (DF-110); sin credencial del modelo | Reemplaza al Reanudador mientras manda el respaldo (lanza `fabrica-motor.yml` con `modo=reanudar` si hay trabajo). Mide si la principal se cayó y, con `FABRICA_MOTOR_AUTO=1`, pone o quita la etiqueta con histéresis. Su estado y sus avisos van en el issue del parte diario |
 | `scripts/fabrica/motor.mjs` | repo | `turno`, `detectar`, `prompt`, `cierre`, `pendiente`, `avisar`, `vigia` (detalle en su cabecera) |
 | Environment `fabrica-respaldo` | GitHub → Settings → Environments (solo `<producción>`) | Secretos `FABRICA_CLAUDE_CREDENCIAL` (la credencial de la otra cuenta: **cambiar de cuenta = pegar otro valor aquí**), `RESPALDO_APP_KEY` (llave de la App) y el token de solo lectura del gestor de secretos |
 | Variables del repo | GitHub → Settings → Variables | `FABRICA_CREDENCIAL_TIPO` (`api` = clave de API de la consola · `oauth` = token de suscripción), `RESPALDO_APP_ID`, `FABRICA_MOTOR_AUTO` (`1` = cambio automático), `FABRICA_VIGIA_SIMULAR` (`1` = el vigía solo dice qué haría), `FABRICA_RED_BLOQUEO` (`1` = salida a internet solo a la lista permitida) |
