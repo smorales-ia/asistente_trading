@@ -1,7 +1,7 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-12-08",
+  "actualizado": "2026-12-12",
   "tareas_procesadas": [
     7,
     29,
@@ -15,9 +15,9 @@
     "2026-11-27-fa137-exclude-dir"
   ],
   "barrido": {
-    "version_fabrica": "1.1.5",
-    "ultimo": "2026-12-08",
-    "ultimo_completo": "2026-12-08"
+    "version_fabrica": "1.1.8",
+    "ultimo": "2026-12-12",
+    "ultimo_completo": "2026-12-12"
   },
   "firmas": {
     "fabrica/ro-03": {
@@ -2230,7 +2230,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "captura"
+      "destino_actual": "captura · síntoma «ninguno» (la regla funcionó, sin inconveniente): no se envía; 1 tarea, sin costo alto"
     },
     "factory/guardia-texto-leido-como-orden": {
       "alcance": "factory",
@@ -2281,7 +2281,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "captura"
+      "destino_actual": "captura · síntoma «ninguno» (la regla funcionó, sin inconveniente): no se envía; 1 tarea, sin costo alto"
     },
     "api/filtro-postgrest-valor-codificado": {
       "alcance": "plataforma:supabase",
@@ -2321,7 +2321,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "captura"
+      "destino_actual": "captura · síntoma «ninguno» (la regla funcionó, sin inconveniente): no se envía; 1 tarea, sin costo alto"
     },
     "secretos/lectura-sin-sesion-segunda-capa-grants": {
       "alcance": "plataforma:supabase",
@@ -2341,7 +2341,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "captura"
+      "destino_actual": "captura · síntoma «ninguno» (la regla funcionó, sin inconveniente): no se envía; 1 tarea, sin costo alto"
     },
     "api/magic-link-redirect-desde-origin": {
       "alcance": "plataforma:supabase",
@@ -2401,7 +2401,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "captura"
+      "destino_actual": "captura · síntoma «ninguno» (la regla funcionó, sin inconveniente): no se envía; 1 tarea, sin costo alto"
     },
     "git/diff-de-bloque-en-tanda": {
       "alcance": "factory",
@@ -2420,8 +2420,9 @@
       ],
       "fugas": 0,
       "carpetas": [],
-      "escalon": "captura",
-      "destino_actual": "captura"
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Enviada en el barrido completo del 2026-12-12: tenía síntoma, causa y prevención en sus capturas y un barrido anterior la dejó en captura sin enviarla."
     },
     "secretos/env-del-job-vs-env-del-paso": {
       "alcance": "plataforma:github-actions",
@@ -2460,8 +2461,9 @@
       ],
       "fugas": 0,
       "carpetas": [],
-      "escalon": "captura",
-      "destino_actual": "captura"
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Enviada en el barrido completo del 2026-12-12: tenía síntoma, causa y prevención en sus capturas y un barrido anterior la dejó en captura sin enviarla."
     },
     "metodo/hallazgos-bajos-persisten-entre-vueltas": {
       "alcance": "factory",
@@ -2480,8 +2482,9 @@
       ],
       "fugas": 0,
       "carpetas": [],
-      "escalon": "captura",
-      "destino_actual": "captura"
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Enviada en el barrido completo del 2026-12-12: tenía síntoma, causa y prevención en sus capturas y un barrido anterior la dejó en captura sin enviarla."
     },
     "metodo/diff-del-bloque-en-una-tanda": {
       "alcance": "factory",
@@ -2501,7 +2504,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "captura"
+      "destino_actual": "captura · misma lección que git/diff-de-bloque-en-tanda (enviada el 2026-12-12, con esta captura como evidencia)"
     },
     "tests/despachador-real-sin-borrar-variables": {
       "alcance": "plataforma:vitest",
@@ -2714,8 +2717,9 @@
       ],
       "fugas": 0,
       "carpetas": [],
-      "escalon": "captura",
-      "destino_actual": "captura"
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Enviada en el barrido completo del 2026-12-12: tenía síntoma, causa y prevención en sus capturas y un barrido anterior la dejó en captura sin enviarla."
     },
     "revision/caso-borde-con-vela-imposible": {
       "alcance": "proyecto",
@@ -3982,7 +3986,7 @@
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-08",
+    "fecha": "2026-12-12",
     "ventana_tareas": 6,
     "vueltas_promedio_aprobador": 1,
     "vueltas_extra_promedio": 0,
@@ -3993,18 +3997,18 @@
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.765,
-      "factory": 0.6,
-      "proyecto": 0.833,
-      "fecha": "2026-12-08"
+      "factory": 0.8,
+      "proyecto": 0.75,
+      "fecha": "2026-12-12"
     },
     "fugas": 5,
     "fabrica": {
-      "enviadas": 34,
+      "enviadas": 38,
       "respondidas": 23,
       "fugas_fa": 5
     },
     "anterior": {
-      "fecha": "2026-12-07",
+      "fecha": "2026-12-08",
       "ventana_tareas": 6,
       "vueltas_promedio_aprobador": 1,
       "vueltas_extra_promedio": 0,
@@ -4014,10 +4018,10 @@
       "no_encontrado_por_tarea": 12.17,
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
-        "puntaje": 0.706,
-        "factory": 0.4,
+        "puntaje": 0.765,
+        "factory": 0.6,
         "proyecto": 0.833,
-        "fecha": "2026-12-07"
+        "fecha": "2026-12-08"
       },
       "fugas": 5,
       "fabrica": {
@@ -4031,7 +4035,7 @@
       "gates_rojos_por_tarea": "=",
       "fugas_30d": "=",
       "no_encontrado_por_tarea": "=",
-      "bateria_ciega": "↑ mejor"
+      "bateria_ciega": "="
     },
     "historial": [
       {},
@@ -4165,6 +4169,29 @@
           "factory": 0.4,
           "proyecto": 0.833,
           "fecha": "2026-12-07"
+        },
+        "fugas": 5,
+        "fabrica": {
+          "enviadas": 34,
+          "respondidas": 23,
+          "fugas_fa": 5
+        }
+      },
+      {
+        "fecha": "2026-12-08",
+        "ventana_tareas": 6,
+        "vueltas_promedio_aprobador": 1,
+        "vueltas_extra_promedio": 0,
+        "gates_rojos_por_tarea": 0.5,
+        "auditorias_falla": 0,
+        "fugas_30d": 2,
+        "no_encontrado_por_tarea": 12.17,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.765,
+          "factory": 0.6,
+          "proyecto": 0.833,
+          "fecha": "2026-12-08"
         },
         "fugas": 5,
         "fabrica": {
