@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
 import {
-  armarParte, avisoLlave, clasificarTareas, codigoSalida, ETIQUETA_PARTE, hace, issueFijo, MARCA_ISSUE, MARCA_PARTE, mergeadosRecientes,
+  armarParte, avisoLlave, clasificarTareas, codigoSalida, diaDelParte, diasPublicados, diasQueFaltan, ETIQUETA_PARTE, hace, HORA_CORTE, issueFijo,
+  MARCA_ISSUE, MARCA_PARTE, marcaDia, mergeadosRecientes, sumarDias,
   issuesCerrados, principal, resumen, saludVigente, sinIssuesCerrados, ultimaBateria, veredictoSalud,
 } from './parte-diario.mjs'
 import { tmpLimpio } from './tmp-limpio.mjs'
@@ -138,7 +139,7 @@ test('principal: sin issue fijo, crea la etiqueta y el issue, y comenta el parte
   const res = await principal({ fetchFn, env: env(), ahora: AHORA, leerTareas: tareasFijas, leerLlave: sinLlave })
   assert.deepEqual(res.errores, [])
   assert.deepEqual(res.avisos, [])
-  assert.deepEqual(res.issue, { numero: 77, creado: true })
+  assert.deepEqual(res.issue, { numero: 77, creado: true, desde: null })
   const escrituras = llamadas.filter((c) => c.metodo !== 'GET')
   assert.deepEqual(escrituras.map((c) => c.ruta), ['repos/o/r/labels', 'repos/o/r/issues', 'repos/o/r/issues/77/comments'])
   assert.deepEqual(escrituras[1].cuerpo.labels, [ETIQUETA_PARTE.name])
@@ -161,15 +162,15 @@ test('principal: sin issue fijo, crea la etiqueta y el issue, y comenta el parte
 
 test('principal: con el issue fijo abierto solo comenta; PARTE_ISSUE manda; «simular» no escribe nada', async () => {
   const fijo = { 'GET repos/o/r/issues?labels=parte-diario': { datos: [{ number: 12, state: 'open', body: `${MARCA_ISSUE}\nx` }] },
-    'POST repos/o/r/issues/12/comments': { status: 201, datos: {} } }
+    'GET repos/o/r/issues/12/comments': { datos: [] }, 'POST repos/o/r/issues/12/comments': { status: 201, datos: {} } }
   const a = githubFalso({ ...RUTAS_BASE, ...fijo })
   const r1 = await principal({ fetchFn: a.fetchFn, env: env(), ahora: AHORA, leerTareas: tareasFijas, leerLlave: sinLlave })
-  assert.deepEqual(r1.issue, { numero: 12, creado: false })
+  assert.deepEqual(r1.issue, { numero: 12, creado: false, desde: null })
   assert.deepEqual(a.llamadas.filter((c) => c.metodo !== 'GET').map((c) => c.ruta), ['repos/o/r/issues/12/comments'])
 
-  const b = githubFalso({ ...RUTAS_BASE, 'GET repos/o/r/issues/33': { datos: { number: 33, state: 'open' } }, 'POST repos/o/r/issues/33/comments': { status: 201, datos: {} } })
+  const b = githubFalso({ ...RUTAS_BASE, 'GET repos/o/r/issues/33/comments': { datos: [] }, 'GET repos/o/r/issues/33': { datos: { number: 33, state: 'open' } }, 'POST repos/o/r/issues/33/comments': { status: 201, datos: {} } })
   const r2 = await principal({ fetchFn: b.fetchFn, env: env({ PARTE_ISSUE: '33' }), ahora: AHORA, leerTareas: tareasFijas, leerLlave: sinLlave })
-  assert.deepEqual(r2.issue, { numero: 33, creado: false })
+  assert.deepEqual(r2.issue, { numero: 33, creado: false, desde: null })
 
   const c = githubFalso(RUTAS_BASE)
   const r3 = await principal({ fetchFn: c.fetchFn, env: env({ PARTE_SIMULAR: '1' }), ahora: AHORA, leerTareas: tareasFijas, leerLlave: sinLlave })
@@ -184,6 +185,7 @@ test('principal: si GitHub falla al leer, igual publica lo que tiene, lo dice y 
     ...RUTAS_BASE,
     'GET repos/o/r/pulls?state=open': { status: 500 },
     'GET repos/o/r/issues?labels=parte-diario': { datos: [{ number: 12, state: 'open', body: MARCA_ISSUE }] },
+    'GET repos/o/r/issues/12/comments': { datos: [] },
     'POST repos/o/r/issues/12/comments': { status: 201, datos: {} },
   })
   const res = await principal({ fetchFn, env: env(), ahora: AHORA, leerTareas: () => { throw new Error('git no está') }, leerLlave: sinLlave })
@@ -210,9 +212,171 @@ test('issueFijo: PARTE_ISSUE cerrado o que no es número es un error, no un issu
   assert.equal(llamadas.filter((c) => c.metodo !== 'GET').length, 0)
 })
 
+// ── Un parte por cada día de Chile ──────────────────────────────────────────────────────────────
+// Un issue fijo falso que guarda lo que se le comenta: así se prueban varias corridas seguidas, como en la vida real.
+const BOT = { login: 'github-actions[bot]' }
+const parteViejo = (created_at) => ({ user: BOT, created_at, body: `${MARCA_PARTE}\n@x · parte sin marca de día` })
+function issueConMemoria({ comentarios = [], desde = '2026-11-24T21:05:00Z', cerrados = [], rutas = {} } = {}) {
+  const guardados = [...comentarios]
+  let reloj = null
+  const { fetchFn, llamadas } = githubFalso({ ...rutas, ...RUTAS_BASE,
+    'GET repos/o/r/pulls?state=closed': { datos: cerrados },
+    'GET repos/o/r/issues?labels=parte-diario': { datos: [{ number: 12, state: 'open', created_at: desde, body: MARCA_ISSUE }] },
+    'GET repos/o/r/issues/12/comments': () => ({ datos: [...guardados] }),
+    'POST repos/o/r/issues/12/comments': (_, op) => { guardados.push({ user: BOT, created_at: reloj, body: JSON.parse(op.body).body }); return { status: 201, datos: { html_url: 'u' } } } })
+  const correr = (cuando, extra = {}) => { reloj = cuando; return principal({ fetchFn, env: env(extra), ahora: new Date(cuando), leerTareas: tareasFijas, leerLlave: sinLlave }) }
+  const dias = () => guardados.filter((c) => c.body.startsWith(MARCA_PARTE)).map((c) => /fabrica-parte-dia:(\S+) -->/.exec(c.body)?.[1] ?? 'viejo')
+  return { correr, dias, guardados, llamadas }
+}
+
+test('diaDelParte: el día empieza a las 06:00 de Chile, en verano y en invierno', () => {
+  assert.equal(HORA_CORTE, 6)
+  assert.equal(diaDelParte('2026-12-10T11:07:00Z'), '2026-12-10') // 08:07
+  assert.equal(diaDelParte('2026-12-11T01:27:00Z'), '2026-12-10') // 22:27
+  assert.equal(diaDelParte('2026-12-11T04:21:00Z'), '2026-12-10') // 01:21 del día siguiente
+  assert.equal(diaDelParte('2026-12-11T08:59:00Z'), '2026-12-10')
+  assert.equal(diaDelParte('2026-12-11T09:00:00Z'), '2026-12-11')
+  assert.equal(diaDelParte('2026-07-11T09:59:00Z'), '2026-07-10') // invierno: UTC-4
+  assert.equal(diaDelParte('2026-07-11T10:00:00Z'), '2026-07-11')
+  assert.equal(diaDelParte('2027-01-01T04:00:00Z'), '2026-12-31')
+  assert.equal(sumarDias('2026-03-01', -1), '2026-02-28')
+})
+
+test('diasPublicados y diasQueFaltan: las horas reales de diciembre dan un día cada una, y el único que falta es el 8', () => {
+  const reales = ['2026-12-03T13:16:46Z', '2026-12-04T19:40:28Z', '2026-12-05T19:11:54Z', '2026-12-06T19:11:35Z', '2026-12-08T00:27:07Z',
+    '2026-12-10T01:27:33Z', '2026-12-11T04:21:29Z', '2026-12-12T04:08:19Z']
+  const dias = diasPublicados(reales.map(parteViejo))
+  assert.deepEqual([...dias], ['03', '04', '05', '06', '07', '09', '10', '11'].map((d) => `2026-12-${d}`))
+  assert.deepEqual(diasQueFaltan('2026-12-12', dias, '2026-11-24T21:05:00Z'), ['2026-12-08'])
+  // La marca manda sobre la hora; el vigía, otra persona que copie la marca y los partes de otro día no cuentan.
+  assert.deepEqual([...diasPublicados([{ user: BOT, created_at: '2026-12-09T15:00:00Z', body: `${MARCA_PARTE}\nx\n${marcaDia('2026-12-08')}` },
+    { user: BOT, created_at: '2026-12-10T15:00:00Z', body: 'Estado del vigía del motor' },
+    { user: { login: 'otro' }, created_at: '2026-12-11T15:00:00Z', body: `${MARCA_PARTE}\n${marcaDia('2026-12-11')}` }])], ['2026-12-08'])
+  // Nunca antes de que existiera el issue fijo, ni más de 7 días atrás.
+  assert.deepEqual(diasQueFaltan('2026-12-12', new Set(), '2026-12-10T15:00:00Z'), ['2026-12-10', '2026-12-11'])
+  assert.equal(diasQueFaltan('2026-12-12', new Set(), '2026-01-01T15:00:00Z').length, 7)
+  assert.deepEqual(diasQueFaltan('2026-12-12', new Set(), null), [])
+})
+
+test('corrida puntual: publica el parte de su día, con su marca y sin hablar de atraso', async () => {
+  const g = issueConMemoria({ desde: '2026-12-10T11:00:00Z' })
+  const res = await g.correr('2026-12-10T11:07:00Z')
+  assert.deepEqual(res.errores, [])
+  assert.equal(res.dia, '2026-12-10')
+  assert.deepEqual(g.dias(), ['2026-12-10'])
+  assert.match(g.guardados[0].body, /\*\*Parte diario de la factory\*\* · jueves, 10 de diciembre, 08:07 \(hora de Chile\)\n/)
+  assert.ok(g.llamadas.some((c) => c.ruta.startsWith('repos/o/r/issues/12/comments?since=2026-12-03')), 'solo lee los comentarios recientes')
+})
+
+test('corrida atrasada que cruza la medianoche: es el parte del día anterior, lo dice, y el día nuevo tiene el suyo', async () => {
+  const g = issueConMemoria({ desde: '2026-12-10T11:00:00Z' })
+  await g.correr('2026-12-11T04:21:00Z') // la del jueves 10, que llegó el viernes a la 01:21
+  assert.deepEqual(g.dias(), ['2026-12-10'])
+  assert.match(g.guardados[0].body, /· jueves, 10 de diciembre · salió con atraso, el viernes, 11 de diciembre, 01:21 \(hora de Chile\)/)
+  const r2 = await g.correr('2026-12-11T13:07:00Z')
+  assert.equal(r2.omitido, null)
+  assert.deepEqual(r2.recuperados, [])
+  assert.deepEqual(g.dias(), ['2026-12-10', '2026-12-11'])
+})
+
+test('dos corridas el mismo día: la segunda termina en verde sin publicar y sin leer lo demás', async () => {
+  const g = issueConMemoria({ desde: '2026-12-10T11:00:00Z' })
+  await g.correr('2026-12-10T13:07:00Z')
+  const antes = g.llamadas.length
+  for (const cuando of ['2026-12-10T15:07:00Z', '2026-12-11T04:21:00Z']) {
+    const res = await g.correr(cuando)
+    assert.match(res.omitido, /el parte del jueves, 10 de diciembre ya está en el issue #12/)
+    assert.equal(codigoSalida(res), 0)
+    assert.match(resumen(res), /Nada nuevo que publicar\.[\s\S]*No se publicó otro: el parte del jueves/)
+    assert.doesNotMatch(resumen(res), /Publicado en el issue/)
+  }
+  assert.deepEqual(g.dias(), ['2026-12-10'])
+  assert.ok(g.llamadas.slice(antes).every((c) => c.ruta.includes('issues')), 'no pide PR ni etiquetas si no hay nada que hacer')
+})
+
+test('día que faltó: la corrida siguiente lo recupera, corto y con lo mergeado ese día, y publica el suyo; no lo repite', async () => {
+  const g = issueConMemoria({ comentarios: [parteViejo('2026-12-08T00:27:07Z')], desde: '2026-12-07T15:00:00Z', cerrados: [
+    pr(27, { title: 'lo del 8', state: 'closed', merged_at: '2026-12-09T02:30:00Z', updated_at: '2026-12-09T02:30:00Z' }), // 23:30 del 8 en Chile
+    pr(28, { title: 'lo del 9', state: 'closed', merged_at: '2026-12-09T12:00:00Z', updated_at: '2026-12-09T12:00:00Z' }),
+    pr(26, { title: 'cerrado sin mergear', state: 'closed', updated_at: '2026-12-08T15:00:00Z' })] })
+  const res = await g.correr('2026-12-10T01:27:00Z') // la del 9, a las 22:27
+  assert.deepEqual(res.errores, [])
+  assert.deepEqual(res.recuperados, ['2026-12-08'])
+  assert.deepEqual(g.dias(), ['viejo', '2026-12-08', '2026-12-09'])
+  const rec = g.guardados[1].body
+  assert.ok(rec.startsWith(`${MARCA_PARTE}\n@${CFG.proyecto.mencion_github} · **Parte diario de la factory** · martes, 8 de diciembre · recuperado\n`), rec)
+  assert.match(rec, /PR #27 .*lo del 8/)
+  assert.doesNotMatch(rec, /PR #28|PR #26/)
+  assert.match(rec, /Cómo estaban las tareas ese día no queda guardado/)
+  assert.match(resumen(res), /Recuperado el parte que faltaba: martes, 8 de diciembre\./)
+  const otra = await g.correr('2026-12-10T04:00:00Z')
+  assert.deepEqual([otra.recuperados, g.guardados.length], [[], 3])
+})
+
+test('día que faltó: se recupera aunque el parte de hoy ya esté; si GitHub falla, queda para la corrida siguiente', async () => {
+  const hoy = { user: BOT, created_at: '2026-12-09T12:00:00Z', body: `${MARCA_PARTE}\nx\n${marcaDia('2026-12-09')}` }
+  const g = issueConMemoria({ comentarios: [hoy], desde: '2026-12-08T15:00:00Z' })
+  const res = await g.correr('2026-12-09T15:07:00Z')
+  assert.deepEqual([res.recuperados, g.dias()], [['2026-12-08'], ['2026-12-09', '2026-12-08']])
+  assert.match(res.omitido, /miércoles, 9 de diciembre/)
+
+  const f = issueConMemoria({ desde: '2026-12-08T15:00:00Z', rutas: { 'GET repos/o/r/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=1': { status: 500 } } })
+  const r2 = await f.correr('2026-12-09T15:07:00Z')
+  assert.deepEqual([r2.recuperados, f.dias()], [[], ['2026-12-09']], 'el de hoy sale igual')
+  assert.ok(r2.avisos.some((a) => /días sin parte \(2026-12-08\)/.test(a)))
+  assert.equal(codigoSalida(r2), 1)
+})
+
+test('una semana con las horas reales y varias corridas al día deja exactamente un parte por día', async () => {
+  const g = issueConMemoria({ desde: '2026-12-03T13:00:00Z' })
+  for (const cuando of ['2026-12-03T13:16:00Z', '2026-12-04T19:40:00Z', '2026-12-04T23:10:00Z', '2026-12-05T19:11:00Z', '2026-12-06T19:11:00Z', '2026-12-08T00:27:00Z',
+    '2026-12-08T04:30:00Z', '2026-12-10T01:27:00Z', '2026-12-11T04:21:00Z', '2026-12-11T13:07:00Z', '2026-12-12T04:08:00Z', '2026-12-12T16:00:00Z']) await g.correr(cuando)
+  assert.deepEqual(g.dias().sort(), Array.from({ length: 10 }, (_, i) => sumarDias('2026-12-03', i)))
+})
+
+test('envío forzado («Run workflow»): publica aunque el del día ya esté, y la corrida programada siguiente no repite', async () => {
+  const g = issueConMemoria({ desde: '2026-12-10T11:00:00Z' })
+  await g.correr('2026-12-10T11:07:00Z')
+  const res = await g.correr('2026-12-10T18:00:00Z', { PARTE_FORZAR: '1' })
+  assert.equal(res.omitido, null)
+  assert.deepEqual(g.dias(), ['2026-12-10', '2026-12-10'])
+  assert.match((await g.correr('2026-12-10T19:07:00Z')).omitido, /ya está/)
+  // Forzado antes que la programada: cuenta como el parte del día.
+  const h = issueConMemoria({ desde: '2026-12-10T11:00:00Z' })
+  await h.correr('2026-12-10T10:30:00Z', { PARTE_FORZAR: '1' })
+  await h.correr('2026-12-10T13:07:00Z')
+  assert.deepEqual(h.dias(), ['2026-12-10'])
+})
+
+test('si no se puede leer qué partes ya salieron, no publica (podría repetir): run en rojo y el texto queda en el resumen', async () => {
+  const { fetchFn, llamadas } = githubFalso({ ...RUTAS_BASE,
+    'GET repos/o/r/issues?labels=parte-diario': { datos: [{ number: 12, state: 'open', body: MARCA_ISSUE }] },
+    'GET repos/o/r/issues/12/comments': { status: 502 } })
+  const res = await principal({ fetchFn, env: env(), ahora: AHORA, leerTareas: tareasFijas, leerLlave: sinLlave })
+  assert.equal(llamadas.filter((c) => c.metodo !== 'GET').length, 0)
+  assert.match(res.errores[0], /ver qué partes ya salieron/)
+  assert.match(resumen(res), /### 1\. Tareas/)
+  assert.doesNotMatch(resumen(res), /Publicado en el issue/)
+  assert.equal(codigoSalida(res), 1)
+})
+
+test('fabrica-parte.yml: varias oportunidades al día, ninguna antes de que empiece el día del parte; a mano, forzado', () => {
+  const y = readFileSync(join(REPO, '.github', 'workflows', 'fabrica-parte.yml'), 'utf8')
+  const [, minuto, desde, hasta, cada] = /- cron: '(\d+) (\d+)-(\d+)\/(\d+) \* \* \*'/.exec(y).map(Number)
+  assert.ok((hasta - desde) / cada >= 2, 'al menos tres oportunidades')
+  for (const dia of ['2026-07-10', '2026-12-10']) for (let h = desde; h <= hasta; h += cada) {
+    const t = `${dia}T${String(h).padStart(2, '0')}:${String(minuto).padStart(2, '0')}:00Z`
+    assert.equal(diaDelParte(t), dia, `a su hora, la corrida de ${t} es de ese día`)
+  }
+  assert.match(y, /pull_request_target:\s*\n\s+types: \[closed\]\s*\n\s+branches: \[/)
+  assert.match(y, /PARTE_FORZAR: \$\{\{ github\.event_name == 'workflow_dispatch' && '1' \|\| '' \}\}/)
+  assert.match(y, /^concurrency:[\s\S]*?group: fabrica-parte\s*\n\s+cancel-in-progress: false/m)
+  assert.ok(!/github\.event\.pull_request\.(head|title|body)|github\.head_ref/.test(y), 'nada del PR entra al workflow')
+})
+
 test('fabrica-parte.yml: horario y a mano, desde main, con todas las ramas, permisos mínimos y acciones por SHA', () => {
   const y = readFileSync(join(REPO, '.github', 'workflows', 'fabrica-parte.yml'), 'utf8')
-  assert.match(y, /^\s+schedule:\s*\n\s+- cron: '\d+ \d+ \* \* \*'/m)
+  assert.match(y, /^\s+schedule:\s*\n\s+- cron: '\d+ [\d/-]+ \* \* \*'/m)
   assert.match(y, /^\s+workflow_dispatch:/m)
   assert.match(y, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}/)
   assert.match(y, /fetch-depth: 0/)
@@ -271,6 +435,7 @@ test('ultimaBateria: la más nueva de .fabrica/metricas; sin carpeta, null', () 
 
 test('parte del 14-nov · una tarea cuyo issue está cerrado no sale como bloqueada ni como duda', async () => {
   const fijo = { 'GET repos/o/r/issues?labels=parte-diario': { datos: [{ number: 12, state: 'open', body: MARCA_ISSUE }] },
+    'GET repos/o/r/issues/12/comments': { datos: [] },
     'POST repos/o/r/issues/12/comments': { status: 201, datos: {} },
     'GET repos/o/r/issues/89': { datos: { number: 89, state: 'closed', state_reason: 'not_planned' } },
     'GET repos/o/r/issues/163': { datos: { number: 163, state: 'open' } } }

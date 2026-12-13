@@ -116,7 +116,7 @@ test('guardia de comandos: lee de la config el repo, la rama de integración, la
 test('igual al origen · workflows: ramas, etiquetas y bases de hoy', SOLO_ORIGEN, () => {
   const ramas = `branches: [${[D.repo.rama_integracion, ...D.repo.ramas_promocion].join(', ')}]`
   assert.ok(texto('.github/workflows/gate.yml').includes(ramas), 'gate.yml')
-  for (const f of ['.github/workflows/auto-merge.yml', '.github/workflows/fabrica-cierre.yml', '.github/workflows/fabrica-al-dia.yml'])
+  for (const f of ['.github/workflows/auto-merge.yml', '.github/workflows/fabrica-cierre.yml', '.github/workflows/fabrica-al-dia.yml', '.github/workflows/fabrica-parte.yml'])
     assert.ok(texto(f).includes(`branches: [${D.repo.rama_integracion}]`), f)
   const alDia = texto('.github/workflows/fabrica-al-dia.yml').split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join('\n')
   for (const p of D.repo.prefijos_tarea) assert.ok(alDia.includes(`head.ref, '${p}/')`), `fabrica-al-dia.yml prefijo ${p}`)
