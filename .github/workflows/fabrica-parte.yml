@@ -1,16 +1,23 @@
 # fabrica-parte · el parte diario de la factory (AA9).
 #
-# Cada mañana corre scripts/fabrica/parte-diario.mjs: junta lo que ya calculan frenos.mjs (tareas vivas, en
+# Una vez por cada día de Chile, scripts/fabrica/parte-diario.mjs junta lo que ya calculan frenos.mjs (tareas vivas, en
 # espera y bloqueadas en las ramas; PR abiertos contra el tope de 5, DF-020), recolectar-senales.mjs (totales
 # de señales y salud con flechas, AA2) e issues-pedidos.mjs (dudas que esperan el clic del responsable, AA7), más los
 # PR mergeados en las últimas 24 h. Lo deja como comentario en el issue fijo «Parte diario de la factory»
 # (etiquetas.parte_diario; si no existe lo crea) con @mención al responsable, que le llega por email, y en el
 # resumen del run. Solo lee y comenta: no cambia tareas, etiquetas de otros issues ni PR, y nunca pone la de disparo.
 #
-# Horario: GitHub se salta o atrasa corridas programadas cuando está cargado, así que el parte sale «en la mañana»
-# de Chile, no a una hora exacta. 11:07 UTC = 8:07 con horario de verano (UTC-3) y 7:07 en invierno (UTC-4).
-# Si hace falta puntualidad, que el Reanudador lo dispare (pendiente: hoy el guardia no le deja lanzar workflows).
-# OJO: `schedule` y «Run workflow» solo corren desde `main`: rige al llegar a `main`.
+# Horario: GitHub atrasa muchas horas las corridas programadas (hasta 17 h en diciembre de 2026) o se las salta, y hay
+# días en que no corre ninguna. Por eso hay varias oportunidades y gana la primera que llega:
+#   - cada 2 h entre las 10:07 y las 20:07 UTC (07:07 a 17:07 de Chile en verano, 06:07 a 16:07 en invierno);
+#   - cuando una persona mergea un PR a la rama de integración, que no depende del horario de GitHub. Es
+#     `pull_request_target` y no `push` para que este archivo salga de `main`, igual que el script: con `push` saldría
+#     de la rama de integración y, entre una versión y su promoción, correría con el script viejo. Del PR no se trae ni
+#     se ejecuta nada. El auto-merge no lo dispara (lo hace el token del workflow): ese día quedan las programadas.
+# El script decide de qué día es el parte (el día empieza a las 06:00 de Chile: una corrida de la 01:00 es del día
+# anterior), no repite el que ya salió y publica, marcado como recuperado, el de un día que se quedó sin parte (hasta 7
+# días atrás). «Run workflow» publica siempre. Ninguna sesión ni rutina lanza este workflow (guardia de comandos).
+# OJO: los tres caminos corren solo desde `main`: rige al llegar a `main`.
 # El script sale de `main` (rama por defecto, con todas las ramas para ver las tareas) y el libro mayor y las
 # tareas terminadas de la rama de integración (solo como dato, nunca se ejecuta); cuál es la dice
 # factory.config.json de la rama por defecto (AA11 · DF-031). Todo dato entra por `env:`; nada se interpola en `run:`.
@@ -19,7 +26,10 @@ name: fabrica-parte
 
 on:
   schedule:
-    - cron: '7 11 * * *' # una vez al día (minuto 7: lejos del Reanudador :52, issues :47 y recolector :15; comparte minuto con la pasada del vigía que mide, cada una con su comentario)
+    - cron: '7 10-20/2 * * *' # seis oportunidades; la primera que llega publica (minuto 7: lejos del Reanudador :52, issues :47 y recolector :15; comparte minuto con la pasada del vigía que mide, cada una con su comentario)
+  pull_request_target:
+    types: [closed]
+    branches: [dev] # la rama de integración (config.check.mjs la compara con repo.rama_integracion)
   workflow_dispatch:
     inputs:
       simular:
@@ -31,16 +41,17 @@ on:
 permissions:
   contents: read
   issues: write # el comentario del parte y, la primera vez, el issue fijo y su etiqueta
-  pull-requests: read # PR abiertos (tope) y mergeados en 24 h
+  pull-requests: read # PR abiertos (tope) y mergeados
 
 concurrency:
-  # Una corrida a la vez: dos juntas podrían crear dos issues fijos.
+  # Una corrida a la vez: dos juntas podrían crear dos issues fijos o publicar dos veces el parte del día.
   group: fabrica-parte
   cancel-in-progress: false
 
 jobs:
   parte:
     name: parte
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.merged
     runs-on: ubuntu-24.04 # imagen fija, igual que gate.yml
     timeout-minutes: 5
     steps:
@@ -81,6 +92,8 @@ jobs:
           DATOS_DEV: datos-dev
           REGISTRO_DEV: datos-dev/${{ steps.cfg.outputs.aprendizajes }}/registro.json
           PARTE_SIMULAR: ${{ inputs.simular && '1' || '' }}
+          # A mano publica siempre; las demás corridas, solo si el parte del día todavía no está.
+          PARTE_FORZAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
           # No son secretos: variables del repo si existen; si no, proyecto.mencion_github (parte-diario.mjs) y el
           # issue que se busca por etiqueta.
           PARTE_MENCION: ${{ vars.FABRICA_PARTE_MENCION || '' }}

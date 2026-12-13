@@ -209,6 +209,13 @@ export function revisarInformes(raiz, e, etapa, resultado) {
   switch (etapa) {
     case 'recepcion': {
       const t = md('00-recepcion.md'); archivo('contexto.md')
+      // DF-036 · fabrica#5: si el pedido trajo adjuntos (su índice adjuntos/INDICE.md), la recepción no se cierra sin
+      // su resumen 00-adjuntos.md (una vez se dio por buena sin él y hubo que relanzarla a mano).
+      if (fs.existsSync(path.join(dir, 'adjuntos', 'INDICE.md'))) {
+        if (!fs.existsSync(path.join(dir, '00-adjuntos.md'))) {
+          p.push('falta 00-adjuntos.md: el pedido trae adjuntos (adjuntos/INDICE.md) y la recepción deja su resumen (DF-036)')
+        } else archivo('00-adjuntos.md')
+      }
       if (e.tanda && t !== null) {
         const { bloques, problemas } = leerBloques(t)
         const todos = problemas.length ? problemas : requisitosDeTanda(bloques, idsDeTanda(raiz, e.id))

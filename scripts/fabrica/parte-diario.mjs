@@ -3,13 +3,22 @@
 //
 //   node scripts/fabrica/parte-diario.mjs
 //
-// Lo corre SOLO `.github/workflows/fabrica-parte.yml` (cada mañana y con «Run workflow»): comenta en GitHub,
+// Lo corre SOLO `.github/workflows/fabrica-parte.yml` (varias veces al día y con «Run workflow»): comenta en GitHub,
 // así que una sesión no puede correrlo por su nombre (guardia, DF-024). Sirve para saber en 5 minutos qué se
 // mergeó, qué espera, qué se atascó y si la factory aprende. No decide ni calcula nada nuevo: junta lo que ya
 // dicen frenos.mjs (tareas en ramas y cupo de PR, DF-020), recolectar-senales.mjs (señales y salud, AA2) e
 // issues-pedidos.mjs (issues que esperan el clic del responsable, AA7), y lo deja como comentario en el issue fijo
 // «Parte diario de la factory» (etiquetas.parte_diario), con @mención al responsable para que le llegue por email,
 // y en el resumen del run.
+//
+// Un parte por cada día de Chile, sin saltarse ninguno. GitHub atrasa muchas horas las corridas programadas o se las
+// salta, así que la hora a la que corre no dice de qué día es el parte. Las reglas:
+//   - el día del parte empieza a las HORA_CORTE de Chile: la corrida del jueves que llega el viernes a la 01:21 es el
+//     parte del jueves, y el viernes tendrá el suyo (`diaDelParte`);
+//   - cada comentario lleva escrito su día (`marcaDia`); si el del día ya está, la corrida termina sin publicar;
+//   - si falta el de alguno de los últimos DIAS_RECUPERAR días, la corrida que llegue lo publica, corto y marcado como
+//     recuperado (`armarRecuperado`): el estado de las tareas de ese día no se guarda, los PR mergeados sí;
+//   - si no se puede leer qué partes ya salieron, no publica: la corrida siguiente lo hace sin repetir.
 //
 // Variables de entorno (ningún valor se imprime):
 //   DATOS_DEV          carpeta con el `.fabrica/` de `dev` (libro mayor y tareas que entraron; solo como dato).
@@ -20,9 +29,10 @@
 //   PARTE_MENCION      usuario de GitHub a mencionar (por defecto proyecto.mencion_github).
 //   PARTE_ISSUE        número del issue fijo (opcional: si falta, se busca por etiqueta y huella; si no hay, se crea).
 //   PARTE_SIMULAR      «1» → arma el parte y lo deja solo en el resumen del run, sin comentar ni crear nada.
+//   PARTE_FORZAR       «1» → publica el parte aunque el del día ya esté («Run workflow»).
 // Las tareas vivas salen de las ramas remotas con prefijo de tarea del checkout (el workflow trae todas).
 // Etiquetas, mención y ramas salen de factory.config.json (AA11 · DF-031).
-// Salida JSON: { issue, comentario, simulado, avisos, errores }. Código 1 si algo no se pudo leer o publicar.
+// Salida JSON: { dia, issue, comentario, omitido, recuperados, simulado, avisos, errores }. Código 1 si algo no se pudo leer o publicar.
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -47,6 +57,13 @@ export const MENCION_POR_DEFECTO = CFG.proyecto.mencion_github
 export const HORAS_QUIETA = 3 // ramas sin lease (de antes de DF-109): viva y sin commits hace 3 h. Con lease: vencido y 20 min sin commit
 export const HORAS_MERGE = 24
 export const ETIQUETA_REVISION = CFG.etiquetas.revision
+export const ZONA = 'America/Santiago'
+// El día del parte empieza a esta hora de Chile. Más tarde que las corridas atrasadas que se han visto (hasta la 01:21)
+// y no después de la primera corrida a su hora (10:07 UTC = 06:07 en invierno, 07:07 en verano).
+export const HORA_CORTE = 6
+export const DIAS_RECUPERAR = 7
+const BOT = 'github-actions[bot]' // el autor de los partes: un comentario ajeno con la misma marca no cuenta
+const MAX_PAGINAS_CERRADOS = 5
 const MAX_FILAS = 20
 const LARGO_MAX = 60000 // GitHub corta un comentario en 65 536 caracteres
 const REPO = /^[\w.-]+\/[\w.-]+$/
@@ -70,10 +87,49 @@ export function hace(desde, ahora = Date.now()) {
 
 export function fechaChile(ahora = new Date()) {
   try {
-    const f = new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', weekday: 'long', day: 'numeric', month: 'long',
+    const f = new Intl.DateTimeFormat('es-CL', { timeZone: ZONA, weekday: 'long', day: 'numeric', month: 'long',
       hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ahora)
     return `${f} (hora de Chile)`
   } catch { return `${ahora.toISOString().slice(0, 16).replace('T', ' ')} UTC` }
+}
+
+const partesChile = (fecha) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit',
+  day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(fecha)).map((p) => [p.type, p.value]))
+/** Día del calendario de Chile (AAAA-MM-DD) de un instante. */
+export function diaCalendario(fecha) {
+  const p = partesChile(fecha)
+  return `${p.year}-${p.month}-${p.day}`
+}
+/** `n` días después (o antes) de un día AAAA-MM-DD. */
+export const sumarDias = (dia, n) => new Date(Date.parse(`${dia}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
+/** A qué día de Chile corresponde el parte de una corrida: antes de HORA_CORTE todavía es el del día anterior. */
+export function diaDelParte(fecha) {
+  const dia = diaCalendario(fecha)
+  return Number(partesChile(fecha).hour) < HORA_CORTE ? sumarDias(dia, -1) : dia
+}
+/** «martes, 8 de diciembre». */
+export const nombreDia = (dia) => new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${dia}T12:00:00Z`))
+
+export const marcaDia = (dia) => `<!-- fabrica-parte-dia:${dia} -->`
+const RE_MARCA_DIA = /<!-- fabrica-parte-dia:(\d{4}-\d{2}-\d{2}) -->/
+
+/** Días que ya tienen su parte (Set). Uno de antes de la marca de día cuenta para el día que le toca por su hora. */
+export function diasPublicados(comentarios) {
+  const dias = new Set()
+  for (const c of comentarios ?? []) {
+    const cuerpo = String(c?.body ?? '')
+    if (c?.user?.login !== BOT || !cuerpo.startsWith(MARCA_PARTE)) continue
+    const dia = RE_MARCA_DIA.exec(cuerpo)?.[1] ?? (Number.isFinite(Date.parse(c.created_at)) ? diaDelParte(c.created_at) : null)
+    if (dia) dias.add(dia)
+  }
+  return dias
+}
+
+/** Días anteriores a `dia` sin parte, del más antiguo al más nuevo: hasta DIAS_RECUPERAR atrás y nunca antes del issue fijo. */
+export function diasQueFaltan(dia, publicados, issueDesde) {
+  if (!Number.isFinite(Date.parse(issueDesde))) return []
+  const primero = diaDelParte(issueDesde)
+  return Array.from({ length: DIAS_RECUPERAR }, (_, i) => sumarDias(dia, i - DIAS_RECUPERAR)).filter((x) => x >= primero && !publicados.has(x))
 }
 
 /**
@@ -208,7 +264,7 @@ export function avisoLlave(ll) {
 
 /**
  * Texto del parte (Markdown). `d` trae lo leído; un campo en null = no se pudo leer (lo dice, no inventa).
- * { ahora, mencion, pausa, tareas (clasificarTareas), mergeados, cupo (contarCupo), otrosAbiertos,
+ * { ahora, dia (el del parte; por defecto, el que toca a `ahora`), mencion, pausa, tareas (clasificarTareas), mergeados, cupo (contarCupo), otrosAbiertos,
  *   senales (totales de la ventana), salud (del libro mayor), hayRegistro, dudas: { issues, revision, bloqueadas }, avisos,
  *   llave (resumenRemoto de llave.mjs, DF-107) }
  */
@@ -218,7 +274,9 @@ export function armarParte(d) {
   const sinLeer = (que) => `_No pude leer ${que} en esta corrida (el detalle está en el log del run)._`
   const mencion = USUARIO.test(String(d.mencion ?? '')) ? `@${d.mencion} · ` : ''
   const t = d.tareas
-  const l = [MARCA_PARTE, `${mencion}**Parte diario de la factory** · ${fechaChile(ahora)}`, '']
+  const dia = d.dia ?? diaDelParte(ahora)
+  const fecha = dia === diaCalendario(ahora) ? fechaChile(ahora) : `${nombreDia(dia)} · salió con atraso, el ${fechaChile(ahora)}`
+  const l = [MARCA_PARTE, `${mencion}**Parte diario de la factory** · ${fecha}`, marcaDia(dia), '']
   if (d.pausa === true) l.push(`> ⏸️ **La factory está en pausa** (etiqueta \`${PAUSA}\`): no empieza ni retoma tareas.`, '')
   l.push(...avisoLlave(d.llave))
 
@@ -332,32 +390,56 @@ export function armarParte(d) {
   return texto.length > LARGO_MAX ? `${texto.slice(0, LARGO_MAX - 40)}\n\n_(recortado: el parte era muy largo)_` : texto
 }
 
+/** El parte de un día que se quedó sin el suyo: lo que se puede saber después, sin inventar el resto. */
+export function armarRecuperado({ dia, ahora, mencion, mergeados, completo = true }) {
+  const quien = USUARIO.test(String(mencion ?? '')) ? `@${mencion} · ` : ''
+  const l = [MARCA_PARTE, `${quien}**Parte diario de la factory** · ${nombreDia(dia)} · recuperado`, marcaDia(dia), '',
+    `> El parte de ese día no salió; este lo reemplaza y se publicó el ${fechaChile(ahora)}. Cómo estaban las tareas ese día no queda guardado: lo de ahora está en el parte más nuevo.`, '',
+    '### Mergeado ese día']
+  if (!mergeados.length) l.push('- Nada.')
+  else l.push(...lista(mergeados, (p) => `- PR #${p.number} → \`${una(p.base?.ref ?? '?', 30)}\` · ${una(p.title)}${esPrDeFabrica(p) ? ' · factory' : ''}`))
+  if (!completo) l.push('- _Puede faltar alguno: hubo demasiados PR cerrados desde entonces._')
+  return l.join('\n')
+}
+
+/** PR cerrados tocados desde `desde` (ms), por páginas. `completo` = false si hubo que cortar antes de llegar. */
+export async function cerradosDesde(gh, repo, desde) {
+  const prs = []
+  for (let p = 1; p <= MAX_PAGINAS_CERRADOS; p++) {
+    const { datos } = await gh.pedir(`repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${p}`)
+    if (!Array.isArray(datos)) throw new Error('GitHub devolvió algo que no es una lista')
+    prs.push(...datos)
+    if (datos.length < 100 || Date.parse(datos.at(-1)?.updated_at) < desde) return { prs, completo: true }
+  }
+  return { prs, completo: false }
+}
+
 export function cuerpoIssueFijo() {
   return [MARCA_ISSUE,
     'Aquí la factory deja **cada mañana** su parte diario (AA9): qué se mergeó, qué espera, qué se atascó, el tope de PR,',
     'las señales, la salud con flechas y las dudas que esperan tu clic. Te llega por email porque cada parte te menciona.',
     '', 'No lo cierres: si se cierra, el siguiente parte abre otro. Lo escribe `.github/workflows/fabrica-parte.yml`;',
-    '«Run workflow» lo saca al tiro. No le pongas la etiqueta `fabrica`.'].join('\n')
+    '«Run workflow» lo saca al tiro. Sale uno por día; si un día falta, llega después marcado como recuperado. No le pongas la etiqueta `fabrica`.'].join('\n')
 }
 
-/** Número del issue fijo: el de PARTE_ISSUE, o el abierto con la etiqueta y la huella; si no hay, lo crea. */
+/** El issue fijo { numero, creado, desde }: el de PARTE_ISSUE, o el abierto con la etiqueta y la huella; si no hay, lo crea. */
 export async function issueFijo(gh, repo, numero = '') {
   const n = String(numero ?? '').trim()
   if (n) {
     if (!/^\d{1,9}$/.test(n)) throw new Error('PARTE_ISSUE no es un número de issue')
     const { datos } = await gh.pedir(`repos/${repo}/issues/${n}`)
     if (datos?.state !== 'open' || datos.pull_request) throw new Error(`el issue #${n} de PARTE_ISSUE no es un issue abierto`)
-    return { numero: datos.number, creado: false }
+    return { numero: datos.number, creado: false, desde: datos.created_at ?? null }
   }
   const abiertos = await gh.todas(`repos/${repo}/issues?${new URLSearchParams({ labels: ETIQUETA_PARTE.name, state: 'open', per_page: '100' })}`)
   const fijo = abiertos.filter((i) => i && !i.pull_request && String(i.body ?? '').includes(MARCA_ISSUE)).sort((a, b) => a.number - b.number)[0]
-  if (fijo) return { numero: fijo.number, creado: false }
+  if (fijo) return { numero: fijo.number, creado: false, desde: fijo.created_at ?? null }
   try { await gh.pedir(`repos/${repo}/labels/${encodeURIComponent(ETIQUETA_PARTE.name)}`) } catch (e) {
     if (e.status !== 404) throw e
     try { await gh.pedir(`repos/${repo}/labels`, { metodo: 'POST', cuerpo: ETIQUETA_PARTE }) } catch (e2) { if (e2.status !== 422) throw e2 } // 422 = ya existe
   }
   const { datos } = await gh.pedir(`repos/${repo}/issues`, { metodo: 'POST', cuerpo: { title: TITULO_ISSUE, body: cuerpoIssueFijo(), labels: [ETIQUETA_PARTE.name] } })
-  return { numero: datos.number, creado: true }
+  return { numero: datos.number, creado: true, desde: datos.created_at ?? null }
 }
 
 /**
@@ -365,7 +447,7 @@ export async function issueFijo(gh, repo, numero = '') {
  * en `errores`. `fetchFn`, `env`, `ahora` y `leerTareas` se inyectan en las pruebas.
  */
 export async function principal({ fetchFn = globalThis.fetch, env = process.env, ahora = new Date(), leerTareas = null, leerLlave = null } = {}) {
-  const res = { issue: null, comentario: null, simulado: false, avisos: [], errores: [], texto: '' }
+  const res = { dia: diaDelParte(ahora), issue: null, comentario: null, omitido: null, recuperados: [], simulado: false, avisos: [], errores: [], texto: '' }
   const repo = String(env.GITHUB_REPOSITORY || '').trim()
   res.simulado = env.PARTE_SIMULAR === '1' || env.PARTE_SIMULAR === 'true'
   if (!REPO.test(repo)) res.errores.push('GITHUB_REPOSITORY vacío o no tiene la forma dueño/repo')
@@ -374,6 +456,26 @@ export async function principal({ fetchFn = globalThis.fetch, env = process.env,
   const gh = crearGh(fetchFn, env.GITHUB_TOKEN)
   const leerA = async (que, fn) => { try { return await fn() } catch (e) { res.avisos.push(`${que}: ${mensaje(e)}`); return null } }
   const ms = ahora.getTime()
+  const mencion = String(env.PARTE_MENCION || MENCION_POR_DEFECTO).trim()
+  const forzar = env.PARTE_FORZAR === '1' || env.PARTE_FORZAR === 'true'
+  const publicar = async (body) => (await gh.pedir(`repos/${repo}/issues/${res.issue.numero}/comments`, { metodo: 'POST', cuerpo: { body } })).datos?.html_url ?? null
+
+  // 0. Qué días ya tienen su parte. Va primero: casi todas las corridas del día terminan aquí. Si no se puede leer, el
+  // parte se arma igual para el resumen del run, pero no se publica (podría repetirse); lo hace la corrida siguiente.
+  if (!res.simulado) {
+    try {
+      const issue = await issueFijo(gh, repo, env.PARTE_ISSUE)
+      const desde = new Date(Date.parse(`${sumarDias(res.dia, -DIAS_RECUPERAR)}T00:00:00Z`)).toISOString()
+      const publicados = issue.creado ? new Set()
+        : diasPublicados(await gh.todas(`repos/${repo}/issues/${issue.numero}/comments?${new URLSearchParams({ since: desde, per_page: '100' })}`))
+      res.issue = issue
+      await recuperar({ gh, repo, res, ahora, mencion, publicar, faltan: diasQueFaltan(res.dia, publicados, issue.desde) })
+      if (publicados.has(res.dia) && !forzar) {
+        res.omitido = `el parte del ${nombreDia(res.dia)} ya está en el issue #${issue.numero}`
+        return res
+      }
+    } catch (e) { res.errores.push(`GitHub (ver qué partes ya salieron): ${mensaje(e)}`) }
+  }
 
   // 1. Tareas en las ramas remotas (el registro de tareas son las ramas, frenos.mjs).
   const tareas = await leerA('las ramas de tareas', () => (leerTareas ?? (() => listarTareas(crearGit(elegirGit(), process.cwd()))))())
@@ -404,7 +506,7 @@ export async function principal({ fetchFn = globalThis.fetch, env = process.env,
   const t = c0 ? sinIssuesCerrados(c0, yaCerrados) : null
   const cupo = abiertos ? contarCupo({ prs: abiertos }) : null
   res.texto = armarParte({
-    ahora, mencion: String(env.PARTE_MENCION || MENCION_POR_DEFECTO).trim(), pausa, tareas: t,
+    ahora, dia: res.dia, mencion, pausa, tareas: t,
     mergeados: cerrados ? mergeadosRecientes(cerrados, ms) : null,
     cupo, otrosAbiertos: abiertos ? abiertos.filter((p) => !esPrDeFabrica(p)).length : null,
     senales: senales ? totales(ventana(senales, ahora.toISOString().slice(0, 10))) : null,
@@ -412,22 +514,41 @@ export async function principal({ fetchFn = globalThis.fetch, env = process.env,
     dudas: { issues: biblio ? esperandoClic(biblio) : null, revision: abiertos ? conRevision(abiertos) : null, bloqueadas: t ? t.bloqueadas : [] },
     avisos: res.avisos, llave,
   })
-  if (res.simulado) return res
+  if (res.simulado || !res.issue) return res
 
   // 4. Comentario en el issue fijo (la @mención es la que manda el email).
-  try {
-    res.issue = await issueFijo(gh, repo, env.PARTE_ISSUE)
-    const { datos: c } = await gh.pedir(`repos/${repo}/issues/${res.issue.numero}/comments`, { metodo: 'POST', cuerpo: { body: res.texto } })
-    res.comentario = c?.html_url ?? null
-  } catch (e) { res.errores.push(`GitHub (publicar el parte): ${mensaje(e)}`) }
+  try { res.comentario = await publicar(res.texto) } catch (e) { res.errores.push(`GitHub (publicar el parte): ${mensaje(e)}`) }
   return res
+}
+
+/**
+ * Publica el parte corto de cada día que falta. Lo que falle no frena al parte de hoy ni a los otros días: ese día sigue
+ * faltando y lo reintenta la corrida siguiente.
+ */
+async function recuperar({ gh, repo, res, ahora, mencion, publicar, faltan }) {
+  if (!faltan.length) return
+  let cerrados
+  try { cerrados = await cerradosDesde(gh, repo, Date.parse(`${faltan[0]}T00:00:00Z`)) } catch (e) {
+    res.avisos.push(`los PR cerrados de los días sin parte (${faltan.join(', ')}): ${mensaje(e)}`)
+    return
+  }
+  for (const dia of faltan) {
+    const mergeados = cerrados.prs.filter((p) => p?.merged_at && diaCalendario(p.merged_at) === dia)
+      .sort((a, b) => Date.parse(b.merged_at) - Date.parse(a.merged_at))
+    try {
+      await publicar(armarRecuperado({ dia, ahora, mencion, mergeados, completo: cerrados.completo }))
+      res.recuperados.push(dia)
+    } catch (e) { res.errores.push(`GitHub (recuperar el parte del ${dia}): ${mensaje(e)}`) }
+  }
 }
 
 /** Lo que va a la página del run (GITHUB_STEP_SUMMARY): el mismo parte, más cómo terminó. */
 export function resumen(res) {
-  const l = [res.texto || '## Parte diario de la factory\n\nNo se pudo armar el parte.', '', '---']
-  if (res.simulado) l.push('- (simulado) no se comentó en el issue fijo.')
-  else if (res.issue) l.push(`- Publicado en el issue #${res.issue.numero}${res.issue.creado ? ' (creado en esta corrida)' : ''}.`)
+  const l = [res.texto || `## Parte diario de la factory\n\n${res.omitido ? 'Nada nuevo que publicar.' : 'No se pudo armar el parte.'}`, '', '---']
+  for (const dia of res.recuperados ?? []) l.push(`- Recuperado el parte que faltaba: ${nombreDia(dia)}.`)
+  if (res.omitido) l.push(`- No se publicó otro: ${res.omitido}.`)
+  else if (res.simulado) l.push('- (simulado) no se comentó en el issue fijo.')
+  else if (res.issue && !res.errores.some((e) => /publicar el parte/.test(e))) l.push(`- Publicado en el issue #${res.issue.numero}${res.issue.creado ? ' (creado en esta corrida)' : ''}.`)
   for (const e of res.errores) l.push(`- ❌ ${e}`)
   return l.join('\n')
 }
@@ -436,7 +557,7 @@ export function resumen(res) {
 export const codigoSalida = (res) => (res.errores.length || res.avisos.length ? 1 : 0)
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const res = await principal().catch((e) => ({ issue: null, comentario: null, simulado: false, avisos: [], errores: [`inesperado: ${mensaje(e)}`], texto: '' }))
+  const res = await principal().catch((e) => ({ issue: null, comentario: null, omitido: null, recuperados: [], simulado: false, avisos: [], errores: [`inesperado: ${mensaje(e)}`], texto: '' }))
   for (const a of res.avisos) console.error(`::warning::no pude leer ${a}`)
   for (const e of res.errores) console.error(`::warning::${e}`)
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${resumen(res)}\n`) } catch { /* sin resumen */ } }
