@@ -180,6 +180,28 @@ test('rechaza saltos, etapas inventadas y resultados vacíos', () => {
   rechaza(() => avanzar(raiz, ID, 'recepcion', 'ok'), /fuera de orden/)
 })
 
+// DF-036 · fabrica#5: con adjuntos (adjuntos/INDICE.md) la recepción no se cierra sin su resumen 00-adjuntos.md.
+const indiceAdjuntos = (raiz) => {
+  mkdirSync(join(carpetaTarea(raiz, ID), 'adjuntos'), { recursive: true })
+  escribe(raiz, join('adjuntos', 'INDICE.md'), '# Adjuntos\n| n | archivo |\n|---|---|\n| 1 | pedido.docx |\n')
+}
+
+test('DF-036 · con adjuntos, «recepcion ok» exige 00-adjuntos.md; sin adjuntos, no lo pide', () => {
+  const raiz = nuevaRaiz()
+  iniciar(raiz, ID, 'x', RAMA)
+  INFORMES.recepcion(raiz)
+  indiceAdjuntos(raiz)
+  rechaza(() => avanzar(raiz, ID, 'recepcion', 'ok'), /falta 00-adjuntos\.md: el pedido trae adjuntos .*DF-036/)
+  assert.equal(leer(raiz, ID).etapa, 'recepcion')
+  escribe(raiz, '00-adjuntos.md', '# Adjuntos\n- pedido.docx §1: resumen\n')
+  assert.equal(avanzar(raiz, ID, 'recepcion', 'ok').etapa, 'spec')
+  // Sin índice de adjuntos, la recepción se cierra como siempre.
+  const sin = nuevaRaiz()
+  iniciar(sin, ID, 'x', RAMA)
+  INFORMES.recepcion(sin)
+  assert.equal(avanzar(sin, ID, 'recepcion', 'ok').etapa, 'spec')
+})
+
 test('exige el informe de cada etapa, bien formado y de esta pasada', () => {
   const raiz = nuevaRaiz()
   llevarHasta(raiz, 'spec')
@@ -574,6 +596,16 @@ test('T2 · contrato: iniciar --tanda crea «tanda» y la recepción fija los bl
   assert.deepEqual(t.bloques[1], { k: 2, nombre: 'lista', rfs: ['RF-61', 'RF-62'], base: false, etapa: 'spec', resultado: null, vueltas: 0, causa: null, commit: null, archivos: [] })
   assert.equal(t.bloques[0].base, true)
   assert.equal(t.fase, 'specs')
+})
+
+test('DF-036 · en una tanda, la recepción con adjuntos también exige 00-adjuntos.md', () => {
+  const raiz = nuevaRaiz()
+  iniciar(raiz, ID, 'Tanda chica', RAMA, { tanda: true })
+  recepcionTanda(raiz)
+  indiceAdjuntos(raiz)
+  rechaza(() => avanzar(raiz, ID, 'recepcion', 'ok'), /falta 00-adjuntos\.md/)
+  escribe(raiz, '00-adjuntos.md', '# Adjuntos\n- pedido.docx §1: resumen\n')
+  assert.deepEqual(avanzar(raiz, ID, 'recepcion', 'ok').tanda.rfs, ['RF-60', 'RF-61', 'RF-62'])
 })
 
 test('DF-049 · una tanda sin requisitos de la Spec (solo INT-1) o con uno que el mapa no tiene se rechaza en la recepción', () => {
