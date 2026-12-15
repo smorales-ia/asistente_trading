@@ -11,10 +11,15 @@ import { fileURLToPath } from 'node:url'
 
 import { leerConfig } from './config.mjs'
 import { huella, huellaParcial } from './manifiesto.mjs'
+import { conSeccion, CUERPO_METODOLOGIA, MARCAS_CLAUDE } from './instalar.mjs'
 import { tmpLimpio } from './tmp-limpio.mjs'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const RESPONSABLE = leerConfig({ raiz: RAIZ }).config.proyecto.responsable
+const NOMBRE = leerConfig({ raiz: RAIZ }).config.proyecto.nombre
+const METODOLOGIA = '.fabrica/metodologia.md'
+const METODOLOGIA_TXT = '# Metodología de ensayo\n'
+const seccion = (base) => conSeccion(base, 'metodologia', CUERPO_METODOLOGIA, { comentario: () => MARCAS_CLAUDE })
 
 // El módulo se importa dentro de cada caso: su falta rompe cada caso por su cuenta.
 const modulo = () => import('./carril-actualizacion.mjs')
@@ -193,6 +198,35 @@ test('C7 · sin cambios o sin poder leer, falla cerrado', async () => {
 })
 
 /** git en un repo temporal, sin firma ni configuración global. */
+test('C9 · CLAUDE.md entra solo con la sección de la metodología tal como la deja el instalador (DF-112)', async () => {
+  const { evaluarActualizacion } = await modulo()
+  const conMetodologia = manifiestoTxt({ archivos: { [UNO]: huella(UNO_TXT), [METODOLOGIA]: huella(METODOLOGIA_TXT) } })
+  const propio = '# CLAUDE.md — Mío\n\n## Cómo trabajar\n1. Lo mío.\n'
+  // (a) existía: el texto del proyecto entero más la sección → entra
+  let { textos } = escenario({ manifiesto: conMetodologia, head: { [METODOLOGIA]: METODOLOGIA_TXT, 'CLAUDE.md': seccion(propio) }, base: { 'CLAUDE.md': propio } })
+  let r = evaluarActualizacion([m(UNO), a(METODOLOGIA), m('CLAUDE.md'), m(VERSION), m(MANIFIESTO), m(RESPUESTAS)], { textos })
+  assert.equal(r.ok, true, JSON.stringify(r.motivos))
+  // (a2) con CRLF en el proyecto, igual entra
+  ;({ textos } = escenario({ manifiesto: conMetodologia, head: { [METODOLOGIA]: METODOLOGIA_TXT, 'CLAUDE.md': seccion(propio).replace(/\n/g, '\r\n') }, base: { 'CLAUDE.md': propio.replace(/\n/g, '\r\n') } }))
+  r = evaluarActualizacion([m('CLAUDE.md'), m(VERSION), m(MANIFIESTO), m(RESPUESTAS)], { textos })
+  assert.equal(r.ok, true, JSON.stringify(r.motivos))
+  // (b) no existía: el título del proyecto y la sección → entra
+  ;({ textos } = escenario({ manifiesto: conMetodologia, head: { [METODOLOGIA]: METODOLOGIA_TXT, 'CLAUDE.md': seccion(`# CLAUDE.md — ${NOMBRE}\n`) } }))
+  r = evaluarActualizacion([a('CLAUDE.md'), m(VERSION), m(MANIFIESTO), m(RESPUESTAS)], { textos })
+  assert.equal(r.ok, true, JSON.stringify(r.motivos))
+  // (c) cambia algo más del archivo → no entra, y la regla lo dice sin copiar contenido
+  ;({ textos } = escenario({ manifiesto: conMetodologia, head: { [METODOLOGIA]: METODOLOGIA_TXT, 'CLAUDE.md': seccion(propio).replace('Lo mío', 'Lo otro') }, base: { 'CLAUDE.md': propio } }))
+  r = evaluarActualizacion([m('CLAUDE.md'), m(VERSION), m(MANIFIESTO), m(RESPUESTAS)], { textos })
+  assert.equal(r.ok, false)
+  assert.match(r.motivos[0].regla, /más que la sección de la metodología/)
+  assert.ok(!r.motivos[0].regla.includes('Lo otro'))
+  // (d) una versión que no trae la metodología no puede tocar CLAUDE.md
+  ;({ textos } = escenario({ head: { 'CLAUDE.md': seccion(propio) }, base: { 'CLAUDE.md': propio } }))
+  r = evaluarActualizacion([m('CLAUDE.md'), m(VERSION), m(MANIFIESTO), m(RESPUESTAS)], { textos })
+  assert.equal(r.ok, false)
+  assert.match(r.motivos[0].regla, /no trae \.fabrica\/metodologia\.md/)
+})
+
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=prueba', '-c', 'user.email=prueba@example.com', '-c', 'commit.gpgsign=false', ...args],
   { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 const escribirEn = (raiz, rel, texto) => {
