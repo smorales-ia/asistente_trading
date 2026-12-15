@@ -2,9 +2,9 @@
   "id": "69",
   "titulo": "[pedido] Backtest: la corrida usa los datos de Yahoo sembrados desde el PC (Yahoo bloquea a GitHub)",
   "rama": "fabrica/69-backtest-datos-yahoo-sembrados",
-  "etapa": "riesgo",
+  "etapa": "auditoria",
   "vueltas": 1,
-  "riesgo": null,
+  "riesgo": "alto",
   "bloqueo": null,
   "espera": null,
   "historial": [
@@ -71,6 +71,12 @@
       "etapa": "aprobacion",
       "resultado": "listo",
       "fecha": "2026-12-15T16:37:16.662Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-15T16:38:58.474Z",
       "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
     }
   ],
