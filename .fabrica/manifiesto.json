@@ -164,7 +164,7 @@
     ".github/workflows/fabrica-recoger.yml": "sha256-7yyDOB42sDAHtuB3cvDzGHCsd47vzU33sVyLB/q4wAI=",
     ".github/workflows/fabrica-relevo.yml": "sha256-JbxOopg867o+LbM5vJU0OQbwr8sh4/D5HxehBdS/sv8=",
     ".github/workflows/fabrica-vigia.yml": "sha256-Hfzy6nKqPYU/Sz+Y6J06cTHIjUwf6CADkZ8dau2tCdc=",
-    ".github/workflows/gate.yml": "sha256-ejsiiWuFFf2p7j4EXsouIF2BAjK3z41nJGOqk5ejjss=",
+    ".github/workflows/gate.yml": "sha256-UTFVYqnKHKYc8T0Cy1FhgyenlR320g1h1RJzowOR2Rw=",
     ".github/workflows/recolector.yml": "sha256-kYgorFkr+/ZQiHayOdAo0B9KVite/osR+dGcvOjnt7A=",
     "plataformas/airtable/adaptador.yml": "sha256-FlpMLEtyuZmxYikbdEHfIk1xTMslEYW6/JkQdkW5Fgs=",
     "plataformas/airtable/ficha.json": "sha256-IseuvhwxmUlBj/aOXhQEIRs+t5fbn54m2tJGG+xPBMs=",
