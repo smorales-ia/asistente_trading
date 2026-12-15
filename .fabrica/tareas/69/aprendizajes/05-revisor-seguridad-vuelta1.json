@@ -1,0 +1,131 @@
+{
+  "version": 3,
+  "issue": 69,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-15T17:15:00Z",
+  "paso": "revision-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Escala de severidad · §Candado · §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/01-spec.md", "seccion": "§3 SÍ/NO · §4 · C1–C15 · §6 riesgo de seguridad y «nunca en prd es operativo»", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/03-construccion.md", "seccion": "Archivos · Desvíos (skill vs spec)", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/04-gate.json", "seccion": "sha d767784 · 9 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/69/issue.md", "seccion": "Respuesta de Sergio (líneas 14-22): autorización acotada de --subir", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "seccion": "«un script mal apuntado escribe datos reales sin error»", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Variables (SUPABASE_PROJECT_REF no es secreto) · §Reglas · §Esta máquina", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · plataformas.datos · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/supabase.ts", "seccion": "crearCliente · cabeceras · llamar (mensajes sin clave ni cuerpo)", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/manifiesto.ts", "seccion": "actualizarManifiesto · rutaMes · carpetaSimbolo", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/verificar-datos.ts", "seccion": "recalcula sha256 de cada entrada", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/http.ts", "seccion": "mensajes de error: GET <url>: HTTP <código>", "util": "si" },
+      { "ruta": "packages/backtest/src/cli.ts", "seccion": "líneas 5-6: Supabase «solo en Actions o en el PC»", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "El agente pide leer «el archivo de docs/brain/reglas/ de la capa de servidor si el diff la toca»: no aplica aquí (el diff no toca apps/dashboard), pero sigue sin existir ese archivo en este proyecto.",
+        "donde_busco": ["docs/brain/reglas/"],
+        "respuesta_hallada_en": "docs/brain/reglas/ solo trae README.md, comandos.md y tests.md; la capa de servidor la describen las skills stack-app y plataforma-datos (ya anotado en la captura del bloque 9 de #7)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "La skill plataforma-datos reserva la clave secret a Actions, Edge Functions y n8n; la Spec (DE-12, RT-12), cli.ts en dev y el OK escrito de Sergio la permiten desde el PC: la skill quedó vieja.",
+      "sintoma": "La spec §6 y la construcción tuvieron que explicar el choque; el revisor lo vuelve a reportar como hallazgo (baja) aunque el código cumple lo que la skill protege (clave solo del entorno, nunca impresa, sin ref fijo).",
+      "causa_raiz": "La skill se escribió con la Tanda 2 en mente (UI y Edge Functions) y no recogió que el backtest corre en el PC de Sergio por DE-12/RT-12 ni que `cli.ts` ya lo dice desde RF-18.",
+      "solucion": "Hallazgo baja con la sugerencia de que el bibliotecario anote la excepción en la skill (spec §7 P2).",
+      "prevencion": "En `.claude/skills/plataforma-datos/SKILL.md` §Cómo se escribe: «la `secret` también la usan, desde el PC del responsable con Doppler config `dev`, las órdenes de `packages/backtest` que hablan con Supabase (`cli.ts`) y `datos/semilla.ts --subir` (issue #69); nunca la UI ni la nube de la fábrica».",
+      "firma": "secretos/service-role-desde-el-pc-del-responsable",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/semilla.ts", "linea": 43, "extracto": "const cliente = subir ? crearCliente(o.env, o.fetch) : null" },
+        { "ruta": "packages/backtest/src/cli.ts", "linea": 5, "extracto": "// `velas` salen a la red y `subir`, `informe`, `fixtures`, `decidir` y `corrida` hablan con Supabase: solo en Actions o en el PC, nunca en la nube de la fábrica (DE-12, RT-12, RT-08)." },
+        { "ruta": ".fabrica/tareas/69/issue.md", "linea": 18, "extracto": "Es una excepción acotada a la regla de la skill `plataforma-datos` (…), solo para este comando" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un comando que sube archivos listados en un manifiesto local debe validar cada path con la misma regla de ruta segura que la corrida, no solo por prefijo.",
+      "sintoma": "`semilla.ts:52` filtra por `startsWith('data/raw/yahoo/')` y `:60` sube `join(raiz, e.path)`; la corrida, antes de subir, pasa el manifiesto local por `pathsDelManifiesto`/`rutaSegura` (`datos-mercado.ts:124`). Un path `data/raw/yahoo/../../../x` pasaría el filtro del comando.",
+      "causa_raiz": "`rutaSegura` es privada de `corrida/datos-mercado.ts`; el comando reutilizó `subirArchivo` y `RUTA_SEMILLA` (FA-125) pero no la validación, que no estaba exportada.",
+      "solucion": "Hallazgo baja (hoy el manifiesto lo escribe solo `descargar` con rutas sanitizadas); sugerí exportar `rutaSegura` y validar antes del primer POST, con un test.",
+      "prevencion": "Regla para revisores: «toda lectura de disco guiada por un `path` que viene de un archivo (manifiesto, semilla, JSON) pasa por la misma función de ruta segura, se vaya a leer, escribir o subir; buscar `join(raiz, e.path)` o `readFileSync(join(` sin esa validación en el mismo flujo».",
+      "firma": "api/path-de-manifiesto-sin-ruta-segura-al-subir",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/semilla.ts", "linea": 52, "extracto": "const entradas = (leerManifiesto(o.raiz) ?? []).filter((e) => e.path.startsWith(PREFIJO_YAHOO))" },
+        { "ruta": "packages/backtest/src/datos/semilla.ts", "linea": 60, "extracto": "for (const e of entradas) await subirArchivo(cliente, o.raiz, e.path, 'text/csv')" },
+        { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "linea": 124, "extracto": "const paths = pathsDelManifiesto(raiz, valor, `${RUTA_MANIFIESTO} local`)" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "packages/backtest/src/datos/semilla.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: manifiesto local con una entrada `data/raw/yahoo/../../../fuera.csv` → `--subir` devuelve 1 y no hay ningún POST. Grep de apoyo: `readFileSync(join(raiz, path))` en `subirArchivo` solo alcanzable tras `rutaSegura`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un script que escribe en Supabase con la service role desde una máquina del responsable debe decir en stdout el host de destino: el ref no es secreto y es la única señal de a qué proyecto va.",
+      "sintoma": "`semilla.ts --subir` hace POST con `x-upsert` al proyecto de `SUPABASE_URL` sin nombrarlo; que sea dev depende solo de la config de Doppler con que se corra (spec §6).",
+      "causa_raiz": "La skill prohíbe fijar el ref en el código (bien), y nadie pidió la salida; DF-004 ya advierte que un script mal apuntado escribe datos reales sin error.",
+      "solucion": "Hallazgo baja con la sugerencia de imprimir `new URL(cliente.url).host` y el bucket antes del primer POST.",
+      "prevencion": "En la skill `plataforma-datos` §Nunca en tests ni en la factory: «un comando que escribe con la `secret` fuera de Actions imprime el host del proyecto (no secreto) antes de escribir».",
+      "firma": "secretos/script-con-service-role-dice-su-host",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/semilla.ts", "linea": 59, "extracto": "try { for (const e of entradas) await subirArchivo(cliente, o.raiz, e.path, 'text/csv') …" },
+        { "ruta": "docs/brain/ambientes.md", "linea": 57, "extracto": "`SUPABASE_PROJECT_REF` no es secreto, pero va igual en el environment" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: con `--subir` y el doble de Storage, `stdout` contiene `ejemplo.invalid` antes de la primera línea de subida.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Copiar entradas externas (la semilla) al manifiesto local sin recalcular su sha256 es seguro porque verificar-datos recalcula todas antes de subir: la integridad (RNF-08) se mide tras la mezcla.",
+      "sintoma": "`sembrarDelBucket` hace `actualizarManifiesto(raiz, valor as EntradaManifiesto[])` con el sha256 que trae la semilla; podía parecer que una semilla alterada pasaba sin control.",
+      "causa_raiz": "El diseño de RF-03 pone la verificación en una orden aparte (`verificar-datos`) que la corrida corre siempre antes de `subirAlBucket` (`datos-mercado.ts:144-145`).",
+      "solucion": "Sin hallazgo: lo comprobé leyendo `verificar-datos.ts:19-22` y el orden en `prepararDatos`.",
+      "prevencion": "Para el revisor: cuando un flujo mezcla entradas externas en un manifiesto con hashes, buscar dónde se recalculan y confirmar que esa orden corre antes de la escritura al bucket; si no corre, es hallazgo alto.",
+      "firma": "tests/integridad-sha256-tras-mezclar-manifiesto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03", "RF-18"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "linea": 100, "extracto": "actualizarManifiesto(raiz, valor as EntradaManifiesto[])" },
+        { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "linea": 144, "extracto": "await correrOrden(o, ['verificar-datos'])  → luego subirAlBucket" },
+        { "ruta": "packages/backtest/src/datos/verificar-datos.ts", "linea": 22, "extracto": "else if (sha256Archivo(ruta) !== e.sha256) errores.push(`el sha256 de ${e.path} no calza con el manifiesto`)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
