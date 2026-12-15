@@ -15,6 +15,9 @@ Lo que la fábrica sabe y decidió, sin depender del proyecto donde está instal
   sigue en el proyecto («no») conserva su texto y su FA es la versión general. Cada decisión con DF gana, en el proyecto,
   una línea «→ DF-nnn» que apunta aquí. El número de una FA y de una DF es el de la regla o decisión de la que sale.
 - **Cambios:** agregar, cambiar o retirar una FA o una DF pide el OK del responsable (FA-03); nunca se renumera.
+- **Lo que nace en la fábrica** (sin regla ni decisión del proyecto de origen: DF-109, DF-110, DF-111, FA-189) toma el
+  siguiente número libre de las dos numeraciones, la de la fábrica y la del proyecto de origen, no tiene fila en las
+  tablas y su archivo dice «nace en la fábrica».
 - **Respuestas (FB-12):** [respuestas.json](respuestas.json) dice qué hizo la fábrica con cada lección que le mandó un proyecto: clave = firma `dominio/tema`, valor = `FA-<n>` (una FA de reglas.md), `ficha:<nombre>` o `es tuya`. Lo escribe solo el bibliotecario de la fábrica, en el mismo commit de su propuesta del PR «Aprendizajes de la fábrica»; viaja en el manifiesto y el barrido de cada proyecto cierra sus firmas enviadas con `node scripts/fabrica/respuestas-fabrica.mjs aplicar --escribir` (lo valida `validar`).
 
 ## Reglas

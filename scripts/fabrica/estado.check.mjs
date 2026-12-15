@@ -545,6 +545,71 @@ test('informe commiteado y sin cambios = pasada anterior, aunque la hora sea nue
   assert.equal(avanzar(raiz, ID, 'construccion', 'ok').etapa, 'gate')
 })
 
+// #1129: un revisor que aprueba sin hallazgos en dos vueltas escribe el mismo JSON byte a byte. Su informe vale si la
+// captura de ESTA vuelta es nueva (sin commitear); un informe viejo con hora nueva, o con una captura que no lo prueba, no.
+/** Repo git con la tarea en «revision» de la vuelta 2 y todo lo de la vuelta 1 (informes y capturas) commiteado. */
+function revisionVuelta2() {
+  const raiz = nuevaRaiz()
+  const g = (...a) => {
+    const r = spawnSync(GIT, ['-c', 'user.name=prueba', '-c', 'user.email=prueba@ejemplo.invalid', ...a], { cwd: raiz, encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+  }
+  g('init', '-q')
+  llevarHasta(raiz, 'revision')
+  INFORMES.revision(raiz)
+  for (const x of REVISORES) captura(raiz, x, '-vuelta1')
+  avanzar(raiz, ID, 'revision', 'ok')
+  INFORMES.aprobacion(raiz, 'otra_vuelta')
+  vuelta(raiz, ID)
+  escribe(raiz, '03-construccion.md', '# Construcción · vuelta 2\n')
+  avanzar(raiz, ID, 'construccion', 'ok')
+  INFORMES.gate(raiz)
+  avanzar(raiz, ID, 'gate', 'verde')
+  g('add', '-A'); g('commit', '-q', '-m', 'hasta el gate de la vuelta 2')
+  return { raiz, g }
+}
+const REVISORES = ['seguridad', 'codigo', 'ux', 'ui']
+const captura = (r, x, sufijo, datos = { version: 3, agente: `revisor-${x}`, items: [] }) =>
+  escribe(r, join('aprendizajes', `05-revisor-${x}${sufijo}.json`), datos)
+
+test('#1129 · dos vueltas con el informe del revisor idéntico: vale con su captura nueva de la vuelta', { skip: !hayGit && 'sin git' }, () => {
+  const { raiz } = revisionVuelta2()
+  INFORMES.revision(raiz) // los 4 reescriben lo mismo, byte a byte
+  for (const x of ['seguridad', 'codigo', 'ux']) captura(raiz, x, '-vuelta2')
+  // sin la captura de ui no hay prueba de que corrió en esta vuelta: solo ese se rechaza, y el mensaje dice qué falta
+  assert.throws(() => avanzar(raiz, ID, 'revision', 'ok'), (e) =>
+    /05-rev-ui\.json es de una pasada anterior.*aprendizajes\/05-revisor-ui-vuelta2\.json/.test(e.message) && !/05-rev-(seguridad|codigo|ux)/.test(e.message))
+  captura(raiz, 'ui', '-vuelta2')
+  assert.equal(avanzar(raiz, ID, 'revision', 'ok').etapa, 'aprobacion')
+})
+
+test('#1129 · un informe viejo con hora nueva se sigue rechazando: ninguna de estas capturas prueba la vuelta', { skip: !hayGit && 'sin git' }, () => {
+  const { raiz, g } = revisionVuelta2()
+  const dir = carpetaTarea(raiz, ID)
+  const rechazados = () => { try { avanzar(raiz, ID, 'revision', 'ok'); return [] } catch (e) { return REVISORES.filter((x) => e.message.includes(`05-rev-${x}.json es de una pasada anterior`)) } }
+  const ponerHora = (nombre, ms) => utimesSync(join(dir, nombre), new Date(Date.now() + ms), new Date(Date.now() + ms))
+  // checkout nuevo: todo con hora de ahora, nada reescrito
+  for (const x of REVISORES) { ponerHora(`05-rev-${x}.json`, 5000); ponerHora(join('aprendizajes', `05-revisor-${x}-vuelta1.json`), 5000) }
+  assert.deepEqual(rechazados(), REVISORES)
+  captura(raiz, 'seguridad', '-vuelta1', { version: 3, agente: 'revisor-seguridad', items: [], fecha: 'otra' }) // de otra vuelta
+  captura(raiz, 'codigo', '-vuelta2', { version: 3, agente: 'revisor-ui', items: [] }) // de otro agente
+  captura(raiz, 'ux', '-vuelta2', '{ a medias') // ilegible
+  captura(raiz, 'ui', '-vuelta20') // 20 no es 2
+  assert.deepEqual(rechazados(), REVISORES)
+  // capturas buenas de la vuelta 2, pero ya commiteadas (sesión cortada y clon nuevo): no prueban esta pasada
+  for (const x of REVISORES) captura(raiz, x, '-vuelta2')
+  g('add', '-A'); g('commit', '-q', '-m', 'capturas de la vuelta 2')
+  for (const x of REVISORES) ponerHora(join('aprendizajes', `05-revisor-${x}-vuelta2.json`), 5000)
+  assert.deepEqual(rechazados(), REVISORES)
+  // el revisor corre de nuevo en la sesión que retoma y deja su captura con sufijo: ahora sí
+  for (const x of REVISORES) captura(raiz, x, '-vuelta2-reanudacion')
+  // …salvo el informe que nadie reescribió en esta etapa (hora vieja): la captura sola no basta
+  ponerHora('05-rev-ui.json', -3600e3)
+  assert.deepEqual(rechazados(), ['ui'])
+  INFORMES.revision(raiz)
+  assert.equal(avanzar(raiz, ID, 'revision', 'ok').etapa, 'aprobacion')
+})
+
 // ── Modo tanda (T1 · T2 · T4 · DF-041) ─────────────────────────────────────
 // Bloques como los escribe la recepción: k · Bloque · RF · Base (el primero, base: si falla, la tanda se detiene).
 const TRES = [['1', 'acceso y rol', 'RF-60', 'sí'], ['2', 'lista de solicitudes', 'RF-61', 'no'], ['3', 'detalle', 'RF-62', 'no']]
@@ -574,6 +639,23 @@ function bloqueListo(raiz) {
   INFORMES.aprobacion(raiz, 'listo', leer(raiz, ID).vueltas)
   return avanzar(raiz, ID, 'aprobacion', 'listo')
 }
+test('#1129 · en una tanda, la captura que vale es la del bloque en curso', { skip: !hayGit && 'sin git' }, () => {
+  const raiz = nuevaRaiz()
+  const g = (...a) => assert.equal(spawnSync(GIT, ['-c', 'user.name=prueba', '-c', 'user.email=prueba@ejemplo.invalid', ...a], { cwd: raiz }).status, 0)
+  g('init', '-q')
+  tandaNueva(raiz, TRES, { specs: true })
+  construir(raiz, ID)
+  INFORMES.pruebas(raiz); avanzar(raiz, ID, 'pruebas', 'rojo')
+  INFORMES.construccion(raiz); avanzar(raiz, ID, 'construccion', 'ok')
+  INFORMES.gate(raiz); avanzar(raiz, ID, 'gate', 'verde')
+  INFORMES.revision(raiz)
+  g('add', '-A'); g('commit', '-q', '-m', 'informes ya commiteados')
+  INFORMES.revision(raiz)
+  for (const x of REVISORES) { captura(raiz, x, '-vuelta1'); captura(raiz, x, '-bloque2-vuelta1') }
+  rechaza(() => avanzar(raiz, ID, 'revision', 'ok'), /falta su captura nueva aprendizajes\/05-revisor-codigo-bloque1-vuelta1\.json/)
+  for (const x of REVISORES) captura(raiz, x, '-bloque1-vuelta1')
+  assert.equal(avanzar(raiz, ID, 'revision', 'ok').etapa, 'aprobacion')
+})
 const archivosDe = (raiz) => readdirSync(carpetaTarea(raiz, ID)).sort()
 
 test('T2 · contrato: iniciar --tanda crea «tanda» y la recepción fija los bloques de su tabla', () => {
