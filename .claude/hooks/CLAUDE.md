@@ -18,7 +18,7 @@
   lo bloquea (reglas RO de comandos: `docs/brain/reglas/comandos.md`). Pruebas: `pnpm test:hooks` (runner de Node, sin
   dependencias); los comandos peligrosos de ejemplo llevan una «~» en la palabra clave para que el guardia no bloquee su archivo.
 - «Sin humano» lo decide `sin-humano.mjs`: la nube (`CLAUDE_CODE_REMOTE=true`) o el motor de respaldo de GitHub Actions
-  (`FABRICA_SIN_HUMANO=1`, solo en su paso `claude`; nunca `GITHUB_ACTIONS`, que también es el gate · [ADR-060](../../docs/brain/decisiones/ADR-060-motor-de-respaldo-entre-cuentas.md)).
+  (`FABRICA_SIN_HUMANO=1`, en su paso `claude`, o puesta por el responsable en el entorno de su PC cuando no va a estar · [DF-111](../../.fabrica/brain/decisiones/DF-111-interaccion-nula-del-responsable.md); nunca `GITHUB_ACTIONS`, que también es el gate · [ADR-060](../../docs/brain/decisiones/ADR-060-motor-de-respaldo-entre-cuentas.md)).
   Así actúan `nube-sin-preguntas.mjs`, `nube-sin-permisos.mjs` (PermissionRequest: niega con JSON, este evento ignora
   `exit 2`) y `cierre-director.mjs` (Stop); `doppler-env.mjs` y `deps-nube.mjs` (sin `node_modules`, `pnpm install`; #570) solo en la nube.
   `cierre-constructor.mjs` (SubagentStop del constructor) y `resumir-salida.mjs` (PostToolUse de Bash) actúan en

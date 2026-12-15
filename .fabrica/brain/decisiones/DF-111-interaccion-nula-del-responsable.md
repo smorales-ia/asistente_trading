@@ -54,3 +54,26 @@ Llega con la actualización (1.1.11). Cada proyecto la refleja además en la sec
 final), porque ese archivo lo lee también una sesión manual que no carga la skill `fabrica`. Para que una sesión del PC
 no se detenga por permisos, la configuración de permisos y hooks del proyecto (`.claude/settings.json`) debe permitir lo
 que la fábrica hace sola; una regla escrita no quita un prompt de permiso, la configuración sí.
+
+
+## Permisos del PC (1.1.13)
+
+Los hooks ya sabían trabajar sin humano, pero solo en la nube: en el PC cada pedido de permiso abría el diálogo de siempre y
+la sesión esperaba horas. Desde 1.1.13, con el OK del responsable del 14-dic-2026:
+
+- **`permissions` del `settings.json` que trae la fábrica** (`fuente/.claude/settings.json`, para un proyecto nuevo) permite
+  además de `pnpm`, `git` y `node`: `gh pr` (create, view, list, checks, diff, comment, ready, edit), `gh issue` (create,
+  view, list, comment), `gh run` (list, view) y `Edit(/**)` (todo archivo del proyecto; `Edit` rige también para Write), con
+  el gemelo `PowerShell(...)` de cada regla `Bash(...)` porque el PC es Windows. `deny` suma los gemelos PowerShell de lo ya
+  negado (push a protegidas, `gh pr merge`, `doppler`) y `Edit(**/.env*)`. `ask` deja con pregunta lo que FA-140 exige con
+  OK en el mismo turno aunque esté permitido editar: `.claude/**` y `.github/**` (un `deny` no se puede abrir con un OK;
+  un `ask` sí). `permissions` es **lo propio del proyecto**: el instalador lo conserva al actualizar (DF-028), así que un
+  proyecto que ya existe lo adopta con un PR propio a su `settings.json`, no con la actualización.
+- **La señal `FABRICA_SIN_HUMANO=1` vale también en el PC**, puesta por el responsable en el entorno de su sesión (por
+  ejemplo en `env` de su `~/.claude/settings.json`) cuando no va a estar: `nube-sin-preguntas.mjs` bloquea toda pregunta y
+  `nube-sin-permisos.mjs` niega lo que no esté en `allow`, así el paso queda BLOQUEADO y la tarea sigue con lo demás (FA-189)
+  en vez de esperar. `cierre-director.mjs` y `remoto-al-dia.mjs` también la ven: exigen commit y push al cerrar y traen el
+  remoto al arrancar, que es lo que se quiere en una sesión sin nadie. `doppler-env.mjs` y `memoria-pendiente.mjs` siguen
+  mirando solo `CLAUDE_CODE_REMOTE`. El código no cambió: solo el comentario de `sin-humano.mjs` y la guía de hooks.
+- Lo que sigue cerrado: `gh pr merge`, push o force-push a protegidas, `.env*` y el gestor de secretos, publicar una versión
+  de la fábrica (DF-016). Lo prueba `permisos-pc.check.mjs` (solo en el repo de la fábrica, sobre `fuente/`).
