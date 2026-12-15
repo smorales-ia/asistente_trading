@@ -1,55 +1,49 @@
 {
   "version": 3,
-  "issue": 69,
   "agente": "recepcion",
   "modelo": "claude-haiku-5-5",
-  "fecha": "2026-12-15T15:30:00Z",
+  "fecha": "2026-12-15T16:30:00Z",
   "paso": "recepcion",
+  "issue": 69,
   "lecturas": {
     "archivos": [
-      { "ruta": "CLAUDE.md", "seccion": "Cosas que Claude Code NO debe hacer / Arquitectura de datos", "util": "si" },
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques (backtest)", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-03, RF-18, §7.1, RNF-06, RNF-08, RT-12, D-11", "util": "si" },
-      { "ruta": "docs/brain/decisiones/ADR-002-backtest-en-typescript.md", "util": "parcial" },
-      { "ruta": "docs/brain/reglas/tests.md", "util": "no" },
-      { "ruta": "docs/brain/reglas/comandos.md", "util": "no" },
-      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Producto y quién decide · Una RF por tarea", "util": "si" },
-      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Cómo se escribe · Nunca en tests", "util": "si" },
-      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Paquetes", "util": "si" },
-      { "ruta": ".claude/skills/leer-spec/SKILL.md", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "interfaces", "util": "si" },
-      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
-      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" }
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Candado, Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cosas que Claude Code NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/issue.md", "seccion": "Cuerpo", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "El backtest packages/backtest", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-03, RF-18, RF-04, RNF-06, RNF-07, RNF-08, RT-12, D-11", "util": "si" },
+      { "ruta": "docs/brain/reglas/README.md", "seccion": "índice RO", "util": "no" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Nunca en tests ni en la factory; Cómo se escribe", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "seccion": "cabecera y rutaSegura", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/00-recepcion.md", "seccion": "previo, con BLOQUEADO antiguo", "util": "parcial" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿En qué fila del mapa está DE-12?",
-        "donde_busco": ["docs/brain/spec-mapa.md (Grep ^| DE-12)", "docs/brain/INDICE.md"],
-        "respuesta_hallada_en": "docs/_md/Radar_Especificacion_Proyecto_v1_2_1.md línea 169 (§2.3)"
-      },
-      {
-        "pregunta": "¿Qué RO-xx aplican a los tests del backtest?",
-        "donde_busco": ["docs/brain/reglas/tests.md (Grep RO-[0-9]+)", "docs/brain/reglas/README.md"],
-        "respuesta_hallada_en": ""
+        "pregunta": "¿Dónde está DE-12 en el mapa de la Spec?",
+        "donde_busco": ["docs/brain/spec-mapa.md", "Grep ^\\| DE-12"],
+        "respuesta_hallada_en": "Spec línea 169 (§2.3); el mapa no tiene fila para DE-12"
       }
     ]
   },
   "items": [
     {
       "id": "recepcion-01",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "El issue pide subir al bucket desde el PC con la clave secreta; la skill plataforma-datos la reserva a Actions, Edge Functions y n8n.",
-      "firma": "secretos/clave-service-fuera-de-actions",
+      "tipo": "regla_contradictoria",
+      "resumen": "El issue autoriza a Sergio que la clave secreta se use en su PC; la skill plataforma-datos la reserva a Edge, n8n y Actions.",
+      "sintoma": "Un BLOQUEADO de decisión de producto de una vuelta anterior, ya contestado por Sergio en el issue.",
+      "causa_raiz": "La skill de proyecto y el OK del dueño del producto no tienen regla de precedencia escrita para una excepción acotada.",
+      "solucion": "Se reporta como excepción acotada con cita; no se bloquea.",
+      "prevencion": "Escribir en la skill plataforma-datos la excepción de carga manual de semillas, si Sergio la quiere permanente.",
+      "alcance": "proyecto",
+      "firma": "secretos/clave-service-role-pc",
       "evidencia": [
-        { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "extracto": "la secret/service role solo en Edge Functions, n8n y GitHub Actions" },
-        { "ruta": ".fabrica/tareas/69/issue.md", "extracto": "--subir ... leyendo SUPABASE_SECRET_KEY del entorno" }
+        { "ruta": ".fabrica/tareas/69/issue.md", "linea": 16, "extracto": "Sí: permito subir la semilla de Yahoo ... desde mi PC con SUPABASE_SECRET_KEY" },
+        { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "extracto": "la secret/service role solo en Edge Functions, n8n y GitHub Actions" }
       ],
-      "destino_sugerido": "issue_producto",
+      "destino_sugerido": "ninguno",
       "verificable_con_codigo": false,
       "severidad": "media",
-      "confianza": "medida",
-      "alcance": "proyecto"
+      "confianza": "medida"
     }
   ]
 }

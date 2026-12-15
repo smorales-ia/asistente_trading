@@ -1,5 +1,3 @@
-BLOQUEADO: decisión de producto — ¿permites subir la semilla de Yahoo al bucket `datos-mercado` desde tu PC con `SUPABASE_SECRET_KEY` (`--subir`)? La skill `plataforma-datos` reserva la clave secreta a Edge Functions, n8n y GitHub Actions; si no, la carga queda fuera de esta tarea y lo demás se construye igual.
-
 # Recepción · tarea 69 · Backtest: la corrida usa los datos de Yahoo sembrados desde el PC
 
 - **Interfaz:** IF-01 (Backtest)
@@ -27,17 +25,17 @@ BLOQUEADO: decisión de producto — ¿permites subir la semilla de Yahoo al buc
 | `packages/backtest/src/datos/yahoo.ts` | existe | Descargador que la semilla reutiliza (mismas rutas, sha256 y filas) |
 | `packages/backtest/src/datos/manifiesto.ts` | existe | Filas del `data/manifest.json` que incluyen los archivos sembrados |
 
-Fuera de alcance según el issue: `packages/backtest/config/**`, `.github/**`, la firma del pre-registro.
+Fuera de alcance según el issue: `packages/backtest/config/**`, `.github/**`, la firma del pre-registro, otras fuentes.
 
 ## Pedidos hermanos
 Ninguno. El issue no nombra otro pedido.
 
 ## Riesgo previsible
-Bajo o medio. Ninguna ruta de nivel alto del contrato. Sube a medio si el diff pasa de `frenos.limite_lineas_riesgo`. Revisor de seguridad: la semilla con `--subir` lee la clave secreta; la regla de la skill decide (ver Dudas).
+Bajo o medio. Ninguna ruta de nivel alto del contrato (`packages/backtest/config/**` queda fuera). Sube a medio si el diff pasa de `frenos.limite_lineas_riesgo`. Revisor de seguridad: `semilla.ts` con `--subir` lee `SUPABASE_SECRET_KEY` del entorno; ver Dudas.
 
 ## Dudas
-- **Clave secreta fuera de Actions (bloqueante, ver arriba).** `--subir` pide `SUPABASE_SECRET_KEY` en el PC de Sergio. Choca con `plataforma-datos` (la clave solo en Edge Functions, n8n y Actions) y con CLAUDE.md (secretos en Doppler, nunca impresos). La skill gana. Sin esa decisión, el redactor puede construir solo la descarga local (sin `--subir`), pero «Listo cuando» (subir al bucket) no se cumple.
-- **Dos piezas, dos RF.** El issue toca RF-03 (semilla en `datos-mercado.ts`) y RF-18 (la corrida en Actions) más el punto de entrada nuevo. Según `reglas-proyecto`, una RF por tarea: propongo partirlo en (a) semilla en la corrida (RF-18) y (b) comando de siembra desde PC (RF-03).
+- **Clave secreta fuera de Actions (choque con la skill).** El issue trae el OK escrito de Sergio (15-dic-2026): `--subir` desde su PC con `SUPABASE_SECRET_KEY`, solo para el comando de la semilla y solo a `datos-mercado` de `iapro-dev`. Eso choca con `plataforma-datos` (la clave `secret` solo en Edge Functions, n8n y GitHub Actions). No es un bloqueo de producto porque el dueño ya lo autorizó por escrito en el issue; se reporta como excepción acotada. El redactor la deja escrita en «Alcance» con esa cita, y el revisor-seguridad la revisa: la clave solo se lee del entorno, nunca se imprime ni va a un archivo ni a un test.
+- **Dos piezas, dos RF.** El issue toca RF-03 (semilla en `datos-mercado.ts`, ya construida en la descarga) y RF-18 (la corrida en Actions) más el punto de entrada nuevo de la siembra. Según `reglas-proyecto`, una RF por tarea: propongo partirlo en (a) semilla en la corrida (RF-18) y (b) comando de siembra desde PC (RF-03). Si `<responsable>` prefiere una sola tarea, el redactor la escribe como dos bloques y lo deja anotado.
 - **Sin fila de DE-12 en el mapa.** Está en la Spec, línea 169 (§2.3); el redactor la cita por esa línea.
 - **Fuente de la semilla.** El issue pide que sea genérica por fuente. La tabla de fuentes (`datos/fuentes.ts`) no se toca, solo se lee.
 - **Node 22 sin dependencias.** `yahoo.ts` y sus imports deben poder correr con `node` solo; el redactor lo verifica al leer las rutas de importación.

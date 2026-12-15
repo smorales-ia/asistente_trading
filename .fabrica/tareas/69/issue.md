@@ -6,11 +6,21 @@
 
 - **Etiquetas:** fabrica, pedido
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2026-12-15T15:23:09Z
+- **Recibido:** 2026-12-15T16:08:38Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 
 ````text
+## Respuesta de Sergio (15-dic-2026)
+
+**Sí:** permito subir la semilla de Yahoo al bucket `datos-mercado` desde mi PC con `SUPABASE_SECRET_KEY` (`--subir`). Construye las dos piezas, con `--subir` incluido.
+
+Es una excepción acotada a la regla de la skill `plataforma-datos` («la `secret`/service role solo en Edge Functions, n8n y GitHub Actions»), solo para este comando:
+- solo el comando de la semilla (`node packages/backtest/src/datos/semilla.ts <fuente> --subir`), corrido a mano desde mi PC;
+- solo escribe en el bucket `datos-mercado` de `iapro-dev`, nunca en prd;
+- la clave sale del entorno (Doppler, proyecto `iapro`), nunca se escribe en un archivo ni se imprime (RNF-06); sin ella, `--subir` sale en 1 sin escribir nada;
+- los tests siguen con mocks, sin red ni Storage real (DE-12, RT-08).
+
 ## Qué se necesita
 
 La corrida relanzada el 15-dic-2026 (`modo=automatica`, [run 49558967656](https://github.com/smorales-ia/asistente_trading/actions/runs/49558967656)) se cayó igual que la del 5-dic, en el primer pedido a Yahoo, **ya con el arreglo del #46** (un pedido por serie y esperas largas):
