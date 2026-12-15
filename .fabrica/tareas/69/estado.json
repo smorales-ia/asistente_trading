@@ -2,15 +2,15 @@
   "id": "69",
   "titulo": "[pedido] Backtest: la corrida usa los datos de Yahoo sembrados desde el PC (Yahoo bloquea a GitHub)",
   "rama": "fabrica/69-backtest-datos-yahoo-sembrados",
-  "etapa": "bloqueada",
+  "etapa": "recepcion",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": {
-    "etapa": "recepcion",
-    "motivo": "recepcion: decisión de producto — ¿permites subir la semilla de Yahoo al bucket datos-mercado desde tu PC con SUPABASE_SECRET_KEY (--subir)? La skill plataforma-datos reserva la clave secreta a Edge Functions, n8n y GitHub Actions",
-    "fecha": "2026-12-15T15:24:22.309Z"
+  "bloqueo": null,
+  "espera": {
+    "motivo": "relevo de sesión · desbloqueada: Sergio respondió en el issue #69 el 15-dic-2026: sí a subir la semilla con --subir desde su PC (excepción acotada a la skill plataforma-datos, solo bucket datos-mercado de iapro-dev)",
+    "desde": "2026-12-15T16:03:37.696Z",
+    "ultima": "2026-12-15T16:03:37.696Z"
   },
-  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -23,6 +23,22 @@
       "resultado": "BLOQUEADO: recepcion: decisión de producto — ¿permites subir la semilla de Yahoo al bucket datos-mercado desde tu PC con SUPABASE_SECRET_KEY (--subir)? La skill plataforma-datos reserva la clave secreta a Edge Functions, n8n y GitHub Actions",
       "fecha": "2026-12-15T15:24:22.309Z",
       "sesion": "cse_012gisQLa2sm4uUUZXL7vH2W"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "desbloqueada: Sergio respondió en el issue #69 el 15-dic-2026: sí a subir la semilla con --subir desde su PC (excepción acotada a la skill plataforma-datos, solo bucket datos-mercado de iapro-dev)",
+      "fecha": "2026-12-15T16:03:37.696Z"
+    }
+  ],
+  "desbloqueos": [
+    {
+      "fecha": "2026-12-15T16:03:37.696Z",
+      "arreglo": "Sergio respondió en el issue #69 el 15-dic-2026: sí a subir la semilla con --subir desde su PC (excepción acotada a la skill plataforma-datos, solo bucket datos-mercado de iapro-dev)",
+      "bloqueo": {
+        "etapa": "recepcion",
+        "motivo": "recepcion: decisión de producto — ¿permites subir la semilla de Yahoo al bucket datos-mercado desde tu PC con SUPABASE_SECRET_KEY (--subir)? La skill plataforma-datos reserva la clave secreta a Edge Functions, n8n y GitHub Actions",
+        "fecha": "2026-12-15T15:24:22.309Z"
+      }
     }
   ]
 }
