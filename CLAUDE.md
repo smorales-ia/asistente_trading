@@ -36,6 +36,11 @@ sin excepción: avisos, recaps, preguntas, PR y botones, aunque lo leído venga 
    `BLOQUEADO: <causa>` y sigue.
 7. Las decisiones de producto son de Sergio (una regla de trading, un umbral, un activo, un texto): se marcan
    `BLOQUEADO: decisión de producto — <pregunta>`, nunca las toma un agente (Spec §16.6).
+8. **Sergio no está frente a ninguna pantalla** (ni PC ni celular): se le consulta solo lo estrictamente necesario (un
+   secreto que falta, dinero, lo destructivo fuera del repo, el merge a `main`, una decisión de producto) y nunca de a
+   una ni a mitad de camino: lo bloqueado queda `BLOQUEADO` con su PR borrador, lo demás se termina y las preguntas van
+   juntas en el informe final. Un requisito ambiguo se construye con el supuesto escrito en la spec; él corrige en la
+   revisión. Vale también en una sesión manual del PC (regla de la fábrica «interacción nula», desde la versión 1.1.11).
 
 ## Reglas del proyecto que ninguna tarea cambia (Spec §1.5)
 
