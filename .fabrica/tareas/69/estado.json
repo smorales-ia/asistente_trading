@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · desbloqueada: Sergio respondió en el issue #69 el 15-dic-2026: sí a subir la semilla con --subir desde su PC (excepción acotada a la skill plataforma-datos, solo bucket datos-mercado de iapro-dev)",
-    "desde": "2026-12-15T16:03:37.696Z",
-    "ultima": "2026-12-15T16:03:37.696Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -28,6 +24,12 @@
       "etapa": "recepcion",
       "resultado": "desbloqueada: Sergio respondió en el issue #69 el 15-dic-2026: sí a subir la semilla con --subir desde su PC (excepción acotada a la skill plataforma-datos, solo bucket datos-mercado de iapro-dev)",
       "fecha": "2026-12-15T16:03:37.696Z"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "reanudada",
+      "fecha": "2026-12-15T16:08:19.761Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
     }
   ],
   "desbloqueos": [
