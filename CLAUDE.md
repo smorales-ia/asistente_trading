@@ -103,3 +103,8 @@ Scope: `backtest` para IF-01, `radar` para IF-02 y para todo lo demás. Tipos: `
   (`docs/CLAUDE.md` §Bitácora). **Nunca** escribir `docs/aprendizajes.md`: lo escribe solo el bibliotecario.
 - Marcarle a Sergio, en pantalla, el botón exacto que debe apretar (merge, secreto, variable, inicio de sesión); él
   solo pega secretos y aprieta el último botón.
+
+<!-- fabrica · metodologia · inicio (la pone instalar.mjs; se cambia en .fabrica/metodologia.md por PR a la fábrica, no aquí) -->
+## Metodología de trabajo del responsable (fábrica · DF-111 · DF-112)
+@.fabrica/metodologia.md
+<!-- fabrica · metodologia · fin -->
