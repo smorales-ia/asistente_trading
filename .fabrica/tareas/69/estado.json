@@ -2,16 +2,26 @@
   "id": "69",
   "titulo": "[pedido] Backtest: la corrida usa los datos de Yahoo sembrados desde el PC (Yahoo bloquea a GitHub)",
   "rama": "fabrica/69-backtest-datos-yahoo-sembrados",
-  "etapa": "recepcion",
+  "etapa": "bloqueada",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "recepcion",
+    "motivo": "recepcion: decisión de producto — ¿permites subir la semilla de Yahoo al bucket datos-mercado desde tu PC con SUPABASE_SECRET_KEY (--subir)? La skill plataforma-datos reserva la clave secreta a Edge Functions, n8n y GitHub Actions",
+    "fecha": "2026-12-15T15:24:22.309Z"
+  },
   "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
       "resultado": "iniciada",
       "fecha": "2026-12-15T15:23:07.863Z",
+      "sesion": "cse_012gisQLa2sm4uUUZXL7vH2W"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "BLOQUEADO: recepcion: decisión de producto — ¿permites subir la semilla de Yahoo al bucket datos-mercado desde tu PC con SUPABASE_SECRET_KEY (--subir)? La skill plataforma-datos reserva la clave secreta a Edge Functions, n8n y GitHub Actions",
+      "fecha": "2026-12-15T15:24:22.309Z",
       "sesion": "cse_012gisQLa2sm4uUUZXL7vH2W"
     }
   ]

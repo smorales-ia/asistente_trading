@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 69,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQLa2sm4uUUZXL7vH2W",
+  "fecha": "2026-12-15T15:30:00Z",
+  "paso": "recepcion",
+  "operacion": {
+    "minutos": 8,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Un pedido que sube datos a Storage desde el PC con la clave secreta choca con la skill plataforma-datos (la clave secreta solo en Edge Functions, n8n y Actions): la recepción lo bloquea como decisión de producto antes de gastar spec y pruebas.",
+      "firma": "datos/clave-secreta-desde-el-pc",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 69 recepcion ok", "extracto": "00-recepcion.md declara BLOQUEADO: usa «bloquear» con su motivo" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

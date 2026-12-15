@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 69,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-15T15:30:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cosas que Claude Code NO debe hacer / Arquitectura de datos", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques (backtest)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-03, RF-18, §7.1, RNF-06, RNF-08, RT-12, D-11", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-002-backtest-en-typescript.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "no" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Producto y quién decide · Una RF por tarea", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Cómo se escribe · Nunca en tests", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Paquetes", "util": "si" },
+      { "ruta": ".claude/skills/leer-spec/SKILL.md", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "interfaces", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿En qué fila del mapa está DE-12?",
+        "donde_busco": ["docs/brain/spec-mapa.md (Grep ^| DE-12)", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "docs/_md/Radar_Especificacion_Proyecto_v1_2_1.md línea 169 (§2.3)"
+      },
+      {
+        "pregunta": "¿Qué RO-xx aplican a los tests del backtest?",
+        "donde_busco": ["docs/brain/reglas/tests.md (Grep RO-[0-9]+)", "docs/brain/reglas/README.md"],
+        "respuesta_hallada_en": ""
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El issue pide subir al bucket desde el PC con la clave secreta; la skill plataforma-datos la reserva a Actions, Edge Functions y n8n.",
+      "firma": "secretos/clave-service-fuera-de-actions",
+      "evidencia": [
+        { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "extracto": "la secret/service role solo en Edge Functions, n8n y GitHub Actions" },
+        { "ruta": ".fabrica/tareas/69/issue.md", "extracto": "--subir ... leyendo SUPABASE_SECRET_KEY del entorno" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}
