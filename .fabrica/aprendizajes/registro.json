@@ -1,7 +1,7 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-12-12",
+  "actualizado": "2026-12-15",
   "tareas_procesadas": [
     7,
     29,
@@ -15,9 +15,9 @@
     "2026-11-27-fa137-exclude-dir"
   ],
   "barrido": {
-    "version_fabrica": "1.1.8",
-    "ultimo": "2026-12-12",
-    "ultimo_completo": "2026-12-12"
+    "version_fabrica": "1.1.12",
+    "ultimo": "2026-12-15",
+    "ultimo_completo": "2026-12-15"
   },
   "firmas": {
     "fabrica/ro-03": {
@@ -3986,7 +3986,7 @@
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-12",
+    "fecha": "2026-12-15",
     "ventana_tareas": 6,
     "vueltas_promedio_aprobador": 1,
     "vueltas_extra_promedio": 0,
@@ -3996,10 +3996,10 @@
     "no_encontrado_por_tarea": 12.17,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
-      "puntaje": 0.765,
-      "factory": 0.8,
-      "proyecto": 0.75,
-      "fecha": "2026-12-12"
+      "puntaje": 0.864,
+      "factory": 1,
+      "proyecto": 0.824,
+      "fecha": "2026-12-15"
     },
     "fugas": 5,
     "fabrica": {
@@ -4008,7 +4008,7 @@
       "fugas_fa": 5
     },
     "anterior": {
-      "fecha": "2026-12-08",
+      "fecha": "2026-12-12",
       "ventana_tareas": 6,
       "vueltas_promedio_aprobador": 1,
       "vueltas_extra_promedio": 0,
@@ -4019,13 +4019,13 @@
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
         "puntaje": 0.765,
-        "factory": 0.6,
-        "proyecto": 0.833,
-        "fecha": "2026-12-08"
+        "factory": 0.8,
+        "proyecto": 0.75,
+        "fecha": "2026-12-12"
       },
       "fugas": 5,
       "fabrica": {
-        "enviadas": 34,
+        "enviadas": 38,
         "respondidas": 23,
         "fugas_fa": 5
       }
@@ -4035,7 +4035,7 @@
       "gates_rojos_por_tarea": "=",
       "fugas_30d": "=",
       "no_encontrado_por_tarea": "=",
-      "bateria_ciega": "="
+      "bateria_ciega": "↑ mejor"
     },
     "historial": [
       {},
@@ -4196,6 +4196,29 @@
         "fugas": 5,
         "fabrica": {
           "enviadas": 34,
+          "respondidas": 23,
+          "fugas_fa": 5
+        }
+      },
+      {
+        "fecha": "2026-12-12",
+        "ventana_tareas": 6,
+        "vueltas_promedio_aprobador": 1,
+        "vueltas_extra_promedio": 0,
+        "gates_rojos_por_tarea": 0.5,
+        "auditorias_falla": 0,
+        "fugas_30d": 2,
+        "no_encontrado_por_tarea": 12.17,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.765,
+          "factory": 0.8,
+          "proyecto": 0.75,
+          "fecha": "2026-12-12"
+        },
+        "fugas": 5,
+        "fabrica": {
+          "enviadas": 38,
           "respondidas": 23,
           "fugas_fa": 5
         }
