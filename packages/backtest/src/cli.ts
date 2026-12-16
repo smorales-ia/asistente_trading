@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { CARPETA_CONFIG } from './config.ts'
 import { ejecutarCorrida } from './corrida/orquestar.ts'
 import { descargar, type OpcionesDescarga } from './datos/descargar.ts'
+import { leerManifiesto } from './datos/manifiesto.ts'
 import { verificarDatos } from './datos/verificar-datos.ts'
 import { ejecutarDecidir } from './decision/aplicar.ts'
 import { actualizarEventos } from './eventos/eventos.ts'
@@ -39,7 +40,11 @@ async function ordenDescargar(args: readonly string[]): Promise<Resultado> {
   }
   try {
     await descargar(fuente ?? '', { raiz: RAIZ, ...banderas, fetch: globalThis.fetch, sleep: dormir, ahora: () => new Date() })
-    return { codigo: 0, stdout: `descargar: ${fuente} al día (data/manifest.json)\n`, stderr: '' }
+    // Cuántos archivos de la fuente quedaron en el manifiesto. El mensaje de antes decía «al día» pase lo que pase, así
+    // que un log de la corrida no dejaba distinguir «bajó todo» de «no había nada que bajar»: con el 429 de Yahoo
+    // (PR #76) eso costó una hora de diagnóstico sobre una pista falsa.
+    const cuantos = (leerManifiesto(RAIZ) ?? []).filter((e) => e.path.startsWith(`data/raw/${fuente}/`)).length
+    return { codigo: 0, stdout: `descargar: ${fuente} listo · ${cuantos} archivo(s) en data/manifest.json\n`, stderr: '' }
   } catch (e) {
     return { codigo: 1, stdout: '', stderr: `${(e as Error).message}\n` }
   }
