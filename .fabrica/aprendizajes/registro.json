@@ -4033,7 +4033,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "bitacora",
-      "destino_actual": "bitácora 2026-12-16 (tarea #69) · propuesta [.claude] en el PR «Aprendizajes · reglas» (skill plataforma-datos §Proyectos y ambientes: excepción del PC para la CLI del backtest)",
+      "destino_actual": "bitácora 2026-12-16 (tarea #69) · puntero [índice] en el PR «Aprendizajes · reglas» (fila de secretos de INDICE.md, BC-30) · la excepción en la skill plataforma-datos queda como Duda para Sergio (la nube no puede editar .claude/)",
       "nota": "Costo alto: secreto, recepción bloqueada 46 min y riesgo alto; seis agentes reportaron el mismo choque. Contradicción Spec (DE-12 l.169, RT-12 l.855) contra skill: se corrige la skill (menor autoridad)."
     },
     "secretos/clave-service-role-fuera-de-actions": {
@@ -4054,7 +4054,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "bitacora",
-      "destino_actual": "bitácora 2026-12-16 (tarea #69) · propuesta [.claude] en el PR «Aprendizajes · reglas» (skill plataforma-datos §Qué mira cada agente · revisor-riesgo)",
+      "destino_actual": "bitácora 2026-12-16 (tarea #69) · Duda para Sergio: línea para el revisor de riesgo en la skill plataforma-datos (la nube no puede editar .claude/)",
       "nota": "riesgo.mjs clasifica por ruta y dio «bajo» a semilla.ts, que lee la clave secret y escribe en Storage. Mirar el contenido del diff sería un cambio de scripts/fabrica/riesgo.mjs (archivo del manifiesto: no se pide desde esta copia); aquí queda como juicio escrito para el revisor de riesgo."
     },
     "factory/riesgo-camino-de-datos-de-la-corrida": {

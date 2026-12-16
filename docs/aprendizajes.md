@@ -202,3 +202,6 @@ batería); issues pedidos `factory/riesgo-camino-de-datos-de-la-corrida` (regla 
 `packages/backtest/src/corrida/**`) y `api/path-de-manifiesto-sin-ruta-segura-al-subir` (ruta segura y host en
 `semilla.ts`, con test). En espera: si la corrida vuelve a pedir a Yahoo un mes vacío (los meses sin datos no viajan en
 la semilla), pasa a pregunta para Sergio.
+**Nota del barrido (16-dic-2026):** la nube no pudo editar `.claude/skills/plataforma-datos/SKILL.md` (permiso negado);
+los dos cambios de la skill quedaron como preguntas para Sergio en el PR «Aprendizajes · reglas», y el índice recibió
+el puntero a DE-12 y RT-12.
