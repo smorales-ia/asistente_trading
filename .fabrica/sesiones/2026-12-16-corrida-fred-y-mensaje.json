@@ -8,7 +8,7 @@
   "modelo": "claude-opus-5",
   "fecha": "2026-12-16T20:30:00Z",
   "paso": "cierre",
-  "pr": "https://github.com/smorales-ia/asistente_trading/pull/77",
+  "pr": "https://github.com/smorales-ia/asistente_trading/pull/78",
   "lecturas": {
     "archivos": [
       "packages/backtest/src/cli.ts",
