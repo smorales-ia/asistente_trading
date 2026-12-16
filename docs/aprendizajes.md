@@ -176,3 +176,29 @@ FRED (FA-125) sin tocar `descargar.ts`; la marca resultó reversible (fuera de g
 sea error, con su test); al buzón `spec/locador-verifica-describe`. Quedan para el carril reglas, cuando el PR
 «Aprendizajes · reglas» baje de 10 propuestas, cómo nombrar los casos de un fix en un test ajeno (`reglas/tests.md`) y
 si `meses-sin-datos.json` persiste entre corridas (índice y batería).
+
+### 2026-12-16 — #69 (RF-03 · RF-18): la corrida usa la semilla de Yahoo subida desde el PC
+**Contexto:** barrido completo con la tarea #69 (Yahoo bloquea a GitHub; Sergio baja los datos en su PC y los sube al
+bucket `datos-mercado` de `iapro-dev`, y la corrida los siembra antes de descargar; cerrada el 15-dic-2026).
+`recolectar-senales.mjs tarea 69`: 1 vuelta, gate verde a la primera, 5 hallazgos bajos, riesgo alto (por juicio),
+auditoría PASA, 11 capturas válidas, 20 ítems, 5 lecturas sin encontrar; 82 min, de ellos 46 en recepción (esperando
+la respuesta de Sergio).
+**Inconveniente:** (1) la recepción se bloqueó como decisión de producto porque la skill `plataforma-datos` reserva la
+clave `secret` a Edge Functions, n8n y Actions, mientras la Spec (DE-12, línea 169; RT-12, línea 855) y `cli.ts`
+(línea 5) ya admiten el PC para el backtest; seis agentes reportaron el mismo choque; (2) `riesgo.mjs` dio «bajo» a un
+comando que usa esa clave y escribe en Storage (el revisor lo subió a alto por juicio, sin regla que lo diga); (3) el
+issue suponía que bastaba copiar los archivos a `data/raw`, pero el caché exige también la entrada en
+`data/manifest.json` (`descargar.ts`, línea 69); (4) dos hallazgos bajos quedaron en `semilla.ts`: las rutas del
+manifiesto se filtran solo por prefijo (línea 52) y no se dice a qué proyecto se sube antes de subir (línea 59);
+(5) DE-12 no tiene fila propia en `spec-mapa.md` (está dentro de la fila §2.3).
+**Causa raíz:** la skill se escribió pensando en la app y las Edge Functions, no en la CLI del backtest; el contrato de
+riesgo clasifica por ruta y no mira qué secreto lee el código; `rutaSegura` es privada de `corrida/datos-mercado.ts`.
+**Solución aplicada:** Sergio autorizó por escrito en el issue la subida con `--subir`, acotada a `datos-mercado` de
+`iapro-dev`; la spec aplicó la Spec por sobre la skill y lo reportó; el constructor reutilizó `subirArchivo`,
+`descargar` y `textoManifiesto` (FA-125); la integridad la sigue midiendo `verificar-datos`, que recalcula cada sha256.
+**Prevención futura:** propuestas en el PR «Aprendizajes · reglas» (excepción del PC en `plataforma-datos`, riesgo
+alto para un comando con la clave `secret` fuera de Actions, cómo encontrar un DE-xx en el mapa y dos preguntas de
+batería); issues pedidos `factory/riesgo-camino-de-datos-de-la-corrida` (regla «medio» para
+`packages/backtest/src/corrida/**`) y `api/path-de-manifiesto-sin-ruta-segura-al-subir` (ruta segura y host en
+`semilla.ts`, con test). En espera: si la corrida vuelve a pedir a Yahoo un mes vacío (los meses sin datos no viajan en
+la semilla), pasa a pregunta para Sergio.
