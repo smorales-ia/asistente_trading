@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "issue": 69,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-15T16:50:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carpeta de una tarea · §Carril · §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/01-spec.md", "seccion": "§3 alcance · §5 C1..C15 · §6 choque con plataforma-datos", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-03, RF-18, §2.3, §7.1, §11, RT-08, RT-12", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_1.md", "seccion": "§2.3 DE-12 (l.169) · RF-03/RF-18 (l.267, 282) · §7.1 (l.620-635) · §11 RT-08/RT-12 (l.851, 855)", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "§Proyectos y ambientes · §Nunca en tests", "util": "parcial" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Paquetes · §Tests y gate · auditor", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo · gate · riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Puede SUPABASE_SECRET_KEY usarse desde el PC del responsable para un comando del backtest, o solo en Edge Functions, n8n y Actions?",
+        "donde_busco": [".claude/skills/plataforma-datos/SKILL.md", "docs/brain/ambientes.md"],
+        "respuesta_hallada_en": "Spec DE-12 (l.169) y RT-12 (l.855) permiten el PC; packages/backtest/src/cli.ts:5-6 ya lo dice; la skill no trae la excepción"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "La skill plataforma-datos reserva la clave secret a Edge Functions, n8n y Actions; la Spec (DE-12, RT-12) y cli.ts admiten el PC del responsable para el backtest.",
+      "sintoma": "La spec de #69 tuvo que dedicar un párrafo de §6 a justificar el choque y abrió P2; un revisor que aplique la skill al pie de la letra frenaría `semilla.ts --subir` aunque la Spec lo permita.",
+      "causa_raiz": "La skill se escribió pensando en la app (dashboard, Edge Functions) y no cubre las órdenes de la CLI del backtest que por diseño corren en Actions o en el PC con la clave desde Doppler `dev`.",
+      "solucion": "En esta auditoría se reportó como choque sin FAIL: manda la Spec y el código no fija URL ni ref, ni imprime la clave.",
+      "prevencion": "Anotar en `plataforma-datos` §Proyectos y ambientes la excepción: las órdenes de `packages/backtest` que hablan con Supabase (`subir`, `informe`, `decidir`, `corrida`, `semilla --subir`) usan la clave secret desde el entorno en Actions o en el PC, nunca en la nube de la fábrica ni fijada en código.",
+      "firma": "spec/clave-secret-en-pc-backtest",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "extracto": "la `secret`/service role solo en Edge Functions, n8n y GitHub Actions" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_1.md", "linea": 169, "extracto": "DE-12 · Las corridas completas del backtest corren en GitHub Actions … o en el PC" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_1.md", "linea": 855, "extracto": "RT-12 · las descargas corren en Actions o en el PC (DE-12)" },
+        { "ruta": "packages/backtest/src/cli.ts", "linea": 5, "extracto": "`subir`, `informe`, `fixtures`, `decidir` y `corrida` hablan con Supabase: solo en Actions o en el PC" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "Un archivo sembrado desde el bucket entra al manifiesto local con el sha256 de la semilla sin recalcularlo; lo atrapa `verificar-datos` después, no la siembra.",
+      "sintoma": "Si un objeto del bucket llega distinto a lo que dice la semilla, la corrida falla recién en `verificar-datos`, tras correr las 5 descargas.",
+      "causa_raiz": "La spec no pidió recalcular el sha256 al sembrar; se confió en `verificar-datos` (RF-03), que sí lo recalcula por entrada.",
+      "prevencion": "Si alguna vez la siembra crece (más fuentes, archivos grandes), recalcular el sha256 al bajar cada archivo y cortar ahí ahorra las descargas que siguen.",
+      "firma": "tests/sha256-en-siembra",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "linea": 100, "extracto": "actualizarManifiesto(raiz, valor as EntradaManifiesto[])" },
+        { "ruta": "packages/backtest/src/datos/verificar-datos.ts", "linea": 22, "extracto": "else if (sha256Archivo(ruta) !== e.sha256) errores.push(`el sha256 de ${e.path} no calza con el manifiesto`)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test en datos-mercado.test.ts: semilla con sha256 distinto de los bytes → código 1 antes de `ejecutar(['descargar', …])`",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El hook de ceguera bloqueó un `ls` de `aprendizajes/` del auditor; no se rodeó y se repitió el comando sin esa ruta.",
+      "firma": "factory/ceguera-auditor-listar-carpeta",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "ls .fabrica/tareas/69/aprendizajes/ | grep ^08", "extracto": "Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): «.fabrica/tareas/69/aprendizajes/» es una carpeta con informes que el auditor ciego no lee" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "ya lo cubre .claude/hooks/ceguera.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

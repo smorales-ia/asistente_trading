@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "issue": 69,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-15T17:30:00Z",
+  "paso": "revision-codigo",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/69/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/03-construccion.md", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/semilla.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/manifiesto.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}
