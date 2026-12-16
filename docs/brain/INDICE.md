@@ -50,6 +50,8 @@ La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de in
    columna §13 del mapa (dónde se enuncia).
 3. No leas la portada ni el historial (líneas 1–40) salvo que la tarea sea de versiones.
 
+Los `DE-xx` no tienen fila propia en el mapa: busca la fila `§2.3` y lee esa tabla (DE-12, p. ej., en su última fila).
+
 Trampas de IDs: los `D-xx` son **pendientes** de §15, no decisiones (las decisiones son `DE-xx`, §2.3); las `RN-xx` son
 reglas de **trading**, no de interfaz; `INT-1` es el bloque de integración de una tanda, no una RF.
 
