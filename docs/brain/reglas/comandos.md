@@ -33,5 +33,13 @@ cerebro, [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md) (FA-16,
   en la raíz: pueden faltar los de `apps/dashboard` y el binario `deno` (devDependency de `package.json`: así se
   instala Deno para `deno:check`). «vitest: not found», «next: not found» o `spawn deno ENOENT` no son un rojo.
 - Mensajes de commit multilínea por archivo o con `-F -`; cada commit con el `Co-Authored-By` que pide la sesión.
+- **La corrida del backtest la dispara Sergio, y siempre con la rama puesta.** Un merge a `dev` **no** la corre: el job
+  `automatica` firma el pre-registro, lo encuentra ya firmado y se salta todo en ~30 s (medido en los merges de los PR
+  70, 75 y 76). Corre solo con disparo manual de `backtest-corrida.yml` y `-f modo=automatica`, **con `--ref dev`**: sin
+  esa bandera sale desde `main` y el environment `dev` lo rechaza en 1 segundo («Branch "main" is not allowed to deploy
+  to dev due to environment protection rules»). Una sesión no puede dispararla: el guardia lo bloquea por cualquier vía
+  (`gh workflow run`, `gh run rerun`, la API), porque los workflows con secretos los lanzan GitHub o Sergio (ADR-019 de
+  la fábrica, F7). Se le deja el comando completo en pantalla
+  (verificado 2026-12-16 · local · corridas 49683129933 y 49880377423).
 
 Numeración y forma de citar: [README](README.md).
