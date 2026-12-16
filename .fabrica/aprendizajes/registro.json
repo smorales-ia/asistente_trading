@@ -14,7 +14,8 @@
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
     "2026-11-27-fa137-exclude-dir",
-    "2026-12-15-yahoo-user-agent-linux"
+    "2026-12-15-yahoo-user-agent-linux",
+    "2026-12-16-corrida-fred-y-mensaje"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
@@ -4271,6 +4272,55 @@
           "fuga": false
         }
       ]
+    },
+    "proyecto/mensaje-exito-sin-cantidad": {
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "bitacora",
+      "origen": "sesion",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-16",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/src"
+      ],
+      "nota": "Arreglado en el PR #77 (cli.ts línea 47) sin test que lo fije; la prevención vale para toda la CLI del backtest.",
+      "destino_actual": "issue pedido (AA7)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-16-corrida-fred-y-mensaje",
+          "sesion": "2026-12-16-corrida-fred-y-mensaje",
+          "fecha": "2026-12-16",
+          "fuga": false
+        }
+      ]
+    },
+    "fred/inalcanzable-desde-actions": {
+      "alcance": "plataforma:fred",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-16",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/src/datos"
+      ],
+      "enviada": "2026-12-16",
+      "nota": "Causa no confirmada: falta volver a lanzar la corrida para distinguir caída pasajera de bloqueo estable (disparo de Sergio). Pariente de factory/premisa-externa-sin-medir: esta vez no se adivinó un arreglo.",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-16-corrida-fred-y-mensaje",
+          "sesion": "2026-12-16-corrida-fred-y-mensaje",
+          "fecha": "2026-12-16",
+          "fuga": false
+        }
+      ]
     }
   },
   "lapidas": {},
@@ -4292,7 +4342,7 @@
     },
     "fugas": 5,
     "fabrica": {
-      "enviadas": 40,
+      "enviadas": 41,
       "respondidas": 23,
       "fugas_fa": 5
     },
@@ -4638,6 +4688,14 @@
       "firma": "api/path-de-manifiesto-sin-ruta-segura-al-subir",
       "titulo": "Backtest: la semilla revisa cada ruta y dice a qué proyecto sube antes de subir",
       "cuerpo": "Qué pasó: en la tarea #69 el revisor de seguridad dejó dos hallazgos bajos en packages/backtest/src/datos/semilla.ts que siguen en dev: (1) las rutas del manifiesto local se filtran solo por el prefijo data/raw/yahoo/ (línea 52) y se suben con join (línea 59), sin la validación de ruta segura que usa la corrida (corrida/datos-mercado.ts, línea 124); (2) con --subir escribe en el proyecto que diga el entorno sin mostrar cuál es antes del primer envío.\nEvidencia: .fabrica/tareas/69/aprendizajes/05-revisor-seguridad-vuelta1.json (revisor-seguridad-02 y 03).\nQué check y en qué archivo: tests en packages/backtest/src/datos/semilla.test.ts: (a) un manifiesto con la ruta data/raw/yahoo/../../../fuera.csv hace que --subir devuelva 1 sin ningún envío; (b) con --subir y el doble de Storage, la salida nombra el host del proyecto (no es secreto) antes de la primera subida. El arreglo: exportar la validación de ruta segura de corrida/datos-mercado.ts y usarla en semilla.ts.",
+      "pedido": "2026-12-16"
+    },
+    {
+      "clave": "proyecto/mensaje-exito-sin-cantidad",
+      "tipo": "aprendizaje-a-codigo",
+      "firma": "proyecto/mensaje-exito-sin-cantidad",
+      "titulo": "Backtest: un test fija que «descargar» diga cuántos archivos dejó",
+      "cuerpo": "Qué pasó: «descargar <fuente>» imprimía «al día (data/manifest.json)» pasara lo que pasara; en la corrida 49880377423 eso se leyó como «no bajó nada» y llevó a sospechar un defecto que no existía (Yahoo había escrito 786 archivos). El PR #77 cambió el mensaje en packages/backtest/src/cli.ts (línea 47) para que cuente los archivos de la fuente en el manifiesto, pero ningún test lo fija.\nEvidencia: .fabrica/sesiones/2026-12-16-corrida-fred-y-mensaje.json (ítem sesion-01, líneas 27 a 31).\nQué check y en qué archivo: un test co-ubicado packages/backtest/src/cli.test.ts, sin red (fetch y disco dobles), que afirme que la salida de «descargar» con éxito trae el número de archivos de esa fuente (por ejemplo «listo · 3 archivo(s)») y que con 0 archivos lo dice con 0. Si otras órdenes de la CLI que mueven datos (velas, subir) terminan con un mensaje fijo, el mismo test las cubre.",
       "pedido": "2026-12-16"
     }
   ]

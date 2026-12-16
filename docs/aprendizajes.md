@@ -225,3 +225,22 @@ cabeceras y fechas no cambian nada).
 comentario de la constante guarda la medición. Al buzón de la fábrica: `yahoo/user-agent-linux-429` y
 `factory/premisa-externa-sin-medir` (que la recepción marque como supuesto toda causa externa sin evidencia y, si se
 mide en un minuto desde el PC, medirla antes de la spec).
+
+### 2026-12-16 — La corrida ya pasa Yahoo desde Actions y se traba en FRED; el mensaje de «descargar» mandó el diagnóstico por una pista falsa
+**Contexto:** primera corrida completa (49880377423, disparo manual en `dev`) después de que el PR #76 arreglara el
+User-Agent. Yahoo bajó las 3 series sin 429 desde el runner; la corrida murió 5 minutos después en FRED. Sesión en el
+PC del responsable (captura `.fabrica/sesiones/2026-12-16-corrida-fred-y-mensaje.json`, PR #78). Se estrenaron los
+caminos de descarga que nunca habían corrido: fred 1028 archivos, binance 444, bitstamp 6, y `verificar-datos` calza
+2264 archivos con el manifiesto. Dukascopy y `velas` quedaron sin probar (necesitan paquetes no instalados en el PC).
+**Inconveniente:** (1) «descargar: yahoo al día (data/manifest.json)» a los 5 s se leyó como «no bajó nada» y llevó a
+sospechar un segundo defecto que no existía (sí había 786 archivos); (2) «GET …fredgraph.csv?id=DTWEXBGS: error de red
+(fetch failed) tras 4 intentos» en Actions, mientras desde el PC la misma URL responde 200 en 9,5 s.
+**Causa raíz:** (1) el mensaje era una constante del wrapper de la orden en `packages/backtest/src/cli.ts`, no un
+informe de lo que pasó; (2) no confirmada: es un fallo de conexión, no un código HTTP (no es el User-Agent); candidatas,
+FRED corta conexiones desde IP de datacenter o estuvo caído en esa ventana.
+**Solución aplicada:** (1) el mensaje cuenta las entradas de la fuente en el manifiesto («yahoo listo · 786
+archivo(s)», PR #77, `cli.ts` línea 47); (2) ninguna todavía: no se tocó el código de FRED.
+**Prevención futura:** (1) un mensaje de éxito de una orden que mueve datos dice cuántos; issue pedido
+`proyecto/mensaje-exito-sin-cantidad` para fijarlo con un test (hoy no hay test de `cli.ts`); (2) antes de tocar los
+reintentos de FRED, medir si el bloqueo es estable volviendo a lanzar la corrida (el disparo es de Sergio); al buzón de
+la fábrica: `fred/inalcanzable-desde-actions`.
