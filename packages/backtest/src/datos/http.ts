@@ -8,8 +8,17 @@ export const MAX_INTENTOS = 4
 /** Espera antes del primer reintento; se duplica en cada uno (1 s, 2 s, 4 s). */
 export const ESPERA_BASE_MS = 1000
 
-/** User-Agent genérico de navegador: el BLS puede bloquear otros (Spec §7.1). Sin datos de contacto. */
-export const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+/**
+ * User-Agent genérico de navegador: el BLS puede bloquear otros (Spec §7.1). Sin datos de contacto.
+ * **Nunca declarar Linux aquí.** Yahoo (RF-03) responde 429 a todo pedido cuyo User-Agent diga `X11; Linux x86_64`,
+ * sea cual sea la versión de Chrome, y contesta 200 al mismo pedido con el sistema de escritorio de abajo. Medido el
+ * 15-dic-2026 desde el PC del responsable con `fetch` de Node 22 (12 pedidos, separación perfecta): Linux+Chrome 124
+ * y Linux+Chrome 131 dieron 429; Windows+Chrome 124 y Windows+Chrome 131 dieron 200. Ni el protocolo (HTTP/1.1 o
+ * HTTP/2), ni `Accept`, `Accept-Language`, `Referer` u `Origin`, ni el rango de fechas cambian nada. FRED, la Fed y el
+ * BLS devuelven lo mismo byte por byte con los dos sistemas, así que el cambio no los toca.
+ */
+export const USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
 export type Dormir = (ms: number) => Promise<void>
 
