@@ -1,6 +1,6 @@
 {
   "_leeme": "Archivos de la Software Factory y su huella (DF-039). Se regenera con: node scripts/fabrica/manifiesto.mjs generar. A mano solo se edita «deriva» (lo del proyecto que vive en una carpeta de la factory: ruta → motivo) y las claves de «parciales» (los JSON del proyecto donde solo esas claves son de la factory); generar los conserva.",
-  "version": "1.1.14",
+  "version": "1.1.15",
   "archivos": {
     ".claude/agents/aprobador.md": "sha256-M8di1WvWygE5+H0DUoly0wVKunnFtbNTi+31x6wcAPM=",
     ".claude/agents/auditor-ciego.md": "sha256-L2l2MrqnXyGiR38sfKb+iCywijjzr1m2qkwPuuF5DQA=",
@@ -62,7 +62,7 @@
     ".claude/skills/spec-factory/SKILL.md": "sha256-0zfwhPrnTGhHL8XaQbd/TSO2SvmTBSEBzshZsfAaafM=",
     ".fabrica/README.md": "sha256-IchFg12BPuwEoJ1Vw6+RvKAOp+WAJuIRIzeHUp0xQ38=",
     ".fabrica/aprendizajes.schema.json": "sha256-rTC3vFvxnqzajj5um0FSBmugtfTuI/2IEjO4/SGJcjk=",
-    ".fabrica/brain/README.md": "sha256-mY8b2J43AGTF0fCEJcntUUuYdBOr7u+eymIQHB7vRaQ=",
+    ".fabrica/brain/README.md": "sha256-NdfCJyj4PgXaHlymnyjXvo9QYA06ngkZRJCenP/CvQs=",
     ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md": "sha256-Usfgf6Z7RTJFtmXxcXGj1jqWn2dJLQ32U99TWUsW2w8=",
     ".fabrica/brain/decisiones/DF-003-visador-tanda-unica.md": "sha256-Lo3f2MOlhsreuNxJp+LUjI9xUpd9v1hCOsrZxlI6VoY=",
     ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md": "sha256-WGOgquzyioBZr7iEZc0mRjzGbO8dhlfO7V/qp/Fgr/4=",
@@ -123,6 +123,7 @@
     ".fabrica/brain/decisiones/DF-110-vigia-30-min-y-cierre-tras-auto-merge.md": "sha256-DaWDSGS3hYRKs8Rw6mKHDnXuPW7SIQcuN9DjzmSS+B8=",
     ".fabrica/brain/decisiones/DF-111-interaccion-nula-del-responsable.md": "sha256-NTj4Iefia9CbTPRJ3G8zzvkyODVOsq9kDn01rwmRKxU=",
     ".fabrica/brain/decisiones/DF-112-trabajo-en-la-nube-seguido-desde-el-celular.md": "sha256-XCYCQQi5No7QB6RbBHE8owjl6BXt3HqtBsrxuAavVfM=",
+    ".fabrica/brain/decisiones/DF-113-estado-del-commit-cuando-el-gate-lo-lanza-workflow-dispatch.md": "sha256-weiSnlC2Xo0sye8JxSwLfliiGMZG3h+glrxeh+nyXNY=",
     ".fabrica/brain/reglas.md": "sha256-BfXq0/x28qtsXDpca3qtc7wzn6X4qUsCVPzEIkfr7yk=",
     ".fabrica/brain/respuestas.json": "sha256-fajROTJh4ANxdpf2TK1D1tPRvunFxfIu0JAnc9n+8bI=",
     ".fabrica/brain/rutinas.md": "sha256-JAvLt/ePB3yb6saKe+mPu1V7HL0TLX4laRN5UenrafY=",
@@ -147,7 +148,7 @@
     ".fabrica/plantillas/issue-tanda.md": "sha256-9pwY6lbnwKfRIzKAjgS9n/t7+t/aicpk4Dyma25ULFQ=",
     ".fabrica/plantillas/issue.md": "sha256-x1cBTK7+6UiETE9nXRPBSdmCEtW6Btga1vzTLjfWmrM=",
     ".fabrica/plantillas/sesion.json": "sha256-aF3reUpa5nXkGOKvOlGKGFQ9ZDGk1iAgxqfHL7upbRA=",
-    ".github/actions/actualizar/action.yml": "sha256-1prXerfco8vVxtJ85H12fAmYwD3bTUA02TbBxqRB7bA=",
+    ".github/actions/actualizar/action.yml": "sha256-euJMkHaBWlzd5uVmL4YNMNVDGaMIpDRRFfKG1+L3KeA=",
     ".github/workflows/auto-merge.yml": "sha256-lzUDs7phEHJ5nJJB1M4+TlgAgdMHQi4Co2oBqvSf7PA=",
     ".github/workflows/capturas.yml": "sha256-RJVlI3ZM6jayFh9WwKoZY5nMWBkaCGc9CfRrVMSfa6E=",
     ".github/workflows/fabrica-actualizar.yml": "sha256-6LfH7VFEkMAlmmfwJ3Bu0rgWTY7uvlAN7Dqcp0l6AcI=",
