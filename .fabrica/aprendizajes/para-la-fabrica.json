@@ -816,6 +816,26 @@
       ],
       "tarea": "2026-12-15-yahoo-user-agent-linux",
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "fred/inalcanzable-desde-actions",
+      "alcance": "plataforma:fred",
+      "resumen": "FRED (fredgraph.csv) no respondió desde el runner de GitHub Actions (fetch failed en 4 intentos) y sí desde el PC (200 en 9,5 s). Causa sin confirmar: medir antes de tocar reintentos.",
+      "sintoma": "«GET https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS: error de red (fetch failed) tras 4 intentos»; la corrida del backtest en Actions se detuvo ahí a los 5 minutos.",
+      "causa_raiz": "No confirmada. «fetch failed» es un fallo de conexión, no un código HTTP, así que no es el User-Agent. Candidatas: FRED corta conexiones desde IP de datacenter, o estuvo caído o saturado en esa ventana.",
+      "prevencion": "Antes de tocar los reintentos de FRED, medir si el bloqueo es estable (volver a correr desde Actions): si lo es, más reintentos solo gastan minutos. No construir sobre una causa sin medir.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-16-corrida-fred-y-mensaje.json",
+          "linea": 55
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-16-corrida-fred-y-mensaje.json",
+          "linea": 56
+        }
+      ],
+      "tarea": "2026-12-16-corrida-fred-y-mensaje",
+      "version_fabrica": "1.1.15"
     }
   ]
 }
