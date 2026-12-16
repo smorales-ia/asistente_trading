@@ -772,6 +772,50 @@
       ],
       "tarea": 7,
       "version_fabrica": "1.1.8"
+    },
+    {
+      "firma": "yahoo/user-agent-linux-429",
+      "alcance": "plataforma:yahoo",
+      "resumen": "Yahoo (v8/finance/chart) responde 429 a todo User-Agent que declare «X11; Linux x86_64» y 200 al mismo pedido con uno de Windows: decide el sistema declarado, no la versión.",
+      "sintoma": "«GET …/chart/%5EGSPC?…: HTTP 429 tras 6 intentos» en el primer pedido de «descargar yahoo», tanto en GitHub Actions como en el PC, con 8 minutos de reintentos y sin bajar un solo archivo.",
+      "causa_raiz": "La constante USER_AGENT de packages/backtest/src/datos/http.ts declaraba «X11; Linux x86_64». Yahoo trata esa firma como robot.",
+      "prevencion": "Dos tests sin red fijan el hallazgo: que USER_AGENT no nombre Linux ni X11, y que el descargador de Yahoo la mande en el pedido. El comentario de la constante deja escrita la medición para que nadie la revierta sin saber.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-15-yahoo-user-agent-linux.json",
+          "linea": 29
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-15-yahoo-user-agent-linux.json",
+          "linea": 30
+        },
+        {
+          "ruta": "packages/backtest/src/datos/http.test.ts",
+          "linea": 111
+        }
+      ],
+      "tarea": "2026-12-15-yahoo-user-agent-linux",
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/premisa-externa-sin-medir",
+      "alcance": "factory",
+      "resumen": "La tarea del PR #70 se construyó sobre una causa externa que el issue daba por sabida y nadie midió; la recepción debería marcarla como supuesto y exigir su medición.",
+      "sintoma": "El PR #70 pasó recepción, spec, 15 criterios con test, gate verde y auditoría PASA, y al correrlo por primera vez en el mundo real falló por la misma causa de siempre, porque el síntoma que arreglaba no era el problema.",
+      "causa_raiz": "Los tests de la tarea usan fetch inyectado y nunca salen a la red (DE-12, correcto), así que ninguna etapa de la fábrica pudo falsear la premisa. La premisa tampoco estaba marcada como supuesto en 01-spec: entró como hecho.",
+      "prevencion": "Que la recepción marque como supuesto toda causa externa que el issue afirme sin evidencia, y que la spec la liste en «supuestos» con el comando que la confirmaría. Si el supuesto se puede medir en un minuto desde el PC, medirlo antes de escribir la spec.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-15-yahoo-user-agent-linux.json",
+          "linea": 56
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-15-yahoo-user-agent-linux.json",
+          "linea": 57
+        }
+      ],
+      "tarea": "2026-12-15-yahoo-user-agent-linux",
+      "version_fabrica": "1.1.15"
     }
   ]
 }

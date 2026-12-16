@@ -13,7 +13,8 @@
   ],
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
-    "2026-11-27-fa137-exclude-dir"
+    "2026-11-27-fa137-exclude-dir",
+    "2026-12-15-yahoo-user-agent-linux"
   ],
   "barrido": {
     "version_fabrica": "1.1.14",
@@ -4223,6 +4224,53 @@
       "carpetas": [],
       "escalon": "captura",
       "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "yahoo/user-agent-linux-429": {
+      "alcance": "plataforma:yahoo",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": "packages/backtest/src/datos/http.test.ts",
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/src/datos"
+      ],
+      "enviada": "2026-12-16",
+      "destino_actual": "enviada a la fábrica (buzón FB-08) · lo verifica packages/backtest/src/datos/http.test.ts (línea 111) y yahoo.test.ts (línea 264)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-15-yahoo-user-agent-linux",
+          "sesion": "2026-12-15-yahoo-user-agent-linux",
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ]
+    },
+    "factory/premisa-externa-sin-medir": {
+      "alcance": "factory",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [],
+      "enviada": "2026-12-16",
+      "nota": "Pariente de FA-48 (la premisa se mide antes de construir); aquí la premisa era una causa externa afirmada por el issue #69.",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-15-yahoo-user-agent-linux",
+          "sesion": "2026-12-15-yahoo-user-agent-linux",
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ]
     }
   },
   "lapidas": {},
