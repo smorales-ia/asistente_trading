@@ -1,23 +1,24 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-12-15",
+  "actualizado": "2026-12-16",
   "tareas_procesadas": [
     7,
     29,
     30,
     31,
     32,
-    46
+    46,
+    69
   ],
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
     "2026-11-27-fa137-exclude-dir"
   ],
   "barrido": {
-    "version_fabrica": "1.1.12",
-    "ultimo": "2026-12-15",
-    "ultimo_completo": "2026-12-15"
+    "version_fabrica": "1.1.14",
+    "ultimo": "2026-12-16",
+    "ultimo_completo": "2026-12-16"
   },
   "firmas": {
     "fabrica/ro-03": {
@@ -258,7 +259,7 @@
       "destino_actual": "FA-125 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-15",
       "guarda": null,
       "alias": [
         "metodo/reutilizar-antes-de-crear",
@@ -283,6 +284,11 @@
         {
           "issue": 46,
           "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
           "fuga": false
         }
       ],
@@ -1114,15 +1120,21 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-15",
       "guarda": null,
       "alias": [
-        "spec/contrato-api-en-el-test"
+        "spec/contrato-api-en-el-test",
+        "tests/contrato-de-api-fijado-por-el-test"
       ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
           "fuga": false
         }
       ],
@@ -1948,13 +1960,20 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-15",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "secretos/script-con-service-role-dice-su-host"
+      ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
           "fuga": false
         }
       ],
@@ -3968,13 +3987,20 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-15",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "factory/ceguera-auditor-listar-carpeta"
+      ],
       "ocurrencias": [
         {
           "issue": 46,
           "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
           "fuga": false
         }
       ],
@@ -3982,24 +4008,239 @@
       "carpetas": [],
       "escalon": "captura",
       "destino_actual": "captura · regla aplicada (la ceguera del auditor bloqueó y no se rodeó)"
+    },
+    "secretos/clave-secret-desde-el-pc": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": null,
+      "alias": [
+        "secretos/clave-service-role-pc",
+        "secretos/clave-secret-en-pc-backtest",
+        "secretos/service-role-desde-el-pc-del-responsable",
+        "spec/clave-secret-en-pc-backtest",
+        "datos/clave-secreta-desde-el-pc"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "bitacora",
+      "destino_actual": "bitácora 2026-12-16 (tarea #69) · puntero [índice] en el PR «Aprendizajes · reglas» (fila de secretos de INDICE.md, BC-30) · la excepción en la skill plataforma-datos queda como Duda para Sergio (la nube no puede editar .claude/)",
+      "nota": "Costo alto: secreto, recepción bloqueada 46 min y riesgo alto; seis agentes reportaron el mismo choque. Contradicción Spec (DE-12 l.169, RT-12 l.855) contra skill: se corrige la skill (menor autoridad)."
+    },
+    "secretos/clave-service-role-fuera-de-actions": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "bitacora",
+      "destino_actual": "bitácora 2026-12-16 (tarea #69) · Duda para Sergio: línea para el revisor de riesgo en la skill plataforma-datos (la nube no puede editar .claude/)",
+      "nota": "riesgo.mjs clasifica por ruta y dio «bajo» a semilla.ts, que lee la clave secret y escribe en Storage. Mirar el contenido del diff sería un cambio de scripts/fabrica/riesgo.mjs (archivo del manifiesto: no se pide desde esta copia); aquí queda como juicio escrito para el revisor de riesgo."
+    },
+    "factory/riesgo-camino-de-datos-de-la-corrida": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)",
+      "nota": "Mismo patrón que factory/riesgo-workflow-fuera-de-github y factory/riesgo-origen-de-datos-backtest (riesgo.mjs no ve lo que decide qué datos entran a la corrida), con otra carpeta: packages/backtest/src/corrida/**. Pedido aparte porque esos ya están escritos y no se editan."
+    },
+    "api/path-de-manifiesto-sin-ruta-segura-al-subir": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)",
+      "nota": "Hallazgos bajos de #69 que siguen en dev: semilla.ts:52 filtra por prefijo y :59 sube sin decir el host. La lección general ya está en el buzón (secretos/ruta-desde-configuracion-sin-acotar y supabase/host-destino-en-salida); esta firma es el arreglo en el código del proyecto."
+    },
+    "metodo/cache-backtest-manifiesto-y-disco": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": "packages/backtest/src/corrida/datos-mercado.test.ts (C1)",
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "bitacora",
+      "destino_actual": "bitácora 2026-12-16 (tarea #69) · lo verifica el test C1 de datos-mercado.test.ts",
+      "nota": "El redactor midió la premisa del issue (FA-48 aplicada): un archivo en data/raw cuenta como caché solo si también está en data/manifest.json."
+    },
+    "spec/semilla-meses-sin-datos": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · en espera: si la corrida en Actions vuelve a pedir a Yahoo un mes vacío, pasa a issue pedido decision-de-producto",
+      "nota": "Supuesto S2 de la spec 69; confianza inferida, severidad baja."
+    },
+    "tests/sha256-en-siembra": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": null,
+      "alias": [
+        "tests/integridad-sha256-tras-mezclar-manifiesto"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "La siembra copia el sha256 de la semilla sin recalcularlo; verificar-datos lo recalcula antes de subir (RF-03). Solo ahorro de tiempo si la siembra crece."
+    },
+    "tests/suite-completa-tras-pedido-nuevo": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "entorno/node-type-stripping-import-type": {
+      "alcance": "plataforma:node",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
+    },
+    "fabrica/desbloqueo-reescribe-issue": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-16",
+      "ultima_cita": "2026-12-15",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 69,
+          "fecha": "2026-12-15",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
     }
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-15",
-    "ventana_tareas": 6,
+    "fecha": "2026-12-16",
+    "ventana_tareas": 7,
     "vueltas_promedio_aprobador": 1,
     "vueltas_extra_promedio": 0,
-    "gates_rojos_por_tarea": 0.5,
+    "gates_rojos_por_tarea": 0.43,
     "auditorias_falla": 0,
     "fugas_30d": 2,
-    "no_encontrado_por_tarea": 12.17,
+    "no_encontrado_por_tarea": 11.14,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.864,
       "factory": 1,
       "proyecto": 0.824,
-      "fecha": "2026-12-15"
+      "fecha": "2026-12-16"
     },
     "fugas": 5,
     "fabrica": {
@@ -4008,7 +4249,7 @@
       "fugas_fa": 5
     },
     "anterior": {
-      "fecha": "2026-12-12",
+      "fecha": "2026-12-15",
       "ventana_tareas": 6,
       "vueltas_promedio_aprobador": 1,
       "vueltas_extra_promedio": 0,
@@ -4018,10 +4259,10 @@
       "no_encontrado_por_tarea": 12.17,
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
-        "puntaje": 0.765,
-        "factory": 0.8,
-        "proyecto": 0.75,
-        "fecha": "2026-12-12"
+        "puntaje": 0.864,
+        "factory": 1,
+        "proyecto": 0.824,
+        "fecha": "2026-12-15"
       },
       "fugas": 5,
       "fabrica": {
@@ -4032,10 +4273,10 @@
     },
     "flechas": {
       "vueltas_extra_promedio": "=",
-      "gates_rojos_por_tarea": "=",
+      "gates_rojos_por_tarea": "↓ mejor",
       "fugas_30d": "=",
-      "no_encontrado_por_tarea": "=",
-      "bateria_ciega": "↑ mejor"
+      "no_encontrado_por_tarea": "↓ mejor",
+      "bateria_ciega": "="
     },
     "historial": [
       {},
@@ -4222,6 +4463,29 @@
           "respondidas": 23,
           "fugas_fa": 5
         }
+      },
+      {
+        "fecha": "2026-12-15",
+        "ventana_tareas": 6,
+        "vueltas_promedio_aprobador": 1,
+        "vueltas_extra_promedio": 0,
+        "gates_rojos_por_tarea": 0.5,
+        "auditorias_falla": 0,
+        "fugas_30d": 2,
+        "no_encontrado_por_tarea": 12.17,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.864,
+          "factory": 1,
+          "proyecto": 0.824,
+          "fecha": "2026-12-15"
+        },
+        "fugas": 5,
+        "fabrica": {
+          "enviadas": 38,
+          "respondidas": 23,
+          "fugas_fa": 5
+        }
       }
     ]
   },
@@ -4311,6 +4575,22 @@
       "titulo": "Backtest: una respuesta vacía de Yahoo no debe marcar todos los meses como sin datos",
       "cuerpo": "Qué pasó: desde la tarea #46 Yahoo se pide en un solo pedido por serie. Si Yahoo responde 200 sin velas, descargar.ts anota todos los meses del rango en data/meses-sin-datos.json y no los vuelve a pedir (el archivo vive fuera de git, así que se arregla borrándolo a mano).\nEvidencia: .fabrica/tareas/46/aprendizajes/05-revisor-seguridad-vuelta1.json (revisor-seguridad-01) y 06-aprobador-vuelta1.json (aprobador-02); packages/backtest/src/datos/yahoo.ts línea 63 y packages/backtest/src/datos/descargar.ts línea 155.\nQué check y en qué archivo: un test en packages/backtest/src/datos/descargar.test.ts con un fetch falso que devuelve chart.result[0].timestamp = [] para 3 meses: la descarga de Yahoo rechaza la respuesta y no crea data/meses-sin-datos.json; el arreglo, en yahoo.ts (un cuerpo sin velas para toda la serie es error, no meses vacíos).",
       "pedido": "2026-12-05"
+    },
+    {
+      "clave": "factory/riesgo-camino-de-datos-de-la-corrida",
+      "tipo": "aprendizaje-a-codigo",
+      "firma": "factory/riesgo-camino-de-datos-de-la-corrida",
+      "titulo": "Sube a riesgo medio el camino de datos de la corrida del backtest (packages/backtest/src/corrida)",
+      "cuerpo": "Qué pasó: en la tarea #69 el script de riesgo no marcó como sensible el cambio en packages/backtest/src/corrida/datos-mercado.ts, que ahora siembra archivos y sha256 desde una semilla del bucket antes de la corrida que decide la Puerta 1 (se hace una sola vez, RN-25). El revisor de riesgo lo subió por juicio. Es el mismo patrón de los pedidos factory/riesgo-workflow-fuera-de-github y factory/riesgo-origen-de-datos-backtest, con otra carpeta.\nEvidencia: .fabrica/tareas/69/aprendizajes/07-revisor-riesgo.json (revisor-riesgo-02); packages/backtest/src/corrida/datos-mercado.ts línea 100.\nQué check y en qué archivo: una regla «medio» en riesgo.reglas_proyecto de factory.config.json para packages/backtest/src/corrida/** (motivo: camino de datos de la corrida que decide la Puerta 1, RF-18 y RN-25; excepto_tests: true), comprobada con node scripts/fabrica/riesgo.mjs y node scripts/fabrica/config.mjs validar. Ese archivo lo cambia solo Sergio.",
+      "pedido": "2026-12-16"
+    },
+    {
+      "clave": "api/path-de-manifiesto-sin-ruta-segura-al-subir",
+      "tipo": "aprendizaje-a-codigo",
+      "firma": "api/path-de-manifiesto-sin-ruta-segura-al-subir",
+      "titulo": "Backtest: la semilla revisa cada ruta y dice a qué proyecto sube antes de subir",
+      "cuerpo": "Qué pasó: en la tarea #69 el revisor de seguridad dejó dos hallazgos bajos en packages/backtest/src/datos/semilla.ts que siguen en dev: (1) las rutas del manifiesto local se filtran solo por el prefijo data/raw/yahoo/ (línea 52) y se suben con join (línea 59), sin la validación de ruta segura que usa la corrida (corrida/datos-mercado.ts, línea 124); (2) con --subir escribe en el proyecto que diga el entorno sin mostrar cuál es antes del primer envío.\nEvidencia: .fabrica/tareas/69/aprendizajes/05-revisor-seguridad-vuelta1.json (revisor-seguridad-02 y 03).\nQué check y en qué archivo: tests en packages/backtest/src/datos/semilla.test.ts: (a) un manifiesto con la ruta data/raw/yahoo/../../../fuera.csv hace que --subir devuelva 1 sin ningún envío; (b) con --subir y el doble de Storage, la salida nombra el host del proyecto (no es secreto) antes de la primera subida. El arreglo: exportar la validación de ruta segura de corrida/datos-mercado.ts y usarla en semilla.ts.",
+      "pedido": "2026-12-16"
     }
   ]
 }
