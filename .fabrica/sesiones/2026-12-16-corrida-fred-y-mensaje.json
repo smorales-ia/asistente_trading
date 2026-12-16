@@ -3,7 +3,7 @@
   "origen": "sesion",
   "nombre": "2026-12-16-corrida-fred-y-mensaje",
   "titulo": "La corrida ya pasa Yahoo desde Actions y se traba en FRED; el mensaje de «descargar» mandó el diagnóstico por una pista falsa",
-  "contexto": "Primera corrida completa (49880377423, disparo manual en dev) después de que el PR #76 arreglara el User-Agent. Yahoo bajó las 3 series sin 429 desde el runner, confirmando el arreglo en Actions; la corrida murió 5 minutos después en FRED. Sesión en el PC del responsable.",
+  "contexto": "Primera corrida completa (49880377423, disparo manual en dev) después de que el PR #76 arreglara el User-Agent. Yahoo bajó las 3 series sin 429 desde el runner, confirmando el arreglo en Actions; la corrida murió 5 minutos después en FRED. Sesión en el PC del responsable. Aprovechando el PC se estrenaron los caminos de descarga que nunca habían llegado a correr (las corridas siempre morían antes en Yahoo): fred 1028 archivos en 13,1 s, binance 444 en 792 s, bitstamp 6 en 2,3 s, y `verificar-datos` calza 2264 archivos con el manifiesto. Dukascopy y `velas` no se pueden probar en este PC: necesitan paquetes que no están instalados y acá no se instalan dependencias.",
   "agente": "sesion-local",
   "modelo": "claude-opus-5",
   "fecha": "2026-12-16T20:30:00Z",
@@ -67,6 +67,10 @@
         {
           "comando": "gh run view 49880377423 --log-failed",
           "extracto": "error de red (fetch failed) tras 4 intentos; 19:07:51 → 19:12:48"
+        },
+        {
+          "comando": "descargar('fred') con red real contra la raíz del paquete, desde el PC",
+          "extracto": "fred: OK en 13.1s · 1028 archivo(s). El camino de código de FRED funciona entero: lo de Actions es solo de red, no un defecto. Era la primera vez que «descargar fred» llegaba a correr completo en este proyecto, porque las corridas siempre morían antes en Yahoo."
         }
       ],
       "destino_sugerido": "issue_producto",
