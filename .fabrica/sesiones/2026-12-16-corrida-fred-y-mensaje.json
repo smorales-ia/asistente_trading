@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-12-16-corrida-fred-y-mensaje",
+  "titulo": "La corrida ya pasa Yahoo desde Actions y se traba en FRED; el mensaje de «descargar» mandó el diagnóstico por una pista falsa",
+  "contexto": "Primera corrida completa (49880377423, disparo manual en dev) después de que el PR #76 arreglara el User-Agent. Yahoo bajó las 3 series sin 429 desde el runner, confirmando el arreglo en Actions; la corrida murió 5 minutos después en FRED. Sesión en el PC del responsable. Aprovechando el PC se estrenaron los caminos de descarga que nunca habían llegado a correr (las corridas siempre morían antes en Yahoo): fred 1028 archivos en 13,1 s, binance 444 en 792 s, bitstamp 6 en 2,3 s, y `verificar-datos` calza 2264 archivos con el manifiesto. Dukascopy y `velas` no se pueden probar en este PC: necesitan paquetes que no están instalados y acá no se instalan dependencias.",
+  "agente": "sesion-local",
+  "modelo": "claude-opus-5",
+  "fecha": "2026-12-16T20:30:00Z",
+  "paso": "cierre",
+  "pr": "https://github.com/smorales-ia/asistente_trading/pull/78",
+  "lecturas": {
+    "archivos": [
+      "packages/backtest/src/cli.ts",
+      "packages/backtest/src/datos/descargar.ts",
+      "packages/backtest/src/datos/fred.ts",
+      "packages/backtest/src/datos/http.ts",
+      "packages/backtest/src/corrida/datos-mercado.ts",
+      ".github/workflows/backtest-corrida.yml"
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "`descargar <fuente>` imprimía «al día (data/manifest.json)» al terminar bien, hubiera bajado la serie entera o nada. En el log de una corrida los dos casos se ven idénticos, así que el mensaje no sirve para saber si hubo datos.",
+      "sintoma": "«descargar: yahoo al día (data/manifest.json)» a los 5 s de arrancar la corrida 49880377423 se leyó como «no bajó nada», y llevó a sospechar un segundo defecto que no existía: Yahoo sí había bajado las 3 series completas (3 pedidos, uno por serie desde #46) y escrito 786 archivos.",
+      "causa_raiz": "El mensaje es una constante del wrapper de la orden en cli.ts, no un informe de lo que pasó; `descargar` no devuelve cuántos archivos dejó.",
+      "solucion": "El mensaje cuenta las entradas de la fuente en el manifiesto: «descargar: yahoo listo · 786 archivo(s) en data/manifest.json» (PR #77). Verificado contra el manifiesto real del PC: 786 entradas, las 786 de yahoo.",
+      "prevencion": "Que un mensaje de éxito de una orden que mueve datos diga cuántos, no solo que terminó. Sirve para toda la CLI del backtest, no solo para `descargar`.",
+      "firma": "proyecto/mensaje-exito-sin-cantidad",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "gh run view 49880377423 --log --job=153714050222",
+          "extracto": "19:07:46 arranca la CLI · 19:07:51 «descargar: yahoo al día (data/manifest.json)» · 19:12:48 falla FRED"
+        },
+        {
+          "comando": "sonda offline: descargar('yahoo') contra una raíz vacía con fetch doble",
+          "extracto": "pedidos hechos: 6 · archivos escritos: ninguno — con el disco vacío sí pide; o sea que en Actions el «al día» venía de una descarga exitosa, no de un disco vacío"
+        }
+      ],
+      "destino_sugerido": "codigo",
+      "destino_ruta": "packages/backtest/src/cli.ts",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "FRED (fredgraph.csv, serie DTWEXBGS) no se alcanza desde el runner de GitHub Actions: «error de red (fetch failed)» en los 4 intentos, unos 70-90 s cada uno. Desde el PC del responsable la misma URL responde 200, pero lenta: 9,5 s.",
+      "sintoma": "«GET https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS: error de red (fetch failed) tras 4 intentos» y «corrida: automatica: datos: «descargar fred» terminó con código 1; la corrida se detuvo ahí». La corrida 49880377423 murió a los 5 minutos.",
+      "causa_raiz": "No confirmada. «fetch failed» es un fallo de conexión, no un código HTTP, así que no es el User-Agent (el de este repo recibe 200 en FRED desde el PC con las dos variantes probadas). Candidatas: FRED corta conexiones desde IP de datacenter, o estaba caído o saturado en esa ventana. El runner es `ubuntu-24.04` estándar, sin contenedor ni restricción de red en el workflow.",
+      "solucion": "Ninguna todavía: no se cambió código de FRED. Reintentar la corrida es lo que distingue «caída pasajera» de «bloqueo estable», y el disparo es del responsable (ADR-019).",
+      "prevencion": "Antes de tocar los reintentos de FRED, medir: si el bloqueo es estable, más reintentos solo gastan 5 minutos más. Es la misma lección que dejó el issue #69 (no construir sobre una causa sin medir), por eso aquí no se adivinó un arreglo.",
+      "firma": "fred/inalcanzable-desde-actions",
+      "alcance": "plataforma:fred",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "curl -s -o /dev/null -w \"%{http_code} %{time_total}\" https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS",
+          "extracto": "HTTP 200 en 9.460072s desde el PC del responsable"
+        },
+        {
+          "comando": "gh run view 49880377423 --log-failed",
+          "extracto": "error de red (fetch failed) tras 4 intentos; 19:07:51 → 19:12:48"
+        },
+        {
+          "comando": "descargar('fred') con red real contra la raíz del paquete, desde el PC",
+          "extracto": "fred: OK en 13.1s · 1028 archivo(s). El camino de código de FRED funciona entero: lo de Actions es solo de red, no un defecto. Era la primera vez que «descargar fred» llegaba a correr completo en este proyecto, porque las corridas siempre morían antes en Yahoo."
+        }
+      ],
+      "destino_sugerido": "issue_producto",
+      "destino_ruta": "",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "inferida"
+    }
+  ]
+}
