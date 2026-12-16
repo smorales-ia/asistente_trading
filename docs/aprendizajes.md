@@ -205,3 +205,23 @@ la semilla), pasa a pregunta para Sergio.
 **Nota del barrido (16-dic-2026):** la nube no pudo editar `.claude/skills/plataforma-datos/SKILL.md` (permiso negado);
 los dos cambios de la skill quedaron como preguntas para Sergio en el PR «Aprendizajes · reglas», y el índice recibió
 el puntero a DE-12 y RT-12.
+
+### 2026-12-15 — Yahoo responde 429 a todo User-Agent que declare Linux: el 429 de la corrida nunca fue por la IP de GitHub
+**Contexto:** la corrida del backtest se caía en el primer pedido a Yahoo (^GSPC). El issue #69 lo atribuyó a que Yahoo
+bloquea a los servidores de GitHub y la tarea del PR #70 construyó una «semilla» que se sube desde el PC; al correrla
+por primera vez desde el PC del responsable, falló con el mismo error. Sesión local (captura
+`.fabrica/sesiones/2026-12-15-yahoo-user-agent-linux.json`, PR #76).
+**Inconveniente:** (1) «HTTP 429 tras 6 intentos» en el primer pedido de «descargar yahoo», en Actions y en el PC, con
+8 minutos de reintentos y sin bajar un archivo; (2) la tarea #69 (riesgo alto) pasó recepción, spec, gate y auditoría
+sobre una causa que nadie midió.
+**Causa raíz:** (1) `USER_AGENT` de `packages/backtest/src/datos/http.ts` declaraba «X11; Linux x86_64» y Yahoo trata esa
+firma como robot: lo que decide es el sistema que declara la cadena, no la versión de Chrome ni la IP; (2) los tests
+usan `fetch` inyectado y nunca salen a la red (DE-12, correcto), y la premisa entró a la spec como hecho, no como
+supuesto (pariente de FA-48: la premisa se mide antes de construir).
+**Solución aplicada:** `USER_AGENT` declara «Windows NT 10.0; Win64; x64» (PR #76); con el cambio la descarga de Yahoo
+desde el PC terminó en verde (786 archivos). La medición cruzó 12 pedidos (sistema × versión de Chrome; protocolo,
+cabeceras y fechas no cambian nada).
+**Prevención futura:** dos tests sin red fijan el hallazgo (`http.test.ts` línea 111, `yahoo.test.ts` línea 264) y el
+comentario de la constante guarda la medición. Al buzón de la fábrica: `yahoo/user-agent-linux-429` y
+`factory/premisa-externa-sin-medir` (que la recepción marque como supuesto toda causa externa sin evidencia y, si se
+mide en un minuto desde el PC, medirla antes de la spec).
