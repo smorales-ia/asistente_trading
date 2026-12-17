@@ -202,6 +202,29 @@ describe('corrida automatica y manual', () => {
     expect(ejecutadas.slice(0, 4)).toEqual([['verificar-datos'], ['velas'], ['correr', '--bloque', 'base'], ['correr', '--bloque', 'gestion']])
   })
 
+  // Lo que ya pasó tiene que quedar en el log aunque la corrida muera después: el `throw` se llevaba `datos.stdout`
+  // entero y el log no decía si el bucket tenía el manifiesto, si se usó la semilla ni cuánto había bajado cada fuente.
+  it('C11 · una fuente que falla no se lleva lo que el paso de datos ya había contado', async () => {
+    const { r } = await correr(AUTO, {
+      responder: (url, metodo) =>
+        metodo === 'GET' && (url === `${OBJETOS}/data/manifest.json` || url === `${OBJETOS}/data/semilla.json`) ? json(404, {}) : undefined,
+      ejecutar: (a) => (a[0] === 'descargar' && a[1] === 'fred' ? 1 : corridasDeC10(a)),
+    })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('descargar fred')
+    expect(r.stdout).toContain('no tiene data/manifest.json')
+    expect(r.stdout).toContain('no tiene data/semilla.json')
+    // gemelo de presencia: se cortó en fred, sin seguir con las fuentes que vienen después
+    expect(ejecutadas).toContainEqual(['descargar', 'yahoo'])
+    expect(ejecutadas.some((a) => a[0] === 'descargar' && a[1] === 'dukascopy')).toBe(false)
+  })
+
+  it('C11 · un bloque que falla no se lleva lo que el paso de datos ya había contado', async () => {
+    const { r } = await correr(AUTO, { ejecutar: (a) => (a[0] === 'correr' && a[2] === 'veto' ? 1 : corridasDeC10(a)) })
+    expect(r.codigo).toBe(1)
+    expect(r.stdout).toContain('archivo(s) bajados del bucket')
+  })
+
   it('C12 · corrida manual de un bloque', async () => {
     const { r } = await correr(['manual', '--bloque', 'gestion'], {
       ejecutar: (a) => {
