@@ -4,14 +4,26 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FUENTES } from '../corrida/datos-mercado.ts'
 import { descargar } from './descargar.ts'
-import { ejecutarSemilla } from './semilla.ts'
+import { urlFred } from './fred.ts'
+import { ejecutarSemilla, fuentesPedidas } from './semilla.ts'
 
-// Tarea 69 · C7 a C15 (comando `semilla.ts yahoo [--subir]`, Yahoo y Storage con dobles; nunca la red).
+// Tarea 69 · C7 a C15 (comando `semilla.ts <fuente...> [--subir]`, las fuentes y Storage con dobles; nunca la red) y
+// C16 a C20 (varias fuentes, `todas`, el orden y el fallo de una fuente).
 // Contrato de la API que fija este test (la spec no nombra las funciones):
 //   ejecutarSemilla({ argv, raiz, env, fetch, sleep, ahora }): Promise<{ codigo; stdout; stderr }>
 //     argv = argumentos tras el nombre del comando; raiz = carpeta del paquete; ahora: () => Date.
+//   fuentesPedidas(argv): { fuentes; subir } | null — null = argumentos no válidos (código 2).
 // Al correrse como programa pone `process.exitCode` con ese código; al importarse no hace nada.
+// `dukascopy-node` se simula entero (como en dukascopy.test.ts): la librería no usa el `fetch` inyectado.
+const dukascopy = vi.hoisted(() => {
+  const getHistoricalRates = vi.fn(async () => {
+    throw new Error('dukascopy simulado: sin librería')
+  })
+  return { getHistoricalRates, default: { getHistoricalRates } }
+})
+vi.mock('dukascopy-node', () => dukascopy)
 const URL_BASE = 'https://ejemplo.invalid'
 const CLAVE = 'clave-de-prueba-123'
 const OBJETOS = `${URL_BASE}/storage/v1/object/datos-mercado`
@@ -78,6 +90,18 @@ afterEach(() => {
 type Responder = (l: Llamada) => Response
 const yahooOk: Responder = (l) => (l.url.startsWith(YAHOO) ? respuestaV8() : new Response('{}', { status: 200 }))
 
+const CSV_FRED = 'observation_date,DGS10\n2024-01-02,3.95\n2024-01-03,3.91\n2024-02-01,4.07\n'
+const esFred = (url: string): boolean => url.startsWith('https://fred.stlouisfed.org/')
+/** Sirve Storage, Yahoo y FRED; cualquier otra fuente responde 500 (así falla sin red). */
+const yahooYFred: Responder = (l) =>
+  esFred(l.url)
+    ? new Response(CSV_FRED, { status: 200, headers: { 'content-type': 'text/csv' } })
+    : l.url.startsWith(YAHOO)
+      ? respuestaV8()
+      : l.url.startsWith(URL_BASE)
+        ? new Response('{}', { status: 200 })
+        : new Response(JSON.stringify({ message: 'detalle interno' }), { status: 500 })
+
 function doble(responder: Responder): typeof fetch {
   return vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     const b = init?.body
@@ -101,7 +125,7 @@ const archivos = (dir: string): string[] =>
 const leerJson = (ruta: string): Record<string, unknown>[] => JSON.parse(readFileSync(ruta, 'utf8'))
 const semillaLocal = () => leerJson(join(raiz, 'data/semilla.json')) as unknown as { path: string }[]
 
-describe('semilla · comando yahoo', () => {
+describe('semilla · comando de fuentes', () => {
   it('C7 · siembra Yahoo igual que descargar', async () => {
     const r = await correr(['yahoo'], yahooOk)
     expect(r.codigo).toBe(0)
@@ -218,7 +242,16 @@ describe('semilla · comando yahoo', () => {
     expect(llamadas.some((l) => l.url.startsWith(URL_BASE))).toBe(false)
   })
 
-  it.each([[[]], [['fred']], [['yahoo', '--otra']]])('C13 · argumentos no válidos (%j)', async (argv) => {
+  it.each([
+    [[]],
+    [['oanda']],
+    [['yahoo', 'oanda']],
+    [['yahoo', 'yahoo']],
+    [['todas', 'fred']],
+    [['yahoo', '--otra']],
+    [['yahoo', '--subir', '--subir']],
+    [['--subir']],
+  ])('C13 · argumentos no válidos (%j)', async (argv) => {
     const r = await correr(argv, yahooOk, ENV)
     expect(r.codigo).toBe(2)
     expect(r.stderr).toContain('yahoo')
@@ -257,5 +290,78 @@ describe('semilla · comando yahoo', () => {
     } finally {
       process.exitCode = antes
     }
+  })
+
+  it('C16 · varias fuentes quedan juntas en la semilla', async () => {
+    const r = await correr(['yahoo', 'fred'], yahooYFred)
+    expect(r.codigo).toBe(0)
+    expect(r.stderr).toBe('')
+    const semilla = semillaLocal()
+    expect(semilla.some((e) => e.path.startsWith('data/raw/yahoo/'))).toBe(true)
+    expect(semilla.some((e) => e.path.startsWith('data/raw/fred/'))).toBe(true)
+    expect(semilla.filter((e) => !/^data\/raw\/(yahoo|fred)\//.test(e.path))).toEqual([])
+    // la semilla es exactamente el manifiesto filtrado por las dos fuentes pedidas
+    const manifiesto = leerJson(join(raiz, 'data/manifest.json'))
+    expect(semilla).toEqual(manifiesto.filter((e) => /^data\/raw\/(yahoo|fred)\//.test(String(e['path']))))
+    for (const e of semilla) expect(Object.keys(e)).toEqual(CLAVES_RF03)
+    expect(globalFetch).not.toHaveBeenCalled()
+  })
+
+  it('C17 · el orden lo pone el argumento y no cambia la semilla', async () => {
+    const r1 = await correr(['yahoo', 'fred'], yahooYFred)
+    expect(r1.codigo).toBe(0)
+    const primera = readFileSync(join(raiz, 'data/semilla.json'), 'utf8')
+    const orden1 = llamadas.map((l) => (esFred(l.url) ? 'fred' : 'yahoo'))
+
+    const otra = join(mkdtempSync(join(tmpdir(), 'semilla-orden-')), 'paquete')
+    mkdirSync(otra, { recursive: true })
+    llamadas = []
+    const r2 = await correr(['fred', 'yahoo'], yahooYFred, {}, otra)
+    expect(r2.codigo).toBe(0)
+    const orden2 = llamadas.map((l) => (esFred(l.url) ? 'fred' : 'yahoo'))
+
+    expect(orden1[0]).toBe('yahoo')
+    expect(orden1[orden1.length - 1]).toBe('fred')
+    expect(orden2[0]).toBe('fred')
+    expect(orden2[orden2.length - 1]).toBe('yahoo')
+    // el archivo es el mismo: `textoManifiesto` ordena por `path`
+    expect(readFileSync(join(otra, 'data/semilla.json'), 'utf8')).toBe(primera)
+  })
+
+  it('C18 · `todas` es atajo por las cinco fuentes, en el orden de FUENTES', () => {
+    expect(fuentesPedidas(['todas'])).toEqual({ fuentes: [...FUENTES], subir: false })
+    expect(fuentesPedidas(['todas', '--subir'])).toEqual({ fuentes: [...FUENTES], subir: true })
+    expect(fuentesPedidas(['--subir', 'todas'])).toEqual({ fuentes: [...FUENTES], subir: true })
+    expect(fuentesPedidas(['fred', 'yahoo'])).toEqual({ fuentes: ['fred', 'yahoo'], subir: false })
+    for (const argv of [[], ['todas', 'fred'], ['yahoo', 'yahoo'], ['oanda'], ['yahoo', '--otra'], ['--subir']])
+      expect(fuentesPedidas(argv), JSON.stringify(argv)).toBeNull()
+  })
+
+  it('C19 · una fuente que falla no bota lo que sí bajó', async () => {
+    const r = await correr(['todas', '--subir'], yahooYFred, ENV)
+    expect(r.codigo).toBe(1)
+    // las tres que fallaron se nombran; las dos que bajaron quedan en la semilla
+    for (const f of ['dukascopy', 'binance', 'bitstamp']) expect(r.stderr, f).toContain(f)
+    const semilla = semillaLocal()
+    expect(semilla.some((e) => e.path.startsWith('data/raw/yahoo/'))).toBe(true)
+    expect(semilla.some((e) => e.path.startsWith('data/raw/fred/'))).toBe(true)
+    expect(semilla.filter((e) => !/^data\/raw\/(yahoo|fred)\//.test(e.path))).toEqual([])
+    // y se subieron igual: los archivos de la semilla y al final la semilla
+    const subidas = llamadas.filter((l) => l.metodo === 'POST' && l.url.startsWith(OBJETOS))
+    expect(subidas).toHaveLength(semilla.length + 1)
+    expect(subidas[subidas.length - 1]!.url).toBe(`${OBJETOS}/data/semilla.json`)
+    for (const t of [r.stdout, r.stderr]) {
+      expect(t).not.toContain(CLAVE)
+      expect(t).not.toContain('detalle interno')
+    }
+  })
+
+  it('C20 · si fallan todas las fuentes pedidas no se escribe ni se sube nada', async () => {
+    const r = await correr(['yahoo', 'fred', '--subir'], () => new Response('{}', { status: 429 }), ENV)
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('HTTP 429')
+    expect(r.stderr).toContain('data/semilla.json')
+    expect(existsSync(join(raiz, 'data/semilla.json'))).toBe(false)
+    expect(llamadas.some((l) => l.url.startsWith(URL_BASE))).toBe(false)
   })
 })
