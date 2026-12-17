@@ -41,5 +41,13 @@ cerebro, [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md) (FA-16,
   [guardia](../../../.claude/hooks/guardia-comandos.mjs) lo bloquea por cualquier vía (`gh workflow run`,
   `gh run rerun`, la API), porque los workflows con secretos los lanzan GitHub o Sergio. Se le deja el comando en pantalla
   (verificado 2026-12-16 · local · corridas 49683129933 y 49880377423).
+- **FRED no se alcanza desde los runners de GitHub.** Dos corridas separadas por cinco horas murieron en el mismo punto
+  y con el mismo error: `GET https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS: error de red (fetch failed)
+  tras 4 intentos` (es un fallo de conexión, no un código HTTP). Desde el PC de Sergio el mismo pedido responde HTTP 200,
+  así que el descargador está bueno: es la red del runner, y no se arregla con más reintentos ni con otro endpoint. Por
+  eso `node packages/backtest/src/datos/semilla.ts <fuente...> [--subir]` acepta **varias fuentes** (y `todas`): los datos
+  se bajan desde el PC y se dejan en el bucket `datos-mercado`, y la corrida los siembra antes de descargar. El 429 de
+  Yahoo que estrenó la semilla ya no existe (User-Agent del PR #76; 786 archivos de Yahoo bajados en Actions)
+  (verificado 2026-12-17 · nube · corridas 49880377423 y 49940654825).
 
 Numeración y forma de citar: [README](README.md).

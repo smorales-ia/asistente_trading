@@ -1,8 +1,9 @@
 // Paso de datos de `pnpm backtest corrida` (RF-18 · Spec §7.1 · RF-03 · RF-04): los datos descargados de las corridas
 // en Actions viven en el bucket privado `datos-mercado` con el mismo manifiesto.
 //   - Si el bucket tiene `data/manifest.json`: lo baja, baja cada archivo que lista y corre `verificar-datos`.
-//   - Si no (400 o 404): si el bucket tiene la semilla `data/semilla.json` (la sube `datos/semilla.ts` desde el PC,
-//     issue #69: Yahoo responde 429 a GitHub), baja cada archivo que lista y suma sus entradas al manifiesto local, para
+//   - Si no (400 o 404): si el bucket tiene la semilla `data/semilla.json` (la suben desde el PC una o varias fuentes con
+//     `datos/semilla.ts <fuente...> --subir`, issue #69: hoy el runner de GitHub no alcanza a FRED), baja cada archivo
+//     que lista y suma sus entradas al manifiesto local, para
 //     que `descargar` dé esos meses por cubiertos; después corre `descargar` de las 5 fuentes y `verificar-datos`, y sube
 //     cada archivo del manifiesto y al final el manifiesto (x-upsert). La semilla nunca se escribe desde aquí.
 //   - En los dos casos, después `velas`.
@@ -17,7 +18,7 @@ import { crearCliente, ErrorCorrida, fallo, llamar, type Cliente, type OpcionesC
 export const BUCKET_DATOS = 'datos-mercado'
 /** Fuentes de `descargar` (RF-03), en el orden en que se corren. */
 export const FUENTES = ['yahoo', 'fred', 'dukascopy', 'binance', 'bitstamp'] as const
-/** Semilla de datos sembrada desde el PC (issue #69): mismo formato que `data/manifest.json`. */
+/** Semilla de datos sembrada desde el PC (issue #69, una o varias fuentes): mismo formato que `data/manifest.json`. */
 export const RUTA_SEMILLA = 'data/semilla.json'
 const PREFIJO_RAW = 'data/raw/'
 
