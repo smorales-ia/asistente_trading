@@ -35,8 +35,15 @@ async function paso(o: OpcionesCorrida, argv: string[]): Promise<void> {
   if (codigo !== 0) throw new ErrorCorrida(`«${argv.join(' ')}» terminó con código ${codigo}; la corrida se detuvo ahí`)
 }
 
-/** Lo común a las dos secuencias: firma, datos, bloques y subida de las corridas. */
-async function secuencia(o: OpcionesCorrida, bloques: readonly string[]): Promise<string> {
+/**
+ * Lo común a las dos secuencias: firma, datos, bloques y subida de las corridas.
+ *
+ * `anotar` recibe cada tramo apenas se sabe, en vez de devolver todo al final: así lo que ya pasó queda en el log
+ * aunque después falle un paso. Antes el `throw` se llevaba `datos.stdout` entero, y el log de una corrida que moría
+ * descargando no decía si el bucket tenía el manifiesto, si se usó la semilla ni cuántos archivos había bajado cada
+ * fuente — justo lo que hace falta para entender por qué murió (corridas 49880377423 y 49940654825).
+ */
+async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar: (tramo: string) => void): Promise<void> {
   const cliente = crearCliente(o.env, o.fetch)
   if (typeof cliente === 'string') throw new ErrorCorrida(cliente)
   const vigente = await preregistroVigente(cliente)
@@ -44,14 +51,13 @@ async function secuencia(o: OpcionesCorrida, bloques: readonly string[]): Promis
     throw new ErrorCorrida('no hay un pre-registro firmado vigente: ningún bloque corre sin pre-registro firmado (RF-02); no se corrió nada')
 
   const datos = await prepararDatos(o)
+  anotar(datos.stdout)
   if (datos.codigo !== 0) throw new ErrorCorrida(datos.stderr.trim().replace(/^corrida: /, ''))
-  let out = datos.stdout
   for (const b of bloques) await paso(o, ['correr', '--bloque', b])
-  out += `bloques corridos: ${bloques.join(', ')}\n`
+  anotar(`bloques corridos: ${bloques.join(', ')}\n`)
   const ids = corridas(o.raiz)
   for (const id of ids) await paso(o, ['subir', id])
-  out += `corridas subidas: ${ids.length}\n`
-  return out
+  anotar(`corridas subidas: ${ids.length}\n`)
 }
 
 async function automatica(o: OpcionesCorrida): Promise<Resultado> {
@@ -59,7 +65,9 @@ async function automatica(o: OpcionesCorrida): Promise<Resultado> {
   if (mencion === null) return fallo('', 'automatica: falta --mencion <cuenta> (quien recibe el issue «Puerta 1»); no se hizo nada')
   let out = ''
   try {
-    out += await secuencia(o, BLOQUES)
+    await secuencia(o, BLOQUES, (tramo) => {
+      out += tramo
+    })
     await paso(o, ['informe'])
     await paso(o, ['decidir'])
   } catch (e) {
@@ -74,10 +82,14 @@ async function manual(o: OpcionesCorrida): Promise<Resultado> {
   const bloque = bandera(o.argv, '--bloque')
   if (bloque === null || !(BLOQUES as readonly string[]).includes(bloque))
     return fallo('', `manual: --bloque «${bloque ?? ''}» no es un bloque; válidos: ${BLOQUES.join(', ')}; no se hizo nada`)
+  let out = ''
   try {
-    return { codigo: 0, stdout: await secuencia(o, [bloque]), stderr: '' }
+    await secuencia(o, [bloque], (tramo) => {
+      out += tramo
+    })
+    return { codigo: 0, stdout: out, stderr: '' }
   } catch (e) {
-    if (e instanceof ErrorCorrida) return fallo('', `manual: ${e.message}`)
+    if (e instanceof ErrorCorrida) return fallo(out, `manual: ${e.message}`)
     throw e
   }
 }
