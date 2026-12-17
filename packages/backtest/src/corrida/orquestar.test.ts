@@ -159,6 +159,13 @@ describe('corrida automatica y manual', () => {
     ])
     expect(puerta1()).toBe(true)
     expect(globalFetch).not.toHaveBeenCalled()
+    // el log del camino feliz, tramo por tramo y en orden: `anotar` no lo cambió
+    expect(r.stdout).toBe(
+      'datos: 2 archivo(s) bajados del bucket datos-mercado\n' +
+        `bloques corridos: ${BLOQUES.join(', ')}\n` +
+        'corridas subidas: 3\n' +
+        'puerta1: results/puerta1.md listo para el issue «Puerta 1»\n',
+    )
   })
 
   it('C6 · el relanzamiento no vuelve a firmar', async () => {
@@ -223,6 +230,15 @@ describe('corrida automatica y manual', () => {
     const { r } = await correr(AUTO, { ejecutar: (a) => (a[0] === 'correr' && a[2] === 'veto' ? 1 : corridasDeC10(a)) })
     expect(r.codigo).toBe(1)
     expect(r.stdout).toContain('archivo(s) bajados del bucket')
+    // no alcanzó a correr los bloques, así que el tramo siguiente no está
+    expect(r.stdout).not.toContain('bloques corridos')
+  })
+
+  it('C11 · una corrida manual que falla tampoco se lleva lo que ya se había contado', async () => {
+    const { r } = await correr(['manual', '--bloque', 'gestion'], { ejecutar: (a) => (a[0] === 'correr' ? 1 : undefined) })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('correr --bloque gestion')
+    expect(r.stdout).toBe('datos: 2 archivo(s) bajados del bucket datos-mercado\n')
   })
 
   it('C12 · corrida manual de un bloque', async () => {
@@ -235,6 +251,8 @@ describe('corrida automatica y manual', () => {
     expect(r.codigo).toBe(0)
     expect(ejecutadas).toEqual([['verificar-datos'], ['velas'], ['correr', '--bloque', 'gestion'], ['subir', 'run-g1']])
     expect(puerta1()).toBe(false)
+    // el log del camino feliz, tramo por tramo y en orden: `anotar` no lo cambió
+    expect(r.stdout).toBe('datos: 2 archivo(s) bajados del bucket datos-mercado\nbloques corridos: gestion\ncorridas subidas: 1\n')
 
     for (const argv of [['manual', '--bloque', 'guardian'], ['manual', '--bloque', 'todo'], ['manual']]) {
       llamadas = []
@@ -275,7 +293,10 @@ describe('errores sin secretos ni cuerpos', () => {
   }
   const FIRMAR = ['firmar', '--firmado-por', 'usuario-de-prueba']
   const MANUAL = ['manual', '--bloque', 'base']
-  const casos: [string, string[], Responder, Opciones?][] = [
+  // El 5º campo es el gemelo de presencia del `stdout`: un `not.toContain` sobre una cadena vacía pasa en vacío, así
+  // que los casos que sí dejan salida antes de fallar afirman qué lleva, y la revisión de secretos se hace sobre texto
+  // de verdad. Los demás casos fallan antes de anotar nada y su `stdout` queda vacío a propósito.
+  const casos: [string, string[], Responder, (Opciones | undefined)?, string?][] = [
     ['GET de esquema', FIRMAR, (u, m) => (huecos(u, m) ? json(500, { message: 'detalle interno' }) : undefined)],
     ['GET del pre-registro (firmar)', FIRMAR, (u, m) => (esPreVigente(u, m) ? json(500, { message: 'detalle interno' }) : undefined)],
     ['GET de criterios', FIRMAR, flujoDeFirma((u, m) => esCriteriosVigente(u, m))],
@@ -301,11 +322,18 @@ describe('errores sin secretos ni cuerpos', () => {
           return undefined
         },
       },
+      'datos: 0 archivo(s) sembrados desde data/semilla.json del bucket datos-mercado\n',
     ],
-    ['GET de combinaciones', AUTO, (u, m) => (m === 'GET' && u === COMBINACIONES ? json(500, { message: 'detalle interno' }) : undefined)],
+    [
+      'GET de combinaciones',
+      AUTO,
+      (u, m) => (m === 'GET' && u === COMBINACIONES ? json(500, { message: 'detalle interno' }) : undefined),
+      undefined,
+      'corridas subidas: 3\n',
+    ],
   ]
 
-  it.each(casos)('C20 · ningún error imprime la clave ni el cuerpo (%s)', async (_n, argv, responder, extra) => {
+  it.each(casos)('C20 · ningún error imprime la clave ni el cuerpo (%s)', async (_n, argv, responder, extra, enStdout) => {
     const { r } = await correr(argv, { ejecutar: corridasDeC10, ...extra, responder })
     expect(r.codigo).toBe(1)
     expect(r.stderr).not.toBe('')
@@ -315,6 +343,9 @@ describe('errores sin secretos ni cuerpos', () => {
     }
     // gemelo de presencia: la llamada que falla sí se hizo
     expect(llamadas.length).toBeGreaterThan(0)
+    // gemelo de presencia del log: el caso que deja salida antes de fallar la conserva, así que lo de arriba se revisó
+    // sobre texto de verdad y no sobre una cadena vacía
+    if (enStdout !== undefined) expect(r.stdout).toContain(enStdout)
   })
 })
 
