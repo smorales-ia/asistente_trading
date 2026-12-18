@@ -3,7 +3,7 @@
   "origen": "sesion",
   "nombre": "2026-12-17-semilla-multifuente",
   "titulo": "La semilla pasó de una fuente a varias; el contenedor de la nube arrancó 51 commits atrás de dev y el archivo a tocar no existía",
-  "contexto": "Sesión en la nube (Claude Code web) para ampliar `packages/backtest/src/datos/semilla.ts` de una sola fuente (yahoo) a varias, con `todas` como atajo, porque FRED no se alcanza desde el runner de GitHub (medido dos veces: corridas 49880377423 y 49940654825) y sembrar desde el PC es la única salida. PR #82, mergeado a dev con el gate completo en verde.",
+  "contexto": "Sesión en la nube (Claude Code web) para ampliar `packages/backtest/src/datos/semilla.ts` de una sola fuente (yahoo) a varias, con `todas` como atajo, porque FRED no se alcanza desde el runner de GitHub (medido dos veces: corridas 49880377423 y 49940654825) y sembrar desde el PC es la única salida. PR #82, mergeado a dev con el gate completo en verde. DESENLACE (verificado el 18-dic-2026 en la corrida 50334087490): la semilla ampliada cumplió su propósito. Sergio subió al bucket las cuatro fuentes que el PC puede bajar y la corrida imprimió «datos: 2264 archivo(s) sembrados desde data/semilla.json del bucket datos-mercado»; después «descargar: yahoo listo · 786 archivo(s)» y «descargar: fred listo · 1028 archivo(s)», sin tocar la red de FRED. FRED dejó de ser el bloqueo y la corrida duró 40 minutos en vez de morir a los 5. Se detuvo recién en la tercera fuente, dukascopy, con un 403 del WAF de jetta.dukascopy.com: la primera vez que ese camino llega a correr en este proyecto.",
   "agente": "sesion-nube",
   "modelo": "claude-opus-5",
   "fecha": "2026-12-17T01:40:00Z",
@@ -22,7 +22,9 @@
       "packages/backtest/src/datos/dukascopy.test.ts",
       "packages/backtest/src/datos/fuentes.ts"
     ],
-    "no_encontrado": ["packages/backtest/src/datos/semilla.ts (en el HEAD con que arrancó el contenedor)"]
+    "no_encontrado": [
+      "packages/backtest/src/datos/semilla.ts (en el HEAD con que arrancó el contenedor)"
+    ]
   },
   "items": [
     {
@@ -37,9 +39,18 @@
       "alcance": "fabrica",
       "fuga": false,
       "evidencia": [
-        { "comando": "git rev-list --count HEAD..origin/dev", "extracto": "51" },
-        { "comando": "git log --oneline -1 HEAD; git log --oneline -1 origin/dev", "extracto": "58c0098 Merge pull request #63 … vs 73bcbcd Merge pull request #79 …" },
-        { "comando": "git ls-tree -r --name-only origin/dev packages/backtest/src/datos/", "extracto": "… semilla.test.ts, semilla.ts — sí existen en dev" }
+        {
+          "comando": "git rev-list --count HEAD..origin/dev",
+          "extracto": "51"
+        },
+        {
+          "comando": "git log --oneline -1 HEAD; git log --oneline -1 origin/dev",
+          "extracto": "58c0098 Merge pull request #63 … vs 73bcbcd Merge pull request #79 …"
+        },
+        {
+          "comando": "git ls-tree -r --name-only origin/dev packages/backtest/src/datos/",
+          "extracto": "… semilla.test.ts, semilla.ts — sí existen en dev"
+        }
       ],
       "destino_sugerido": "regla_nueva",
       "destino_ruta": "docs/brain/reglas/comandos.md",
@@ -59,8 +70,18 @@
       "alcance": "proyecto",
       "fuga": false,
       "evidencia": [
-        { "comando": "grep -n \"dukascopy-node\" packages/backtest/src/datos/dukascopy.ts", "extracto": "const { getHistoricalRates } = await import('dukascopy-node')" },
-        { "comando": "pnpm vitest run packages/backtest/src/datos/semilla.test.ts", "extracto": "Test Files 1 passed (1) · Tests 22 passed (22), con dukascopy-node simulado" }
+        {
+          "comando": "grep -n \"dukascopy-node\" packages/backtest/src/datos/dukascopy.ts",
+          "extracto": "const { getHistoricalRates } = await import('dukascopy-node')"
+        },
+        {
+          "comando": "pnpm vitest run packages/backtest/src/datos/semilla.test.ts",
+          "extracto": "Test Files 1 passed (1) · Tests 22 passed (22), con dukascopy-node simulado"
+        },
+        {
+          "comando": "gh run view 50334087490 --log",
+          "extracto": "«Dukascopy refused access (HTTP 403) for https://jetta.dukascopy.com/v1/candles/hour/XAU-USD/BID/2003/5; WAF token recovery does not apply to a plain 403» — en Actions, con red real, dukascopy es además la única fuente que rechaza al runner: otra razón para no dejar que un test la alcance de verdad"
+        }
       ],
       "destino_sugerido": "regla_nueva",
       "destino_ruta": "docs/brain/reglas/tests.md",
