@@ -21,8 +21,9 @@ instruccion debe ser una regla».
 2. **Cada bloque terminado deja su marca** en `corridas/<pre-registro>/bloques/<bloque>.json` (bloque, las tres
    huellas del punto 4, corridas, archivos con su `sha256`, commit y hora). Un archivo por bloque: nadie reescribe la
    marca de otro, así que no hay lectura-y-escritura que se pueda perder. El orden es archivos → invalidar las marcas
-   de los bloques **posteriores** (rehacer `gestion` deja sin valor lo que `veto` calculó encima) → la marca propia,
-   al final: si una subida falla, el bloque queda sin marca y se rehace entero, nunca a medias. Un bloque que no
+   de los bloques que **dependen** de este, directa o indirectamente (rehacer `gestion` deja sin valor lo que `veto` y
+   lo que cuelga de él calcularon encima; `base`, `sesgo`, `portafolio` y `prueba` no son requisito de nadie, así que
+   no invalidan nada) → la marca propia, al final: si una subida falla, el bloque queda sin marca y se rehace entero, nunca a medias. Un bloque que no
    produjo ninguna corrida también se marca, con la lista vacía.
 3. **`corrida automatica` se salta los bloques ya marcados** y baja sus `results/` para que los bloques siguientes y
    el informe los encuentren en disco. `corrida manual --bloque <x>` no consulta las marcas: repetir ese bloque es lo
@@ -45,6 +46,13 @@ pre-registro, que es espacio de Storage que antes no se usaba (en el plan Free d
 matriz crezca). El log de la corrida es más largo: una línea por bloque guardado o saltado, a propósito, porque es lo
 que deja ver en qué quedó la corrida anterior. El bloque fuera de muestra sigue corriendo una sola vez (`oos_corrido`,
 RN-26): esta decisión no lo reabre.
+
+**Consecuencia de la huella del código.** `huellaCodigo` toma `packages/backtest/src/**` entero, no solo el motor:
+un cambio en la CLI, en el informe o en un texto de log invalida los ocho bloques guardados. Se eligió conservador
+—más vale rehacer que mezclar— a sabiendas de que, después del fuera de muestra, un merge a `dev` que toque ese
+paquete deja la corrida automática sin forma de terminar (RN-26 no deja repetir `prueba`); la salida es la misma tarea
+con el OK de Sergio del párrafo siguiente. Si el costo molesta, lo que hay que acotar es la lista de carpetas de
+`huella.ts`, no la comparación.
 
 **El caso que queda abierto a propósito.** El bloque `prueba` marca `oos_corrido` en la base antes de que su marca
 llegue al bucket. Si el runner muere entre las dos cosas, la base dice que el fuera de muestra ya corrió y el bucket no

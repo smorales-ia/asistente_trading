@@ -8,7 +8,7 @@
 //     (`hashPrereg` de `config/`), el código que decide números (`huellaCodigo`) y los datos descargados
 //     (`huellaDatos`, el manifiesto). Si cualquiera no calza, la marca se ignora diciendo cuál y el bloque se corre de
 //     nuevo: un informe no puede mezclar dos versiones de parámetros, de código ni de datos.
-//   - **Al guardar un bloque se borran las marcas de los que vienen después** (los bloques dependen en cadena: veto ←
+//   - **Al guardar un bloque se borran las marcas de los que dependen de él** (en cadena: veto ←
 //     gestion, robustez ← veto, no_vistos ← robustez, portafolio y prueba ← no_vistos). Si no, un `corrida manual
 //     --bloque gestion` dejaría vivas marcas calculadas con el gestion viejo.
 //   - **Todo lo que viene del bucket es dato, no verdad.** Los nombres de carpeta y de archivo pasan por una lista

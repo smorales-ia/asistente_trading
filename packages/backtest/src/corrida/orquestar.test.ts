@@ -221,6 +221,48 @@ describe('corrida automatica y manual', () => {
     expect(existsSync(join(raiz, 'results', 'run-previa', 'metrics.json'))).toBe(true)
   })
 
+  it('RO-01 · un bloque que se rehace invalida al que dependía de él, también en esta misma corrida', async () => {
+    // Hay marca válida de `veto` pero no de `gestion` (p. ej. alguien corrió `manual --bloque veto` y después cambió
+    // el código de gestion). `veto` depende de `gestion`: si gestion se rehace, el veto viejo no sirve.
+    const marcaVeto = JSON.stringify({
+      bloque: 'veto',
+      hash_prereg: await hashPrereg(join(raiz, 'config')),
+      huella_codigo: huellaCodigo(raiz),
+      huella_datos: sha256(MANIFIESTO),
+      corridas: [],
+      archivos: {},
+      commit: 'abc1234',
+      terminado_en: '2026-12-18T19:00:00Z',
+    })
+    const rutaVeto = `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/veto.json`
+    const { r } = await correr(AUTO, {
+      responder: (url, metodo) => (metodo === 'GET' && url === rutaVeto ? new Response(marcaVeto, { status: 200 }) : undefined),
+      ejecutar: corridasDeC10,
+    })
+    expect(r.codigo).toBe(0)
+    // se corrió igual, aunque al arrancar su marca estaba viva
+    expect(ejecutadas).toContainEqual(['correr', '--bloque', 'veto'])
+    // y la marca vieja se borró al guardar `gestion`
+    expect(llamadas.filter((l) => l.metodo === 'DELETE').map((l) => l.url)).toContain(rutaVeto)
+  })
+
+  it('RO-01 · solo se invalidan los bloques que dependen del que se rehizo, no los que vienen después', async () => {
+    // `base`, `sesgo` y `portafolio` no son requisito de nadie (matriz/correr.ts → preparar): rehacerlos no invalida
+    // nada. Importa sobre todo `portafolio`: `prueba` no depende de él y RN-26 no deja repetirlo, así que borrarle la
+    // marca por un `portafolio` del que no depende dejaría la corrida sin forma de terminar nunca más.
+    const { r } = await correr(AUTO, { ejecutar: corridasDeC10 })
+    expect(r.codigo).toBe(0)
+    const marca = (b: string) => `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/${b}.json`
+    expect(llamadas.filter((l) => l.metodo === 'DELETE').map((l) => l.url)).toEqual([
+      // gestion → todo lo que cuelga de él
+      ...['veto', 'robustez', 'no_vistos', 'portafolio', 'prueba'].map(marca),
+      ...['robustez', 'no_vistos', 'portafolio', 'prueba'].map(marca), // veto
+      ...['no_vistos', 'portafolio', 'prueba'].map(marca), // robustez
+      ...['portafolio', 'prueba'].map(marca), // no_vistos
+      // base, sesgo, portafolio y prueba no invalidan a nadie
+    ])
+  })
+
   it('C6 · el relanzamiento no vuelve a firmar', async () => {
     const { r, fetchDoble } = await correr(AUTO, { ejecutar: corridasDeC10 })
     expect(r.codigo).toBe(0)

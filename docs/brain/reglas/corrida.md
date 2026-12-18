@@ -25,8 +25,13 @@ arranca se salta lo que ya está listo y lo dice en el log, etapa por etapa.
 - **Bloques de la matriz:** `reanudar.ts` guarda cada bloque **apenas termina** — sus corridas van a la base con
   `subir` y sus archivos de `results/<run_id>/` al bucket, bajo `corridas/<pre-registro>/` — y deja una marca
   `corridas/<pre-registro>/bloques/<bloque>.json`. El orden es fijo: primero los archivos, después se invalidan las
-  marcas de los bloques que vienen **después** de este (si se rehace `gestion`, lo que `veto` o `robustez` habían
-  calculado con el resultado viejo deja de valer) y la marca propia se escribe **al final**. Si falla una subida, el
+  marcas de los bloques que **dependen** de este, directa o indirectamente (si se rehace `gestion`, lo que `veto`,
+  `robustez` y lo que cuelga de ellos habían calculado encima deja de valer), y la marca propia se escribe **al
+  final**. «Dependen», no «vienen después»: `base`, `sesgo`, `portafolio` y `prueba` no son requisito de nadie, así
+  que rehacerlos no invalida nada; borrarle la marca a `prueba` por un `portafolio` del que no depende dejaría la
+  corrida sin forma de terminar, porque RN-26 no deja repetir el fuera de muestra. La invalidación vale también
+  dentro de la misma corrida: un bloque que ya estaba marcado al arrancar se vuelve a correr si en el camino se
+  rehizo alguno del que depende. Si falla una subida, el
   bloque queda sin marca y se vuelve a correr entero, nunca a medias. Un bloque que no produce ninguna corrida
   igual queda marcado, con su lista de corridas vacía: «no produjo nada» también es un resultado que no se repite.
 - **Al arrancar,** `corrida automatica` baja las carpetas de los bloques ya marcados y no los vuelve a correr. De cada
@@ -66,6 +71,13 @@ nada parecido: `subir` iba después de los ocho, así que un bloque 7 que fallar
 anteriores, y `results/` solo quedaba como artefacto de 14 días que nadie vuelve a leer. Con `timeout-minutes: 240` y
 ocho bloques que nunca habían corrido, eso era perder horas cada vez. Lo pidió Sergio el 18-dic-2026, como regla y no
 como el arreglo de una corrida ([ADR-005](../decisiones/ADR-005-corrida-reanudable.md)).
+
+**Dos cosas que conviene saber.** La huella del código toma `packages/backtest/src/**` entero, no solo el motor: un
+cambio en la CLI, en el informe o en un texto de log invalida los ocho bloques guardados. Es a propósito —más vale
+rehacer que mezclar—, pero significa que un merge a `dev` que toque ese paquete después del fuera de muestra deja la
+corrida automática sin forma de llegar al final (RN-26 no deja repetir `prueba`): si eso pasa, la salida es una tarea
+con el OK de Sergio, como el caso de arriba. Y `results/summary.csv` solo se regenera cuando algún bloque corre; si se
+saltan todos, no aparece en el artefacto. Hoy no lo lee nadie fuera de `correr`.
 
 **Cómo se cumple en una tarea nueva.** Si agregas un paso que tarda más de unos minutos o que sale a la red, antes de
 darlo por listo responde: ¿dónde queda su resultado?, ¿cómo lo encuentra la corrida siguiente?, ¿qué pasa si se cae a

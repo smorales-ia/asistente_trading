@@ -23,8 +23,24 @@ export const SUBORDENES = ['firmar', 'automatica', 'manual'] as const
 
 const USO = `uso: pnpm backtest corrida <${SUBORDENES.join('|')}>`
 
-/** Bloques que vienen después de `bloque` en el orden de RN-26: dependen de él en cadena (`matriz/elecciones.ts`). */
-const posteriores = (bloque: string): string[] => BLOQUES.slice(BLOQUES.indexOf(bloque as (typeof BLOQUES)[number]) + 1)
+/**
+ * Bloques cuyo resultado deja de valer si `bloque` se vuelve a correr: los que dependen de él, directa o
+ * indirectamente (`matriz/correr.ts` → `preparar`: veto ← gestion; robustez ← veto; no_vistos ← robustez; portafolio y
+ * prueba ← no_vistos). No es «los que vienen después» en el orden de RN-26: `base`, `sesgo`, `portafolio` y `prueba`
+ * no son requisito de nadie, así que rehacerlos no invalida nada — y `prueba` no se puede rehacer (RN-26), de modo que
+ * borrarle la marca por un `portafolio` del que no depende dejaría la corrida sin forma de terminar.
+ */
+const DEPENDEN_DE: Readonly<Record<string, readonly string[]>> = {
+  base: [],
+  gestion: ['veto', 'robustez', 'no_vistos', 'portafolio', 'prueba'],
+  sesgo: [],
+  veto: ['robustez', 'no_vistos', 'portafolio', 'prueba'],
+  robustez: ['no_vistos', 'portafolio', 'prueba'],
+  no_vistos: ['portafolio', 'prueba'],
+  portafolio: [],
+  prueba: [],
+}
+const dependientes = (bloque: string): string[] => [...(DEPENDEN_DE[bloque] ?? BLOQUES.slice(BLOQUES.indexOf(bloque as (typeof BLOQUES)[number]) + 1))]
 
 async function paso(o: OpcionesCorrida, argv: string[]): Promise<void> {
   const codigo = await o.ejecutar(argv)
@@ -77,7 +93,11 @@ async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar:
     // marcas de los bloques que vienen después salieron de la versión vieja de este: `guardarBloque` las borra.
     for (const id of nuevas) await paso(o, ['subir', id])
     subidas += nuevas.length
-    anotar(await guardarBloque(reanudar, b, nuevas, posteriores(b), commit, o.ahora))
+    const caducan = dependientes(b)
+    // También en esta corrida: si un bloque se rehizo, el que dependía de él no puede seguir saltándose con el
+    // resultado viejo que se restauró del bucket (hallazgo del auditor, 18-dic-2026).
+    for (const d of caducan) hechos.delete(d)
+    anotar(await guardarBloque(reanudar, b, nuevas, caducan, commit, o.ahora))
   }
   anotar(`bloques corridos: ${bloques.join(', ')}\n`)
   anotar(`corridas subidas: ${subidas}\n`)
