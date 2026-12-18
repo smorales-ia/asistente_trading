@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { leerFed } from './fed.ts'
-import { actualizarEventos, paginaEnCache, validarEventos } from './eventos.ts'
+import { actualizarEventos, ejecutarEventos, EVENTOS, paginaEnCache, validarEventos } from './eventos.ts'
 
 // RF-04 · C17 a C21.
 // Contrato de la API que fija este test (la spec no nombra las funciones):
@@ -189,5 +189,69 @@ describe('eventos · caché, validación y respaldo', () => {
     const r2 = await actualizarEventos({ raiz: raizConRespaldo(csvFomc(ANIOS)), evento: 'fomc', fetch: sin403() as unknown as typeof fetch, ...comun })
     expect(r2.codigo).toBe(0)
     expect(bomba).not.toHaveBeenCalled()
+  })
+})
+
+describe('orden eventos (RF-04 S4)', () => {
+  /** Página que corresponde a cada URL: el Fed completo (8 por año) y un archivo del BLS con una publicación por año. */
+  function paginaDe(url: string): string {
+    if (url.endsWith('fomccalendars.htm')) return paginaCalendario([2021, 2022, 2023, 2024, 2025, 2026])
+    const m = /fomchistorical(\d{4})\.htm$/.exec(url)
+    if (m) return paginaHistorica(Number(m[1]))
+    const prefijo = url.includes('empsit') ? 'empsit' : 'cpi'
+    return `<html><body>${ANIOS.map((a) => `<a href="/news.release/archives/${prefijo}_06122${String(a).slice(1)}.htm">${a}</a>`).join('')}</body></html>`
+  }
+
+  /** `fetch` doble que anota lo pedido; `rechazar` decide qué URLs responden 403 (el BLS, en la nube y en el runner). */
+  function doble(rechazar: (url: string) => boolean = () => false) {
+    const pedidas: string[] = []
+    const fn = vi.fn(async (url: string | URL | Request, _init?: RequestInit): Promise<Response> => {
+      const u = String(url)
+      pedidas.push(u)
+      return rechazar(u) ? new Response(null, { status: 403 }) : new Response(paginaDe(u))
+    })
+    return { fn, pedidas }
+  }
+  const raizVacia = (): string => mkdtempSync(join(tmpdir(), 'orden-eventos-'))
+
+  it('sin --evento actualiza los tres archivos', async () => {
+    const raiz = raizVacia()
+    const { fn, pedidas } = doble()
+    const r = await ejecutarEventos({ argv: [], raiz, fetch: fn as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(0)
+    for (const e of EVENTOS) {
+      expect(existsSync(join(raiz, 'events', `${e}.csv`))).toBe(true)
+      expect(r.stdout).toContain(`events/${e}.csv al día`)
+    }
+    expect(pedidas.some((u) => u.includes('bls.gov'))).toBe(true)
+  })
+
+  it('con --evento actualiza solo ese y no pide las páginas de los demás', async () => {
+    const raiz = raizVacia()
+    const { fn, pedidas } = doble()
+    const r = await ejecutarEventos({ argv: ['--evento', 'fomc'], raiz, fetch: fn as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(0)
+    expect(existsSync(join(raiz, 'events', 'fomc.csv'))).toBe(true)
+    expect(existsSync(join(raiz, 'events', 'cpi.csv'))).toBe(false)
+    expect(pedidas.every((u) => u.includes('federalreserve.gov'))).toBe(true)
+  })
+
+  it('lo que no se alcanza queda en 1 y lo demás se escribe igual (el BLS responde 403 al runner)', async () => {
+    const raiz = raizVacia()
+    const { fn } = doble((u) => u.includes('bls.gov'))
+    const r = await ejecutarEventos({ argv: [], raiz, fetch: fn as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(1)
+    // el que sí se alcanza queda escrito: es justamente para lo que sirve la orden
+    expect(existsSync(join(raiz, 'events', 'fomc.csv'))).toBe(true)
+    expect(texto(r)).toContain('no se pudo actualizar events/cpi.csv')
+    expect(texto(r)).toContain('no se pudo actualizar events/nfp.csv')
+  })
+
+  it('un --evento desconocido no sale a la red', async () => {
+    const { fn } = doble()
+    const r = await ejecutarEventos({ argv: ['--evento', 'pmi'], raiz: raizVacia(), fetch: fn as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(2)
+    expect(r.stderr).toContain('--evento debe ser uno de fomc, cpi, nfp')
+    expect(fn).not.toHaveBeenCalled()
   })
 })
