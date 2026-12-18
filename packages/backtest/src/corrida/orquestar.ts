@@ -13,6 +13,7 @@ import { hashPrereg, type Resultado } from '../prereg.ts'
 import { prepararDatos } from './datos-mercado.ts'
 import { ejecutarFirmar } from './firmar.ts'
 import { escribirPuerta1 } from './puerta1.ts'
+import { huellaCodigo, huellaDatos } from './huella.ts'
 import { bloquesYaCorridos, commitDelEntorno, corridasEnDisco, guardarBloque, type OpcionesReanudar } from './reanudar.ts'
 import { bandera, crearCliente, ErrorCorrida, fallo, preregistroVigente, type OpcionesCorrida } from './supabase.ts'
 
@@ -21,6 +22,9 @@ export type { OpcionesCorrida } from './supabase.ts'
 export const SUBORDENES = ['firmar', 'automatica', 'manual'] as const
 
 const USO = `uso: pnpm backtest corrida <${SUBORDENES.join('|')}>`
+
+/** Bloques que vienen después de `bloque` en el orden de RN-26: dependen de él en cadena (`matriz/elecciones.ts`). */
+const posteriores = (bloque: string): string[] => BLOQUES.slice(BLOQUES.indexOf(bloque as (typeof BLOQUES)[number]) + 1)
 
 async function paso(o: OpcionesCorrida, argv: string[]): Promise<void> {
   const codigo = await o.ejecutar(argv)
@@ -48,7 +52,13 @@ async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar:
 
   // Reanudación (RO-01): lo que otra corrida de este mismo pre-registro ya dejó listo no se vuelve a correr. `manual`
   // no la consulta: repetir un bloque a mano es justamente lo que se le pide.
-  const reanudar: OpcionesReanudar = { cliente, raiz: o.raiz, preregId: vigente.id, hashPrereg: await hashPrereg(join(o.raiz, 'config')) }
+  const reanudar: OpcionesReanudar = {
+    cliente,
+    raiz: o.raiz,
+    preregId: vigente.id,
+    sleep: o.sleep,
+    huellas: { prereg: await hashPrereg(join(o.raiz, 'config')), codigo: huellaCodigo(o.raiz), datos: huellaDatos(o.raiz) },
+  }
   const hechos = new Set<string>()
   if (reanuda) {
     const previos = await bloquesYaCorridos(reanudar, bloques)
@@ -63,10 +73,11 @@ async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar:
     const antes = new Set(corridasEnDisco(o.raiz))
     await paso(o, ['correr', '--bloque', b])
     const nuevas = corridasEnDisco(o.raiz).filter((id) => !antes.has(id))
-    // Apenas termina el bloque: sus corridas a la base y sus archivos al bucket, antes de empezar el siguiente.
+    // Apenas termina el bloque: sus corridas a la base y sus archivos al bucket, antes de empezar el siguiente. Las
+    // marcas de los bloques que vienen después salieron de la versión vieja de este: `guardarBloque` las borra.
     for (const id of nuevas) await paso(o, ['subir', id])
     subidas += nuevas.length
-    anotar(await guardarBloque(reanudar, b, nuevas, commit, o.ahora))
+    anotar(await guardarBloque(reanudar, b, nuevas, posteriores(b), commit, o.ahora))
   }
   anotar(`bloques corridos: ${bloques.join(', ')}\n`)
   anotar(`corridas subidas: ${subidas}\n`)

@@ -18,16 +18,24 @@ instruccion debe ser una regla».
 **Decisión.**
 1. **Cada bloque se guarda apenas termina,** antes de empezar el siguiente: sus corridas van a la base con `subir` y
    sus archivos de `results/<run_id>/` al bucket `datos-mercado`, bajo `corridas/<pre-registro>/results/<run_id>/`.
-2. **Cada bloque terminado deja su marca** en `corridas/<pre-registro>/bloques/<bloque>.json` (bloque, hash del
-   pre-registro, corridas, archivos, commit y hora). Un archivo por bloque: nadie reescribe la marca de otro, así que
-   no hay lectura-y-escritura que se pueda perder. La marca va **al final**, después de subir los archivos: si una
-   subida falla, el bloque queda sin marca y se rehace entero, nunca a medias.
+2. **Cada bloque terminado deja su marca** en `corridas/<pre-registro>/bloques/<bloque>.json` (bloque, las tres
+   huellas del punto 4, corridas, archivos con su `sha256`, commit y hora). Un archivo por bloque: nadie reescribe la
+   marca de otro, así que no hay lectura-y-escritura que se pueda perder. El orden es archivos → invalidar las marcas
+   de los bloques **posteriores** (rehacer `gestion` deja sin valor lo que `veto` calculó encima) → la marca propia,
+   al final: si una subida falla, el bloque queda sin marca y se rehace entero, nunca a medias. Un bloque que no
+   produjo ninguna corrida también se marca, con la lista vacía.
 3. **`corrida automatica` se salta los bloques ya marcados** y baja sus `results/` para que los bloques siguientes y
    el informe los encuentren en disco. `corrida manual --bloque <x>` no consulta las marcas: repetir ese bloque es lo
    que se le pide, y deja la suya al terminar.
-4. **Un resultado solo se reusa si es del mismo trabajo** (RN-25): mismo pre-registro vigente y firmado y mismo
-   `hashPrereg` de `config/`. Si el hash no calza, la marca se ignora y el bloque se corre de nuevo. El commit queda
-   anotado para rastrear de dónde salió cada bloque, pero no decide la reutilización.
+4. **Un resultado solo se reusa si es del mismo trabajo,** y eso son tres huellas, no una: el `hashPrereg` de
+   `config/` (RN-25), el sha256 del código que decide los números (`packages/backtest/src/**` y
+   `packages/radar-core/src/**`, sin tests ni fixtures) y el sha256 del manifiesto de la descarga
+   (la carpeta data/ del paquete). Si cualquiera no calza,
+   la marca se ignora —el log dice cuál— y el bloque se corre de nuevo. Con el pre-registro solo, una corrida podía
+   reusar un bloque calculado por otra versión del motor o con otros datos, que es justo lo que RN-25 quiere impedir.
+   El commit queda anotado para rastrear de dónde salió cada bloque, pero no decide la reutilización. Lo que baja del
+   bucket se verifica archivo por archivo contra su `sha256`, y toda llamada al bucket se reintenta hasta 3 veces ante
+   un corte de red o un 5xx, nunca ante un 4xx.
 5. **La regla vale más allá del backtest:** RO-01 se aplica a cualquier paso largo o que salga a la red que el
    proyecto agregue después.
 
@@ -37,6 +45,13 @@ pre-registro, que es espacio de Storage que antes no se usaba (en el plan Free d
 matriz crezca). El log de la corrida es más largo: una línea por bloque guardado o saltado, a propósito, porque es lo
 que deja ver en qué quedó la corrida anterior. El bloque fuera de muestra sigue corriendo una sola vez (`oos_corrido`,
 RN-26): esta decisión no lo reabre.
+
+**El caso que queda abierto a propósito.** El bloque `prueba` marca `oos_corrido` en la base antes de que su marca
+llegue al bucket. Si el runner muere entre las dos cosas, la base dice que el fuera de muestra ya corrió y el bucket no
+tiene la marca: la corrida siguiente ni reusa ese bloque ni lo puede repetir (RN-26). Cerrar la ventana del todo pedía
+que la base y el bucket se escribieran en una sola transacción, que no existe entre Postgres y Storage; se decidió
+dejarla angosta (los reintentos de la subida) y **documentada**: si pasa, lo arregla una tarea con el OK de Sergio
+subiendo esa corrida y escribiendo su marca, nunca repitiendo el fuera de muestra ([RO-01](../reglas/corrida.md)).
 
 **Lo que esta decisión no arregla.** La corrida 50346043229 no murió por falta de reanudación, sino porque el BLS
 responde 403 al runner y los `events/*.csv` del repo —el respaldo a mano que la Spec §7.1 ya preveía— están vacíos.

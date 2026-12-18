@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sha256 } from '../datos/manifiesto.ts'
 import { hashPrereg } from '../prereg.ts'
+import { huellaCodigo } from './huella.ts'
 import { ejecutarCorrida } from './orquestar.ts'
 
 // RF-18 · C9 a C13, C20 y C21 (subórdenes `automatica` y `manual`, errores y enrutado de `corrida`).
@@ -88,9 +90,10 @@ async function correr(argv: string[], o: Opciones = {}, env?: Record<string, str
       if (String(url) === COMBINACIONES) return json(200, [])
       if (String(url) === `${OBJETOS}/data/manifest.json`) return new Response(MANIFIESTO, { status: 200 })
       if (String(url).startsWith(`${OBJETOS}/data/raw/`)) return new Response('a,b\n', { status: 200 })
-      // Primera corrida de este pre-registro: todavía no hay marcas de bloque en el bucket (RO-01).
-      if (String(url).startsWith(`${OBJETOS}/corridas/`)) return new Response('', { status: 404 })
     }
+    // Primera corrida de este pre-registro: todavía no hay marcas de bloque en el bucket, ni para leerlas (GET) ni
+    // para invalidar las de los bloques siguientes (DELETE). Lo que sí responde es la subida (RO-01).
+    if (String(url).startsWith(`${OBJETOS}/corridas/`)) return new Response('', { status: metodo === 'POST' ? 200 : 404 })
     return json(200, [])
   })
   const sleep = vi.fn(async () => {})
@@ -186,24 +189,25 @@ describe('corrida automatica y manual', () => {
     )
   })
 
-  it('RO-01 · un bloque ya corrido con el mismo pre-registro no se vuelve a correr', async () => {
+  it('RO-01 · un bloque ya corrido con el mismo trabajo no se vuelve a correr', async () => {
+    // Las tres huellas tienen que ser las reales de esta corrida: se las pedimos a las mismas funciones que usa ella.
+    const previo = '{"previa":true}'
     const marca = JSON.stringify({
       bloque: 'base',
-      hash_prereg: '',
+      hash_prereg: await hashPrereg(join(raiz, 'config')),
+      huella_codigo: huellaCodigo(raiz),
+      // la huella de datos es la del manifiesto que la corrida acaba de bajar del bucket
+      huella_datos: sha256(MANIFIESTO),
       corridas: ['run-previa'],
-      archivos: { 'run-previa': ['metrics.json'] },
+      archivos: { 'run-previa': { 'metrics.json': sha256(previo) } },
       commit: 'abc1234',
       terminado_en: '2026-12-18T19:00:00Z',
     })
-    // El hash tiene que ser el real de config/: lo toma la propia corrida, así que se lo pedimos a `hashPrereg`.
-    const hash = await hashPrereg(join(raiz, 'config'))
     const { r } = await correr(AUTO, {
       responder: (url, metodo) => {
-        if (metodo === 'GET' && url === `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/base.json`) {
-          return new Response(marca.replace('"hash_prereg":""', `"hash_prereg":"${hash}"`), { status: 200 })
-        }
+        if (metodo === 'GET' && url === `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/base.json`) return new Response(marca, { status: 200 })
         if (metodo === 'GET' && url === `${OBJETOS}/corridas/${FILA_FIRMADA.id}/results/run-previa/metrics.json`) {
-          return new Response('{"previa":true}', { status: 200 })
+          return new Response(previo, { status: 200 })
         }
         return undefined
       },
