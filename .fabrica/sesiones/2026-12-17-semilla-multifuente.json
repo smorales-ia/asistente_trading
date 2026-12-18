@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-12-17-semilla-multifuente",
+  "titulo": "La semilla pasó de una fuente a varias; el contenedor de la nube arrancó 51 commits atrás de dev y el archivo a tocar no existía",
+  "contexto": "Sesión en la nube (Claude Code web) para ampliar `packages/backtest/src/datos/semilla.ts` de una sola fuente (yahoo) a varias, con `todas` como atajo, porque FRED no se alcanza desde el runner de GitHub (medido dos veces: corridas 49880377423 y 49940654825) y sembrar desde el PC es la única salida. PR #82, mergeado a dev con el gate completo en verde.",
+  "agente": "sesion-nube",
+  "modelo": "claude-opus-5",
+  "fecha": "2026-12-17T01:40:00Z",
+  "paso": "cierre",
+  "pr": "https://github.com/smorales-ia/asistente_trading/pull/82",
+  "lecturas": {
+    "archivos": [
+      "CLAUDE.md",
+      "docs/brain/INDICE.md",
+      "docs/brain/reglas/comandos.md",
+      "docs/brain/reglas/README.md",
+      "packages/backtest/src/datos/semilla.ts",
+      "packages/backtest/src/datos/semilla.test.ts",
+      "packages/backtest/src/corrida/datos-mercado.ts",
+      "packages/backtest/src/datos/dukascopy.ts",
+      "packages/backtest/src/datos/dukascopy.test.ts",
+      "packages/backtest/src/datos/fuentes.ts"
+    ],
+    "no_encontrado": ["packages/backtest/src/datos/semilla.ts (en el HEAD con que arrancó el contenedor)"]
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "El contenedor de una sesión en la nube puede arrancar con la rama de trabajo creada desde un `dev` viejo: acá quedó 51 commits atrás y el archivo que la tarea mandaba a tocar (`datos/semilla.ts`, creado en el issue #69) no existía en el disco. Antes de dar por falso lo que dice el encargo, hay que comparar con `origin/dev`.",
+      "sintoma": "`cat packages/backtest/src/datos/semilla.ts` → «No such file or directory», y `grep -rn semilla` solo devolvió la semilla de azar de `radar-core` (montecarlo) y la semilla SQL de Supabase. El HEAD era el merge del PR #63 mientras `origin/dev` iba en el #79.",
+      "causa_raiz": "La rama `claude/<slug>` del contenedor se creó desde un `dev` anterior y la sesión arrancó ahí; nada en el arranque avisa de la distancia (el hook `remoto-al-dia` deja el remoto listo, pero no mueve ni compara la rama de trabajo).",
+      "solucion": "`git fetch origin` y `git rev-list --count HEAD..origin/dev` (dio 51), `git ls-tree origin/dev` para confirmar que el archivo sí existe allá, y `git checkout -B <rama> origin/dev` antes de escribir nada. CLAUDE.md ya pide trabajar «desde dev»: el punto es verificarlo, no suponerlo.",
+      "prevencion": "Al abrir una sesión en la nube, medir la distancia a `origin/dev` antes del primer `cat` o `grep`, y nunca concluir «este archivo no existe / el encargo está mal» sin haber mirado `origin/dev`. Un `grep` de una palabra ambigua («semilla» es a la vez la semilla de azar, la semilla SQL y la semilla de datos) tampoco sirve para descartar la existencia de un archivo.",
+      "firma": "nube/rama-atrasada-de-dev",
+      "alcance": "fabrica",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git rev-list --count HEAD..origin/dev", "extracto": "51" },
+        { "comando": "git log --oneline -1 HEAD; git log --oneline -1 origin/dev", "extracto": "58c0098 Merge pull request #63 … vs 73bcbcd Merge pull request #79 …" },
+        { "comando": "git ls-tree -r --name-only origin/dev packages/backtest/src/datos/", "extracto": "… semilla.test.ts, semilla.ts — sí existen en dev" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/comandos.md",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "Un test que ejerce varias fuentes a la vez no queda sin red solo con inyectar `fetch`: `dukascopy-node` tiene su propio cliente HTTP y no pasa por el `fetch` inyectado, así que hay que simular el módulo entero con `vi.mock('dukascopy-node', …)`, como ya hace `dukascopy.test.ts`.",
+      "sintoma": "Al escribir el caso de `todas` (las cinco fuentes) el doble de `fetch` cubría yahoo, fred, binance y bitstamp, pero dukascopy habría salido a la red real contra Dukascopy desde el runner, rompiendo DE-12 y RT-08 sin que ningún assert lo delatara.",
+      "causa_raiz": "`descargarDukascopy` hace `await import('dukascopy-node')` y le pasa los parámetros a `getHistoricalRates`; del contexto solo usa `ctx.red.sleep` para la pausa, nunca el `fetch` de `ctx.red`. El único punto de corte es el módulo.",
+      "solucion": "`vi.mock('dukascopy-node', …)` con un `getHistoricalRates` que rechaza, en el mismo test de la semilla. Así el caso de `todas` prueba el fallo parcial (bajan yahoo y fred, fallan las otras tres) sin tocar la red.",
+      "prevencion": "Antes de dar por «sin red» un test que recorre fuentes, revisar cuáles usan la `Red` inyectada y cuáles traen su propio cliente. Hoy la única con cliente propio es dukascopy; cualquier fuente nueva que llegue con librería propia necesita el mismo doble.",
+      "firma": "tests/libreria-con-red-propia",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -n \"dukascopy-node\" packages/backtest/src/datos/dukascopy.ts", "extracto": "const { getHistoricalRates } = await import('dukascopy-node')" },
+        { "comando": "pnpm vitest run packages/backtest/src/datos/semilla.test.ts", "extracto": "Test Files 1 passed (1) · Tests 22 passed (22), con dukascopy-node simulado" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
