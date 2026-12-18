@@ -22,6 +22,8 @@ proyecto (producto, plataformas, stack) está en las 4 skills de proyecto que ca
 - **Nunca preguntas** (en la nube el hook `nube-sin-preguntas.mjs` lo impide). Lo no cubierto por la
   Spec, el issue o un ADR → **BLOQUEADO** con su causa (§Bloqueo). Nunca inventas requisitos ni decides
   producto: eso es un issue para `<responsable>`.
+  `<responsable>` no está frente a ninguna pantalla (FA-189 · [DF-111](../../../.fabrica/brain/decisiones/DF-111-interaccion-nula-del-responsable.md)):
+  lo bloqueado no frena lo demás, y sus preguntas van juntas en el resumen final de la tarea, nunca de a una.
 - **Hooks de cierre** (AM9 · [DF-027](../../../.fabrica/brain/decisiones/DF-027-hooks-de-cierre-y-topes.md)): en la
   nube un pedido de permiso se niega solo (no lo reintentes por otra vía: anótalo en tu rastro y, si no puedes
   seguir, §Bloqueo); si intentas terminar con la tarea sin cerrar, bloquear ni esperar, o sin commit y push, un hook
@@ -148,7 +150,9 @@ proyecto (producto, plataformas, stack) está en las 4 skills de proyecto que ca
   corte por cupo no pierde trabajo y el reanudador encuentra la tarea donde quedó (DF-020). Un informe
   ya commiteado y sin cambios cuenta como «de una pasada anterior», y un reescrito idéntico no lo arregla: no
   commitees los informes de una etapa antes de su `avanzar` o `vuelta`; si ya lo hiciste, `git rm --cached` de
-  esos informes en un commit y avanza después (#250, #417).
+  esos informes en un commit y avanza después (#250, #417). **Excepción, los `05-rev-*.json`:** el reescrito idéntico
+  sí vale si el revisor dejó su captura nueva de esta vuelta, sin commitear (DF-020, #1129); el `RECHAZADO` dice cuál
+  falta. Si esa captura ya estaba commiteada (sesión cortada), el revisor la deja con un sufijo: `…-vuelta<K>-<sufijo>.json`.
   Si el push es **rechazado** porque la rama remota avanzó (otro motor u otra sesión tomó la tarea, DF-060): no
   hagas `pull` ni `rebase` ni fuerces (la guardia los bloquea en la rama de la tarea, DF-109); termina sin tocar
   nada más, con «otro motor tomó la tarea #<N>». Lo mismo si un hook te frena con «perdiste #<N>».

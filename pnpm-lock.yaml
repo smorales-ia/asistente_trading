@@ -76,8 +76,8 @@ importers:
   packages/backtest:
     dependencies:
       dukascopy-node:
-        specifier: 1.51.1
-        version: 1.51.1
+        specifier: 1.52.0
+        version: 1.52.0
       radar-core:
         specifier: workspace:*
         version: link:../radar-core
@@ -729,8 +729,8 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  dukascopy-node@1.51.1:
-    resolution: {integrity: sha512-W/VzCKMcT9kRhO1BEQ5dl5nHrawtJuLZ2ydwVGQOA6KkLkxRW43cYUrgODQFCQCezYaw+NSTiRqsEmBdubCQEg==}
+  dukascopy-node@1.52.0:
+    resolution: {integrity: sha512-VPViDrl0JSoZLtZfm59C1fOx8Tz5p1PAola91Vjck/BUeXUW8JOnf7ZFnTCKRfVqKxWwzEvpFp3kWIeWBhtcRg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -1635,7 +1635,7 @@ snapshots:
 
   detect-libc@2.1.2: {}
 
-  dukascopy-node@1.51.1:
+  dukascopy-node@1.52.0:
     dependencies:
       chalk: 3.0.0
       cli-progress: 3.10.0

@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 69,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukBrq2Jt5FGkGst856K",
+  "fecha": "2026-12-15T16:45:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 45,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Un pedido que sube datos a Storage desde el PC con la clave secreta choca con la skill plataforma-datos (la clave secreta solo en Edge Functions, n8n y Actions): la recepción lo bloquea como decisión de producto antes de gastar spec y pruebas.",
+      "firma": "datos/clave-secreta-desde-el-pc",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 69 recepcion ok", "extracto": "00-recepcion.md declara BLOQUEADO: usa «bloquear» con su motivo" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Tras el desbloqueo con la respuesta de Sergio en el issue, el Reanudador retomó el relevo, reescribió issue.md (issue.mjs escribir) para traer la respuesta y la tarea corrió de punta a punta en una sola sesión sin relanzar agentes; el PR borrador del bloqueo se reutiliza con PATCH del cuerpo.",
+      "firma": "fabrica/desbloqueo-reescribe-issue",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-108"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs reanudar 69", "extracto": "OK · tarea 69 reanudada · etapa: recepcion" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

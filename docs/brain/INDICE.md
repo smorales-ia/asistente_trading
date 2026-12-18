@@ -26,7 +26,7 @@ La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de in
 | Un workflow de n8n, Resend, Pushover, el calendario macro | Spec §9 y §7.4 · skill `plataforma-automatizacion` (n8n solo transporta; nunca el webhook de TradingView) |
 | TradingView, Pine, el webhook `ingest`, OANDA | Spec §7.2, §7.3, §7.5, DE-05 · RT-05, RT-06 · `pine/**` y `supabase/functions/ingest/**` son riesgo alto |
 | Claude API (redactor de señales, informe mensual) | Spec §7.8 · RT-07 · RN-40 (Claude no cambia ningún número) |
-| Variables, secretos, Doppler, GitHub Environments, la nube | [ambientes](ambientes.md) · [ADR-004](decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md) (solo dev y prd, sin qa) |
+| Variables, secretos, Doppler, GitHub Environments, la nube | [ambientes](ambientes.md) · [ADR-004](decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md) (solo dev y prd, sin qa) · la clave `secret` de Supabase fuera de Actions: las órdenes de `packages/backtest/src/cli.ts` (y `datos/semilla.ts --subir`) hablan con Supabase en Actions o en el PC de Sergio con Doppler `dev`, contra `iapro-dev` (DE-12, RT-12; #69); nunca en la nube de la fábrica ni en la UI |
 | Ramas, PR, permisos, hooks (`.claude/**`) | [fabrica](fabrica.md) · `.claude/hooks/CLAUDE.md` · DF-006 y DF-008 de la fábrica |
 | El chequeo de cada PR (CI, `.github/**`) | `.github/README.md` · DF-014 de la fábrica · los pasos del producto: `scripts/producto/gate-paso.mjs` |
 | Un workflow del producto que aún vive fuera de `.github/` (`packages/backtest/ci/*.yml`: la fábrica no escribe `.github/` y una persona lo copia) | Se revisa con las reglas de `.github/README.md` como si ya estuviera en `.github/workflows/` · `riesgo.mjs` todavía no lo nombra: el revisor de riesgo lo sube a medio por juicio (issue pedido `factory/riesgo-workflow-fuera-de-github`) |
@@ -49,6 +49,8 @@ La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de in
 2. Lee solo ese tramo de la Spec: `Read` con `offset` = línea inicial y `limit` = nº de líneas. Para una RN usa la
    columna §13 del mapa (dónde se enuncia).
 3. No leas la portada ni el historial (líneas 1–40) salvo que la tarea sea de versiones.
+
+Los `DE-xx` no tienen fila propia en el mapa: busca la fila `§2.3` y lee esa tabla (DE-12, p. ej., en su última fila).
 
 Trampas de IDs: los `D-xx` son **pendientes** de §15, no decisiones (las decisiones son `DE-xx`, §2.3); las `RN-xx` son
 reglas de **trading**, no de interfaz; `INT-1` es el bloque de integración de una tanda, no una RF.

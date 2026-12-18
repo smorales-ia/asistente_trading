@@ -176,3 +176,71 @@ FRED (FA-125) sin tocar `descargar.ts`; la marca resultó reversible (fuera de g
 sea error, con su test); al buzón `spec/locador-verifica-describe`. Quedan para el carril reglas, cuando el PR
 «Aprendizajes · reglas» baje de 10 propuestas, cómo nombrar los casos de un fix en un test ajeno (`reglas/tests.md`) y
 si `meses-sin-datos.json` persiste entre corridas (índice y batería).
+
+### 2026-12-16 — #69 (RF-03 · RF-18): la corrida usa la semilla de Yahoo subida desde el PC
+**Contexto:** barrido completo con la tarea #69 (Yahoo bloquea a GitHub; Sergio baja los datos en su PC y los sube al
+bucket `datos-mercado` de `iapro-dev`, y la corrida los siembra antes de descargar; cerrada el 15-dic-2026).
+`recolectar-senales.mjs tarea 69`: 1 vuelta, gate verde a la primera, 5 hallazgos bajos, riesgo alto (por juicio),
+auditoría PASA, 11 capturas válidas, 20 ítems, 5 lecturas sin encontrar; 82 min, de ellos 46 en recepción (esperando
+la respuesta de Sergio).
+**Inconveniente:** (1) la recepción se bloqueó como decisión de producto porque la skill `plataforma-datos` reserva la
+clave `secret` a Edge Functions, n8n y Actions, mientras la Spec (DE-12, línea 169; RT-12, línea 855) y `cli.ts`
+(línea 5) ya admiten el PC para el backtest; seis agentes reportaron el mismo choque; (2) `riesgo.mjs` dio «bajo» a un
+comando que usa esa clave y escribe en Storage (el revisor lo subió a alto por juicio, sin regla que lo diga); (3) el
+issue suponía que bastaba copiar los archivos a `data/raw`, pero el caché exige también la entrada en
+`data/manifest.json` (`descargar.ts`, línea 69); (4) dos hallazgos bajos quedaron en `semilla.ts`: las rutas del
+manifiesto se filtran solo por prefijo (línea 52) y no se dice a qué proyecto se sube antes de subir (línea 59);
+(5) DE-12 no tiene fila propia en `spec-mapa.md` (está dentro de la fila §2.3).
+**Causa raíz:** la skill se escribió pensando en la app y las Edge Functions, no en la CLI del backtest; el contrato de
+riesgo clasifica por ruta y no mira qué secreto lee el código; `rutaSegura` es privada de `corrida/datos-mercado.ts`.
+**Solución aplicada:** Sergio autorizó por escrito en el issue la subida con `--subir`, acotada a `datos-mercado` de
+`iapro-dev`; la spec aplicó la Spec por sobre la skill y lo reportó; el constructor reutilizó `subirArchivo`,
+`descargar` y `textoManifiesto` (FA-125); la integridad la sigue midiendo `verificar-datos`, que recalcula cada sha256.
+**Prevención futura:** propuestas en el PR «Aprendizajes · reglas» (excepción del PC en `plataforma-datos`, riesgo
+alto para un comando con la clave `secret` fuera de Actions, cómo encontrar un DE-xx en el mapa y dos preguntas de
+batería); issues pedidos `factory/riesgo-camino-de-datos-de-la-corrida` (regla «medio» para
+`packages/backtest/src/corrida/**`) y `api/path-de-manifiesto-sin-ruta-segura-al-subir` (ruta segura y host en
+`semilla.ts`, con test). En espera: si la corrida vuelve a pedir a Yahoo un mes vacío (los meses sin datos no viajan en
+la semilla), pasa a pregunta para Sergio.
+**Nota del barrido (16-dic-2026):** la nube no pudo editar `.claude/skills/plataforma-datos/SKILL.md` (permiso negado);
+los dos cambios de la skill quedaron como preguntas para Sergio en el PR «Aprendizajes · reglas», y el índice recibió
+el puntero a DE-12 y RT-12.
+
+### 2026-12-15 — Yahoo responde 429 a todo User-Agent que declare Linux: el 429 de la corrida nunca fue por la IP de GitHub
+**Contexto:** la corrida del backtest se caía en el primer pedido a Yahoo (^GSPC). El issue #69 lo atribuyó a que Yahoo
+bloquea a los servidores de GitHub y la tarea del PR #70 construyó una «semilla» que se sube desde el PC; al correrla
+por primera vez desde el PC del responsable, falló con el mismo error. Sesión local (captura
+`.fabrica/sesiones/2026-12-15-yahoo-user-agent-linux.json`, PR #76).
+**Inconveniente:** (1) «HTTP 429 tras 6 intentos» en el primer pedido de «descargar yahoo», en Actions y en el PC, con
+8 minutos de reintentos y sin bajar un archivo; (2) la tarea #69 (riesgo alto) pasó recepción, spec, gate y auditoría
+sobre una causa que nadie midió.
+**Causa raíz:** (1) `USER_AGENT` de `packages/backtest/src/datos/http.ts` declaraba «X11; Linux x86_64» y Yahoo trata esa
+firma como robot: lo que decide es el sistema que declara la cadena, no la versión de Chrome ni la IP; (2) los tests
+usan `fetch` inyectado y nunca salen a la red (DE-12, correcto), y la premisa entró a la spec como hecho, no como
+supuesto (pariente de FA-48: la premisa se mide antes de construir).
+**Solución aplicada:** `USER_AGENT` declara «Windows NT 10.0; Win64; x64» (PR #76); con el cambio la descarga de Yahoo
+desde el PC terminó en verde (786 archivos). La medición cruzó 12 pedidos (sistema × versión de Chrome; protocolo,
+cabeceras y fechas no cambian nada).
+**Prevención futura:** dos tests sin red fijan el hallazgo (`http.test.ts` línea 111, `yahoo.test.ts` línea 264) y el
+comentario de la constante guarda la medición. Al buzón de la fábrica: `yahoo/user-agent-linux-429` y
+`factory/premisa-externa-sin-medir` (que la recepción marque como supuesto toda causa externa sin evidencia y, si se
+mide en un minuto desde el PC, medirla antes de la spec).
+
+### 2026-12-16 — La corrida ya pasa Yahoo desde Actions y se traba en FRED; el mensaje de «descargar» mandó el diagnóstico por una pista falsa
+**Contexto:** primera corrida completa (49880377423, disparo manual en `dev`) después de que el PR #76 arreglara el
+User-Agent. Yahoo bajó las 3 series sin 429 desde el runner; la corrida murió 5 minutos después en FRED. Sesión en el
+PC del responsable (captura `.fabrica/sesiones/2026-12-16-corrida-fred-y-mensaje.json`, PR #78). Se estrenaron los
+caminos de descarga que nunca habían corrido: fred 1028 archivos, binance 444, bitstamp 6, y `verificar-datos` calza
+2264 archivos con el manifiesto. Dukascopy y `velas` quedaron sin probar (necesitan paquetes no instalados en el PC).
+**Inconveniente:** (1) «descargar: yahoo al día (data/manifest.json)» a los 5 s se leyó como «no bajó nada» y llevó a
+sospechar un segundo defecto que no existía (sí había 786 archivos); (2) «GET …fredgraph.csv?id=DTWEXBGS: error de red
+(fetch failed) tras 4 intentos» en Actions, mientras desde el PC la misma URL responde 200 en 9,5 s.
+**Causa raíz:** (1) el mensaje era una constante del wrapper de la orden en `packages/backtest/src/cli.ts`, no un
+informe de lo que pasó; (2) no confirmada: es un fallo de conexión, no un código HTTP (no es el User-Agent); candidatas,
+FRED corta conexiones desde IP de datacenter o estuvo caído en esa ventana.
+**Solución aplicada:** (1) el mensaje cuenta las entradas de la fuente en el manifiesto («yahoo listo · 786
+archivo(s)», PR #77, `cli.ts` línea 47); (2) ninguna todavía: no se tocó el código de FRED.
+**Prevención futura:** (1) un mensaje de éxito de una orden que mueve datos dice cuántos; issue pedido
+`proyecto/mensaje-exito-sin-cantidad` para fijarlo con un test (hoy no hay test de `cli.ts`); (2) antes de tocar los
+reintentos de FRED, medir si el bloqueo es estable volviendo a lanzar la corrida (el disparo es de Sergio); al buzón de
+la fábrica: `fred/inalcanzable-desde-actions`.

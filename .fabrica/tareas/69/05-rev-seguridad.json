@@ -1,0 +1,27 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/semilla.ts",
+      "linea": 43,
+      "detalle": "Choque skill `plataforma-datos` vs spec, reportado como pide la referencia: la skill reserva `SUPABASE_SECRET_KEY` (service role) a Edge Functions, n8n y GitHub Actions; `--subir` la usa desde el PC de Sergio (`crearCliente(o.env, o.fetch)`). La skill quedó más estricta que la Spec (DE-12 y RT-12 permiten correr el backtest en el PC) y que el código que ya está en `dev` (`packages/backtest/src/cli.ts:5-6`: «`subir`, `informe`, `fixtures`, `decidir` y `corrida` hablan con Supabase: solo en Actions o en el PC»), y Sergio lo autorizó por escrito acotado a este comando y al bucket `datos-mercado` de `iapro-dev` (`.fabrica/tareas/69/issue.md:16-22`). Lo que la skill protege se cumple: la clave solo sale del entorno, nunca se escribe ni se imprime (C9 y C11, `semilla.test.ts:182` y `:207-210`), sin ref ni URL fijos en el código. No es un cambio de código.",
+      "sugerencia": "Que el bibliotecario (carril `reglas`) anote en `.claude/skills/plataforma-datos/SKILL.md` §Cómo se escribe la excepción vigente: «la `secret` también la usan, desde el PC del responsable y con Doppler config `dev`, las órdenes de `packages/backtest` que ya lo dicen en `cli.ts` y el comando `datos/semilla.ts --subir` (issue #69)». Así no vuelve a frenar la próxima tarea (spec §7 P2)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/semilla.ts",
+      "linea": 60,
+      "detalle": "Las entradas que `--subir` lee y sube salen del `data/manifest.json` local filtradas solo por prefijo (`e.path.startsWith('data/raw/yahoo/')`, línea 52) y se leen con `join(o.raiz, e.path)` dentro de `subirArchivo` (`corrida/datos-mercado.ts:108`). A diferencia de la corrida, que antes de subir pasa cada `path` del manifiesto local por `pathsDelManifiesto`/`rutaSegura` (`datos-mercado.ts:124`), aquí un manifiesto editado a mano con `data/raw/yahoo/../../../<archivo>` pasaría el filtro y subiría al bucket un archivo de fuera de `data/raw/`. Hoy el manifiesto lo escribe solo `descargar` con `rutaMes` (rutas sanitizadas por `carpetaSimbolo`), así que no hay vector sin tocar un archivo versionado; es una asimetría con la corrida, no una fuga.",
+      "sugerencia": "Exportar `rutaSegura` (o una `pathsSeguros(raiz, entradas)`) desde `corrida/datos-mercado.ts` y validar las entradas de la semilla con ella antes del primer `subirArchivo`, igual que `subirAlBucket`; un test «C9b · un path del manifiesto local que sale de data/raw no se sube» cierra el caso."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/semilla.ts",
+      "linea": 59,
+      "detalle": "`--subir` escribe (POST con `x-upsert`) en el proyecto que diga `SUPABASE_URL`, sin decirle a quien lo corre a qué host va. Que sea `iapro-dev` depende solo de correrlo con Doppler config `dev` (spec §6, «es operativo, no de código»), y DF-004 advierte justo esto: «un script mal apuntado escribe datos reales sin error». Hoy no hay prd (ADR-004) y la skill prohíbe fijar el ref en el código, así que no es bloqueante ni alto.",
+      "sugerencia": "Antes del primer POST, una línea en `stdout` con el host de destino (`new URL(cliente.url).host`, que no es secreto: `docs/brain/ambientes.md:57`) y el bucket: «semilla: subiendo N archivo(s) a <host> / datos-mercado». Sergio ve el proyecto al que escribe y el log de la corrida ya hace lo mismo con el bucket."
+    }
+  ]
+}

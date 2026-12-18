@@ -1,0 +1,76 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-12-15-yahoo-user-agent-linux",
+  "titulo": "Yahoo responde 429 a todo User-Agent que declare Linux: el 429 de la corrida nunca fue por la IP de GitHub",
+  "contexto": "La corrida del backtest se caía en el primer pedido a Yahoo (^GSPC). El issue #69 lo atribuyó a que Yahoo bloquea a los servidores de GitHub y la tarea del PR #70 construyó una «semilla» que se sube desde el PC. Al correr esa semilla por primera vez desde el PC del responsable, falló con el mismo error. Sesión en el PC del responsable.",
+  "agente": "sesion-local",
+  "modelo": "claude-opus-5",
+  "fecha": "2026-12-15T23:55:00Z",
+  "paso": "cierre",
+  "pr": "https://github.com/smorales-ia/asistente_trading/pull/76",
+  "lecturas": {
+    "archivos": [
+      "packages/backtest/src/datos/http.ts",
+      "packages/backtest/src/datos/yahoo.ts",
+      "packages/backtest/src/datos/fred.ts",
+      "packages/backtest/src/eventos/eventos.ts",
+      "packages/backtest/src/datos/semilla.ts",
+      "packages/backtest/src/corrida/datos-mercado.ts",
+      "docs/brain/ambientes.md"
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "Yahoo (endpoint v8/finance/chart) responde 429 a todo pedido cuyo User-Agent declare «X11; Linux x86_64», sea cual sea la versión de Chrome, y responde 200 al mismo pedido con un User-Agent de escritorio Windows. Lo que decide es el sistema operativo que declara la cadena, no su versión.",
+      "sintoma": "«GET …/chart/%5EGSPC?…: HTTP 429 tras 6 intentos» en el primer pedido de «descargar yahoo», tanto en GitHub Actions como en el PC, con 8 minutos de reintentos y sin bajar un solo archivo.",
+      "causa_raiz": "La constante USER_AGENT de packages/backtest/src/datos/http.ts declaraba «X11; Linux x86_64». Yahoo trata esa firma como robot.",
+      "solucion": "USER_AGENT pasa a declarar «Windows NT 10.0; Win64; x64» (PR #76). Con el cambio, la descarga completa de Yahoo desde el PC terminó en verde: 786 archivos, 3,3 MB, las series GSPC, NDX y GDAXI en diario.",
+      "prevencion": "Dos tests sin red fijan el hallazgo: que USER_AGENT no nombre Linux ni X11, y que el descargador de Yahoo la mande en el pedido. El comentario de la constante deja escrita la medición para que nadie la revierta sin saber.",
+      "firma": "yahoo/user-agent-linux-429",
+      "alcance": "plataforma:yahoo",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node src/datos/semilla.ts yahoo (12 pedidos cruzando sistema y versión)",
+          "extracto": "Linux+Chrome 124: 429 · Linux+Chrome 131: 429 · Windows+Chrome 124: 200 · Windows+Chrome 131: 200. No cambian nada el protocolo (HTTP/1.1 ni HTTP/2), las cabeceras Accept, Accept-Language, Referer u Origin, ni el rango de fechas."
+        },
+        {
+          "comando": "node src/datos/semilla.ts yahoo (con el arreglo)",
+          "extracto": "semilla: 786 archivo(s) de yahoo en data/semilla.json"
+        }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "Una tarea entera (la del PR #70, riesgo alto) se construyó sobre una causa que el issue daba por sabida y que nadie midió: «Yahoo bloquea a GitHub». La causa real era otra y la solución construida no destrancaba la corrida. Cuando un issue afirma una causa externa, la recepción debería exigir la medición que la sostiene antes de que el redactor escriba la spec.",
+      "sintoma": "El PR #70 pasó recepción, spec, 15 criterios con test, gate verde y auditoría PASA, y al correrlo por primera vez en el mundo real falló por la misma causa de siempre, porque el síntoma que arreglaba no era el problema.",
+      "causa_raiz": "Los tests de la tarea usan fetch inyectado y nunca salen a la red (DE-12, correcto), así que ninguna etapa de la fábrica pudo falsear la premisa. La premisa tampoco estaba marcada como supuesto en 01-spec: entró como hecho.",
+      "solucion": "Se midió al correrlo (12 pedidos cruzando las variables) y la causa real quedó aislada en una constante.",
+      "prevencion": "Que la recepción marque como supuesto toda causa externa que el issue afirme sin evidencia, y que la spec la liste en «supuestos» con el comando que la confirmaría. Si el supuesto se puede medir en un minuto desde el PC, medirlo antes de escribir la spec.",
+      "firma": "factory/premisa-externa-sin-medir",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "gh run view 49683129933 --log-failed",
+          "extracto": "corrida: automatica: datos: «descargar yahoo» terminó con código 1; la corrida se detuvo ahí"
+        }
+      ],
+      "destino_sugerido": "regla_factory",
+      "destino_ruta": ".fabrica/brain/reglas.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

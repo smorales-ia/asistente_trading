@@ -1,25 +1,31 @@
 // Paso de datos de `pnpm backtest corrida` (RF-18 · Spec §7.1 · RF-03 · RF-04): los datos descargados de las corridas
 // en Actions viven en el bucket privado `datos-mercado` con el mismo manifiesto.
 //   - Si el bucket tiene `data/manifest.json`: lo baja, baja cada archivo que lista y corre `verificar-datos`.
-//   - Si no (400 o 404): corre `descargar` de las 5 fuentes y `verificar-datos`, y sube cada archivo del manifiesto y al
-//     final el manifiesto (x-upsert).
+//   - Si no (400 o 404): si el bucket tiene la semilla `data/semilla.json` (la suben desde el PC una o varias fuentes con
+//     `datos/semilla.ts <fuente...> --subir`, issue #69: hoy el runner de GitHub no alcanza a FRED), baja cada archivo
+//     que lista y suma sus entradas al manifiesto local, para
+//     que `descargar` dé esos meses por cubiertos; después corre `descargar` de las 5 fuentes y `verificar-datos`, y sube
+//     cada archivo del manifiesto y al final el manifiesto (x-upsert). La semilla nunca se escribe desde aquí.
 //   - En los dos casos, después `velas`.
-// Un `path` del manifiesto que no queda dentro de `data/raw/` corta el paso antes de pedir o escribir nada. Ningún
-// error lleva la clave ni el cuerpo de la respuesta de Storage (RNF-06).
+// Un `path` del manifiesto o de la semilla que no queda dentro de `data/raw/` corta el paso antes de pedir o escribir
+// nada. Ningún error lleva la clave ni el cuerpo de la respuesta de Storage (RNF-06).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path'
-import { RUTA_MANIFIESTO } from '../datos/manifiesto.ts'
+import { actualizarManifiesto, RUTA_MANIFIESTO, type EntradaManifiesto } from '../datos/manifiesto.ts'
 import type { Resultado } from '../prereg.ts'
 import { crearCliente, ErrorCorrida, fallo, llamar, type Cliente, type OpcionesCorrida } from './supabase.ts'
 
 export const BUCKET_DATOS = 'datos-mercado'
 /** Fuentes de `descargar` (RF-03), en el orden en que se corren. */
 export const FUENTES = ['yahoo', 'fred', 'dukascopy', 'binance', 'bitstamp'] as const
+/** Semilla de datos sembrada desde el PC (issue #69, una o varias fuentes): mismo formato que `data/manifest.json`. */
+export const RUTA_SEMILLA = 'data/semilla.json'
 const PREFIJO_RAW = 'data/raw/'
 
 export type OpcionesDatos = Pick<OpcionesCorrida, 'raiz' | 'env' | 'fetch' | 'ejecutar'>
 
-const rutaObjeto = (path: string): string =>
+/** Ruta del objeto `path` del bucket `datos-mercado` en la API de Storage. */
+export const rutaObjeto = (path: string): string =>
   `/storage/v1/object/${BUCKET_DATOS}/${path.split('/').map(encodeURIComponent).join('/')}`
 
 /** Un `path` del manifiesto es seguro si es relativo, empieza con `data/raw/`, no trae `.`, `..` ni `\` y queda dentro. */
@@ -48,6 +54,17 @@ async function correrOrden(o: OpcionesDatos, argv: string[]): Promise<void> {
   if (codigo !== 0) throw new ErrorCorrida(`«${argv.join(' ')}» terminó con código ${codigo}; la corrida se detuvo ahí`)
 }
 
+/** Baja cada `path` (ya validado) del bucket a `raiz/<path>`. */
+async function bajarArchivos(c: Cliente, raiz: string, paths: readonly string[]): Promise<void> {
+  for (const path of paths) {
+    const r = await llamar(c, rutaObjeto(path), `bajar ${path} del bucket ${BUCKET_DATOS}`)
+    if (!r.ok) throw new ErrorCorrida(`Storage respondió ${r.status} al bajar ${path} del bucket ${BUCKET_DATOS}`)
+    const destino = join(raiz, path)
+    mkdirSync(dirname(destino), { recursive: true })
+    writeFileSync(destino, Buffer.from(await r.arrayBuffer()))
+  }
+}
+
 /** Baja el manifiesto y los archivos del bucket. */
 async function bajarDelBucket(c: Cliente, raiz: string, manifiesto: Buffer): Promise<string> {
   let valor: unknown
@@ -57,20 +74,36 @@ async function bajarDelBucket(c: Cliente, raiz: string, manifiesto: Buffer): Pro
     throw new ErrorCorrida(`el ${RUTA_MANIFIESTO} del bucket ${BUCKET_DATOS} no es JSON válido`)
   }
   const paths = pathsDelManifiesto(raiz, valor, `${RUTA_MANIFIESTO} del bucket ${BUCKET_DATOS}`)
-  for (const path of paths) {
-    const r = await llamar(c, rutaObjeto(path), `bajar ${path} del bucket ${BUCKET_DATOS}`)
-    if (!r.ok) throw new ErrorCorrida(`Storage respondió ${r.status} al bajar ${path} del bucket ${BUCKET_DATOS}`)
-    const destino = join(raiz, path)
-    mkdirSync(dirname(destino), { recursive: true })
-    writeFileSync(destino, Buffer.from(await r.arrayBuffer()))
-  }
+  await bajarArchivos(c, raiz, paths)
   const ruta = join(raiz, RUTA_MANIFIESTO)
   mkdirSync(dirname(ruta), { recursive: true })
   writeFileSync(ruta, manifiesto)
   return `datos: ${paths.length} archivo(s) bajados del bucket ${BUCKET_DATOS}\n`
 }
 
-async function subirArchivo(c: Cliente, raiz: string, path: string, tipo: string): Promise<void> {
+/**
+ * Siembra desde `data/semilla.json` del bucket, si está: valida todos los `path`, baja cada archivo y suma sus entradas
+ * al manifiesto local (así `descargar` no vuelve a pedir esos meses). Sin semilla (400 o 404), no hace nada.
+ */
+async function sembrarDelBucket(c: Cliente, raiz: string): Promise<string> {
+  const que = `consultar ${RUTA_SEMILLA} en el bucket ${BUCKET_DATOS}`
+  const r = await llamar(c, rutaObjeto(RUTA_SEMILLA), que)
+  if (r.status === 400 || r.status === 404) return `datos: el bucket ${BUCKET_DATOS} no tiene ${RUTA_SEMILLA}; no se siembra nada\n`
+  if (!r.ok) throw new ErrorCorrida(`Storage respondió ${r.status} al ${que}`)
+  let valor: unknown
+  try {
+    valor = JSON.parse(Buffer.from(await r.arrayBuffer()).toString('utf8'))
+  } catch {
+    throw new ErrorCorrida(`el ${RUTA_SEMILLA} del bucket ${BUCKET_DATOS} no es JSON válido; no se bajó nada`)
+  }
+  const paths = pathsDelManifiesto(raiz, valor, `${RUTA_SEMILLA} del bucket ${BUCKET_DATOS}`)
+  await bajarArchivos(c, raiz, paths)
+  actualizarManifiesto(raiz, valor as EntradaManifiesto[])
+  return `datos: ${paths.length} archivo(s) sembrados desde ${RUTA_SEMILLA} del bucket ${BUCKET_DATOS}\n`
+}
+
+/** Sube `raiz/<path>` al objeto `path` del bucket (x-upsert); un código que no es 2xx corta sin el cuerpo. */
+export async function subirArchivo(c: Cliente, raiz: string, path: string, tipo: string): Promise<void> {
   const r = await llamar(c, rutaObjeto(path), `subir ${path} al bucket ${BUCKET_DATOS}`, {
     metodo: 'POST',
     cuerpo: new Uint8Array(readFileSync(join(raiz, path))),
@@ -107,6 +140,7 @@ export async function prepararDatos(o: OpcionesDatos): Promise<Resultado> {
       await correrOrden(o, ['verificar-datos'])
     } else if (r.status === 400 || r.status === 404) {
       out += `datos: el bucket ${BUCKET_DATOS} no tiene ${RUTA_MANIFIESTO}; se descargan las ${FUENTES.length} fuentes\n`
+      out += await sembrarDelBucket(cliente, o.raiz)
       for (const fuente of FUENTES) await correrOrden(o, ['descargar', fuente])
       await correrOrden(o, ['verificar-datos'])
       out += await subirAlBucket(cliente, o.raiz)

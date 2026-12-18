@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "d767784f688084c62697d0788b5496e05b532972",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "3 de 3 paquetes sin errores de tipos (radar-core, dashboard, backtest)." },
+    { "nombre": "lint", "ok": true, "resumen": "Sin errores de lint en los 3 paquetes." },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 135/135 (25 archivos); dashboard 63/63 (20); backtest 254/254 (47)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1022 pasan, 0 fallan, 24 omitidos (1046 en total)." },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: sin errores." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); los avisos de tamaño de .claude/agents/*.md van al resumen, no cuentan." },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día; 127 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "2/2 pruebas en verde." },
+    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard terminó sin errores (rutas incluidas /backtest/datos)." }
+  ],
+  "fecha": "2026-12-15T17:00:00Z"
+}

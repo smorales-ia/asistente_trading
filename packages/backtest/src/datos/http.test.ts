@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MAX_INTENTOS, pedirConReintentos } from './http.ts'
+import { MAX_INTENTOS, pedirConReintentos, USER_AGENT } from './http.ts'
 
 // RF-03 · C10 a C12.
 // Contrato de la API que fija este test (la spec no nombra las funciones):
@@ -101,5 +101,18 @@ describe('#46 · http · reintentos con opción', () => {
     ).rejects.toThrow(/404/)
     expect(f).toHaveBeenCalledTimes(1)
     expect(sleep).not.toHaveBeenCalled()
+  })
+})
+
+// El User-Agent de las descargas no puede declarar Linux: Yahoo responde 429 a todo pedido que lo diga, cualquiera sea
+// la versión de Chrome (medido el 15-dic-2026; el detalle y los 12 pedidos están en el comentario de `USER_AGENT`).
+describe('http · User-Agent', () => {
+  it('no declara Linux ni X11', () => {
+    expect(USER_AGENT).not.toMatch(/linux|x11/i)
+  })
+
+  it('declara un navegador de escritorio con su versión', () => {
+    expect(USER_AGENT).toMatch(/^Mozilla\/5\.0 \(Windows NT [\d.]+; Win64; x64\) /)
+    expect(USER_AGENT).toMatch(/Chrome\/\d+/)
   })
 })
