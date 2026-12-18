@@ -1,7 +1,7 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-12-16",
+  "actualizado": "2026-12-18",
   "tareas_procesadas": [
     7,
     29,
@@ -15,12 +15,13 @@
     "2026-11-26-supabase-cli3-remote",
     "2026-11-27-fa137-exclude-dir",
     "2026-12-15-yahoo-user-agent-linux",
-    "2026-12-16-corrida-fred-y-mensaje"
+    "2026-12-16-corrida-fred-y-mensaje",
+    "2026-12-17-semilla-multifuente"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
-    "ultimo": "2026-12-16",
-    "ultimo_completo": "2026-12-16"
+    "ultimo": "2026-12-18",
+    "ultimo_completo": "2026-12-18"
   },
   "firmas": {
     "fabrica/ro-03": {
@@ -4321,11 +4322,35 @@
           "fuga": false
         }
       ]
+    },
+    "tests/libreria-con-red-propia": {
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "bitacora",
+      "origen": "sesion",
+      "creada": "2026-12-18",
+      "ultima_cita": "2026-12-17",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/src/datos"
+      ],
+      "nota": "Hoy la única fuente con cliente HTTP propio es dukascopy (dukascopy-node); su doble de módulo vive en dukascopy.test.ts y semilla.test.ts. Pariente de la regla de mocks del CLAUDE.md raíz (sin red, DE-12, RT-08).",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-17-semilla-multifuente",
+          "sesion": "2026-12-17-semilla-multifuente",
+          "fecha": "2026-12-17",
+          "fuga": false
+        }
+      ]
     }
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-16",
+    "fecha": "2026-12-18",
     "ventana_tareas": 7,
     "vueltas_promedio_aprobador": 1,
     "vueltas_extra_promedio": 0,
@@ -4335,10 +4360,10 @@
     "no_encontrado_por_tarea": 11.14,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
-      "puntaje": 0.864,
-      "factory": 1,
+      "puntaje": 0.818,
+      "factory": 0.8,
       "proyecto": 0.824,
-      "fecha": "2026-12-16"
+      "fecha": "2026-12-18"
     },
     "fugas": 5,
     "fabrica": {
@@ -4347,34 +4372,34 @@
       "fugas_fa": 5
     },
     "anterior": {
-      "fecha": "2026-12-15",
-      "ventana_tareas": 6,
+      "fecha": "2026-12-16",
+      "ventana_tareas": 7,
       "vueltas_promedio_aprobador": 1,
       "vueltas_extra_promedio": 0,
-      "gates_rojos_por_tarea": 0.5,
+      "gates_rojos_por_tarea": 0.43,
       "auditorias_falla": 0,
       "fugas_30d": 2,
-      "no_encontrado_por_tarea": 12.17,
+      "no_encontrado_por_tarea": 11.14,
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
         "puntaje": 0.864,
         "factory": 1,
         "proyecto": 0.824,
-        "fecha": "2026-12-15"
+        "fecha": "2026-12-16"
       },
       "fugas": 5,
       "fabrica": {
-        "enviadas": 38,
+        "enviadas": 41,
         "respondidas": 23,
         "fugas_fa": 5
       }
     },
     "flechas": {
       "vueltas_extra_promedio": "=",
-      "gates_rojos_por_tarea": "↓ mejor",
+      "gates_rojos_por_tarea": "=",
       "fugas_30d": "=",
-      "no_encontrado_por_tarea": "↓ mejor",
-      "bateria_ciega": "="
+      "no_encontrado_por_tarea": "=",
+      "bateria_ciega": "↓ peor"
     },
     "historial": [
       {},
@@ -4581,6 +4606,29 @@
         "fugas": 5,
         "fabrica": {
           "enviadas": 38,
+          "respondidas": 23,
+          "fugas_fa": 5
+        }
+      },
+      {
+        "fecha": "2026-12-16",
+        "ventana_tareas": 7,
+        "vueltas_promedio_aprobador": 1,
+        "vueltas_extra_promedio": 0,
+        "gates_rojos_por_tarea": 0.43,
+        "auditorias_falla": 0,
+        "fugas_30d": 2,
+        "no_encontrado_por_tarea": 11.14,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.864,
+          "factory": 1,
+          "proyecto": 0.824,
+          "fecha": "2026-12-16"
+        },
+        "fugas": 5,
+        "fabrica": {
+          "enviadas": 41,
           "respondidas": 23,
           "fugas_fa": 5
         }
