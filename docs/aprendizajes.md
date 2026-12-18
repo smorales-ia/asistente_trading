@@ -244,3 +244,27 @@ archivo(s)», PR #77, `cli.ts` línea 47); (2) ninguna todavía: no se tocó el 
 `proyecto/mensaje-exito-sin-cantidad` para fijarlo con un test (hoy no hay test de `cli.ts`); (2) antes de tocar los
 reintentos de FRED, medir si el bloqueo es estable volviendo a lanzar la corrida (el disparo es de Sergio); al buzón de
 la fábrica: `fred/inalcanzable-desde-actions`.
+
+### 2026-12-17 — La semilla pasó de una fuente a varias; el contenedor de la nube arrancó 51 commits atrás de dev y el archivo a tocar no existía
+**Contexto:** sesión en la nube para ampliar `packages/backtest/src/datos/semilla.ts` de una sola fuente (yahoo) a
+varias, con `todas` como atajo, porque FRED no se alcanza desde el runner de GitHub (corridas 49880377423 y
+49940654825) y sembrar desde el PC es la única salida. PR #82, mergeado a `dev` con el gate completo en verde (captura
+`.fabrica/sesiones/2026-12-17-semilla-multifuente.json`). Desenlace (corrida 50334087490, 18-dic): la semilla sembró
+2264 archivos, yahoo y fred quedaron listos sin tocar la red de FRED y la corrida duró 40 minutos en vez de 5; se
+detuvo en dukascopy con un 403 del WAF, la primera vez que ese camino llega a correr en este proyecto.
+**Inconveniente:** (1) el contenedor arrancó en el merge del PR #63 mientras `origin/dev` iba en el #79: el archivo que
+el encargo mandaba tocar no estaba en el disco y un `grep` de «semilla» solo halló la semilla de azar y la SQL;
+(2) al probar `todas`, inyectar `fetch` no cortaba la red de dukascopy.
+**Causa raíz:** (1) la rama de trabajo se creó desde un `dev` viejo y nada en el arranque mide la distancia (el hook
+`remoto-al-dia` deja el remoto al día, pero no mueve ni compara la rama); (2) `dukascopy.ts` usa su propio cliente
+(`await import('dukascopy-node')`) y del contexto solo toma `ctx.red.sleep`.
+**Solución aplicada:** (1) `git rev-list --count HEAD..origin/dev` (51), `git ls-tree` para confirmar el archivo en
+`dev` y rama nueva desde `origin/dev` antes de escribir; (2) `vi.mock('dukascopy-node', …)` en el test de la semilla,
+como ya hace `dukascopy.test.ts` (22 tests en verde, sin red).
+**Prevención futura:** (1) medir la distancia a `origin/dev` antes del primer `cat` o `grep` y no dar por falso un
+encargo sin mirar `origin/dev`; la lección no viajó al buzón de la fábrica porque su captura trae un alcance inválido
+(«fabrica» en vez de `factory`, línea 39); (2) toda fuente nueva con librería propia necesita su doble de módulo
+(firma `tests/libreria-con-red-propia`, en bitácora).
+**Nota del barrido (18-dic-2026):** la batería ciega de hoy (0,818) corrió sobre el mismo árbol viejo (merge del PR
+#63, 66 commits atrás de `dev`): solo 22 de las 24 preguntas y el brain del 12-dic. Segunda vez que una rama atrasada
+de `dev` engaña a un agente de la nube.

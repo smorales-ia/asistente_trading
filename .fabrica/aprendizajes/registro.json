@@ -15,7 +15,8 @@
     "2026-11-26-supabase-cli3-remote",
     "2026-11-27-fa137-exclude-dir",
     "2026-12-15-yahoo-user-agent-linux",
-    "2026-12-16-corrida-fred-y-mensaje"
+    "2026-12-16-corrida-fred-y-mensaje",
+    "2026-12-17-semilla-multifuente"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
@@ -4318,6 +4319,30 @@
           "issue": "2026-12-16-corrida-fred-y-mensaje",
           "sesion": "2026-12-16-corrida-fred-y-mensaje",
           "fecha": "2026-12-16",
+          "fuga": false
+        }
+      ]
+    },
+    "tests/libreria-con-red-propia": {
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "bitacora",
+      "origen": "sesion",
+      "creada": "2026-12-18",
+      "ultima_cita": "2026-12-17",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/src/datos"
+      ],
+      "nota": "Hoy la única fuente con cliente HTTP propio es dukascopy (dukascopy-node); su doble de módulo vive en dukascopy.test.ts y semilla.test.ts. Pariente de la regla de mocks del CLAUDE.md raíz (sin red, DE-12, RT-08).",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-17-semilla-multifuente",
+          "sesion": "2026-12-17-semilla-multifuente",
+          "fecha": "2026-12-17",
           "fuga": false
         }
       ]
