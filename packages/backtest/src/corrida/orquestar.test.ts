@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { hashPrereg } from '../prereg.ts'
 import { ejecutarCorrida } from './orquestar.ts'
 
 // RF-18 · C9 a C13, C20 y C21 (subórdenes `automatica` y `manual`, errores y enrutado de `corrida`).
@@ -87,6 +88,8 @@ async function correr(argv: string[], o: Opciones = {}, env?: Record<string, str
       if (String(url) === COMBINACIONES) return json(200, [])
       if (String(url) === `${OBJETOS}/data/manifest.json`) return new Response(MANIFIESTO, { status: 200 })
       if (String(url).startsWith(`${OBJETOS}/data/raw/`)) return new Response('a,b\n', { status: 200 })
+      // Primera corrida de este pre-registro: todavía no hay marcas de bloque en el bucket (RO-01).
+      if (String(url).startsWith(`${OBJETOS}/corridas/`)) return new Response('', { status: 404 })
     }
     return json(200, [])
   })
@@ -110,6 +113,10 @@ async function correr(argv: string[], o: Opciones = {}, env?: Record<string, str
 const AUTO = ['automatica', '--mencion', 'usuario-de-prueba']
 const puerta1 = (): boolean => existsSync(join(raiz, 'results', 'puerta1.md'))
 const subidas = (): string[][] => ejecutadas.filter((a) => a[0] === 'subir')
+/** Línea de log que deja cada bloque al quedar guardado en el bucket (RO-01). */
+const guardado = (bloque: string, n: number): string => `reanudar: el bloque ${bloque} quedó guardado en el bucket datos-mercado (${n} corrida(s))\n`
+/** Marcas de bloque que la corrida escribió en el bucket, en orden. */
+const marcas = (): string[] => llamadas.filter((l) => l.metodo === 'POST' && l.url.includes('/corridas/') && l.url.includes('/bloques/')).map((l) => l.url)
 
 /** Corridas de C10: `base` deja run-b y run-a; `prueba` deja run-c. */
 const corridasDeC10 = (a: string[]): number | undefined => {
@@ -140,10 +147,13 @@ describe('corrida automatica y manual', () => {
     const { r } = await correr(AUTO, { ejecutar: corridasDeC10 })
     expect(r.stderr).toBe('')
     expect(r.codigo).toBe(0)
+    // Cada bloque sube sus corridas apenas termina, antes de empezar el siguiente (RO-01): lo avanzado no se pierde.
     expect(ejecutadas).toEqual([
       ['verificar-datos'],
       ['velas'],
       ['correr', '--bloque', 'base'],
+      ['subir', 'run-a'],
+      ['subir', 'run-b'],
       ['correr', '--bloque', 'gestion'],
       ['correr', '--bloque', 'veto'],
       ['correr', '--bloque', 'sesgo'],
@@ -151,21 +161,60 @@ describe('corrida automatica y manual', () => {
       ['correr', '--bloque', 'no_vistos'],
       ['correr', '--bloque', 'portafolio'],
       ['correr', '--bloque', 'prueba'],
-      ['subir', 'run-a'],
-      ['subir', 'run-b'],
       ['subir', 'run-c'],
       ['informe'],
       ['decidir'],
     ])
     expect(puerta1()).toBe(true)
     expect(globalFetch).not.toHaveBeenCalled()
+    // y los ocho quedaron marcados en el bucket, cada uno con su nombre
+    expect(marcas()).toEqual(BLOQUES.map((b) => `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/${b}.json`))
     // el log del camino feliz, tramo por tramo y en orden: `anotar` no lo cambió
     expect(r.stdout).toBe(
       'datos: 2 archivo(s) bajados del bucket datos-mercado\n' +
+        guardado('base', 2) +
+        guardado('gestion', 0) +
+        guardado('veto', 0) +
+        guardado('sesgo', 0) +
+        guardado('robustez', 0) +
+        guardado('no_vistos', 0) +
+        guardado('portafolio', 0) +
+        guardado('prueba', 1) +
         `bloques corridos: ${BLOQUES.join(', ')}\n` +
         'corridas subidas: 3\n' +
         'puerta1: results/puerta1.md listo para el issue «Puerta 1»\n',
     )
+  })
+
+  it('RO-01 · un bloque ya corrido con el mismo pre-registro no se vuelve a correr', async () => {
+    const marca = JSON.stringify({
+      bloque: 'base',
+      hash_prereg: '',
+      corridas: ['run-previa'],
+      archivos: { 'run-previa': ['metrics.json'] },
+      commit: 'abc1234',
+      terminado_en: '2026-12-18T19:00:00Z',
+    })
+    // El hash tiene que ser el real de config/: lo toma la propia corrida, así que se lo pedimos a `hashPrereg`.
+    const hash = await hashPrereg(join(raiz, 'config'))
+    const { r } = await correr(AUTO, {
+      responder: (url, metodo) => {
+        if (metodo === 'GET' && url === `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/base.json`) {
+          return new Response(marca.replace('"hash_prereg":""', `"hash_prereg":"${hash}"`), { status: 200 })
+        }
+        if (metodo === 'GET' && url === `${OBJETOS}/corridas/${FILA_FIRMADA.id}/results/run-previa/metrics.json`) {
+          return new Response('{"previa":true}', { status: 200 })
+        }
+        return undefined
+      },
+      ejecutar: corridasDeC10,
+    })
+    expect(r.codigo).toBe(0)
+    expect(ejecutadas).not.toContainEqual(['correr', '--bloque', 'base'])
+    expect(ejecutadas).toContainEqual(['correr', '--bloque', 'gestion'])
+    expect(r.stdout).toContain('el bloque base ya estaba corrido (commit abc1234): 1 corrida(s) bajadas')
+    // y su resultado volvió a results/, que es lo que necesitan los bloques siguientes y el informe
+    expect(existsSync(join(raiz, 'results', 'run-previa', 'metrics.json'))).toBe(true)
   })
 
   it('C6 · el relanzamiento no vuelve a firmar', async () => {
@@ -184,10 +233,13 @@ describe('corrida automatica y manual', () => {
     expect(r.codigo).toBe(1)
     expect(r.stderr).toContain('correr --bloque prueba')
     expect(ejecutadas[ejecutadas.length - 1]).toEqual(['correr', '--bloque', 'prueba'])
-    expect(ejecutadas.some((a) => ['subir', 'informe', 'decidir'].includes(a[0] as string))).toBe(false)
+    expect(ejecutadas.some((a) => ['informe', 'decidir'].includes(a[0] as string))).toBe(false)
     expect(puerta1()).toBe(false)
     // gemelo de presencia: los bloques previos sí corrieron
     expect(ejecutadas).toContainEqual(['correr', '--bloque', 'portafolio'])
+    // y lo que alcanzaron a dejar quedó subido y marcado antes de morir (RO-01)
+    expect(subidas()).toEqual([['subir', 'run-a'], ['subir', 'run-b']])
+    expect(marcas()).toEqual(BLOQUES.slice(0, 7).map((b) => `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/${b}.json`))
   })
 
   it.each([[['automatica']], [['automatica', '--mencion', '']], [['automatica', '--mencion']]])('C10 · sin --mencion no hace nada (%j)', async (argv) => {
@@ -203,10 +255,18 @@ describe('corrida automatica y manual', () => {
     expect(r.codigo).toBe(1)
     expect(r.stderr).toContain('correr --bloque veto')
     expect(ejecutadas[ejecutadas.length - 1]).toEqual(['correr', '--bloque', 'veto'])
-    expect(ejecutadas.some((a) => ['subir', 'informe', 'decidir'].includes(a[0] as string))).toBe(false)
+    expect(ejecutadas.some((a) => ['informe', 'decidir'].includes(a[0] as string))).toBe(false)
     expect(puerta1()).toBe(false)
     // gemelo de presencia: los pasos previos sí corrieron
-    expect(ejecutadas.slice(0, 4)).toEqual([['verificar-datos'], ['velas'], ['correr', '--bloque', 'base'], ['correr', '--bloque', 'gestion']])
+    expect(ejecutadas.slice(0, 5)).toEqual([
+      ['verificar-datos'],
+      ['velas'],
+      ['correr', '--bloque', 'base'],
+      ['subir', 'run-a'],
+      ['subir', 'run-b'],
+    ])
+    // y base quedó guardado: la corrida siguiente no lo repite (RO-01)
+    expect(marcas()).toEqual([`${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/base.json`, `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/gestion.json`])
   })
 
   // Lo que ya pasó tiene que quedar en el log aunque la corrida muera después: el `throw` se llevaba `datos.stdout`
@@ -252,7 +312,10 @@ describe('corrida automatica y manual', () => {
     expect(ejecutadas).toEqual([['verificar-datos'], ['velas'], ['correr', '--bloque', 'gestion'], ['subir', 'run-g1']])
     expect(puerta1()).toBe(false)
     // el log del camino feliz, tramo por tramo y en orden: `anotar` no lo cambió
-    expect(r.stdout).toBe('datos: 2 archivo(s) bajados del bucket datos-mercado\nbloques corridos: gestion\ncorridas subidas: 1\n')
+    expect(r.stdout).toBe('datos: 2 archivo(s) bajados del bucket datos-mercado\n' + guardado('gestion', 1) + 'bloques corridos: gestion\ncorridas subidas: 1\n')
+    // `manual` repite el bloque a propósito: no consulta las marcas, aunque sí deja la suya
+    expect(llamadas.some((l) => l.metodo === 'GET' && l.url.includes('/bloques/'))).toBe(false)
+    expect(marcas()).toEqual([`${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/gestion.json`])
 
     for (const argv of [['manual', '--bloque', 'guardian'], ['manual', '--bloque', 'todo'], ['manual']]) {
       llamadas = []

@@ -5,13 +5,15 @@
 //     de cada corrida de `results/`; `informe` (RF-13); `decidir` (RF-16); y `results/puerta1.md` para el issue.
 //   - `manual --bloque <bloque>`: exige pre-registro firmado; datos; ese bloque; `subir` de cada corrida de `results/`.
 // Se corta en el primer paso que falla. Las órdenes se invocan con `ejecutar`, no se reescriben.
-import { existsSync, readdirSync } from 'node:fs'
+// **Nada de lo avanzado se pierde** (RO-01 · ADR-005): cada bloque que termina sube sus corridas y deja su marca en el
+// bucket, y la corrida que arranca se salta los bloques que ya están corridos con el mismo pre-registro.
 import { join } from 'node:path'
 import { BLOQUES } from '../matriz/plan.ts'
-import type { Resultado } from '../prereg.ts'
+import { hashPrereg, type Resultado } from '../prereg.ts'
 import { prepararDatos } from './datos-mercado.ts'
 import { ejecutarFirmar } from './firmar.ts'
 import { escribirPuerta1 } from './puerta1.ts'
+import { bloquesYaCorridos, commitDelEntorno, corridasEnDisco, guardarBloque, type OpcionesReanudar } from './reanudar.ts'
 import { bandera, crearCliente, ErrorCorrida, fallo, preregistroVigente, type OpcionesCorrida } from './supabase.ts'
 
 export type { OpcionesCorrida } from './supabase.ts'
@@ -19,16 +21,6 @@ export type { OpcionesCorrida } from './supabase.ts'
 export const SUBORDENES = ['firmar', 'automatica', 'manual'] as const
 
 const USO = `uso: pnpm backtest corrida <${SUBORDENES.join('|')}>`
-
-/** Carpetas de `results/` con `metrics.json` (las corridas que deja `correr`), en orden alfabético. */
-function corridas(raiz: string): string[] {
-  const results = join(raiz, 'results')
-  if (!existsSync(results)) return []
-  return readdirSync(results, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && existsSync(join(results, d.name, 'metrics.json')))
-    .map((d) => d.name)
-    .sort()
-}
 
 async function paso(o: OpcionesCorrida, argv: string[]): Promise<void> {
   const codigo = await o.ejecutar(argv)
@@ -43,7 +35,7 @@ async function paso(o: OpcionesCorrida, argv: string[]): Promise<void> {
  * descargando no decía si el bucket tenía el manifiesto, si se usó la semilla ni cuántos archivos había bajado cada
  * fuente — justo lo que hace falta para entender por qué murió (corridas 49880377423 y 49940654825).
  */
-async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar: (tramo: string) => void): Promise<void> {
+async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar: (tramo: string) => void, reanuda: boolean): Promise<void> {
   const cliente = crearCliente(o.env, o.fetch)
   if (typeof cliente === 'string') throw new ErrorCorrida(cliente)
   const vigente = await preregistroVigente(cliente)
@@ -53,11 +45,31 @@ async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar:
   const datos = await prepararDatos(o)
   anotar(datos.stdout)
   if (datos.codigo !== 0) throw new ErrorCorrida(datos.stderr.trim().replace(/^corrida: /, ''))
-  for (const b of bloques) await paso(o, ['correr', '--bloque', b])
+
+  // Reanudación (RO-01): lo que otra corrida de este mismo pre-registro ya dejó listo no se vuelve a correr. `manual`
+  // no la consulta: repetir un bloque a mano es justamente lo que se le pide.
+  const reanudar: OpcionesReanudar = { cliente, raiz: o.raiz, preregId: vigente.id, hashPrereg: await hashPrereg(join(o.raiz, 'config')) }
+  const hechos = new Set<string>()
+  if (reanuda) {
+    const previos = await bloquesYaCorridos(reanudar, bloques)
+    anotar(previos.stdout)
+    for (const b of previos.hechos) hechos.add(b)
+  }
+
+  const commit = commitDelEntorno(o.env)
+  let subidas = 0
+  for (const b of bloques) {
+    if (hechos.has(b)) continue
+    const antes = new Set(corridasEnDisco(o.raiz))
+    await paso(o, ['correr', '--bloque', b])
+    const nuevas = corridasEnDisco(o.raiz).filter((id) => !antes.has(id))
+    // Apenas termina el bloque: sus corridas a la base y sus archivos al bucket, antes de empezar el siguiente.
+    for (const id of nuevas) await paso(o, ['subir', id])
+    subidas += nuevas.length
+    anotar(await guardarBloque(reanudar, b, nuevas, commit, o.ahora))
+  }
   anotar(`bloques corridos: ${bloques.join(', ')}\n`)
-  const ids = corridas(o.raiz)
-  for (const id of ids) await paso(o, ['subir', id])
-  anotar(`corridas subidas: ${ids.length}\n`)
+  anotar(`corridas subidas: ${subidas}\n`)
 }
 
 async function automatica(o: OpcionesCorrida): Promise<Resultado> {
@@ -65,9 +77,14 @@ async function automatica(o: OpcionesCorrida): Promise<Resultado> {
   if (mencion === null) return fallo('', 'automatica: falta --mencion <cuenta> (quien recibe el issue «Puerta 1»); no se hizo nada')
   let out = ''
   try {
-    await secuencia(o, BLOQUES, (tramo) => {
-      out += tramo
-    })
+    await secuencia(
+      o,
+      BLOQUES,
+      (tramo) => {
+        out += tramo
+      },
+      true,
+    )
     await paso(o, ['informe'])
     await paso(o, ['decidir'])
   } catch (e) {
@@ -84,9 +101,14 @@ async function manual(o: OpcionesCorrida): Promise<Resultado> {
     return fallo('', `manual: --bloque «${bloque ?? ''}» no es un bloque; válidos: ${BLOQUES.join(', ')}; no se hizo nada`)
   let out = ''
   try {
-    await secuencia(o, [bloque], (tramo) => {
-      out += tramo
-    })
+    await secuencia(
+      o,
+      [bloque],
+      (tramo) => {
+        out += tramo
+      },
+      false,
+    )
     return { codigo: 0, stdout: out, stderr: '' }
   } catch (e) {
     if (e instanceof ErrorCorrida) return fallo(out, `manual: ${e.message}`)

@@ -23,6 +23,7 @@
     "ultimo_completo": "2026-12-16"
   },
   "firmas": {
+    "corrida/ro-01": { "ro": "RO-01", "alcance": "proyecto", "critica": false, "escalon": "regla", "destino_actual": "RO-01 (docs/brain/reglas/corrida.md)", "origen": "siembra", "sembrada": "2026-12-18", "ultima_cita": null, "guarda": null, "alias": [], "ocurrencias": [], "fugas": 0, "carpetas": [] },
     "fabrica/ro-03": {
       "alcance": "factory",
       "critica": true,
