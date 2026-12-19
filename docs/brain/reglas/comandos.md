@@ -59,6 +59,9 @@ cerebro, [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md) (FA-16,
   que **ningún diagnóstico de estos lectores se puede cerrar mirando la página desde la nube**. Por eso
   `pnpm backtest eventos [--evento fomc|cpi|nfp]` hace solo ese paso donde las páginas sí se alcancen, los años cortos
   salen en el log con los títulos que el lector no entendió, y las filas que no validaron quedan en
-  `data/raw/eventos/<evento>-rechazado.csv` (verificado 2026-12-19 · nube · corrida 50346043229).
+  `data/raw/eventos/<evento>-rechazado.csv`. **En el PC**, donde no se instalan dependencias (FA-46), el mismo paso va
+  por `node scripts/producto/bajar-eventos.mjs [fomc] [cpi] [nfp]`, que importa solo el módulo de eventos y corre con
+  Node 22 en un repo recién clonado; después se commitean los `events/*.csv` como respaldo a mano
+  (verificado 2026-12-19 · nube · corrida 50346043229).
 
 Numeración y forma de citar: [README](README.md).
