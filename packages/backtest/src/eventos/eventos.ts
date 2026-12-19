@@ -174,3 +174,36 @@ export async function actualizarEventos(o: OpcionesEventos): Promise<Resultado> 
     stderr: '',
   }
 }
+
+export interface OpcionesOrdenEventos {
+  argv: readonly string[]
+  raiz: string
+  fetch: typeof fetch
+  sleep: Dormir
+  ahora: () => Date
+}
+
+/**
+ * `eventos [--evento fomc|cpi|nfp]` (RF-04 S4 · Spec §7.1): actualiza el respaldo del repo sin correr toda la orden
+ * `velas`, que además necesita `data/raw/**` en disco. Sirve para dejar los `events/*.csv` listos antes de una
+ * corrida, donde las páginas sí se alcancen (el PC o un runner de Actions): el archivo que se puede bajar queda
+ * escrito, y el que no, sale con su motivo sin frenar a los demás. Devuelve 1 si algún evento quedó sin un archivo que valide.
+ */
+export async function ejecutarEventos(o: OpcionesOrdenEventos): Promise<Resultado> {
+  const i = o.argv.indexOf('--evento')
+  const pedido = i < 0 ? undefined : o.argv[i + 1]
+  const esEvento = (v: string | undefined): v is Evento => v !== undefined && (EVENTOS as readonly string[]).includes(v)
+  if (i >= 0 && !esEvento(pedido)) return { codigo: 2, stdout: '', stderr: `eventos: --evento debe ser uno de ${EVENTOS.join(', ')}\n` }
+  const cuales: readonly Evento[] = esEvento(pedido) ? [pedido] : EVENTOS
+
+  let stdout = ''
+  let stderr = ''
+  let codigo = 0
+  for (const evento of cuales) {
+    const r = await actualizarEventos({ raiz: o.raiz, evento, fetch: o.fetch, sleep: o.sleep, ahora: o.ahora })
+    stdout += r.stdout
+    stderr += r.stderr
+    if (r.codigo !== 0) codigo = r.codigo
+  }
+  return { codigo, stdout, stderr }
+}
