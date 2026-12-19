@@ -2,6 +2,14 @@
 // Meetings» con `.fomc-meeting__month` y `.fomc-meeting__date`) y los históricos por año (`fomchistoricalAAAA.htm`,
 // títulos «Mes d1-d2 Meeting - AAAA», con «(unscheduled)» en las no programadas). Una fila por reunión, con el último
 // día (el del comunicado, RF-04 S5); las no programadas también entran. Una «notation vote» no es una reunión.
+//
+// El título del histórico se lee con la manga ancha a propósito (18-dic-2026, corrida 50346043229, que murió con
+// «fomc.csv: faltan filas en los años 2020 (7 de 8)»): el Fed no titula igual una reunión ordinaria que una acción de
+// emergencia, y lo que el lector no reconoce desaparece sin dejar rastro. Por eso ahora entran también «Conference
+// Call» y «Videoconference Meeting», cualquier palabra entre el día y la palabra que nombra la reunión, el guion largo
+// («–», «—») como separador del año, el orden «Mes d, AAAA» y los encabezados `<h3>` y `<h4>`, no solo `<h5>`.
+// `titulosNoReconocidos` devuelve los encabezados que quedaron fuera: un año corto se diagnostica leyendo el log, sin
+// tener que volver a bajar la página (desde la nube de la fábrica no se alcanza el Fed).
 
 export interface FilaEvento {
   date_utc: string
@@ -32,7 +40,18 @@ export function fechaIso(anio: number, mes: number, dia: number): string | null 
   return d.toISOString().slice(0, 10)
 }
 
-const evento = (texto: string): string => (/unscheduled/i.test(texto) ? 'FOMC (no programada)' : 'FOMC')
+/**
+ * Etiqueta de la fila. «unscheduled» solo cuenta si califica a ESTA reunión (va en un paréntesis o al final del
+ * título): el histórico de 2020 titula la reunión cancelada de marzo nombrando a la que la reemplazó («canceled;
+ * replaced by the March 15 unscheduled meeting»), y con una búsqueda en todo el texto esa fila salía «no programada».
+ */
+const evento = (texto: string): string => {
+  const sufijo = texto.replace(/^.*?\b(?:meeting|conference call)\b/i, '')
+  // «canceled; replaced by the March 15 unscheduled meeting» habla de OTRA reunión: esta es una programada que no se
+  // hizo, no una de emergencia. Si el día quedó en el CSV o no, lo decide el producto (pregunta abierta de RF-04).
+  if (/\bcancel(?:l)?ed\b/i.test(sufijo)) return 'FOMC'
+  return /\bunscheduled\b/i.test(sufijo) ? 'FOMC (no programada)' : 'FOMC'
+}
 
 function delCalendario(html: string, url: string): FilaEvento[] {
   const filas: FilaEvento[] = []
@@ -47,35 +66,72 @@ function delCalendario(html: string, url: string): FilaEvento[] {
       const meses = sinEtiquetas(r[1] ?? '').split('/')
       const dias = sinEtiquetas(r[2] ?? '')
       if (/notation vote/i.test(dias)) continue
-      const m = /(\d{1,2})(?:\s*-\s*(\d{1,2}))?/.exec(dias)
+      // «29 - November 1»: el segundo mes puede venir escrito dentro del div de la fecha, no solo como «April/May»
+      const m = /(\d{1,2})(?:\s*[-–—]\s*(?:([A-Za-z]+)\.?\s+)?(\d{1,2}))?/.exec(dias)
       if (!m) continue
       // «April/May 30-1»: el último día es del segundo mes solo si el tramo da la vuelta al mes
-      const cruza = m[2] !== undefined && Number(m[2]) < Number(m[1])
-      const mes = numeroMes((cruza ? meses[meses.length - 1] : meses[0]) ?? '')
+      const cruza = m[3] !== undefined && Number(m[3]) < Number(m[1])
+      const mes = numeroMes(m[2] ?? (cruza ? meses[meses.length - 1] : meses[0]) ?? '')
       if (mes === null) continue
-      const fecha = fechaIso(anio, mes, Number(m[2] ?? m[1]))
+      const fecha = fechaIso(anio, mes, Number(m[3] ?? m[1]))
       if (fecha) filas.push({ date_utc: fecha, event: evento(dias), source_url: url })
     }
   })
   return filas
 }
 
-const TITULO_HISTORICO =
-  /^([A-Za-z]+)(?:\/([A-Za-z]+))?\.?\s+(\d{1,2})(?:\s*-\s*(?:([A-Za-z]+)\.?\s+)?(\d{1,2}))?\s+Meeting\b(.*?)-\s*(\d{4})$/
+/** Cómo el Fed nombra una reunión en el título de su histórico: ordinaria, por videoconferencia o llamada. */
+const REUNION = '(?:[A-Za-z]+\\s+)*?(?:Meeting|Conference\\s+Call)'
+/** «Mes[/Mes] d1[-[Mes] d2] [Palabras] Meeting|Conference Call [(lo que sea)] - AAAA» (el guion puede ser largo). */
+const TITULO_HISTORICO = new RegExp(
+  `^([A-Za-z]+)(?:/([A-Za-z]+))?\\.?\\s+(\\d{1,2})(?:\\s*[-–—]\\s*(?:([A-Za-z]+)\\.?\\s+)?(\\d{1,2}))?(?:,\\s*\\d{4})?\\s+${REUNION}\\b(.*?)[-–—]\\s*(\\d{4})$`,
+)
+/** El mismo título con el año adelante: «Conference Call - March 15, 2020». */
+const TITULO_CON_ANIO_AL_FINAL = new RegExp(`^${REUNION}\\b[^A-Za-z0-9]*([A-Za-z]+)\\.?\\s+(\\d{1,2}),?\\s*(\\d{4})\\s*(\\(.*\\))?$`)
+/** Encabezados donde el Fed pone esos títulos. Antes solo se miraba `<h5>`: un cambio de plantilla dejaba el año en 0. */
+const ENCABEZADOS = /<h([345])[^>]*>([\s\S]*?)<\/h\1>/g
+
+/** Una fila a partir de un título de encabezado del histórico; `null` si ese título no nombra una reunión. */
+function deTitulo(texto: string, url: string): FilaEvento | null {
+  if (/notation vote/i.test(texto)) return null
+  const m = TITULO_HISTORICO.exec(texto)
+  if (m) {
+    const cruza = m[5] !== undefined && Number(m[5]) < Number(m[3])
+    const mes = numeroMes(m[4] ?? (cruza ? m[2] : undefined) ?? m[1] ?? '')
+    if (mes === null) return null
+    const fecha = fechaIso(Number(m[7]), mes, Number(m[5] ?? m[3]))
+    return fecha === null ? null : { date_utc: fecha, event: evento(texto), source_url: url }
+  }
+  const c = TITULO_CON_ANIO_AL_FINAL.exec(texto)
+  if (!c) return null
+  const mes = numeroMes(c[1] ?? '')
+  if (mes === null) return null
+  const fecha = fechaIso(Number(c[3]), mes, Number(c[2]))
+  return fecha === null ? null : { date_utc: fecha, event: evento(texto), source_url: url }
+}
 
 function delHistorico(html: string, url: string): FilaEvento[] {
   const filas: FilaEvento[] = []
-  for (const h of html.matchAll(/<h5[^>]*>([\s\S]*?)<\/h5>/g)) {
-    const texto = sinEtiquetas(h[1] ?? '')
-    const m = TITULO_HISTORICO.exec(texto)
-    if (!m) continue
-    const cruza = m[5] !== undefined && Number(m[5]) < Number(m[3])
-    const mes = numeroMes(m[4] ?? (cruza ? m[2] : undefined) ?? m[1] ?? '')
-    if (mes === null) continue
-    const fecha = fechaIso(Number(m[7]), mes, Number(m[5] ?? m[3]))
-    if (fecha) filas.push({ date_utc: fecha, event: evento(texto), source_url: url })
+  for (const h of html.matchAll(ENCABEZADOS)) {
+    const fila = deTitulo(sinEtiquetas(h[2] ?? ''), url)
+    if (fila) filas.push(fila)
   }
   return filas
+}
+
+/**
+ * Encabezados de una página del Fed que el lector NO entendió, sin los que claramente no son reuniones. Va al log
+ * cuando un año queda corto: es la única forma de ver qué trae la página desde donde no se la puede volver a bajar.
+ */
+export function titulosNoReconocidos(html: string): string[] {
+  const fuera: string[] = []
+  for (const h of html.matchAll(ENCABEZADOS)) {
+    const texto = sinEtiquetas(h[2] ?? '')
+    if (texto === '' || /notation vote/i.test(texto)) continue
+    if (!/\b(?:meeting|conference call|videoconference)\b/i.test(texto)) continue
+    if (deTitulo(texto, '') === null) fuera.push(texto)
+  }
+  return [...new Set(fuera)]
 }
 
 /** Reuniones del FOMC de una página del Fed (calendario vigente o histórico de un año), en orden de fecha. */
