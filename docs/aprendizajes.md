@@ -294,3 +294,24 @@ bitácora).
 **Nota del barrido (19-dic-2026):** la batería ciega de hoy (0,818, igual que ayer) volvió a correr sobre el árbol del
 merge del PR #63, 77 commits atrás de `dev`: 22 de las 24 preguntas y sin RO-01. Tercera vez que una rama atrasada
 engaña a un agente de la nube; el puntaje no mide el brain actual.
+
+### 2026-12-19 — El FOMC no era falta de datos: era el lector
+**Contexto:** sesión en la nube (PR #88, captura `.fabrica/sesiones/2026-12-19-eventos-lectores.json`): dos expertos
+revisaron por separado por qué la corrida 50346043229 murió en «velas» (uno el camino de obtención, otro el lector de
+páginas) y coincidieron en el diagnóstico.
+**Inconveniente:** (1) se dio por hecho que no se alcanzaban las páginas del Fed, cuando las 23 respondieron 200 y
+falló un solo año de 22; (2) las acciones de emergencia del FOMC («Conference Call») desaparecían del CSV sin rastro;
+(3) el 403 del archivo del BLS cortaba la orden antes de pedir el calendario; (4) desde la nube no se alcanza el Fed,
+el BLS ni FRED, y los artefactos de Actions bajan vacíos (el almacenamiento donde viven también está bloqueado).
+**Causa raíz:** (1) el mismo paso informa «no se pudo bajar» y «se bajó pero no valida», y el mensaje del respaldo
+vacío («0 de N» en todos los años) tapaba el único año real que faltaba («2020 (7 de 8)»); (2) el lector reconocía una
+sola forma de título y descartaba lo demás en silencio; (3) las dos páginas del BLS se pedían encadenadas; (4) la red
+de la sesión solo deja GitHub y los registros de paquetes, y pedir que se abran queda negado (AM9).
+**Solución aplicada:** (1) leer el mensaje de validación antes de buscar otra vía de red; (2) más formas de título y
+`titulosNoReconocidos` en el log; (3) cada página del BLS por separado, se falla solo si ninguna sirvió; (4) el
+diagnóstico se cierra por el log de la corrida (38 tests de `src/eventos/` en verde).
+**Prevención futura:** (1) el paso imprime cuántas filas trajo cada página (firma `eventos/mensaje-de-validacion-vs-red`,
+en bitácora); (2) y (3) tests en `fed.test.ts` y del BLS, y al buzón de la fábrica (`eventos/descarte-silencioso-del-lector`,
+`eventos/dos-fuentes-no-una-cadena`); (4) el dato fechado ya está en `docs/brain/reglas/comandos.md` (verificado
+2026-12-19) y viaja al buzón (`nube/sin-fuentes-macro-ni-artefactos`). Corrige la lectura del 18-dic: la corrida no
+murió por falta de fuentes del Fed sino por un año corto (2020 tuvo una reunión cancelada) y por el 403 del BLS.

@@ -17,7 +17,8 @@
     "2026-12-15-yahoo-user-agent-linux",
     "2026-12-16-corrida-fred-y-mensaje",
     "2026-12-17-semilla-multifuente",
-    "2026-12-18-corrida-reanudable"
+    "2026-12-18-corrida-reanudable",
+    "2026-12-19-eventos-lectores"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
@@ -4418,13 +4419,110 @@
         "packages/backtest/events",
         "packages/backtest/src/eventos"
       ],
-      "nota": "Dato fechado en docs/brain/reglas/comandos.md (verificado 2026-12-18 · nube · corrida 50346043229). Los tres CSV de events/ tienen solo el encabezado; se llenan desde el PC con pnpm backtest eventos (PR #87). Pariente de fred/inalcanzable-desde-actions y spec/fed-mes-doble. Si una segunda corrida muere ahí, sube a RO.",
+      "nota": "Dato fechado en docs/brain/reglas/comandos.md (verificado 2026-12-18 · nube · corrida 50346043229). Los tres CSV de events/ tienen solo el encabezado; se llenan desde el PC con pnpm backtest eventos (PR #87). Pariente de fred/inalcanzable-desde-actions y spec/fed-mes-doble. Si una segunda corrida muere ahí, sube a RO. El 19-dic-2026 (sesión 2026-12-19-eventos-lectores) se precisó la causa de la misma corrida: el Fed sí respondió; faltó un año (2020, 7 de 8) y el BLS dio 403. No es una segunda corrida: no suma ocurrencia.",
       "destino_actual": "bitácora",
       "ocurrencias": [
         {
           "issue": "2026-12-18-corrida-reanudable",
           "sesion": "2026-12-18-corrida-reanudable",
           "fecha": "2026-12-18",
+          "fuga": false
+        }
+      ]
+    },
+    "eventos/mensaje-de-validacion-vs-red": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-19",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "bitacora",
+      "carpetas": [
+        "packages/backtest/src/eventos"
+      ],
+      "nota": "El paso de eventos ya imprime cuántas filas trajo cada página y los títulos que el lector no entendió (PR #88), sin test que fije el mensaje. Pariente de datos/eventos-macro-sin-respaldo y proyecto/mensaje-exito-sin-cantidad: si se repite, sube a RO en comandos.md.",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-19-eventos-lectores",
+          "sesion": "2026-12-19-eventos-lectores",
+          "fecha": "2026-12-19",
+          "fuga": false
+        }
+      ]
+    },
+    "eventos/descarte-silencioso-del-lector": {
+      "alcance": "plataforma:scraping",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-19",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "enviada",
+      "carpetas": [
+        "packages/backtest/src/eventos"
+      ],
+      "enviada": "2026-12-19",
+      "nota": "Del lado del proyecto lo fijan los tests por forma de título en fed.test.ts (PR #88).",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-19-eventos-lectores",
+          "sesion": "2026-12-19-eventos-lectores",
+          "fecha": "2026-12-19",
+          "fuga": false
+        }
+      ]
+    },
+    "eventos/dos-fuentes-no-una-cadena": {
+      "alcance": "plataforma:scraping",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-19",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "enviada",
+      "carpetas": [
+        "packages/backtest/src/eventos"
+      ],
+      "enviada": "2026-12-19",
+      "nota": "Del lado del proyecto lo fijan dos tests del BLS (archivo caído y las dos caídas) del PR #88.",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-19-eventos-lectores",
+          "sesion": "2026-12-19-eventos-lectores",
+          "fecha": "2026-12-19",
+          "fuga": false
+        }
+      ]
+    },
+    "nube/sin-fuentes-macro-ni-artefactos": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-19",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "enviada",
+      "carpetas": [],
+      "enviada": "2026-12-19",
+      "nota": "Dato fechado en docs/brain/reglas/comandos.md (verificado 2026-12-19 · nube · corrida 50346043229). Pariente de fred/inalcanzable-desde-actions (allí es la red del runner, aquí la de la sesión) y de factory/premisa-externa-sin-medir.",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-19-eventos-lectores",
+          "sesion": "2026-12-19-eventos-lectores",
+          "fecha": "2026-12-19",
           "fuga": false
         }
       ]

@@ -856,6 +856,66 @@
       ],
       "tarea": "2026-12-18-corrida-reanudable",
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "eventos/descarte-silencioso-del-lector",
+      "alcance": "plataforma:scraping",
+      "resumen": "Un lector de páginas que descarta en silencio lo que no entiende deja un hueco invisible: los títulos que quedan fuera tienen que verse en el log.",
+      "sintoma": "Las acciones de emergencia del FOMC desaparecían del CSV sin dejar rastro, porque el título no decía «Meeting» sino «Conference Call».",
+      "causa_raiz": "El regex del título era una lista cerrada de una sola forma, y el descarte era silencioso.",
+      "prevencion": "Un test por forma en fed.test.ts, incluidas las que deben quedar afuera.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-19-eventos-lectores.json",
+          "linea": 44
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-19-eventos-lectores.json",
+          "linea": 45
+        }
+      ],
+      "tarea": "2026-12-19-eventos-lectores",
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "eventos/dos-fuentes-no-una-cadena",
+      "alcance": "plataforma:scraping",
+      "resumen": "Dos fuentes para el mismo dato tienen que pedirse por separado: si van encadenadas y la primera falla, la segunda ni se intenta.",
+      "sintoma": "El 403 del archivo del BLS cortaba la orden antes de pedir el calendario, así que nunca se supo si el calendario respondía.",
+      "causa_raiz": "Las dos páginas se pedían en un solo arreglo literal, con await encadenado.",
+      "prevencion": "Dos tests: con el archivo caído el calendario igual se usa, y con las dos caídas falla nombrando ambas.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-19-eventos-lectores.json",
+          "linea": 67
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-19-eventos-lectores.json",
+          "linea": 68
+        }
+      ],
+      "tarea": "2026-12-19-eventos-lectores",
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "nube/sin-fuentes-macro-ni-artefactos",
+      "alcance": "factory",
+      "resumen": "Desde la nube de la fábrica no se alcanzan las fuentes de datos (Fed, BLS, FRED) ni los artefactos de Actions: un diagnóstico de esos lectores solo se cierra por el log de la corrida.",
+      "sintoma": "curl a los cuatro hosts devuelve «CONNECT tunnel failed, 403» del proxy; bajar un artefacto de Actions deja 0 bytes porque redirige a un almacenamiento también bloqueado.",
+      "causa_raiz": "La red de la sesión permite GitHub y los registros de paquetes, no las fuentes de datos; y pedir que se abran queda negado por el hook (AM9).",
+      "prevencion": "Anotado en reglas/comandos.md con la corrida que lo mostró; el paso de eventos imprime lo que vio para diagnosticar desde el log.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-19-eventos-lectores.json",
+          "linea": 90
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-19-eventos-lectores.json",
+          "linea": 91
+        }
+      ],
+      "tarea": "2026-12-19-eventos-lectores",
+      "version_fabrica": "1.1.15"
     }
   ]
 }
