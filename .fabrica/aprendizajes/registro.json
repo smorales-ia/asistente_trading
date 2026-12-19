@@ -1,7 +1,7 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-12-18",
+  "actualizado": "2026-12-19",
   "tareas_procesadas": [
     7,
     29,
@@ -16,15 +16,49 @@
     "2026-11-27-fa137-exclude-dir",
     "2026-12-15-yahoo-user-agent-linux",
     "2026-12-16-corrida-fred-y-mensaje",
-    "2026-12-17-semilla-multifuente"
+    "2026-12-17-semilla-multifuente",
+    "2026-12-18-corrida-reanudable",
+    "2026-12-19-eventos-lectores"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
-    "ultimo": "2026-12-18",
-    "ultimo_completo": "2026-12-18"
+    "ultimo": "2026-12-19",
+    "ultimo_completo": "2026-12-19"
   },
   "firmas": {
-    "corrida/ro-01": { "ro": "RO-01", "alcance": "proyecto", "critica": false, "escalon": "regla", "destino_actual": "RO-01 (docs/brain/reglas/corrida.md)", "origen": "siembra", "sembrada": "2026-12-18", "ultima_cita": null, "guarda": null, "alias": [], "ocurrencias": [], "fugas": 0, "carpetas": [] },
+    "corrida/ro-01": {
+      "ro": "RO-01",
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "regla",
+      "destino_actual": "RO-01 (docs/brain/reglas/corrida.md)",
+      "origen": "siembra",
+      "sembrada": "2026-12-18",
+      "ultima_cita": "2026-12-18",
+      "guarda": null,
+      "alias": [
+        "corrida/reuso-tres-huellas",
+        "corrida/invalidar-dependientes"
+      ],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-18-corrida-reanudable",
+          "sesion": "2026-12-18-corrida-reanudable",
+          "fecha": "2026-12-18",
+          "fuga": false
+        },
+        {
+          "issue": "2026-12-18-corrida-reanudable",
+          "sesion": "2026-12-18-corrida-reanudable",
+          "fecha": "2026-12-18",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/src/corrida"
+      ]
+    },
     "fabrica/ro-03": {
       "alcance": "factory",
       "critica": true,
@@ -4347,11 +4381,156 @@
           "fuga": false
         }
       ]
+    },
+    "fabrica/sesion-no-crea-issues": {
+      "alcance": "factory",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-18",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [],
+      "enviada": "2026-12-19",
+      "nota": "Una sesión que detecta un pedido no puede crear el issue (DF-008): corre las etapas a mano o lo deja redactado para Sergio. Lo decide la fábrica.",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-18-corrida-reanudable",
+          "sesion": "2026-12-18-corrida-reanudable",
+          "fecha": "2026-12-18",
+          "fuga": false
+        }
+      ]
+    },
+    "datos/eventos-macro-sin-respaldo": {
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "bitacora",
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-18",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/events",
+        "packages/backtest/src/eventos"
+      ],
+      "nota": "Dato fechado en docs/brain/reglas/comandos.md (verificado 2026-12-18 · nube · corrida 50346043229). Los tres CSV de events/ tienen solo el encabezado; se llenan desde el PC con pnpm backtest eventos (PR #87). Pariente de fred/inalcanzable-desde-actions y spec/fed-mes-doble. Si una segunda corrida muere ahí, sube a RO. El 19-dic-2026 (sesión 2026-12-19-eventos-lectores) se precisó la causa de la misma corrida: el Fed sí respondió; faltó un año (2020, 7 de 8) y el BLS dio 403. No es una segunda corrida: no suma ocurrencia.",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-18-corrida-reanudable",
+          "sesion": "2026-12-18-corrida-reanudable",
+          "fecha": "2026-12-18",
+          "fuga": false
+        }
+      ]
+    },
+    "eventos/mensaje-de-validacion-vs-red": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-19",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "bitacora",
+      "carpetas": [
+        "packages/backtest/src/eventos"
+      ],
+      "nota": "El paso de eventos ya imprime cuántas filas trajo cada página y los títulos que el lector no entendió (PR #88), sin test que fije el mensaje. Pariente de datos/eventos-macro-sin-respaldo y proyecto/mensaje-exito-sin-cantidad: si se repite, sube a RO en comandos.md.",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-19-eventos-lectores",
+          "sesion": "2026-12-19-eventos-lectores",
+          "fecha": "2026-12-19",
+          "fuga": false
+        }
+      ]
+    },
+    "eventos/descarte-silencioso-del-lector": {
+      "alcance": "plataforma:scraping",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-19",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "enviada",
+      "carpetas": [
+        "packages/backtest/src/eventos"
+      ],
+      "enviada": "2026-12-19",
+      "nota": "Del lado del proyecto lo fijan los tests por forma de título en fed.test.ts (PR #88).",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-19-eventos-lectores",
+          "sesion": "2026-12-19-eventos-lectores",
+          "fecha": "2026-12-19",
+          "fuga": false
+        }
+      ]
+    },
+    "eventos/dos-fuentes-no-una-cadena": {
+      "alcance": "plataforma:scraping",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-19",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "enviada",
+      "carpetas": [
+        "packages/backtest/src/eventos"
+      ],
+      "enviada": "2026-12-19",
+      "nota": "Del lado del proyecto lo fijan dos tests del BLS (archivo caído y las dos caídas) del PR #88.",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-19-eventos-lectores",
+          "sesion": "2026-12-19-eventos-lectores",
+          "fecha": "2026-12-19",
+          "fuga": false
+        }
+      ]
+    },
+    "nube/sin-fuentes-macro-ni-artefactos": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-19",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "enviada",
+      "carpetas": [],
+      "enviada": "2026-12-19",
+      "nota": "Dato fechado en docs/brain/reglas/comandos.md (verificado 2026-12-19 · nube · corrida 50346043229). Pariente de fred/inalcanzable-desde-actions (allí es la red del runner, aquí la de la sesión) y de factory/premisa-externa-sin-medir.",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-19-eventos-lectores",
+          "sesion": "2026-12-19-eventos-lectores",
+          "fecha": "2026-12-19",
+          "fuga": false
+        }
+      ]
     }
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-18",
+    "fecha": "2026-12-19",
     "ventana_tareas": 7,
     "vueltas_promedio_aprobador": 1,
     "vueltas_extra_promedio": 0,
@@ -4364,16 +4543,16 @@
       "puntaje": 0.818,
       "factory": 0.8,
       "proyecto": 0.824,
-      "fecha": "2026-12-18"
+      "fecha": "2026-12-19"
     },
     "fugas": 5,
     "fabrica": {
-      "enviadas": 41,
+      "enviadas": 45,
       "respondidas": 23,
       "fugas_fa": 5
     },
     "anterior": {
-      "fecha": "2026-12-16",
+      "fecha": "2026-12-18",
       "ventana_tareas": 7,
       "vueltas_promedio_aprobador": 1,
       "vueltas_extra_promedio": 0,
@@ -4383,10 +4562,10 @@
       "no_encontrado_por_tarea": 11.14,
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
-        "puntaje": 0.864,
-        "factory": 1,
+        "puntaje": 0.818,
+        "factory": 0.8,
         "proyecto": 0.824,
-        "fecha": "2026-12-16"
+        "fecha": "2026-12-18"
       },
       "fugas": 5,
       "fabrica": {
@@ -4400,7 +4579,7 @@
       "gates_rojos_por_tarea": "=",
       "fugas_30d": "=",
       "no_encontrado_por_tarea": "=",
-      "bateria_ciega": "↓ peor"
+      "bateria_ciega": "="
     },
     "historial": [
       {},
@@ -4626,6 +4805,29 @@
           "factory": 1,
           "proyecto": 0.824,
           "fecha": "2026-12-16"
+        },
+        "fugas": 5,
+        "fabrica": {
+          "enviadas": 41,
+          "respondidas": 23,
+          "fugas_fa": 5
+        }
+      },
+      {
+        "fecha": "2026-12-18",
+        "ventana_tareas": 7,
+        "vueltas_promedio_aprobador": 1,
+        "vueltas_extra_promedio": 0,
+        "gates_rojos_por_tarea": 0.43,
+        "auditorias_falla": 0,
+        "fugas_30d": 2,
+        "no_encontrado_por_tarea": 11.14,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.818,
+          "factory": 0.8,
+          "proyecto": 0.824,
+          "fecha": "2026-12-18"
         },
         "fugas": 5,
         "fabrica": {

@@ -268,3 +268,50 @@ encargo sin mirar `origin/dev`; la lección no viajó al buzón de la fábrica p
 **Nota del barrido (18-dic-2026):** la batería ciega de hoy (0,818) corrió sobre el mismo árbol viejo (merge del PR
 #63, 66 commits atrás de `dev`): solo 22 de las 24 preguntas y el brain del 12-dic. Segunda vez que una rama atrasada
 de `dev` engaña a un agente de la nube.
+
+### 2026-12-18 — RO-01: la corrida del backtest se reanuda desde donde quedó; los eventos macro siguen sin respaldo
+**Contexto:** sesión en la nube que vigiló la corrida 50346043229 (murió en los eventos macro tras 2 h 16 min) y, a
+pedido de Sergio, escribió RO-01 (`docs/brain/reglas/corrida.md`), ADR-005 y su implementación en
+`packages/backtest/src/corrida/` (PR #86, captura `.fabrica/sesiones/2026-12-18-corrida-reanudable.json`). Después,
+el PR #87 agregó `pnpm backtest eventos` para rehacer solo ese paso.
+**Inconveniente:** (1) el primer diseño de las marcas de bloque comparaba solo la huella del pre-registro; (2) la
+primera invalidación borraba las marcas de todos los bloques «que vienen después», también la de `prueba`;
+(3) la sesión no pudo crear los issues que ella misma detectó; (4) la corrida murió en `velas`: el BLS respondió 403 al
+runner y `fomc.csv` no pasó la validación (2020: 7 de 8 reuniones).
+**Causa raíz:** (1) RN-25 habla de parámetros pre-registrados y se tomó como la única huella del «mismo trabajo»;
+(2) se confundió el orden de RN-26 con el grafo de dependencias de los bloques; (3) DF-008 deja la API de GitHub en
+solo lectura salvo abrir y etiquetar el PR; (4) RT-12 no nombra al Fed ni al BLS y los `packages/backtest/events/*.csv`
+del repo tienen solo el encabezado.
+**Solución aplicada:** (1) tres huellas en la marca (pre-registro, código que decide los números y manifiesto de
+datos); (2) mapa explícito de dependientes en `corrida/orquestar.ts`, con dos tests (112 tests en verde); (3) las
+revisiones se corrieron con los agentes dentro de la sesión y los issues quedaron redactados para Sergio; (4) ninguna
+todavía: `pnpm backtest eventos` (PR #87) acota el diagnóstico a ese paso.
+**Prevención futura:** (1) y (2) quedaron en RO-01 (alias `corrida/reuso-tres-huellas` y
+`corrida/invalidar-dependientes` de la lección `corrida/ro-01`); (3) al buzón de la fábrica:
+`fabrica/sesion-no-crea-issues`; (4) el dato fechado está en `docs/brain/reglas/comandos.md` (verificado 2026-12-18);
+los tres CSV se llenan desde el PC de Sergio con `pnpm backtest eventos` (firma `datos/eventos-macro-sin-respaldo`, en
+bitácora).
+**Nota del barrido (19-dic-2026):** la batería ciega de hoy (0,818, igual que ayer) volvió a correr sobre el árbol del
+merge del PR #63, 77 commits atrás de `dev`: 22 de las 24 preguntas y sin RO-01. Tercera vez que una rama atrasada
+engaña a un agente de la nube; el puntaje no mide el brain actual.
+
+### 2026-12-19 — El FOMC no era falta de datos: era el lector
+**Contexto:** sesión en la nube (PR #88, captura `.fabrica/sesiones/2026-12-19-eventos-lectores.json`): dos expertos
+revisaron por separado por qué la corrida 50346043229 murió en «velas» (uno el camino de obtención, otro el lector de
+páginas) y coincidieron en el diagnóstico.
+**Inconveniente:** (1) se dio por hecho que no se alcanzaban las páginas del Fed, cuando las 23 respondieron 200 y
+falló un solo año de 22; (2) las acciones de emergencia del FOMC («Conference Call») desaparecían del CSV sin rastro;
+(3) el 403 del archivo del BLS cortaba la orden antes de pedir el calendario; (4) desde la nube no se alcanza el Fed,
+el BLS ni FRED, y los artefactos de Actions bajan vacíos (el almacenamiento donde viven también está bloqueado).
+**Causa raíz:** (1) el mismo paso informa «no se pudo bajar» y «se bajó pero no valida», y el mensaje del respaldo
+vacío («0 de N» en todos los años) tapaba el único año real que faltaba («2020 (7 de 8)»); (2) el lector reconocía una
+sola forma de título y descartaba lo demás en silencio; (3) las dos páginas del BLS se pedían encadenadas; (4) la red
+de la sesión solo deja GitHub y los registros de paquetes, y pedir que se abran queda negado (AM9).
+**Solución aplicada:** (1) leer el mensaje de validación antes de buscar otra vía de red; (2) más formas de título y
+`titulosNoReconocidos` en el log; (3) cada página del BLS por separado, se falla solo si ninguna sirvió; (4) el
+diagnóstico se cierra por el log de la corrida (38 tests de `src/eventos/` en verde).
+**Prevención futura:** (1) el paso imprime cuántas filas trajo cada página (firma `eventos/mensaje-de-validacion-vs-red`,
+en bitácora); (2) y (3) tests en `fed.test.ts` y del BLS, y al buzón de la fábrica (`eventos/descarte-silencioso-del-lector`,
+`eventos/dos-fuentes-no-una-cadena`); (4) el dato fechado ya está en `docs/brain/reglas/comandos.md` (verificado
+2026-12-19) y viaja al buzón (`nube/sin-fuentes-macro-ni-artefactos`). Corrige la lectura del 18-dic: la corrida no
+murió por falta de fuentes del Fed sino por un año corto (2020 tuvo una reunión cancelada) y por el 403 del BLS.
