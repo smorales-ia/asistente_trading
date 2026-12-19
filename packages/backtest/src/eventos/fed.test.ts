@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { leerFed } from './fed.ts'
+import { leerFed, titulosNoReconocidos } from './fed.ts'
 
 // RF-04 · C15.
 // Contrato de la API que fija este test (la spec no nombra las funciones):
@@ -63,5 +63,61 @@ describe('fed · lector de páginas', () => {
     expect(hist.length).toBeGreaterThanOrEqual(2)
     expect(hist.every((f) => f.date_utc.startsWith('2008-'))).toBe(true)
     for (const fila of [...cal, ...hist]) expect(fila.date_utc).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+})
+
+// Formas de título que el Fed usa de verdad y que el lector perdía en silencio (corrida 50346043229: «2020 (7 de 8)»).
+// Lo que se pierde no deja rastro en el CSV, así que cada forma tiene su caso y, al final, su gemelo: el título que
+// NO es una reunión sigue afuera.
+describe('fed · formas del título del histórico (RF-04 S5)', () => {
+  const URL_2020 = 'https://www.federalreserve.gov/monetarypolicy/fomchistorical2020.htm'
+  const una = (titulo: string, nivel = 5): string => `<div class="panel"><div class="panel-heading"><h${nivel}>${titulo}</h${nivel}></div></div>`
+  const leer = (titulo: string, nivel = 5) => leerFed(`<html><body>${una(titulo, nivel)}</body></html>`, URL_2020)
+
+  it.each([
+    ['January 28-29 Meeting - 2020', '2020-01-29', 'FOMC'],
+    ['March 15 Meeting (unscheduled) - 2020', '2020-03-15', 'FOMC (no programada)'],
+    // una acción de emergencia no se titula «Meeting»
+    ['Conference Call - March 15, 2020', '2020-03-15', 'FOMC'],
+    ['March 15 Conference Call (unscheduled) - 2020', '2020-03-15', 'FOMC (no programada)'],
+    ['March 15 Videoconference Meeting - 2020', '2020-03-15', 'FOMC'],
+    // el Fed escribe el guion largo en algunas páginas
+    ['April 28-29 Meeting – 2020', '2020-04-29', 'FOMC'],
+    ['June 9-10 Meeting — 2020', '2020-06-10', 'FOMC'],
+    // la reunión cancelada queda como reunión normal, no como «no programada»: el título nombra a la que la reemplazó
+    ['March 17-18 Meeting (canceled; replaced by the March 15 unscheduled meeting) - 2020', '2020-03-18', 'FOMC'],
+    ['October 29 - November 1 Meeting - 2020', '2020-11-01', 'FOMC'],
+    ['Sept. 15-16 Meeting - 2020', '2020-09-16', 'FOMC'],
+  ])('entiende «%s»', (titulo, fecha, etiqueta) => {
+    const filas = leer(titulo)
+    expect(filas.map((f) => f.date_utc)).toEqual([fecha])
+    expect(filas[0]?.event).toBe(etiqueta)
+    expect(filas[0]?.source_url).toBe(URL_2020)
+    expect(titulosNoReconocidos(`<html><body>${una(titulo)}</body></html>`)).toEqual([])
+  })
+
+  it.each([3, 4, 5])('lee el título en un <h%i>, no solo en <h5>', (nivel) => {
+    expect(leer('July 28-29 Meeting - 2020', nivel).map((f) => f.date_utc)).toEqual(['2020-07-29'])
+  })
+
+  it.each(['Notation Vote - 2020', 'March 23 Notation Vote - 2020', 'Minutes of the Federal Open Market Committee', '2020 FOMC Materials'])(
+    'deja afuera «%s», que no es una reunión',
+    (titulo) => {
+      expect(leer(titulo)).toEqual([])
+    },
+  )
+
+  it('un título que no se entiende se puede ver en el log en vez de desaparecer', () => {
+    const html = `<html><body>${una('March 15 Meeting - 2020')}${una('Unscheduled Meeting - March 15 - 2020')}${una('Notation Vote - 2020')}</body></html>`
+    expect(leerFed(html, URL_2020).map((f) => f.date_utc)).toEqual(['2020-03-15'])
+    // el que no se entendió sale nombrado; el que no es reunión no ensucia la lista
+    expect(titulosNoReconocidos(html)).toEqual(['Unscheduled Meeting - March 15 - 2020'])
+  })
+
+  it('el calendario vigente también entiende el mes escrito en la fecha', () => {
+    const html = `<html><body>${panel(2020, reunion('October', '29 - November 1') + reunion('March', '15 (unscheduled)'))}</body></html>`
+    const filas = leerFed(html, URL_CALENDARIO)
+    expect(fechas(filas)).toEqual(['2020-03-15', '2020-11-01'])
+    expect(filas.find((f) => f.date_utc === '2020-03-15')?.event).toBe('FOMC (no programada)')
   })
 })

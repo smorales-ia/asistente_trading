@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { pedirConReintentos, USER_AGENT, type Dormir } from '../datos/http.ts'
 import type { Resultado } from '../prereg.ts'
 import { leerBls, PREFIJO_BLS, type EventoBls } from './bls.ts'
-import { leerFed, type FilaEvento } from './fed.ts'
+import { leerFed, titulosNoReconocidos, type FilaEvento } from './fed.ts'
 
 export type Evento = 'fomc' | 'cpi' | 'nfp'
 export const EVENTOS: readonly Evento[] = ['fomc', 'cpi', 'nfp']
@@ -105,27 +105,54 @@ function unir(filas: readonly FilaEvento[]): FilaEvento[] {
 
 type Pedir = (url: string, nombre?: string) => Promise<string>
 
-/** FOMC: el calendario vigente y, para cada año que no trae, su página histórica. */
-async function filasFomc(pedir: Pedir): Promise<FilaEvento[]> {
+/**
+ * FOMC: el calendario vigente y, para cada año que queda **corto**, su página histórica. Antes bastaba una sola fila
+ * del año en el calendario para no pedir nunca su histórico: un año a medias se quedaba a medias para siempre, sin
+ * forma de completarse (corrida 50346043229, «2020 (7 de 8)»). Pedir de más no cuesta: `paginaEnCache` guarda cada
+ * página y `unir` deduplica por fecha.
+ */
+async function filasFomc(pedir: Pedir, diagnostico: string[]): Promise<FilaEvento[]> {
   const calendario = leerFed(await pedir(URL_CALENDARIO_FED), URL_CALENDARIO_FED)
-  const enCalendario = new Set(calendario.map((f) => Number(f.date_utc.slice(0, 4))))
+  const cuantas = (filas: readonly FilaEvento[], a: number): number => filas.filter((f) => f.date_utc.startsWith(`${a}-`)).length
   const filas = [...calendario]
   for (let a = ANIO_INICIO; a <= ANIO_FIN; a++) {
-    if (enCalendario.has(a)) continue
+    if (cuantas(filas, a) >= MINIMO_POR_ANIO.fomc) continue
     const url = urlHistoricoFed(a)
-    filas.push(...leerFed(await pedir(url), url))
+    const html = await pedir(url)
+    const delAnio = leerFed(html, url)
+    filas.push(...delAnio)
+    if (cuantas(filas, a) < MINIMO_POR_ANIO.fomc) {
+      const fuera = titulosNoReconocidos(html)
+      diagnostico.push(
+        `  ${a}: ${cuantas(filas, a)} fila(s) (calendario ${cuantas(calendario, a)}, histórico ${delAnio.length})` +
+          (fuera.length === 0 ? '' : `; títulos que el lector no entendió: ${fuera.map((t) => `«${t}»`).join(', ')}`),
+      )
+    }
   }
   return unir(filas)
 }
 
-/** CPI o NFP: el archivo de publicaciones y el calendario vigente del BLS. */
-async function filasBls(evento: EventoBls, pedir: Pedir): Promise<FilaEvento[]> {
-  const archivo = urlArchivoBls(evento)
-  const calendario = urlCalendarioBls(evento)
-  const filas = [
-    ...leerBls(await pedir(archivo, `archivo-${PREFIJO_BLS[evento]}.htm`), archivo, evento),
-    ...leerBls(await pedir(calendario), calendario, evento),
+/**
+ * CPI o NFP: el archivo de publicaciones y el calendario vigente del BLS. Son dos fuentes, no una cadena: si una no se
+ * puede bajar, se sigue con la otra y solo se falla cuando ninguna sirvió. Antes el 403 del archivo cortaba la orden
+ * antes de pedir el calendario (corrida 50346043229), así que nunca se supo si el calendario respondía.
+ */
+async function filasBls(evento: EventoBls, pedir: Pedir, diagnostico: string[]): Promise<FilaEvento[]> {
+  const paginas: { url: string; nombre?: string }[] = [
+    { url: urlArchivoBls(evento), nombre: `archivo-${PREFIJO_BLS[evento]}.htm` },
+    { url: urlCalendarioBls(evento) },
   ]
+  const filas: FilaEvento[] = []
+  const fallas: string[] = []
+  for (const p of paginas) {
+    try {
+      filas.push(...leerBls(await pedir(p.url, p.nombre), p.url, evento))
+    } catch (e) {
+      fallas.push(`  no se pudo bajar ${p.url}: ${(e as Error).message}`)
+    }
+  }
+  if (filas.length === 0) throw new Error(fallas.join('\n').trim() || `no se pudo leer ninguna página de ${evento}`)
+  diagnostico.push(...fallas)
   return unir(filas)
 }
 
@@ -143,20 +170,37 @@ export async function actualizarEventos(o: OpcionesEventos): Promise<Resultado> 
   const pedir: Pedir = (url, nombre) =>
     paginaEnCache({ raiz: o.raiz, url, fetch: o.fetch, sleep: o.sleep, ...(nombre === undefined ? {} : { nombre }) })
 
+  // Lo que la descarga alcanzó a ver, para que un año corto se pueda diagnosticar leyendo el log: desde la nube de la
+  // fábrica no se alcanzan ni el Fed ni el BLS, y las páginas que baja el runner se van con la máquina.
+  const diagnostico: string[] = []
   let motivo: string
+  let rechazado: string | null = null
   try {
-    const filas = o.evento === 'fomc' ? await filasFomc(pedir) : await filasBls(o.evento, pedir)
+    const filas = o.evento === 'fomc' ? await filasFomc(pedir, diagnostico) : await filasBls(o.evento, pedir, diagnostico)
     const texto = textoEventos(filas)
+    rechazado = texto
     validarEventos(o.evento, texto)
     const actual = existsSync(ruta) ? readFileSync(ruta, 'utf8') : null
     if (actual !== texto) {
       mkdirSync(dirname(ruta), { recursive: true })
       writeFileSync(ruta, texto)
     }
-    return { codigo: 0, stdout: `eventos: ${archivo} al día (${filas.length} filas)\n`, stderr: '' }
+    // Un aviso aunque haya salido bien: si una de las dos páginas del BLS no respondió, el archivo quedó armado con
+    // una sola fuente y eso tiene que verse en el log de la corrida.
+    const aviso = diagnostico.length === 0 ? '' : `eventos: ${archivo}: qué se vio\n${diagnostico.join('\n')}\n`
+    return { codigo: 0, stdout: aviso + `eventos: ${archivo} al día (${filas.length} filas)\n`, stderr: '' }
   } catch (e) {
     motivo = (e as Error).message
   }
+
+  // Las filas que no validaron no se tiran: quedan al lado de las páginas, para poder mirarlas sin volver a bajar nada.
+  if (rechazado !== null) {
+    const destino = join(o.raiz, 'data', 'raw', 'eventos', `${o.evento}-rechazado.csv`)
+    mkdirSync(dirname(destino), { recursive: true })
+    writeFileSync(destino, rechazado)
+    diagnostico.push(`  las filas que no validaron quedaron en data/raw/eventos/${o.evento}-rechazado.csv`)
+  }
+  const detalle = diagnostico.length === 0 ? '' : `eventos: ${archivo}: qué se vio\n${diagnostico.join('\n')}\n`
 
   try {
     if (!existsSync(ruta)) throw new Error(`${o.evento}.csv: no existe ${archivo}`)
@@ -165,12 +209,14 @@ export async function actualizarEventos(o: OpcionesEventos): Promise<Resultado> 
     return {
       codigo: 1,
       stdout: '',
-      stderr: `eventos: no se pudo actualizar ${archivo} (${motivo}) y el archivo del repo no sirve de respaldo: ${(e as Error).message}\n`,
+      stderr:
+        detalle +
+        `eventos: no se pudo actualizar ${archivo} (${motivo}) y el archivo del repo no sirve de respaldo: ${(e as Error).message}\n`,
     }
   }
   return {
     codigo: 0,
-    stdout: `eventos: aviso: no se pudo actualizar ${archivo} (${motivo}); se usa el archivo del repo (respaldo a mano)\n`,
+    stdout: detalle + `eventos: aviso: no se pudo actualizar ${archivo} (${motivo}); se usa el archivo del repo (respaldo a mano)\n`,
     stderr: '',
   }
 }

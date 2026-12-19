@@ -49,13 +49,16 @@ cerebro, [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md) (FA-16,
   se bajan desde el PC y se dejan en el bucket `datos-mercado`, y la corrida los siembra antes de descargar. El 429 de
   Yahoo que estrenó la semilla ya no existe (User-Agent del PR #76; 786 archivos de Yahoo bajados en Actions)
   (verificado 2026-12-17 · nube · corridas 49880377423 y 49940654825).
-- **Los eventos macro no se bajan enteros desde un runner ni desde una sesión en la nube.** El BLS responde **HTTP
-  403** al runner en `cpi.htm` y `empsit.htm`, y el calendario del Fed dejó 2020 con 7 reuniones de las 8 que exige la
-  validación, así que `velas` terminó en 1 y la corrida murió ahí; el respaldo a mano de `packages/backtest/events/*.csv`
-  (Spec §7.1) tiene solo el encabezado, así que no atajó nada. Desde una sesión de la fábrica tampoco se alcanzan esas
-  dos páginas: el proxy las bloquea y el pedido de abrirlas queda negado (AM9, en la nube nadie aprueba permisos). Para
-  no gastar una corrida de más de dos horas en diagnosticarlo, `pnpm backtest eventos [--evento fomc|cpi|nfp]` hace solo
-  ese paso, donde las páginas sí se alcancen, y deja los archivos escritos; lo que no se alcanza sale con su motivo y el
-  resto se escribe igual (verificado 2026-12-18 · nube · corrida 50346043229).
+- **El Fed sí se alcanza desde un runner; el BLS no.** En la corrida 50346043229 las 23 páginas del Fed respondieron
+  200 y solo un año de 22 quedó corto («2020 (7 de 8)»: el mínimo de 8 por año no vale para 2020, que tuvo una reunión
+  programada cancelada). El BLS, en cambio, respondió **HTTP 403** en `cpi.htm` y `empsit.htm` con el User-Agent de
+  navegador que ya usa el proyecto: es la IP del datacenter de GitHub, no el User-Agent, así que no se arregla con más
+  reintentos. Como el respaldo a mano de `packages/backtest/events/*.csv` (Spec §7.1) tiene solo el encabezado, `velas`
+  terminó en 1 y la corrida murió ahí. Desde una sesión de la fábrica no se alcanza ninguna de las dos fuentes (ni
+  tampoco FRED): el proxy las bloquea y el pedido de abrirlas queda negado (AM9, en la nube nadie aprueba permisos), así
+  que **ningún diagnóstico de estos lectores se puede cerrar mirando la página desde la nube**. Por eso
+  `pnpm backtest eventos [--evento fomc|cpi|nfp]` hace solo ese paso donde las páginas sí se alcancen, los años cortos
+  salen en el log con los títulos que el lector no entendió, y las filas que no validaron quedan en
+  `data/raw/eventos/<evento>-rechazado.csv` (verificado 2026-12-19 · nube · corrida 50346043229).
 
 Numeración y forma de citar: [README](README.md).
