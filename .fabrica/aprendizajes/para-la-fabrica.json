@@ -836,6 +836,26 @@
       ],
       "tarea": "2026-12-16-corrida-fred-y-mensaje",
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "fabrica/sesion-no-crea-issues",
+      "alcance": "factory",
+      "resumen": "Una sesión en la nube no puede crear issues (la API de GitHub es de solo lectura), así que no puede encender la fábrica para un pedido que ella misma detecta.",
+      "sintoma": "El guardia bloqueó la creación del issue: «la API de GitHub es solo lectura aquí».",
+      "causa_raiz": "DF-008 deja la API en solo lectura salvo abrir el PR y etiquetarlo; crear issues no está entre las excepciones.",
+      "prevencion": "Que la fábrica decida si una sesión puede crear issues etiquetados (sin la etiqueta de disparo) o deje el pedido en un archivo que lo cree un workflow; hoy las etapas se corren a mano en la sesión y el issue queda redactado para el responsable.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-18-corrida-reanudable.json",
+          "linea": 54
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-18-corrida-reanudable.json",
+          "linea": 55
+        }
+      ],
+      "tarea": "2026-12-18-corrida-reanudable",
+      "version_fabrica": "1.1.15"
     }
   ]
 }

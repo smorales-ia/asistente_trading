@@ -16,7 +16,8 @@
     "2026-11-27-fa137-exclude-dir",
     "2026-12-15-yahoo-user-agent-linux",
     "2026-12-16-corrida-fred-y-mensaje",
-    "2026-12-17-semilla-multifuente"
+    "2026-12-17-semilla-multifuente",
+    "2026-12-18-corrida-reanudable"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
@@ -24,7 +25,39 @@
     "ultimo_completo": "2026-12-18"
   },
   "firmas": {
-    "corrida/ro-01": { "ro": "RO-01", "alcance": "proyecto", "critica": false, "escalon": "regla", "destino_actual": "RO-01 (docs/brain/reglas/corrida.md)", "origen": "siembra", "sembrada": "2026-12-18", "ultima_cita": null, "guarda": null, "alias": [], "ocurrencias": [], "fugas": 0, "carpetas": [] },
+    "corrida/ro-01": {
+      "ro": "RO-01",
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "regla",
+      "destino_actual": "RO-01 (docs/brain/reglas/corrida.md)",
+      "origen": "siembra",
+      "sembrada": "2026-12-18",
+      "ultima_cita": "2026-12-18",
+      "guarda": null,
+      "alias": [
+        "corrida/reuso-tres-huellas",
+        "corrida/invalidar-dependientes"
+      ],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-18-corrida-reanudable",
+          "sesion": "2026-12-18-corrida-reanudable",
+          "fecha": "2026-12-18",
+          "fuga": false
+        },
+        {
+          "issue": "2026-12-18-corrida-reanudable",
+          "sesion": "2026-12-18-corrida-reanudable",
+          "fecha": "2026-12-18",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/src/corrida"
+      ]
+    },
     "fabrica/ro-03": {
       "alcance": "factory",
       "critica": true,
@@ -4344,6 +4377,54 @@
           "issue": "2026-12-17-semilla-multifuente",
           "sesion": "2026-12-17-semilla-multifuente",
           "fecha": "2026-12-17",
+          "fuga": false
+        }
+      ]
+    },
+    "fabrica/sesion-no-crea-issues": {
+      "alcance": "factory",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-18",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [],
+      "enviada": "2026-12-19",
+      "nota": "Una sesión que detecta un pedido no puede crear el issue (DF-008): corre las etapas a mano o lo deja redactado para Sergio. Lo decide la fábrica.",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-18-corrida-reanudable",
+          "sesion": "2026-12-18-corrida-reanudable",
+          "fecha": "2026-12-18",
+          "fuga": false
+        }
+      ]
+    },
+    "datos/eventos-macro-sin-respaldo": {
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "bitacora",
+      "origen": "sesion",
+      "creada": "2026-12-19",
+      "ultima_cita": "2026-12-18",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/events",
+        "packages/backtest/src/eventos"
+      ],
+      "nota": "Dato fechado en docs/brain/reglas/comandos.md (verificado 2026-12-18 · nube · corrida 50346043229). Los tres CSV de events/ tienen solo el encabezado; se llenan desde el PC con pnpm backtest eventos (PR #87). Pariente de fred/inalcanzable-desde-actions y spec/fed-mes-doble. Si una segunda corrida muere ahí, sube a RO.",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-18-corrida-reanudable",
+          "sesion": "2026-12-18-corrida-reanudable",
+          "fecha": "2026-12-18",
           "fuga": false
         }
       ]
