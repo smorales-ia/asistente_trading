@@ -359,3 +359,20 @@ al buzón de la fábrica (`brain/verificador-recorre-worktrees`); (2) un dato ve
 re-estampa (firma `brain/dato-de-entorno-vencido`, en bitácora; ya lo pide `docs/brain/reglas/README.md:42`). Los dos
 ítems traen un alcance fuera del esquema («fabrica», línea 22, y «proyecto:radar», línea 39): se leen como `factory` y
 `proyecto`.
+
+### 2026-12-21 — Dónde corre cada cosa: la corrida en Actions, el dato bloqueado en el PC, el arreglo en una sesión (RO-02)
+**Contexto:** Sergio preguntó dónde conviene correr el backtest —nube o PC, con fábrica o sin ella— y pidió dejarlo
+como regla (captura `.fabrica/sesiones/2026-12-21-donde-corre-cada-cosa.json`).
+**Inconveniente:** (1) la pregunta volvió a hacerse con el backtest ya construido entero (línea 24); (2) el heredoc de
+terminal que escribía la regla quedó bloqueado por el guardia de comandos, porque el texto nombraba los comandos de
+disparo de un workflow (línea 42).
+**Causa raíz:** (1) RT-12, FA-46 y el disparo del workflow estaban escritos por separado y ninguno decía lo que resulta
+de juntarlos (línea 25); (2) el guardia lee el texto entero del comando y no distingue ejecutar de citar (línea 43).
+**Solución aplicada:** (1) RO-02 en `docs/brain/reglas/corrida.md` con los tres lugares y por qué no se intercambian, y
+la fila del backtest en `docs/brain/INDICE.md` la nombra; (2) la regla se escribió con el editor y describe el disparo
+en palabras.
+**Prevención futura:** (1) la firma de la captura (`brain/regla-repartida-sin-conclusion`) queda como alias de la
+lección de RO-02 (`corrida/ro-02`); (2) FA-135 (`.claude/skills/fabrica/referencia.md:145`) ya pedía escribir archivos
+con Write o Edit, nunca con un heredoc: se cuenta como segunda fuga de su lección (`fabrica/ro-135`; la firma de la
+captura, `guardia/comando-citado-en-documentacion`, queda como alias), aunque la captura la marca sin fuga. Pariente de
+`factory/guardia-texto-leido-como-orden`, ya enviada a la fábrica: no viaja de nuevo.
