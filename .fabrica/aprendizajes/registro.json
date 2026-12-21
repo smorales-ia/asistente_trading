@@ -27,6 +27,7 @@
     "ultimo_completo": "2026-12-21"
   },
   "firmas": {
+    "corrida/ro-02": { "ro": "RO-02", "alcance": "proyecto", "critica": false, "escalon": "regla", "destino_actual": "RO-02 (docs/brain/reglas/corrida.md)", "origen": "siembra", "sembrada": "2026-12-21", "ultima_cita": null, "guarda": null, "alias": [], "ocurrencias": [], "fugas": 0, "carpetas": [] },
     "corrida/ro-01": {
       "ro": "RO-01",
       "alcance": "proyecto",
