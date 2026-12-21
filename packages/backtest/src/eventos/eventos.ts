@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { pedirConReintentos, USER_AGENT, type Dormir } from '../datos/http.ts'
 import type { Resultado } from '../prereg.ts'
 import { leerBls, PREFIJO_BLS, type EventoBls } from './bls.ts'
-import { leerFed, titulosNoReconocidos, type FilaEvento } from './fed.ts'
+import { leerFed, titulosCancelados, titulosNoReconocidos, type FilaEvento } from './fed.ts'
 
 export type Evento = 'fomc' | 'cpi' | 'nfp'
 export const EVENTOS: readonly Evento[] = ['fomc', 'cpi', 'nfp']
@@ -123,9 +123,13 @@ async function filasFomc(pedir: Pedir, diagnostico: string[]): Promise<FilaEvent
     filas.push(...delAnio)
     if (cuantas(filas, a) < MINIMO_POR_ANIO.fomc) {
       const fuera = titulosNoReconocidos(html)
+      const canceladas = titulosCancelados(html)
+      const comillas = (ts: readonly string[]): string => ts.map((t) => `«${t}»`).join(', ')
       diagnostico.push(
         `  ${a}: ${cuantas(filas, a)} fila(s) (calendario ${cuantas(calendario, a)}, histórico ${delAnio.length})` +
-          (fuera.length === 0 ? '' : `; títulos que el lector no entendió: ${fuera.map((t) => `«${t}»`).join(', ')}`),
+          (fuera.length === 0 ? '' : `; títulos que el lector no entendió: ${comillas(fuera)}`) +
+          // Una cancelada no es un hueco del lector: se entendió y a propósito no da fila (ver fed.ts).
+          (canceladas.length === 0 ? '' : `; reuniones canceladas, que no dan fila: ${comillas(canceladas)}`),
       )
     }
   }

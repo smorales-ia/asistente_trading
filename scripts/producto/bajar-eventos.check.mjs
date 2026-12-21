@@ -5,7 +5,7 @@
 // import que arrastre `yaml`, `radar-core` o el descargador, esta prueba se cae.
 import { strict as assert } from 'node:assert'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
@@ -40,26 +40,41 @@ test('un evento desconocido sale con código 2 y no sale a la red', () => {
 
 test('la cadena de módulos carga con un fetch simulado, sin red y sin dependencias', () => {
   // Se corre desde una copia del repo SIN node_modules: si algo del camino necesitara una dependencia, fallaría acá.
+  // La copia va con `cpSync` y el guion con `writeFileSync`, no con bash+tar+heredoc: así la prueba corre igual en el
+  // PC de Sergio (Windows), que es el único lugar donde el script tiene que funcionar de verdad.
   const fuera = mkdtempSync(join(tmpdir(), 'bajar-eventos-'))
   for (const p of ['packages/backtest/src', 'packages/radar-core/src']) {
-    execFileSync('bash', ['-c', `mkdir -p "${join(fuera, p)}" && tar -C "${join(RAIZ, p)}" -cf - . | tar -C "${join(fuera, p)}" -xf -`])
+    cpSync(join(RAIZ, p), join(fuera, p), { recursive: true })
   }
   const prueba = join(fuera, 'cargar.mjs')
-  execFileSync('bash', [
-    '-c',
-    `cat > "${prueba}" <<'FIN'
-import { actualizarEventos } from './packages/backtest/src/eventos/eventos.ts'
-const r = await actualizarEventos({
-  raiz: new URL('./packages/backtest/', import.meta.url).pathname,
-  evento: 'cpi',
-  fetch: async () => new Response('<html></html>', { status: 200 }),
-  sleep: async () => {},
-  ahora: () => new Date(),
-})
-console.log('cargo', r.codigo)
-FIN`,
-  ])
+  writeFileSync(
+    prueba,
+    [
+      "import { fileURLToPath } from 'node:url'",
+      "import { actualizarEventos } from './packages/backtest/src/eventos/eventos.ts'",
+      'const r = await actualizarEventos({',
+      "  raiz: fileURLToPath(new URL('./packages/backtest/', import.meta.url)),",
+      "  evento: 'cpi',",
+      "  fetch: async () => new Response('<html></html>', { status: 200 }),",
+      '  sleep: async () => {},',
+      '  ahora: () => new Date(),',
+      '})',
+      "console.log('cargo', r.codigo)",
+      "console.log('motivo', r.stderr.split('\\n').join(' | '))",
+    ].join('\n'),
+  )
   const salida = execFileSync(process.execPath, [prueba], { cwd: fuera, encoding: 'utf8' })
   // código 1 es lo correcto: la página simulada está vacía y no hay respaldo en la copia
   assert.match(salida, /cargo 1/)
+  // Y tiene que fallar por eso y no por una ruta mal armada: en Windows `new URL(...).pathname` devuelve «/C:/...»
+  // y la cache terminaba en «C:\\C:\\...», así que los tres eventos morían con ENOENT antes de mirar la página.
+  assert.doesNotMatch(salida, /ENOENT/, 'la ruta de la cache quedó mal armada (ver fileURLToPath en el script)')
+  assert.ok(existsSync(join(fuera, 'packages/backtest/data/raw/eventos')), 'no creó la cache de páginas bajo la raíz')
+})
+
+test('el script arma la raíz con fileURLToPath y no con .pathname', () => {
+  // La prueba de arriba corre en Linux en el CI, donde `.pathname` es inocuo; esta deja fija la causa en cualquier SO.
+  const texto = readFileSync(SCRIPT, 'utf8')
+  assert.match(texto, /fileURLToPath\(new URL\('\.\.\/\.\.\/packages\/backtest\/', import\.meta\.url\)\)/)
+  assert.doesNotMatch(texto, /import\.meta\.url\)\.pathname/, 'en Windows `.pathname` devuelve «/C:/...» y rompe las rutas')
 })
