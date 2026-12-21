@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-12-21-donde-corre-cada-cosa",
+  "titulo": "Dónde corre cada cosa: la corrida en Actions, el dato bloqueado en el PC, el arreglo en una sesión (RO-02)",
+  "contexto": "Sergio preguntó dónde conviene correr el backtest —nube o PC, con fábrica o sin ella— y pidió dejarlo como regla.",
+  "agente": "sesion-nube",
+  "modelo": "claude-opus-5",
+  "fecha": "2026-12-21T00:00:00Z",
+  "paso": "cierre",
+  "lecturas": {
+    "archivos": [
+      "docs/brain/reglas/corrida.md",
+      "docs/brain/reglas/comandos.md",
+      ".github/workflows/backtest-corrida.yml"
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "Tres reglas que viven en archivos distintos (RT-12, FA-46 y el disparo del workflow) dejaban sin respuesta escrita la pregunta de dónde se corre un proceso largo.",
+      "sintoma": "«¿Conviene correr la corrida en la nube o en el PC, con la fábrica o sin ella?» volvió a preguntarse con el backtest ya construido entero.",
+      "causa_raiz": "Cada pieza estaba escrita por separado y ninguna decía lo que resulta de juntarlas; el reparto de papeles entre Actions, el PC y una sesión no estaba en ninguna regla.",
+      "solucion": "RO-02 en docs/brain/reglas/corrida.md, con la tabla de los tres lugares y por qué no se intercambian, más por qué la fábrica no ejecuta corridas.",
+      "prevencion": "La fila del backtest en el INDICE nombra RO-02, así que la regla se lee antes de tocar el tema.",
+      "firma": "brain/regla-repartida-sin-conclusion",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/corrida.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos mira el texto del comando entero, así que un documento que cita un comando de workflow dentro de un heredoc queda bloqueado aunque solo se escriba un archivo.",
+      "sintoma": "Un «python3 - <<EOF» que escribía la regla salió con «lanzar, encender o apagar un workflow lo hace GitHub o Sergio, no un comando (ADR-019)», porque el texto de la regla nombraba los comandos de disparo.",
+      "causa_raiz": "El guardia no distingue entre ejecutar un comando y escribirlo como prosa: para él son los mismos caracteres.",
+      "solucion": "La regla se escribió con la herramienta de edición y describe el disparo en palabras, sin citar los comandos.",
+      "prevencion": "Documentar un comando prohibido se hace con el editor, nunca con un heredoc de terminal.",
+      "firma": "guardia/comando-citado-en-documentacion",
+      "alcance": "plataforma:claude-code",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "python3 - <<EOF (escritura de docs/brain/reglas/corrida.md)",
+          "extracto": "Bloqueado por el guardia de comandos: lanzar, encender o apagar un workflow lo hace GitHub o Sergio, no un comando (ADR-019)."
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
