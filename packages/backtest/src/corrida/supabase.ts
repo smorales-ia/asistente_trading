@@ -17,6 +17,13 @@ export interface OpcionesCorrida {
   ahora: () => Date
   /** Corre otra orden de la misma CLI (`['correr', '--bloque', 'base']`) y devuelve su código de salida. */
   ejecutar: (argv: readonly string[]) => Promise<number>
+  /**
+   * Imprime un tramo del log de la corrida **apenas pasa**. En `backtest-corrida.yml` el paso grande es uno solo y
+   * Actions muestra lo que el proceso escribe en el momento: sin esto el log del orquestador aparecía recién al final y
+   * un corte duro (timeout del job, OOM) se lo llevaba entero, que es justo cuando hace falta saber dónde murió.
+   * Sin `registrar` (los tests), los tramos se juntan y vuelven en `stdout`.
+   */
+  registrar?: (tramo: string) => void
 }
 
 export interface Cliente {
@@ -30,11 +37,30 @@ export class ErrorCorrida extends Error {}
 
 export const fallo = (stdout: string, mensaje: string): Resultado => ({ codigo: 1, stdout, stderr: `corrida: ${mensaje}\n` })
 
+/**
+ * ¿La URL tiene un host completo? En `backtest-corrida.yml`, `SUPABASE_URL` se arma como
+ * `https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co`: si ese secreto falta en el environment, la variable NO
+ * queda vacía —queda `https://.supabase.co`, con una etiqueta vacía al principio— y pasaba el control de arriba. La
+ * corrida moría mucho después con un error de red opaco, en vez de decir que falta el secreto (RF-18 S1).
+ */
+function hostIncompleto(url: string): boolean {
+  let host: string
+  try {
+    host = new URL(url).hostname
+  } catch {
+    return true
+  }
+  return host === '' || host.split('.').some((etiqueta) => etiqueta === '')
+}
+
 /** Arma el cliente desde el entorno; si falta una variable, devuelve el mensaje que las nombra. */
 export function crearCliente(env: OpcionesCorrida['env'], f: typeof fetch): Cliente | string {
   const faltan = VARIABLES.filter((v) => !env[v])
   if (faltan.length) return `faltan las variables de entorno ${faltan.join(' y ')}; no se hizo nada`
-  return { url: String(env['SUPABASE_URL']).replace(/\/+$/, ''), clave: String(env['SUPABASE_SECRET_KEY']), fetch: f }
+  const url = String(env['SUPABASE_URL']).replace(/\/+$/, '')
+  if (hostIncompleto(url))
+    return 'SUPABASE_URL no tiene un host completo (¿falta el secreto SUPABASE_PROJECT_REF en el environment?); no se hizo nada'
+  return { url, clave: String(env['SUPABASE_SECRET_KEY']), fetch: f }
 }
 
 export function cabeceras(c: Cliente, extra: Record<string, string> = {}): Record<string, string> {

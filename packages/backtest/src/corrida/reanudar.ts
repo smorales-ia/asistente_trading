@@ -21,7 +21,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { sha256 } from '../datos/manifiesto.ts'
 import { ARCHIVOS_CORRIDA } from '../matriz/salida.ts'
-import { BUCKET_DATOS, rutaObjeto } from './datos-mercado.ts'
+import { BUCKET_DATOS, pedirObjeto } from './datos-mercado.ts'
 import { ErrorCorrida, llamar, type Cliente } from './supabase.ts'
 
 /** Carpeta de las marcas y de los resultados de un pre-registro dentro del bucket. */
@@ -30,9 +30,9 @@ export const rutaMarca = (preregId: string, bloque: string): string => `${prefij
 export const rutaResultado = (preregId: string, run: string, archivo: string): string =>
   `${prefijoCorrida(preregId)}results/${run}/${archivo}`
 
-/** Intentos por pedido al bucket y espera antes del primer reintento (se duplica: 1 s, 2 s). */
-export const MAX_INTENTOS = 3
-export const ESPERA_BASE_MS = 1000
+// Los intentos por pedido al bucket los fija `datos-mercado.ts`, que es por donde pasan todos (aquí y en el paso de
+// datos); se re-exportan para que nadie tenga que saber de dónde salen.
+export { ESPERA_BASE_MS, MAX_INTENTOS } from './datos-mercado.ts'
 /** Forma de un commit: la misma que acepta `commitDelEntorno`. Nada más entra al log desde una marca. */
 const COMMIT = /^[0-9a-f]{7,40}$/
 
@@ -149,19 +149,7 @@ export interface OpcionesReanudar {
  * respuesta; quien llama decide qué hacer con un 404.
  */
 async function pedirBucket(o: OpcionesReanudar, path: string, que: string, p: Parameters<typeof llamar>[3] = {}): Promise<Response> {
-  let ultima: Response | null = null
-  for (let intento = 1; intento <= MAX_INTENTOS; intento++) {
-    if (intento > 1) await o.sleep(ESPERA_BASE_MS * 2 ** (intento - 2))
-    try {
-      const r = await llamar(o.cliente, rutaObjeto(path), que, p)
-      if (r.ok || r.status < 500) return r
-      ultima = r
-    } catch (e) {
-      if (intento === MAX_INTENTOS) throw e
-    }
-  }
-  if (ultima !== null) return ultima
-  throw new ErrorCorrida(`no se pudo ${que} (error de red) tras ${MAX_INTENTOS} intentos`)
+  return pedirObjeto(o.cliente, o.sleep, path, que, p)
 }
 
 /** Escribe un archivo restaurado; cualquier fallo del sistema de archivos sale como ErrorCorrida legible. */
