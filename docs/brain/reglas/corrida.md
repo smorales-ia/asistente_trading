@@ -11,6 +11,33 @@ Lo que vale para cualquier proceso largo del producto: la corrida completa del b
   de Storage, no un artefacto de GitHub con fecha de vencimiento), la corrida que arranca se salta lo que ya está listo
   y lo dice en el log etapa por etapa, y un resultado solo se reusa si viene del mismo trabajo: los mismos parámetros
   pre-registrados (RN-25), el mismo código que decide los números y los mismos datos.
+- **RO-02 · Cada cosa corre donde corresponde: la corrida en Actions, el dato bloqueado en el PC, el arreglo en una
+  sesión.** La corrida completa del backtest no se ejecuta nunca dentro de una sesión de Claude, ni en la nube ni en el
+  PC: la lanza Sergio en GitHub Actions, el único lugar que tiene los secretos del ambiente y las horas de máquina. El
+  PC entra solo cuando una fuente bloquea a GitHub por IP y hay que traer el dato a mano. Una sesión vigila, diagnostica
+  y arregla; no corre el proceso largo ni lo dispara. La fábrica construye requerimientos, no ejecuta corridas.
+
+## Qué dice RO-02, en detalle
+
+Tres máquinas, tres papeles que no se intercambian.
+
+| Dónde | Qué le toca | Por qué ahí y no en otra parte |
+|---|---|---|
+| **GitHub Actions** (`backtest-corrida.yml`) | La corrida completa: datos, velas, los 8 bloques, `subir`, `informe`, `decidir` y el issue «Puerta 1». | Es el único con los secretos del environment (la base) y con horas de máquina continuas. El disparo es de Sergio: una sesión no puede, y el guardia de comandos se lo bloquea por cualquier vía, también por la API. |
+| **El PC de Sergio** | Traer a mano el dato que Actions no alcanza: hoy Yahoo y el BLS, que responden 403 a una IP de datacenter (`scripts/producto/bajar-eventos.mjs`, la siembra de Yahoo). | Es la única IP residencial del proyecto. Nada más: en el PC no se compila ni se instalan dependencias (FA-46), así que ahí no corre ni el gate ni la matriz. |
+| **Una sesión de Claude** (nube) | Vigilar la corrida por la API de GitHub, leer el log, diagnosticar y arreglar el código con su PR a `dev`. | No tiene los secretos, el proxy le bloquea las fuentes de mercado (RT-12) y su contenedor se recicla por inactividad: un proceso de horas no sobrevive ahí. |
+
+**La fábrica no corre la corrida.** Convierte un requerimiento en código —recepción, spec, pruebas en rojo,
+construcción, revisores, PR— y eso no es lo que falta cuando hay que ejecutar algo ya construido. Un issue con la
+etiqueta de disparo vale cuando el arreglo cambia una regla, agrega una función de la Spec o toca varios archivos con
+criterios que alguien debe verificar. Para un diagnóstico sobre un log —leer en qué sub-paso murió, corregir un lector,
+endurecer un reintento— una sesión directa llega antes: así salieron los PR 86, 88, 90, 92 y 93 entre el 18 y el
+21-dic-2026, en horas y con el gate en verde.
+
+**Por qué.** Hasta el 21-dic-2026 esto estaba repartido en tres lugares que no se leen juntos: RT-12 y DE-12 prohíben
+bajar datos de mercado desde la máquina de la fábrica, FA-46 dice que en el PC no se compila, y que el disparo del
+workflow es de Sergio estaba solo en `comandos.md`. Nadie había escrito lo que resulta de las tres cosas juntas, así
+que la pregunta «¿dónde conviene correr esto?» volvía en cada sesión. Lo pidió Sergio el 21-dic-2026, como regla.
 
 ## Qué dice RO-01, en detalle
 
