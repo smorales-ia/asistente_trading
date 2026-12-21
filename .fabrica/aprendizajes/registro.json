@@ -18,7 +18,8 @@
     "2026-12-16-corrida-fred-y-mensaje",
     "2026-12-17-semilla-multifuente",
     "2026-12-18-corrida-reanudable",
-    "2026-12-19-eventos-lectores"
+    "2026-12-19-eventos-lectores",
+    "2026-12-21-eventos-desde-el-pc"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
@@ -4523,6 +4524,81 @@
           "issue": "2026-12-19-eventos-lectores",
           "sesion": "2026-12-19-eventos-lectores",
           "fecha": "2026-12-19",
+          "fuga": false
+        }
+      ]
+    },
+    "node/url-pathname-en-windows": {
+      "alcance": "plataforma:windows",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-21",
+      "ultima_cita": "2026-12-21",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "enviada",
+      "carpetas": [
+        "scripts/producto"
+      ],
+      "enviada": "2026-12-21",
+      "nota": "Del lado del proyecto lo fija la prueba de bajar-eventos.mjs (exige fileURLToPath y prohíbe .pathname). La captura la marca fuga, pero no había regla local que lo previniera: no suma a salud.fugas.",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-21-eventos-desde-el-pc",
+          "sesion": "2026-12-21-eventos-desde-el-pc",
+          "fecha": "2026-12-21",
+          "fuga": false
+        }
+      ]
+    },
+    "eventos/forma-del-titulo-supuesta": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-21",
+      "ultima_cita": "2026-12-21",
+      "guarda": null,
+      "alias": [
+        "scraper/forma-del-titulo-supuesta"
+      ],
+      "fugas": 0,
+      "escalon": "bitacora",
+      "carpetas": [
+        "packages/backtest/src/eventos"
+      ],
+      "nota": "Segunda vuelta del lector del Fed tras eventos/descarte-silencioso-del-lector (enviada): los tests del PR #88 cubrían una forma supuesta del título. Cada título real tiene su caso en fed.test.ts. La captura dice alcance «proyecto:backtest» (fuera del esquema) y fuga, sin regla local previa: no suma a salud.fugas. Si se repite, sube a RO en comandos.md junto con eventos/mensaje-de-validacion-vs-red.",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-21-eventos-desde-el-pc",
+          "sesion": "2026-12-21-eventos-desde-el-pc",
+          "fecha": "2026-12-21",
+          "fuga": false
+        }
+      ]
+    },
+    "metodologia/supuesto-en-vez-de-pregunta": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-21",
+      "ultima_cita": "2026-12-21",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "bitacora",
+      "carpetas": [
+        "docs/_md"
+      ],
+      "nota": "Ítem sin evidencia (el esquema pide al menos una) y con alcance «proyecto:backtest» fuera del esquema. Roza CLAUDE.md §Cómo trabajar 7 (las decisiones de producto son de Sergio): el supuesto de la Spec v1.2.2 sobre reuniones canceladas queda como Duda para Sergio en el PR del registro.",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-21-eventos-desde-el-pc",
+          "sesion": "2026-12-21-eventos-desde-el-pc",
+          "fecha": "2026-12-21",
           "fuga": false
         }
       ]

@@ -315,3 +315,28 @@ en bitácora); (2) y (3) tests en `fed.test.ts` y del BLS, y al buzón de la fá
 `eventos/dos-fuentes-no-una-cadena`); (4) el dato fechado ya está en `docs/brain/reglas/comandos.md` (verificado
 2026-12-19) y viaja al buzón (`nube/sin-fuentes-macro-ni-artefactos`). Corrige la lectura del 18-dic: la corrida no
 murió por falta de fuentes del Fed sino por un año corto (2020 tuvo una reunión cancelada) y por el 403 del BLS.
+
+### 2026-12-21 — Los eventos macro bajados desde el PC: ruta de Windows y los títulos reales del FOMC 2020
+**Contexto:** sesión local que siguió a los PR #88 y #90 (captura `.fabrica/sesiones/2026-12-21-eventos-desde-el-pc.json`).
+Sergio mergeó el #90 y tocaba correr `node scripts/producto/bajar-eventos.mjs` en su PC, el único lugar donde el BLS
+responde.
+**Inconveniente:** (1) el script falló los tres eventos con `ENOENT` en un `mkdir` de una ruta con la unidad repetida
+(`C:\C:\…`), antes de salir a la red; (2) tras el PR #88, 2020 seguía en «7 de 8»: los títulos reales del Fed ponen el
+paréntesis antes de «Meeting» y los tests cubrían la forma al revés; (3) si una reunión cancelada debe quedar en el
+CSV quedó abierta dos sesiones seguidas.
+**Causa raíz:** (1) la ruta salía de `new URL(...).pathname`, inocuo en Linux (nube y CI) pero no en Windows, el único
+destino real del script; (2) desde la nube no se alcanza el Fed, así que la forma del título se supuso en vez de
+leerse; (3) se trató como decisión bloqueante aunque RF-04 («todas las reuniones») y el propósito del veto RN-13 daban
+el criterio.
+**Solución aplicada:** (1) `fileURLToPath(new URL(…, import.meta.url))`, y la prueba del script copia con `cpSync` y
+escribe con `writeFileSync` para correr también en Windows; (2) el lector acepta el paréntesis a cualquier lado y cada
+título real tiene su caso en `fed.test.ts`; (3) Spec v1.2.2: la cancelada no da fila, la de emergencia sí, y la
+cancelada queda nombrada en el log (pendiente de confirmación de Sergio).
+**Prevención futura:** (1) la prueba exige `fileURLToPath` y prohíbe `.pathname` en el script; al buzón de la fábrica
+(`node/url-pathname-en-windows`); (2) lo que el log nombra como «no entendido» entra como caso literal antes de tocar
+el regex (firma `eventos/forma-del-titulo-supuesta`, en bitácora; segunda vuelta del lector del Fed tras
+`eventos/descarte-silencioso-del-lector`); (3) en bitácora (`metodologia/supuesto-en-vez-de-pregunta`). Los ítems 2
+y 3 de la captura traen un alcance fuera del esquema («proyecto:backtest», líneas 40 y 57) y el 3 no trae evidencia
+(línea 59): se leen como `proyecto` y no viajan.
+**Nota del barrido (21-dic-2026):** la batería ciega de hoy (0,818, igual que el 19) respondió 22 de las 24 preguntas
+(faltan BC-29 y BC-30): cuarta vez que corre sobre un árbol que no es el `dev` actual.
