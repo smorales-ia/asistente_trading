@@ -78,6 +78,8 @@ interface Opciones {
   ejecutar?: (a: string[]) => number | undefined
   /** Doble de lo que en la CLI escribe en stdout apenas pasa cada tramo. */
   registrar?: (tramo: string) => void
+  /** Reloj del doble. Por defecto no avanza: cada bloque mide 0 y el log queda determinista. */
+  ahora?: () => Date
 }
 
 async function correr(argv: string[], o: Opciones = {}, env?: Record<string, string | undefined>) {
@@ -110,7 +112,7 @@ async function correr(argv: string[], o: Opciones = {}, env?: Record<string, str
     env: env ?? { SUPABASE_URL: URL_BASE, SUPABASE_SECRET_KEY: CLAVE, GITHUB_OUTPUT: salidaGh, GITHUB_SERVER_URL: 'https://github.example', GITHUB_REPOSITORY: 'org/repo', GITHUB_RUN_ID: '123' },
     fetch: fetchDoble as unknown as typeof fetch,
     sleep,
-    ahora: () => new Date('2026-11-27T03:00:00Z'),
+    ahora: o.ahora ?? (() => new Date('2026-11-27T03:00:00Z')),
     ejecutar,
   })
   return { r, fetchDoble, ejecutar }
@@ -121,6 +123,21 @@ const puerta1 = (): boolean => existsSync(join(raiz, 'results', 'puerta1.md'))
 const subidas = (): string[][] => ejecutadas.filter((a) => a[0] === 'subir')
 /** Línea de log que deja cada bloque al quedar guardado en el bucket (RO-01). */
 const guardado = (bloque: string, n: number): string => `reanudar: el bloque ${bloque} quedó guardado en el bucket datos-mercado (${n} corrida(s))\n`
+/** Línea de log con lo que tardó un bloque (RF-10). Con el reloj quieto del doble, todos miden 0,0 min. */
+const duro = (bloque: string, min = '0,0'): string => `corrida: el bloque ${bloque} corrió en ${min} min\n`
+/**
+ * Reloj que avanza `minutosPorLlamada` en cada consulta. Como el salto es parejo, cada bloque mide exactamente eso: la
+ * duración sale de dos consultas seguidas (antes y después de `correr`), y la tercera —la hora de la marca— solo corre
+ * el reloj para el bloque siguiente.
+ */
+function relojQueAvanza(minutosPorLlamada: number): () => Date {
+  let t = Date.parse('2026-11-27T03:00:00Z')
+  return () => {
+    const ahora = new Date(t)
+    t += minutosPorLlamada * 60_000
+    return ahora
+  }
+}
 /** Línea de log que anuncia cada sub-paso ANTES de correrlo: el paso grande del workflow es uno solo. */
 const empieza = (que: string): string => `corrida: empieza ${que}\n`
 const empiezaBloque = (bloque: string): string => empieza(`el bloque ${bloque}`)
@@ -181,7 +198,8 @@ describe('corrida automatica y manual', () => {
     // el log del camino feliz, tramo por tramo y en orden: `anotar` no lo cambió
     expect(r.stdout).toBe(
       'datos: 2 archivo(s) bajados del bucket datos-mercado\n' +
-        BLOQUES.map((b, i) => empiezaBloque(b) + guardado(b, i === 0 ? 2 : b === 'prueba' ? 1 : 0)).join('') +
+        BLOQUES.map((b, i) => empiezaBloque(b) + duro(b) + guardado(b, i === 0 ? 2 : b === 'prueba' ? 1 : 0)).join('') +
+        'matriz: 0,0 min\n' +
         `bloques corridos: ${BLOQUES.join(', ')}\n` +
         'corridas subidas: 3\n' +
         empieza('el informe') +
@@ -362,8 +380,9 @@ describe('corrida automatica y manual', () => {
     expect(r.stdout).toBe(
       'datos: 2 archivo(s) bajados del bucket datos-mercado\n' +
         empiezaBloque('gestion') +
+        duro('gestion') +
         guardado('gestion', 1) +
-        'bloques corridos: gestion\ncorridas subidas: 1\n',
+        'matriz: 0,0 min\nbloques corridos: gestion\ncorridas subidas: 1\n',
     )
     // `manual` repite el bloque a propósito: nunca consulta SU marca, aunque sí deja la suya. Las de los bloques
     // anteriores sí las consulta: son sus requisitos y en el runner `results/` llega vacío.
@@ -481,6 +500,47 @@ describe('corrida automatica y manual', () => {
     expect(ejecutar).toHaveBeenCalled()
   })
 
+  // RF-10 pide que la matriz completa corra en menos de 10 minutos en el runner, y nunca se había medido: ninguna
+  // corrida llegó a los bloques en Actions. Ahora cada bloque se mide y hay tope duro, revisado DESPUÉS de guardar, así
+  // que lo avanzado no se pierde (RO-01). Un proceso congelado no lo ataja esto: eso es el timeout del job.
+  it('RF-10 · la matriz que se pasa del tope corta sin perder lo ya guardado', async () => {
+    // 10 min por bloque: a los 6 lleva justo el tope y recién el séptimo lo pasa.
+    const { r } = await correr(AUTO, { ejecutar: corridasDeC10, ahora: relojQueAvanza(10) })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('la matriz lleva 70,0 min y el tope es 60,0 min')
+    expect(r.stderr).toContain('RF-10 pide menos de 10,0 min')
+    // dice después de cuál bloque cortó y que lo guardado sigue sirviendo
+    expect(r.stderr).toContain('se detuvo después del bloque portafolio')
+    expect(r.stderr).toContain('la corrida siguiente sigue desde ahí')
+    // no siguió con prueba, ni con el informe ni la decisión
+    expect(ejecutadas).not.toContainEqual(['correr', '--bloque', 'prueba'])
+    expect(ejecutadas.some((a) => ['informe', 'decidir'].includes(a[0] as string))).toBe(false)
+    expect(puerta1()).toBe(false)
+    // y los siete bloques que alcanzaron a correr quedaron marcados en el bucket: nada de lo avanzado se perdió
+    expect(marcas()).toEqual(BLOQUES.slice(0, 7).map((b) => `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/${b}.json`))
+    // y el log dice cuánto tardó cada uno, que es lo único que señala al culpable
+    expect(r.stdout).toContain(duro('base', '10,0'))
+  })
+
+  it('RF-10 · pasar el objetivo de 10 minutos sin llegar al tope solo avisa', async () => {
+    // 2 min por bloque: 16 min en total, sobre el objetivo de RF-10 y bajo el tope.
+    const { r } = await correr(AUTO, { ejecutar: corridasDeC10, ahora: relojQueAvanza(2) })
+    expect(r.codigo).toBe(0)
+    expect(r.stdout).toContain('matriz: 16,0 min\n')
+    expect(r.stdout).toContain('aviso: la matriz tardó 16,0 min y RF-10 pide menos de 10,0 min en el runner')
+    // avisa, no corta: la corrida terminó entera
+    expect(ejecutadas).toContainEqual(['correr', '--bloque', 'prueba'])
+    expect(ejecutadas).toContainEqual(['informe'])
+    expect(puerta1()).toBe(true)
+  })
+
+  it('RF-10 · una matriz dentro del objetivo no avisa nada', async () => {
+    const { r } = await correr(AUTO, { ejecutar: corridasDeC10, ahora: relojQueAvanza(1) })
+    expect(r.codigo).toBe(0)
+    expect(r.stdout).toContain('matriz: 8,0 min\n')
+    expect(r.stdout).not.toContain('aviso')
+  })
+
   // El paso grande de `backtest-corrida.yml` es uno solo y dura horas: si el log del orquestador espera al final, un
   // timeout del job se lo lleva entero y el diagnóstico obliga a otra corrida (dos ciclos perdidos, dic-2026). Con
   // `registrar` —lo que la CLI cablea a stdout— cada tramo sale en el momento, y entonces no vuelve también en stdout.
@@ -491,7 +551,8 @@ describe('corrida automatica y manual', () => {
     // los mismos tramos del camino feliz de C10, en el mismo orden, pero impresos mientras pasaban
     expect(vivo.join('')).toBe(
       'datos: 2 archivo(s) bajados del bucket datos-mercado\n' +
-        BLOQUES.map((b, i) => empiezaBloque(b) + guardado(b, i === 0 ? 2 : b === 'prueba' ? 1 : 0)).join('') +
+        BLOQUES.map((b, i) => empiezaBloque(b) + duro(b) + guardado(b, i === 0 ? 2 : b === 'prueba' ? 1 : 0)).join('') +
+        'matriz: 0,0 min\n' +
         `bloques corridos: ${BLOQUES.join(', ')}\n` +
         'corridas subidas: 3\n' +
         empieza('el informe') +
