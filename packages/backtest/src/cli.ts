@@ -74,6 +74,8 @@ async function ejecutar(orden: string | undefined, resto: readonly string[]): Pr
     case 'decidir':
       return ejecutarDecidir({ results: join(RAIZ, 'results'), config: CARPETA_CONFIG, env: process.env, fetch: globalThis.fetch })
     case 'corrida':
+      // `registrar` imprime cada tramo del log apenas pasa: el paso de `backtest-corrida.yml` que corre esta orden es
+      // uno solo y dura horas, así que el log no puede esperar al final (un timeout del job se lo llevaría entero).
       return ejecutarCorrida({
         argv: resto,
         raiz: RAIZ,
@@ -82,6 +84,7 @@ async function ejecutar(orden: string | undefined, resto: readonly string[]): Pr
         sleep: dormir,
         ahora: () => new Date(),
         ejecutar: (a) => main(a),
+        registrar: (tramo) => void process.stdout.write(tramo),
       })
     default:
       return null

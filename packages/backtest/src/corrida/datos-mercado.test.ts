@@ -2,12 +2,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { prepararDatos } from './datos-mercado.ts'
+import { ESPERA_BASE_MS, MAX_INTENTOS, prepararDatos } from './datos-mercado.ts'
 
 // RF-18 · C14 a C17 (paso de datos: bucket `datos-mercado`).
 // Contrato de la API que fija este test (la spec no nombra las funciones):
-//   prepararDatos({ raiz, env, fetch, ejecutar }): Promise<{ codigo; stdout; stderr }>
-//     raiz = carpeta del paquete (data/ y results/); env = SUPABASE_URL y SUPABASE_SECRET_KEY; fetch = doble;
+//   prepararDatos({ raiz, env, fetch, sleep, ejecutar }): Promise<{ codigo; stdout; stderr }>
+//     raiz = carpeta del paquete (data/ y results/); env = SUPABASE_URL y SUPABASE_SECRET_KEY; fetch y sleep = dobles;
 //     ejecutar(argv) corre otra orden de la misma CLI y devuelve su código de salida.
 const URL_BASE = 'https://ejemplo.invalid'
 const CLAVE = 'clave-de-prueba-123'
@@ -90,8 +90,9 @@ async function correr(responder: Responder, opciones: { env?: Record<string, str
     ejecutadas.push({ n: ++seq, argv: [...a] })
     return (await opciones.ejecutar?.([...a])) ?? 0
   })
-  const r = await prepararDatos({ raiz, env: opciones.env ?? ENV, fetch: fetchDoble as unknown as typeof fetch, ejecutar })
-  return { r, fetchDoble, ejecutar }
+  const sleep = vi.fn(async (_ms: number) => {})
+  const r = await prepararDatos({ raiz, env: opciones.env ?? ENV, fetch: fetchDoble as unknown as typeof fetch, sleep, ejecutar })
+  return { r, fetchDoble, ejecutar, sleep }
 }
 
 const argvs = (): string[][] => ejecutadas.map((e) => e.argv)
@@ -372,6 +373,65 @@ describe('paso de datos · semilla', () => {
       }
       expect(argvs().some((a) => a[0] === 'descargar')).toBe(false)
       expect(llamadas.filter((l) => l.metodo === 'POST')).toEqual([])
+    })
+  })
+
+  // Lo que un test con dobles no veía si nadie lo pedía: una corrida baja (y sube) más de mil archivos de a uno. Sin
+  // reintentos, un 500 suelto o un corte de red de Storage tumbaba horas de trabajo. `reanudar.ts` ya reintentaba; el
+  // paso de datos, que es el que más pedidos hace, no.
+  describe('reintentos al bucket', () => {
+    it('un 503 al bajar un archivo se reintenta y la corrida sigue', async () => {
+      let veces = 0
+      const { r, sleep } = await correr((l) => {
+        if (l.metodo === 'GET' && l.url === `${OBJETOS}/${P1}`) {
+          return ++veces < MAX_INTENTOS ? json(503, { message: 'detalle interno' }) : new Response(BYTES[P1], { status: 200 })
+        }
+        return bucketConManifiesto(l)
+      })
+      expect(veces).toBe(MAX_INTENTOS)
+      expect(r.codigo).toBe(0)
+      expect(readFileSync(join(raiz, P1)).equals(BYTES[P1] as Buffer)).toBe(true)
+      expect(sleep).toHaveBeenCalled()
+      // y la espera crece entre intentos, no es un bucle apretado
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([ESPERA_BASE_MS, ESPERA_BASE_MS * 2])
+    })
+
+    it('un corte de red al bajar un archivo se reintenta y la corrida sigue', async () => {
+      let veces = 0
+      const { r } = await correr((l) => {
+        if (l.metodo === 'GET' && l.url === `${OBJETOS}/${P1}` && ++veces < MAX_INTENTOS) throw new Error('socket hang up')
+        return bucketConManifiesto(l)
+      })
+      expect(veces).toBe(MAX_INTENTOS)
+      expect(r.codigo).toBe(0)
+    })
+
+    it('un 404 no se reintenta: no mejora esperando', async () => {
+      let veces = 0
+      const { r } = await correr((l) => {
+        if (l.metodo === 'GET' && l.url === `${OBJETOS}/data/manifest.json`) {
+          veces++
+          return json(404, {})
+        }
+        if (l.metodo === 'GET' && l.url === `${OBJETOS}/data/semilla.json`) return json(404, {})
+        return undefined
+      })
+      expect(veces).toBe(1)
+      expect(r.stdout).toContain('no tiene data/manifest.json')
+    })
+
+    it('tras agotar los intentos el error nombra la operación, sin clave ni cuerpo', async () => {
+      const { r } = await correr((l) => {
+        if (l.metodo === 'GET' && l.url === `${OBJETOS}/${P1}`) return json(503, { message: 'detalle interno' })
+        return bucketConManifiesto(l)
+      })
+      expect(r.codigo).toBe(1)
+      expect(r.stderr).toContain('503')
+      expect(r.stderr).toContain(P1)
+      for (const t of [r.stdout, r.stderr]) {
+        expect(t).not.toContain(CLAVE)
+        expect(t).not.toContain('detalle interno')
+      }
     })
   })
 })
