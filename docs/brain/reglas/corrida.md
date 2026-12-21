@@ -49,8 +49,8 @@ arranca se salta lo que ya está listo y lo dice en el log, etapa por etapa.
   mide el tiempo de cada bloque y el de la matriz completa, sin contar los datos ni la reanudación. RF-10 pide **menos
   de 10 minutos** en el runner; pasarlo solo **avisa**. El **tope duro es 1 hora** (seis veces el objetivo) y se revisa
   después de cada bloque, siempre **después de guardarlo**, así que cortar no pierde nada: la corrida siguiente sigue
-  desde el último bloque marcado. Ese 1 hora **no lo fija la Spec**: es un supuesto escrito para que una corrida
-  trabada no se coma las 4 h del job, a la espera de que Sergio lo confirme o lo cambie (21-dic-2026). El tope no puede
+  desde el último bloque marcado. Ese 1 hora **no lo fija la Spec**: lo decidió **Sergio el 21-dic-2026**, para que una
+  corrida trabada no se coma las 4 h del job. Cambiarlo es decisión suya, no de una tarea. El tope no puede
   vivir como `timeout-minutes` del paso del workflow porque ese paso es el mismo que baja los datos, que la primera vez
   dura horas (≈ 1.300 meses de Dukascopy con pausa). Un proceso **congelado** no lo ataja este tope ni ninguno desde
   adentro —no se interrumpe trabajo en curso—: eso lo sigue atajando el `timeout-minutes` del job.

@@ -33,8 +33,8 @@ const USO = `uso: pnpm backtest corrida <${SUBORDENES.join('|')}>`
 export const MATRIZ_OBJETIVO_MS = 10 * 60_000
 /**
  * Tope duro de la matriz, revisado después de cada bloque. **La Spec no lo fija**: RF-10 solo da el objetivo de 10
- * minutos, así que este número es un supuesto escrito —seis veces el objetivo— para que una corrida trabada muera en
- * una hora en vez de comerse las cuatro del job. Cambiarlo es una línea.
+ * minutos, así que la hora —seis veces el objetivo— la decidió Sergio el 21-dic-2026, para que una corrida trabada
+ * muera en una hora en vez de comerse las cuatro del job. Cambiarlo es decisión suya, no de una tarea.
  *
  * Solo mide la matriz: el paso de datos puede durar horas la primera vez (≈ 1.300 meses de Dukascopy con pausa), por
  * eso el tope no puede vivir como `timeout-minutes` del paso del workflow, que es el mismo para las dos cosas.
