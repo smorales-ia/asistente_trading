@@ -940,6 +940,30 @@
       ],
       "tarea": "2026-12-21-eventos-desde-el-pc",
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "brain/verificador-recorre-worktrees",
+      "alcance": "factory",
+      "resumen": "verificar-brain.mjs recorre .claude/worktrees/**: cada sesión con worktree deja el brain:check del PC en rojo y el ruido tapa los errores reales.",
+      "sintoma": "262 errores [enlace] en el PC, todos bajo .claude/worktrees/*; en el CI pasa porque el checkout es limpio. Sin los 7 worktrees ya mergeados quedaron 31, todos del único worktree activo.",
+      "causa_raiz": "La excepción del núcleo de la llave de tanda está escrita contra la ruta literal .claude/hooks/CLAUDE.md, así que la copia dentro de un worktree no la toma y sus citas a ADR de la fábrica salen como enlaces rotos.",
+      "prevencion": "El verificador no puede depender de cuántas sesiones haya abiertas: su resultado tiene que ser determinista (que ignore .claude/worktrees/**, ya pedido en smorales-ia/fabrica#60).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-brain-check-ciego.json",
+          "linea": 17
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-brain-check-ciego.json",
+          "linea": 18
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-brain-check-ciego.json",
+          "linea": 20
+        }
+      ],
+      "tarea": "2026-12-21-brain-check-ciego",
+      "version_fabrica": "1.1.15"
     }
   ]
 }

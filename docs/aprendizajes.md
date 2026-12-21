@@ -340,3 +340,22 @@ y 3 de la captura traen un alcance fuera del esquema («proyecto:backtest», lí
 (línea 59): se leen como `proyecto` y no viajan.
 **Nota del barrido (21-dic-2026):** la batería ciega de hoy (0,818, igual que el 19) respondió 22 de las 24 preguntas
 (faltan BC-29 y BC-30): cuarta vez que corre sobre un árbol que no es el `dev` actual.
+
+### 2026-12-21 — El brain:check del PC estaba ciego: 262 errores, todos de worktrees
+**Contexto:** sesión local en paralelo a otra que auditaba la corrida (captura
+`.fabrica/sesiones/2026-12-21-brain-check-ciego.json`). Al verificar el brain tras un cambio salieron 262 errores que
+no eran del cambio.
+**Inconveniente:** (1) `pnpm brain:check` en el PC dio 262 errores `[enlace]`, todos bajo `.claude/worktrees/*`; en el CI
+pasa siempre porque el checkout es limpio; (2) bajo ese ruido quedaba tapado un aviso real: el dato del entorno del PC
+(«no hay Python») estaba vencido 34 días y era falso.
+**Causa raíz:** (1) el verificador recorre `.claude/worktrees/**` y la excepción del núcleo de la llave de tanda está
+escrita contra la ruta literal `.claude/hooks/CLAUDE.md`, así que la copia de un worktree no la toma; (2) el dato se
+escribió el 17-nov-2026 y nadie lo reverificó al vencer.
+**Solución aplicada:** (1) sacados los 7 worktrees abandonados (sin cambios pendientes, ya en `dev`); el arreglo de fondo
+quedó pedido a la fábrica (smorales-ia/fabrica#60); (2) reverificado en vivo uno por uno y re-estampado en
+`docs/brain/reglas/comandos.md` y `docs/brain/ambientes.md` (Python 3.14, solo como `python`).
+**Prevención futura:** (1) el verificador tiene que dar el mismo resultado sin importar cuántas sesiones haya abiertas:
+al buzón de la fábrica (`brain/verificador-recorre-worktrees`); (2) un dato vencido se reverifica en vivo, no se
+re-estampa (firma `brain/dato-de-entorno-vencido`, en bitácora; ya lo pide `docs/brain/reglas/README.md:42`). Los dos
+ítems traen un alcance fuera del esquema («fabrica», línea 22, y «proyecto:radar», línea 39): se leen como `factory` y
+`proyecto`.
