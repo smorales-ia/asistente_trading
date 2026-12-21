@@ -45,6 +45,15 @@ arranca se salta lo que ya está listo y lo dice en el log, etapa por etapa.
 - **Las corridas que deja un bloque** se reconocen por su prefijo (`<bloque>-…`, el `codigo` de `matriz/plan.ts`), no
   solo por «carpetas que antes no estaban»: un bloque que se rehace **reescribe** las carpetas que la reanudación
   acababa de restaurar, y con la diferencia sola no se subían y su marca quedaba guardada con cero corridas.
+- **La matriz tiene tope de tiempo propio** (`MATRIZ_OBJETIVO_MS` y `MATRIZ_TOPE_MS` en `corrida/orquestar.ts`): se
+  mide el tiempo de cada bloque y el de la matriz completa, sin contar los datos ni la reanudación. RF-10 pide **menos
+  de 10 minutos** en el runner; pasarlo solo **avisa**. El **tope duro es 1 hora** (seis veces el objetivo) y se revisa
+  después de cada bloque, siempre **después de guardarlo**, así que cortar no pierde nada: la corrida siguiente sigue
+  desde el último bloque marcado. Ese 1 hora **no lo fija la Spec**: lo decidió **Sergio el 21-dic-2026**, para que una
+  corrida trabada no se coma las 4 h del job. Cambiarlo es decisión suya, no de una tarea. El tope no puede
+  vivir como `timeout-minutes` del paso del workflow porque ese paso es el mismo que baja los datos, que la primera vez
+  dura horas (≈ 1.300 meses de Dukascopy con pausa). Un proceso **congelado** no lo ataja este tope ni ninguno desde
+  adentro —no se interrumpe trabajo en curso—: eso lo sigue atajando el `timeout-minutes` del job.
 - **El log de la corrida sale tramo a tramo, no al final** (`registrar` en la CLI): el paso de `backtest-corrida.yml`
   que la corre es uno solo y dura horas, así que un corte duro del job se llevaba entero el log del orquestador, que es
   justo lo que hace falta para saber en qué sub-paso murió. Cada bloque se anuncia **antes** de correrse.

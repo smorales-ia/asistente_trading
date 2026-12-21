@@ -29,6 +29,24 @@ export const SUBORDENES = ['firmar', 'automatica', 'manual'] as const
 
 const USO = `uso: pnpm backtest corrida <${SUBORDENES.join('|')}>`
 
+/** Lo que RF-10 le pide a la matriz completa en el runner de GitHub: menos de 10 minutos. Pasarlo solo avisa. */
+export const MATRIZ_OBJETIVO_MS = 10 * 60_000
+/**
+ * Tope duro de la matriz, revisado después de cada bloque. **La Spec no lo fija**: RF-10 solo da el objetivo de 10
+ * minutos, así que la hora —seis veces el objetivo— la decidió Sergio el 21-dic-2026, para que una corrida trabada
+ * muera en una hora en vez de comerse las cuatro del job. Cambiarlo es decisión suya, no de una tarea.
+ *
+ * Solo mide la matriz: el paso de datos puede durar horas la primera vez (≈ 1.300 meses de Dukascopy con pausa), por
+ * eso el tope no puede vivir como `timeout-minutes` del paso del workflow, que es el mismo para las dos cosas.
+ * Cortar aquí no pierde nada (RO-01): cada bloque ya guardado no se repite y la corrida siguiente sigue desde ahí.
+ * Un proceso **congelado** no lo ataja este tope ni ninguno desde adentro —no se interrumpe trabajo en curso—: eso lo
+ * sigue atajando el `timeout-minutes` del job.
+ */
+export const MATRIZ_TOPE_MS = 60 * 60_000
+
+/** Minutos con un decimal y coma, para el log (es-CL). */
+const minutos = (ms: number): string => `${(ms / 60_000).toFixed(1).replace('.', ',')} min`
+
 /**
  * Bloques cuyo resultado deja de valer si `bloque` se vuelve a correr: los que dependen de él, directa o
  * indirectamente (`matriz/correr.ts` → `preparar`: veto ← gestion; robustez ← veto; no_vistos ← robustez; portafolio y
@@ -111,11 +129,19 @@ async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar:
 
   const commit = commitDelEntorno(o.env)
   let subidas = 0
+  // Cuánto lleva la matriz: solo el tiempo de los bloques, sin los datos ni la reanudación (RF-10). Nunca se había
+  // medido, porque ninguna corrida llegó a los bloques en Actions.
+  let matrizMs = 0
   for (const b of bloques) {
     if (hechos.has(b)) continue
     anotar(`corrida: empieza el bloque ${b}\n`)
     const antes = new Set(corridasEnDisco(o.raiz))
+    const empezo = o.ahora().getTime()
     await paso(o, ['correr', '--bloque', b])
+    const duro = o.ahora().getTime() - empezo
+    matrizMs += duro
+    // Por bloque, no solo el total: es lo único que dice CUÁL se pasó de tiempo (RF-10 nunca se había medido).
+    anotar(`corrida: el bloque ${b} corrió en ${minutos(duro)}\n`)
     const nuevas = corridasDelBloque(o.raiz, b, antes)
     // Apenas termina el bloque: sus corridas a la base y sus archivos al bucket, antes de empezar el siguiente. Las
     // marcas de los bloques que vienen después salieron de la versión vieja de este: `guardarBloque` las borra.
@@ -126,7 +152,17 @@ async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar:
     // resultado viejo que se restauró del bucket (hallazgo del auditor, 18-dic-2026).
     for (const d of caducan) hechos.delete(d)
     anotar(await guardarBloque(reanudar, b, nuevas, caducan, commit, o.ahora))
+    // El tope se revisa DESPUÉS de guardar: lo que el bloque alcanzó a hacer queda en el bucket igual.
+    if (matrizMs > MATRIZ_TOPE_MS)
+      throw new ErrorCorrida(
+        `la matriz lleva ${minutos(matrizMs)} y el tope es ${minutos(MATRIZ_TOPE_MS)} (RF-10 pide menos de ` +
+          `${minutos(MATRIZ_OBJETIVO_MS)}); se detuvo después del bloque ${b}. Los bloques ya corridos quedaron ` +
+          'guardados: la corrida siguiente sigue desde ahí',
+      )
   }
+  anotar(`matriz: ${minutos(matrizMs)}\n`)
+  if (matrizMs > MATRIZ_OBJETIVO_MS)
+    anotar(`corrida: aviso: la matriz tardó ${minutos(matrizMs)} y RF-10 pide menos de ${minutos(MATRIZ_OBJETIVO_MS)} en el runner\n`)
   anotar(`bloques corridos: ${bloques.join(', ')}\n`)
   anotar(`corridas subidas: ${subidas}\n`)
 }
