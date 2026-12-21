@@ -19,7 +19,8 @@
     "2026-12-17-semilla-multifuente",
     "2026-12-18-corrida-reanudable",
     "2026-12-19-eventos-lectores",
-    "2026-12-21-eventos-desde-el-pc"
+    "2026-12-21-eventos-desde-el-pc",
+    "2026-12-21-brain-check-ciego"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
@@ -4602,6 +4603,55 @@
           "fuga": false
         }
       ]
+    },
+    "brain/verificador-recorre-worktrees": {
+      "alcance": "factory",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "creada": "2026-12-21",
+      "ultima_cita": "2026-12-21",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        ".claude/worktrees"
+      ],
+      "enviada": "2026-12-21",
+      "nota": "La captura trae alcance «fabrica» (fuera del esquema, se lee factory) y marca fuga sin citar qué regla existía: se cuenta sin fuga. El arreglo ya está pedido en smorales-ia/fabrica#60 (que el verificador ignore .claude/worktrees/**).",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-21-brain-check-ciego",
+          "sesion": "2026-12-21-brain-check-ciego",
+          "fecha": "2026-12-21",
+          "fuga": false
+        }
+      ]
+    },
+    "brain/dato-de-entorno-vencido": {
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "bitacora",
+      "origen": "sesion",
+      "creada": "2026-12-21",
+      "ultima_cita": "2026-12-21",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        "docs/brain"
+      ],
+      "nota": "Alcance «proyecto:radar» fuera del esquema, se lee proyecto. Ya lo cubre docs/brain/reglas/README.md:42 (la marca vencida la re-verifica el bibliotecario); el dato del PC solo se puede medir en el PC. 1 sesión, sin costo alto.",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-21-brain-check-ciego",
+          "sesion": "2026-12-21-brain-check-ciego",
+          "fecha": "2026-12-21",
+          "fuga": false
+        }
+      ]
     }
   },
   "lapidas": {},
@@ -4623,7 +4673,7 @@
     },
     "fugas": 5,
     "fabrica": {
-      "enviadas": 46,
+      "enviadas": 47,
       "respondidas": 23,
       "fugas_fa": 5
     },
