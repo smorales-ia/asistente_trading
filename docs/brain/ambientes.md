@@ -76,8 +76,9 @@ branches and tags» con la rama indicada. **Nunca como secretos del repo** (los 
   arrancar; `deps-nube.mjs` instala dependencias si faltan.
 - Conectores de claude.ai **apagados** (alcanzarían producción); en la nube no se pregunta (`nube-sin-preguntas.mjs`).
 
-## Esta máquina (PC de Sergio) (sin verificar en vivo desde 2026-11-17 · entorno-maquina)
+## Esta máquina (PC de Sergio) (verificado 2026-12-21 · local · entorno-maquina)
 
 Windows 11 Pro; Git for Windows 2.56 en el PATH con la identidad `smorales-ia` y Git Credential Manager; `gh` autenticado
-como `smorales-ia`; Node 22.23; pnpm 9.15.9; sin Python ni Deno ni Docker (la base local de Supabase, `pnpm supabase
+como `smorales-ia` (`gh` 2.104); Node 22.23.5; pnpm 9.15.9; **con Python 3.14, pero solo como `python`** (`python3` no
+existe: lo intercepta el atajo de la Microsoft Store); sin Deno ni Docker (la base local de Supabase, `pnpm supabase
 start`, necesita Docker: se usa en la nube o se instala cuando haga falta pgTAP local). No se compila en el PC (FA-46).
