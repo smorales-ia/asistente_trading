@@ -18,6 +18,8 @@
 // carpeta: son la evidencia para arreglar el lector sin volver a bajar nada.
 //
 // No habla con Supabase, no lee secretos y no toca la base: solo escribe esos archivos.
+import { fileURLToPath } from 'node:url'
+
 import { actualizarEventos, EVENTOS } from '../../packages/backtest/src/eventos/eventos.ts'
 
 const pedidos = process.argv.slice(2)
@@ -27,7 +29,9 @@ if (desconocido !== undefined) {
   process.exit(2)
 }
 
-const raiz = new URL('../../packages/backtest/', import.meta.url).pathname
+// `fileURLToPath` y no `.pathname`: en Windows `.pathname` devuelve «/C:/...» y al unirlo queda «C:\C:\...»,
+// que revienta al crear la cache (y el PC de Sergio es Windows, que es justo donde este script tiene que correr).
+const raiz = fileURLToPath(new URL('../../packages/backtest/', import.meta.url))
 const sleep = (ms) => new Promise((listo) => setTimeout(listo, ms))
 let codigo = 0
 
