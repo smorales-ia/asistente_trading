@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { leerFed } from './fed.ts'
 import { actualizarEventos, ejecutarEventos, EVENTOS, paginaEnCache, validarEventos } from './eventos.ts'
@@ -345,5 +346,31 @@ describe('eventos · completar un año corto y no depender de una sola página',
     expect(r.codigo).toBe(1)
     expect(texto(r)).toContain('https://www.bls.gov/bls/news-release/empsit.htm')
     expect(texto(r)).toContain('https://www.bls.gov/schedule/news_release/empsit.htm')
+  })
+})
+
+// Los `events/*.csv` que viajan en el repo NO son un fixture: son el respaldo a mano del que depende la corrida cuando
+// el BLS devuelve 403 por la IP del runner (corrida 50346043229). Si alguno queda corto o mal armado, la corrida se
+// entera un día después, cuando Sergio la dispara. Que se entere el gate, acá, en segundos.
+describe('eventos · los CSV versionados sirven de respaldo (RF-04 S4 · Spec §7.1)', () => {
+  const EVENTOS_RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+
+  it.each(EVENTOS)('%s.csv del repo existe y valida', (evento) => {
+    const ruta = join(EVENTOS_RAIZ, 'events', `${evento}.csv`)
+    expect(existsSync(ruta), `falta ${ruta}: sin él la corrida muere si el BLS o el Fed no responden`).toBe(true)
+    expect(() => validarEventos(evento, readFileSync(ruta, 'utf8'))).not.toThrow()
+  })
+
+  it('con la red bloqueada entera, los tres caen al archivo del repo y salen en verde', async () => {
+    // Un clon recién hecho en el runner: los events/*.csv del repo, ninguna página en caché, todo pedido rechazado.
+    const raiz = mkdtempSync(join(tmpdir(), 'eventos-respaldo-'))
+    cpSync(join(EVENTOS_RAIZ, 'events'), join(raiz, 'events'), { recursive: true })
+    const fetchMuro = vi.fn(async () => new Response(null, { status: 403 }))
+    for (const evento of EVENTOS) {
+      const r = await actualizarEventos({ raiz, evento, fetch: fetchMuro as unknown as typeof fetch, ...comun })
+      expect(r.codigo, `${evento}: ${texto(r)}`).toBe(0)
+      expect(texto(r)).toContain('se usa el archivo del repo (respaldo a mano)')
+    }
+    expect(fetchMuro.mock.calls.length).toBeGreaterThan(0)
   })
 })
