@@ -1107,6 +1107,40 @@ test('T2 · ensayo de 2 bloques en git: un commit «cierra el bloque k/n» por b
   assert.ok(existsSync(join(carpetaBloque(raiz, ID, 2), '06-aprobacion.json')))
 })
 
+test('T2b · lo que la tanda trajo de ponerse al día con la integración no entra en el bloque (DF-042)', { skip: !hayGit && 'sin git' }, () => {
+  const raiz = nuevaRaiz()
+  const g = (...a) => {
+    const r = spawnSync(GIT, ['-c', 'user.name=prueba', '-c', 'user.email=prueba@ejemplo.invalid', ...a], { cwd: raiz, encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    return r.stdout
+  }
+  const refInt = ['refs', 'remotes', 'origin', configFactory().repo.rama_integracion].join('/')
+  g('init', '-q')
+  tandaNueva(raiz, [['1', 'acceso y rol', 'RF-60', 'sí'], ['2', 'lista', 'RF-61', 'no']], { specs: true })
+  g('add', '-A'); g('commit', '-q', '-m', 'docs(x): specs de la tanda #42')
+  g('update-ref', refInt, 'HEAD') // la integración existe y es el punto de partida de la tanda
+  construir(raiz, ID)
+  mkdirSync(join(raiz, 'lib'), { recursive: true })
+  writeFileSync(join(raiz, 'lib', 'rf-60.ts'), 'export const a = 1\n')
+  bloqueListo(raiz)
+  g('add', '-A'); g('commit', '-q', '-m', 'feat(x): cierra el bloque 1/2 de #42 · acceso y rol')
+
+  // Otra tarea entra a la integración con un archivo suyo y la tanda se pone al día: ese archivo llega por el merge.
+  const enLaTanda = g('rev-parse', 'HEAD').trim()
+  g('checkout', '-q', '-b', 'otra', refInt)
+  mkdirSync(join(raiz, 'lib'), { recursive: true }) // ese commit todavía no tiene lib/
+  writeFileSync(join(raiz, 'lib', 'de-otra-tarea.ts'), 'export const z = 9\n')
+  g('add', '-A'); g('commit', '-q', '-m', 'feat(x): archivo de otra tarea')
+  g('update-ref', refInt, 'HEAD')
+  g('checkout', '-q', enLaTanda)
+  g('merge', '-q', '--no-edit', refInt)
+  assert.ok(existsSync(join(raiz, 'lib', 'de-otra-tarea.ts')), 'el merge trajo el archivo de la otra tarea')
+
+  writeFileSync(join(raiz, 'lib', 'rf-61.ts'), 'export const b = 2\n')
+  // Sin el descuento, el bloque 2 reservaría también lib/de-otra-tarea.ts y frenaría a quien la toque.
+  assert.deepEqual(bloqueListo(raiz).tanda.bloques[1].archivos, ['lib/rf-61.ts'])
+})
+
 // ── DF-108 · desbloquear: arreglada la causa, la tarea sigue donde quedó sin rehacer lo hecho ──────────────
 test('DF-108 · tanda: desbloquear deja los bloques listos y los PARCIAL, y sigue desde el bloque que se bloqueó, en relevo', () => {
   const raiz = nuevaRaiz()
