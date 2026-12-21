@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-12-21-brain-check-ciego",
+  "titulo": "El brain:check del PC estaba ciego: 262 errores, todos de worktrees",
+  "contexto": "Trabajo en paralelo mientras otra sesión audita la corrida. Al verificar el brain tras un cambio, salieron 262 errores que no eran del cambio.",
+  "agente": "sesion-local",
+  "modelo": "claude-opus-5",
+  "fecha": "2026-12-21T00:00:00Z",
+  "paso": "cierre",
+  "lecturas": { "archivos": ["docs/brain/reglas/comandos.md", "docs/brain/ambientes.md"], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "`verificar-brain.mjs` recorre `.claude/worktrees/**`, así que cada sesión con worktree deja el brain:check local en rojo y el ruido tapa los errores de verdad.",
+      "sintoma": "262 errores `[enlace]` en el PC, todos bajo `.claude/worktrees/*`; en el CI pasa siempre porque el checkout es limpio. Al sacar los 7 worktrees ya mergeados quedaron 31, los 31 del único worktree activo.",
+      "causa_raiz": "La excepción del núcleo de la llave de tanda está escrita contra la ruta literal `.claude/hooks/CLAUDE.md`, así que la copia dentro de un worktree no la toma y sus citas a ADR de la fábrica salen como enlaces rotos.",
+      "solucion": "Sacados los 7 worktrees abandonados (cero cambios sin commitear, HEAD ya ancestro de `dev`). El arreglo de fondo va a la fábrica: issue smorales-ia/fabrica#60, que el verificador ignore `.claude/worktrees/**`.",
+      "prevencion": "El verificador no puede depender de cuántas sesiones haya abiertas: su resultado tiene que ser determinista.",
+      "firma": "brain/verificador-recorre-worktrees",
+      "alcance": "fabrica",
+      "fuga": true,
+      "evidencia": [{ "comando": "node scripts/brain/verificar-brain.mjs", "extracto": "ERRORES (262) · [enlace] .claude/worktrees/brain-llave-borrada/.claude/hooks/CLAUDE.md:3 — enlace roto" }],
+      "destino_sugerido": "issue_fabrica",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "El brain decía «no hay Python» en el PC y sí hay (3.14, solo como `python`): un dato del entorno vencido manda a una sesión por el camino largo.",
+      "sintoma": "`[dato-viejo]` en comandos.md:11 y ambientes.md:79, 34 días sobre el plazo de 30.",
+      "causa_raiz": "El dato se escribió el 17-nov-2026 y nadie lo reverificó al vencer; el aviso del verificador quedaba tapado por los 262 errores de los worktrees.",
+      "solucion": "Reverificados uno por uno (git 2.56, gh 2.104, Node 22.23.5, pnpm 9.15.9, PowerShell 5.1, Python 3.14 como `python`, sin `python3`, sin Deno, sin Docker) y re-estampados en los dos archivos.",
+      "prevencion": "Un aviso de dato vencido se atiende reverificando en vivo, no re-estampando: la marca nueva solo cubre lo que se midió.",
+      "firma": "brain/dato-de-entorno-vencido",
+      "alcance": "proyecto:radar",
+      "fuga": false,
+      "evidencia": [{ "comando": "python --version", "extracto": "Python 3.14.10" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
