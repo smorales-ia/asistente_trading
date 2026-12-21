@@ -916,6 +916,30 @@
       ],
       "tarea": "2026-12-19-eventos-lectores",
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "node/url-pathname-en-windows",
+      "alcance": "plataforma:windows",
+      "resumen": "Una ruta sacada de new URL(...).pathname rompe en Windows (queda «C:\\C:\\…»): un script que corre en el PC de Windows usa fileURLToPath.",
+      "sintoma": "Un script de Node que solo corre en el PC (Windows) falló con ENOENT al crear una carpeta cuya ruta repetía la unidad, antes de salir a la red.",
+      "causa_raiz": "El script se escribió y se probó solo en Linux (nube y CI), donde .pathname es inocuo; su único destino real era Windows.",
+      "prevencion": "Una prueba que exige fileURLToPath y prohíbe «import.meta.url).pathname» en el script, más la aserción de que la corrida simulada no diga ENOENT.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-eventos-desde-el-pc.json",
+          "linea": 17
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-eventos-desde-el-pc.json",
+          "linea": 18
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-eventos-desde-el-pc.json",
+          "linea": 20
+        }
+      ],
+      "tarea": "2026-12-21-eventos-desde-el-pc",
+      "version_fabrica": "1.1.15"
     }
   ]
 }
