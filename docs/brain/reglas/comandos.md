@@ -8,7 +8,7 @@ cerebro, [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md) (FA-16,
 - **PC de Sergio:** Windows 11 + PowerShell 5.1 (sin `&&`; en la Bash del arnés sí). Git for Windows 2.56 en el PATH
   con Git Credential Manager y la identidad `smorales-ia`; `gh` 2.x autenticado como `smorales-ia`. Node 22.23 y pnpm
   9.15.9. **No hay Python** ni Deno. El navegador integrado de la app no copia con los botones «Copy» de Supabase ni
-  Doppler: Sergio copia con Ctrl+A / Ctrl+C (verificado 2026-11-17 · local · entorno-maquina).
+  Doppler: Sergio copia con Ctrl+A / Ctrl+C (sin verificar en vivo desde 2026-11-17 · local · entorno-maquina).
 - Lo que sí corre en el PC: `pnpm test:hooks`, `pnpm brain:check`, `pnpm spec:check`, `pnpm spec:mapa`,
   `node scripts/fabrica/config.mjs validar`, `node scripts/fabrica/manifiesto.mjs verificar`, `pnpm portabilidad:check`.
   `typecheck`, `lint`, `test`, `deno:check` y `build` corren en el gate de CI o en la nube (FA-46); mientras no haya
