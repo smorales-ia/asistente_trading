@@ -195,6 +195,10 @@ describe('orden correr', () => {
       const res = await ejecutarCorrer({ argv: ['--bloque', bloque], raiz: r, env: ENV, fetch: fetchFalso as unknown as typeof fetch, simular, clasificar: descartar() as never })
       expect(res.codigo, `${bloque}: ${texto(res)}`).toBe(0)
       expect(texto(res)).toContain('ninguna combinación viva')
+      // El log tiene que decir POR QUÉ no pasó ninguna: si no, los números hay que ir a buscarlos al almacén.
+      for (const e of ['E1', 'E2', 'E3'])
+        expect(texto(res)).toContain(`diseño: ${e} (veto-${e.toLowerCase()}-agrupado-agrupado-`)
+      expect(texto(res)).toContain('descartada — x: valor 1, umbral >= 2')
       expect(carpetas(r)).toEqual(antes)
     }
     expect(simular).not.toHaveBeenCalled()

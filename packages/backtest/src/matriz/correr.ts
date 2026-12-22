@@ -15,6 +15,7 @@ import { cargarEventosMacro } from '../eventos/cargar.ts'
 import { hashPrereg, type Resultado } from '../prereg.ts'
 import { correrCorrida, type ResultadoCorrida } from './corrida.ts'
 import {
+  diagnosticoDiseno,
   type FnClasificar,
   varianteGestionElegida,
   vetoElegido,
@@ -121,10 +122,11 @@ function preparar(bloque: Bloque, raiz: string, params: Yaml, criterios: Yaml, c
     ok: false,
     resultado: fallo(`el bloque ${bloque} necesita el bloque ${requisito} en results/ y no está; corre antes \`correr --bloque ${requisito}\``),
   })
-  const sinVivas = (tras: string): Preparacion => ({
+  const sinVivas = (tras: string, detalle: readonly string[] = []): Preparacion => ({
     ok: false,
     resultado: listo(
-      `bloque ${bloque} sin correr: ninguna combinación viva tras ${tras}; no hay nada que simular${bloque === 'prueba' ? ' y no se marcó oos_corrido' : ''}`,
+      `bloque ${bloque} sin correr: ninguna combinación viva tras ${tras}; no hay nada que simular${bloque === 'prueba' ? ' y no se marcó oos_corrido' : ''}` +
+        detalle.map((l) => `\ncorrer: ${l}`).join(''),
     ),
   })
   if (bloque === 'base' || bloque === 'gestion' || bloque === 'sesgo') return { ok: true, ctx: {} }
@@ -139,7 +141,7 @@ function preparar(bloque: Bloque, raiz: string, params: Yaml, criterios: Yaml, c
     variantesRobustez: ((criterios['robustez'] ?? {}) as Yaml)['variantes'] as number,
   }
   let vivas = vivasTrasDiseno(deps)
-  if (!hayVivas(vivas)) return sinVivas('el diseño')
+  if (!hayVivas(vivas)) return sinVivas('el diseño', diagnosticoDiseno(deps))
   if (bloque === 'robustez') return { ok: true, ctx: { ...ctxBase, vivas } }
   if (!hayBloque(results, 'robustez')) return falta('robustez')
   vivas = vivasTrasRobustez(deps, vivas)
