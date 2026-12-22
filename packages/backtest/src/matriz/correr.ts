@@ -13,7 +13,7 @@ import type { ContextoClasificacion, Criterios, FilaClasificable, Timeframe, Vel
 import { leerConfiguracion } from '../config.ts'
 import { cargarEventosMacro } from '../eventos/cargar.ts'
 import { hashPrereg, type Resultado } from '../prereg.ts'
-import { correrCorrida, type ResultadoCorrida } from './corrida.ts'
+import { correrCorrida, type DescarteTope, type ResultadoCorrida } from './corrida.ts'
 import {
   diagnosticoDiseno,
   type FnClasificar,
@@ -212,14 +212,48 @@ export async function ejecutarCorrer(o: OpcionesCorrer): Promise<Resultado> {
     (o.simular as FnSimular | undefined) ?? ((c: CorridaPlan) => correrCorrida(c, { raiz: o.raiz, params, instruments, cache }))
   mkdirSync(join(o.raiz, 'results'), { recursive: true })
   let hechas = 0
+  const topes = new Map<string, DescarteTope>()
   try {
     for (const corrida of plan) {
       const resultado = await simular(corrida)
+      for (const t of resultado.tope ?? []) {
+        const k = `${t.activo}-${t.timeframe}`
+        const y = topes.get(k)
+        topes.set(k, y === undefined ? { ...t } : { ...y, con_tope: y.con_tope + t.con_tope, sin_tope: y.sin_tope + t.sin_tope })
+      }
       await escribirCorrida(o.raiz, corrida, resultado, params)
       hechas++
     }
   } catch (e) {
     return fallo(`bloque ${bloque}: falló la corrida ${plan[hechas]?.codigo ?? ''} (${(e as Error).message}); quedaron ${hechas} de ${plan.length}`)
   }
-  return listo(`bloque ${bloque}: ${hechas} corridas en results/ y results/summary.csv al día`)
+  return listo(
+    `bloque ${bloque}: ${hechas} corridas en results/ y results/summary.csv al día` +
+      diagnosticoTope(topes).map((l) => `\ncorrer: ${l}`).join(''),
+  )
+}
+
+/**
+ * Qué costó el tope de stop de RN-07 en el bloque, por combinación
+ * ([ADR-007](../../../../docs/brain/decisiones/ADR-007-el-tope-de-stop-duplica-a-rn-03.md)). Las señales que el
+ * tope descarta hoy desaparecen sin dejar rastro, así que ningún informe decía cuántas eran. Esto solo las cuenta:
+ * lo que se simuló es lo de siempre.
+ */
+export function diagnosticoTope(topes: ReadonlyMap<string, DescarteTope>): string[] {
+  const conTope = [...topes.values()].filter((t) => t.pct !== null)
+  if (conTope.length === 0) return []
+  const total = conTope.reduce((a, t) => ({ con: a.con + t.con_tope, sin: a.sin + t.sin_tope }), { con: 0, sin: 0 })
+  const pct = (parte: number, todo: number): string => (todo === 0 ? 'n/d' : `${((parte / todo) * 100).toFixed(0)} %`)
+  const filas = conTope
+    .slice()
+    .sort((a, b) => a.sin_tope - b.sin_tope || a.activo.localeCompare(b.activo))
+    .map((t) =>
+      `tope de stop: ${t.activo}-${t.timeframe} (tope ${t.pct} %) dejó pasar ${t.con_tope} de ${t.sin_tope} señales` +
+      ` (${pct(t.con_tope, t.sin_tope)}); descartó ${t.sin_tope - t.con_tope}`,
+    )
+  return [
+    ...filas,
+    `tope de stop: en total dejó pasar ${total.con} de ${total.sin} (${pct(total.con, total.sin)}); descartó ${total.sin - total.con}.` +
+      ' RN-03 ya acota el riesgo por tamaño, así que una descartada no era necesariamente inejecutable (ADR-007)',
+  ]
 }
