@@ -16,6 +16,7 @@ decisiones de la fábrica se llaman DF-nnn y viven en su propio cerebro (abajo).
 | [003](ADR-003-despertador-supabase-n8n.md) | El despertador de Supabase (`RD-despertador`) corre en el n8n de pruebas de la fábrica hasta que exista el del Radar: dos veces al día, consulta real con la clave publicable (desde el 8-dic-2026, solo `iapro-dev`) | 28-nov-2026 |
 | [004](ADR-004-dos-ambientes-dev-prd-sin-qa.md) | Dos ambientes, dev y prd: el Radar no tiene qa (`iapro-qa` queda sin uso; reemplaza los ambientes de ADR-001) | 8-dic-2026 |
 | [005](ADR-005-corrida-reanudable.md) | La corrida que se corta sigue desde donde quedó: cada bloque se guarda apenas termina y no se vuelve a correr (RO-01) | 18-dic-2026 |
+| [006](ADR-006-muestra-insuficiente-no-es-rechazo.md) | Una estrategia que no llegó al mínimo de operaciones no queda «descartada»: queda NO COMPROBABLE, y lo que se revisa son sus reglas | 22-dic-2026 |
 
 ## Las decisiones de la fábrica (DF-nnn)
 
