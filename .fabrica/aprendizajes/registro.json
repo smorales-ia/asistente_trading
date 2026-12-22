@@ -4725,7 +4725,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "propuesta 1 del PR Aprendizajes · reglas (BC-08 de docs/brain/pruebas/bateria-ciega.json)",
+      "destino_actual": "propuesta para el carril reglas (BC-08 de docs/brain/pruebas/bateria-ciega.json), pendiente: la rama fabrica/aprendizajes choca con dev por el commit efe8cfd del PR #95 cerrado",
       "nota": "BC-08 falló en las 14 baterías de .fabrica/metricas/ (13 por «no cita una fuente esperada», la del 16-dic por la clave «deno check»), aunque la del 22-dic responde bien y cita fuentes de más autoridad (Spec RT-01 y ADR-002); fuente_esperada solo acepta la skill stack-app."
     }
   },
