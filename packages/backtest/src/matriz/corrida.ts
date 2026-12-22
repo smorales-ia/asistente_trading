@@ -51,6 +51,11 @@ export interface ResultadoCorrida {
   operaciones: OperacionDetallada[]
   saltadas: Saltada[]
   metricas: Metricas
+  /**
+   * Una fila por combinación: cuántas señales descartó el tope de stop (ADR-007). Diagnóstico, no afecta nada.
+   * Opcional porque un motor inyectado en un test no tiene por qué calcularlo.
+   */
+  tope?: DescarteTope[]
 }
 
 /** La forma de `e1`, `e2` y `e3` de radar-core. */
@@ -88,6 +93,21 @@ interface Preparada {
   senales: Map<number, Senal>
   activo: ActivoSimulado
   indicadores: (i: number) => Indicadores
+  tope: DescarteTope
+}
+
+/**
+ * Cuántas señales descartó el tope de stop de RN-07 en esta combinación, del período de la corrida
+ * ([ADR-007](../../../../docs/brain/decisiones/ADR-007-el-tope-de-stop-duplica-a-rn-03.md)). Solo cuenta: la
+ * estrategia corre con el tope real y el sistema se comporta igual que siempre. Con `pct` en `null` (cripto spot,
+ * sin tope) no hay nada que contar y `sin_tope` repite `con_tope`.
+ */
+export interface DescarteTope {
+  activo: string
+  timeframe: Timeframe
+  pct: number | null
+  con_tope: number
+  sin_tope: number
 }
 
 function preparar(
@@ -106,10 +126,26 @@ function preparar(
   const todas = c.timeframe === '1d' ? estrategia(velas, p, ie, c.timeframe) : estrategia(velas, p, ie, c.timeframe, diarias)
 
   // Filtro de período por la fecha UTC del cierre de la vela de señal.
-  const senales = new Map<number, Senal>()
-  for (const s of todas) {
+  const delPeriodo = (s: Senal): boolean => {
     const dia = s.tiempoCierreUtc.slice(0, 10)
-    if (dia >= c.fecha_inicio && dia <= c.fecha_fin) senales.set(s.indice, s)
+    return dia >= c.fecha_inicio && dia <= c.fecha_fin
+  }
+  const senales = new Map<number, Senal>()
+  for (const s of todas) if (delPeriodo(s)) senales.set(s.indice, s)
+
+  // Diagnóstico de ADR-007: la misma estrategia sin el tope, solo para contar. No entra a la simulación.
+  const sinTope = ie.stopTopePct === null
+    ? senales.size
+    : (c.timeframe === '1d'
+        ? estrategia(velas, p, { ...ie, stopTopePct: null }, c.timeframe)
+        : estrategia(velas, p, { ...ie, stopTopePct: null }, c.timeframe, diarias)
+      ).filter(delPeriodo).length
+  const tope: DescarteTope = {
+    activo: c.activo,
+    timeframe: c.timeframe,
+    pct: ie.stopTopePct,
+    con_tope: senales.size,
+    sin_tope: sinTope,
   }
   const { ema50, atr14 } = seriesGestion(velas, diarias, c.timeframe, params)
   const activo: ActivoSimulado = {
@@ -138,7 +174,7 @@ function preparar(
       atr14: valor(series.atr14, i),
     }
   }
-  return { c, id, velas, senales, activo, indicadores }
+  return { c, id, velas, senales, activo, indicadores, tope }
 }
 
 function opcionesVetosCorrida(params: Yaml, vetoMacro: boolean, dirEventos: string): Omit<ConfigSimulacion, 'capitalInicial' | 'activos'> {
@@ -222,5 +258,5 @@ export function correrCorrida(corrida: CorridaPlan, o: OpcionesCorrida): Resulta
     semilla: est['semilla'] as number,
     remuestreos: est['remuestreos'] as number,
   })
-  return { operaciones, saltadas, metricas }
+  return { operaciones, saltadas, metricas, tope: preparadas.map((x) => x.tope) }
 }

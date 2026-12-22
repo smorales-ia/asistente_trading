@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { parse, stringify } from 'yaml'
 import { hashPrereg } from '../prereg.ts'
 import type { OperacionDetallada, ResultadoCorrida } from './corrida.ts'
-import { ejecutarCorrer } from './correr.ts'
+import { diagnosticoTope, ejecutarCorrer } from './correr.ts'
 import type { CorridaPlan } from './plan.ts'
 
 // RF-10 · C1, C6, C11, C13, C14 y C17 (y el rechazo de C9 al correr `robustez`).
@@ -303,5 +303,31 @@ describe('orden correr', () => {
       expect(simular, archivo).not.toHaveBeenCalled()
       expect(carpetas(r), archivo).toEqual([])
     }
+  })
+})
+
+// ADR-007: lo que el tope de stop costó, por combinación, en el log del bloque.
+describe('el diagnóstico del tope de stop', () => {
+  const fila = (activo: string, pct: number | null, con: number, sin: number) =>
+    [`${activo}-1d`, { activo, timeframe: '1d' as const, pct, con_tope: con, sin_tope: sin }] as const
+
+  it('dice por combinación cuántas señales dejó pasar y cuántas descartó', () => {
+    const l = diagnosticoTope(new Map([fila('spx', 2.5, 19, 100), fila('ndx', 2.5, 4, 100)]))
+    expect(l[0]).toBe('tope de stop: ndx-1d (tope 2.5 %) dejó pasar 4 de 100 señales (4 %); descartó 96')
+    expect(l[1]).toBe('tope de stop: spx-1d (tope 2.5 %) dejó pasar 19 de 100 señales (19 %); descartó 81')
+    expect(l[2]).toContain('en total dejó pasar 23 de 200 (12 %); descartó 177')
+    expect(l[2]).toContain('RN-03 ya acota el riesgo por tamaño')
+  })
+
+  it('no dice nada de los activos sin tope, y nada en absoluto si ninguno lo tiene', () => {
+    const l = diagnosticoTope(new Map([fila('btcusdt', null, 75, 75), fila('spx', 2.5, 19, 100)]))
+    expect(l).toHaveLength(2)
+    expect(l.join(' ')).not.toContain('btcusdt')
+    expect(diagnosticoTope(new Map([fila('btcusdt', null, 75, 75)]))).toEqual([])
+  })
+
+  it('no divide por cero cuando una combinación no dio ninguna señal', () => {
+    const l = diagnosticoTope(new Map([fila('eurusd', 1.2, 0, 0)]))
+    expect(l[0]).toContain('dejó pasar 0 de 0 señales (n/d)')
   })
 })

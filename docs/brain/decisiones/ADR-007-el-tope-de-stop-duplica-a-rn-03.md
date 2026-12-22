@@ -65,6 +65,17 @@ Ninguna de las dos la toma un agente. Este ADR solo deja el hallazgo medido y re
 - **No propone subir los topes.** Aflojar el límite de pérdida justo después de que nada aprobara es el movimiento
   que el pre-registro congelado existe para frenar.
 
+## La corrida ahora lo mide sola (22-dic-2026)
+
+Las señales que el tope descartaba desaparecían sin dejar rastro: `armarSenal` devolvía `null` y nadie las contaba.
+Por eso ningún informe de la corrida `50960988242` dijo cuántas eran, y los porcentajes de la tabla de abajo
+tuvieron que salir de series simuladas.
+
+Desde el PR 105 cada corrida cuenta, por combinación activo-timeframe, cuántas señales dejó pasar el tope y cuántas
+habría habido sin él, y lo escribe en el log del bloque. La estrategia sigue corriendo con el tope real y **lo que
+se simula es exactamente lo de antes**: la segunda pasada solo cuenta. Con la próxima corrida, la tabla de abajo se
+reemplaza por los números de los precios reales.
+
 ## Advertencia sobre estos números
 
 Los porcentajes de señales salen de series de precios simuladas y calibradas por volatilidad: los precios reales
