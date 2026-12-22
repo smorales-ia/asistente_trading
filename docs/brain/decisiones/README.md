@@ -18,6 +18,7 @@ decisiones de la fábrica se llaman DF-nnn y viven en su propio cerebro (abajo).
 | [005](ADR-005-corrida-reanudable.md) | La corrida que se corta sigue desde donde quedó: cada bloque se guarda apenas termina y no se vuelve a correr (RO-01) | 18-dic-2026 |
 | [006](ADR-006-muestra-insuficiente-no-es-rechazo.md) | Una estrategia que no llegó al mínimo de operaciones no queda «descartada»: queda NO COMPROBABLE, y lo que se revisa son sus reglas | 22-dic-2026 |
 | [007](ADR-007-el-tope-de-stop-duplica-a-rn-03.md) | El tope de stop de RN-07 descarta operaciones que RN-03 declara ejecutables con riesgo de 1 % (propuesta: espera decisión de Sergio) | 22-dic-2026 |
+| [008](ADR-008-la-revision-no-tiene-salida.md) | La revisión por drawdown de 10 % no tiene salida posible y apaga la corrida para siempre: es el filtro más grande del backtest (propuesta: espera decisión de Sergio) | 22-dic-2026 |
 
 ## Las decisiones de la fábrica (DF-nnn)
 
