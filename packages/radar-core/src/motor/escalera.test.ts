@@ -51,6 +51,57 @@ describe('RF-05 · escalera de riesgo', () => {
     expect(e10.evaluarEntrada(T('2026-01-05'))).toEqual({ permitida: false, motivo: 'escalera_revision' })
   })
 
+  // ADR-008: la revisión por DD de 10 % no tiene salida y apaga la corrida para siempre. `alRevisar` la abre solo
+  // donde se pide; en vivo (sin pasar nada) el sistema sigue deteniéndose hasta que Sergio revise.
+  describe('ADR-008 · salida de la revisión', () => {
+    const enRevision = (alRevisar?: 'detener' | 'reanudar') => {
+      const e = alRevisar === undefined ? crearEscalera(5000) : crearEscalera(5000, alRevisar)
+      e.registrarCierre(c(T('2025-03-07'), -500, -1)) // 4.500: DD 10 %
+      return e
+    }
+
+    it('por defecto se detiene: es lo que corresponde en vivo', () => {
+      const e = enRevision()
+      expect(e.riesgoPct()).toBeCloseTo(0, 9)
+      expect(e.evaluarEntrada(T('2027-06-01'))).toEqual({ permitida: false, motivo: 'escalera_revision' })
+    })
+
+    it('«detener» explícito se comporta igual que el de siempre', () => {
+      expect(enRevision('detener').evaluarEntrada(T('2027-06-01'))).toEqual({ permitida: false, motivo: 'escalera_revision' })
+    })
+
+    it('«reanudar» pasa el resto del mes sin entradas y vuelve con el riesgo mínimo de RN-02', () => {
+      const e = enRevision('reanudar')
+      // El freno actúa igual: nada el resto del mes calendario UTC (como el escalón de 0,5 %, S7).
+      expect(e.evaluarEntrada(T('2025-03-12'))).toEqual({ permitida: false, motivo: 'escalera_sin_entradas_mes' })
+      expect(e.evaluarEntrada(T('2025-03-31'))).toEqual({ permitida: false, motivo: 'escalera_sin_entradas_mes' })
+      // Y desde el mes siguiente se opera, pero con 0,5 %: el escalón más conservador, no el de 1 %.
+      expect(e.evaluarEntrada(T('2025-04-02')).permitida).toBe(true)
+      expect(e.riesgoPct()).toBeCloseTo(0.5, 9)
+    })
+
+    it('«reanudar» no afloja el freno: un nuevo 10 % desde el capital de la revisión vuelve a frenarlo', () => {
+      const e = enRevision('reanudar')
+      for (let k = 0; k < 4; k++) e.registrarCierre(c(T(`2025-04-0${2 + k}`), 20, 0.4)) // sube a 0,75 %
+      expect(e.riesgoPct()).toBeCloseTo(0.5, 9)
+      e.registrarCierre(c(T('2025-04-07'), 20, 0.4))
+      expect(e.riesgoPct(), 'venía subiendo').toBeCloseTo(0.75, 9)
+      // Otro 10 % desde el pico que dejó la reanudación: el freno vuelve a actuar.
+      e.registrarCierre(c(T('2025-04-20'), -500, -1))
+      expect(e.riesgoPct(), 'de vuelta al mínimo, no al 1 %').toBeCloseTo(0.5, 9)
+      expect(e.evaluarEntrada(T('2025-04-25'))).toEqual({ permitida: false, motivo: 'escalera_sin_entradas_mes' })
+      expect(e.evaluarEntrada(T('2025-05-02')).permitida).toBe(true)
+    })
+
+    it('«reanudar» sube de a un escalón: necesita las 5 cerradas de RN-02 para volver al 1 %', () => {
+      const e = enRevision('reanudar')
+      for (let k = 0; k < 4; k++) e.registrarCierre(c(T(`2025-04-0${2 + k}`), 20, 0.4))
+      expect(e.riesgoPct(), '4 cerradas: sigue en 0,5 %').toBeCloseTo(0.5, 9)
+      e.registrarCierre(c(T('2025-04-07'), 20, 0.4))
+      expect(e.riesgoPct(), '5 cerradas: sube un escalón, no dos').toBeCloseTo(0.75, 9)
+    })
+  })
+
   it('C16 · subir escalón con ≥ 5 cerradas', () => {
     const e = crearEscalera(5000)
     e.registrarCierre(c(T('2025-03-03'), -250, -1)) // 4.750: DD 5 %

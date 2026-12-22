@@ -1,6 +1,7 @@
 # ADR-008 · La revisión por drawdown de 10 % no tiene salida, y eso decide el backtest
 
-- **Estado:** propuesta — **esperando decisión de Sergio** (RN-02 es una regla de trading, Spec §16.6)
+- **Estado:** aceptada **solo en el backtest**, con el criterio que dio Sergio el 22-dic-2026 («bajo riesgo,
+  máxima rentabilidad y probabilidad de éxito más alta»); **en vivo no cambia nada** y la revisión sigue siendo suya
 - **Fecha:** 2026-12-22
 - **Contexto:** el embudo de la corrida `51137065996`, primera que contó dónde mueren las señales
 
@@ -69,6 +70,31 @@ La pregunta es una: **¿qué asume el backtest sobre una revisión que, en vivo,
 
 Lo recomendado es la tercera, reanudando en el escalón más conservador que RN-02 ya tiene (0,5 % de riesgo) y
 midiendo el drawdown desde el capital del momento. No inventa ningún número nuevo y conserva el castigo.
+
+**Sergio contestó con el criterio, no con la opción: «bajo riesgo, máxima rentabilidad y probabilidad de éxito más
+alta».** Con ese criterio la primera queda fuera —no da bajo riesgo, da desconocimiento: esconde lo que habría
+pasado después del −10 %— y la segunda también, porque borra el freno. Se implementó la tercera.
+
+## Cómo quedó implementado
+
+`crearEscalera(capital, alRevisar)` con dos políticas:
+
+- **`detener`** (por defecto, y lo que usa el radar en vivo): igual que siempre. El sistema se queda en revisión
+  hasta que Sergio decida. **En vivo no cambia nada**, y hay un test que lo fija.
+- **`reanudar`** (solo el backtest, por `ConfigSimulacion.alRevisar`): pasa el resto del mes calendario sin
+  entradas —el mismo «resto del mes» que RN-02 ya aplica al escalón de 0,5 % (S7)— y vuelve al escalón de 0,5 %
+  midiendo el drawdown desde el capital de ese momento.
+
+Qué **no** afloja, cada punto con su test:
+
+- El riesgo vuelve al mínimo de la escalera, no al 1 %: para recuperar el 1 % hacen falta las cinco operaciones
+  cerradas por escalón que RN-02 exige, de a un escalón.
+- El freno se puede volver a disparar: otro 10 % desde el capital de la reanudación frena de nuevo.
+- No hay número nuevo: el 0,5 %, el «resto del mes» y las cinco cerradas ya estaban en RN-02.
+
+**Esto cambiará los resultados del backtest y no se sabe hacia dónde.** Puede empeorarlos: una estrategia con
+profit factor bajo que ahora opera más años probablemente termine peor. No está hecho para que alguien apruebe,
+sino para que la medición responda la pregunta correcta. El pre-registro y sus umbrales no se tocaron.
 
 ## Lo que este ADR advierte sobre cómo implementarlo
 
