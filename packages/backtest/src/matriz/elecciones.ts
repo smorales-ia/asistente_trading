@@ -177,6 +177,14 @@ interface JuicioDiseno {
   clasificacion: string | null
   /** Los motivos que dio RF-11; vacío si no hubo corrida que clasificar. */
   motivo: readonly string[]
+  /** Operaciones de la corrida de veto elegida, y el mínimo que pide el diseño (`diseno.operaciones_min`). */
+  operaciones: number | null
+  operacionesMin: number
+  /**
+   * `true` cuando la corrida no llegó al mínimo de operaciones: el resultado no dice que la estrategia falle,
+   * dice que no hay con qué juzgarla. No cambia los estados de RN-30, solo cómo se lee el rechazo.
+   */
+  muestraInsuficiente: boolean
   vivas: string[]
   activos: number
   activosMin: number
@@ -193,13 +201,23 @@ export function evaluarDiseno(d: DepsElecciones): JuicioDiseno[] {
   const veto = vetoElegido(d.results)
   const pfMin = umbral(d.criterios, 'decision', 'activo_pf_min')
   const activosMin = umbral(d.criterios, 'diseno', 'activos_pf_1_min')
+  const operacionesMin = umbral(d.criterios, 'diseno', 'operaciones_min')
   return ESTRATEGIAS.map((e) => {
     const codigo = `veto-${minus(e)}-agrupado-agrupado-${veto[e] ? 'con' : 'sin'}`
-    const base = { estrategia: e, codigo, activosMin, pfMin, vivas: [] as string[], activos: 0, pasa: false }
+    const base = { estrategia: e, codigo, activosMin, pfMin, operacionesMin, vivas: [] as string[], activos: 0, pasa: false }
     const m = metricsDe(d.results, codigo)
-    if (m === null) return { ...base, hayCorrida: false, clasificacion: null, motivo: [] }
+    if (m === null)
+      return { ...base, hayCorrida: false, clasificacion: null, motivo: [], operaciones: null, muestraInsuficiente: false }
     const r = d.clasificar({ ...m, codigo, periodo: 'veto' }, d.criterios, { expectativaDisenoR: null })
-    const juicio = { ...base, hayCorrida: true, clasificacion: r.clasificacion, motivo: r.motivo }
+    const operaciones = typeof m['operaciones'] === 'number' && Number.isFinite(m['operaciones']) ? m['operaciones'] : null
+    const juicio = {
+      ...base,
+      hayCorrida: true,
+      clasificacion: r.clasificacion,
+      motivo: r.motivo,
+      operaciones,
+      muestraInsuficiente: r.clasificacion !== 'aprobada' && operaciones !== null && operaciones < operacionesMin,
+    }
     if (r.clasificacion !== 'aprobada') return juicio
     const porPar = pfPorCombinacion(join(d.results, codigo), { params: d.params })
     const vivas = ordenar(
@@ -217,8 +235,11 @@ export function diagnosticoDiseno(d: DepsElecciones): string[] {
   return evaluarDiseno(d).map((x) => {
     const cabeza = `diseño: ${x.estrategia} (${x.codigo})`
     if (!x.hayCorrida) return `${cabeza}: sin corrida de veto en results/; no se pudo juzgar`
-    if (x.clasificacion !== 'aprobada')
-      return `${cabeza}: ${x.clasificacion} — ${x.motivo.length === 0 ? 'sin motivo anotado' : x.motivo.join('; ')}`
+    const porque = x.motivo.length === 0 ? 'sin motivo anotado' : x.motivo.join('; ')
+    // Con muestra corta el rechazo no significa que la estrategia falle: significa que no hay con qué juzgarla.
+    if (x.muestraInsuficiente)
+      return `${cabeza}: NO COMPROBABLE — solo ${x.operaciones} operaciones de las ${x.operacionesMin} que pide el diseño; con esa muestra el rechazo no prueba que la estrategia falle, hay que revisar sus reglas. Lo que midió: ${porque}`
+    if (x.clasificacion !== 'aprobada') return `${cabeza}: ${x.clasificacion} — ${porque}`
     const cola = `${x.activos} de ${x.activosMin} activos con PF ≥ ${x.pfMin} (combinaciones: ${x.vivas.length === 0 ? 'ninguna' : x.vivas.join(', ')})`
     return `${cabeza}: aprobada, ${x.pasa ? 'pasa' : 'no pasa'} con ${cola}`
   })

@@ -164,6 +164,26 @@ describe('elecciones entre bloques', () => {
     expect(lineas[2]).toContain('diseño: E3 (veto-e3-agrupado-agrupado-con): aprobada, no pasa con 2 de 3 activos')
   })
 
+  it('con muestra corta el diagnóstico dice NO COMPROBABLE, no «descartada»', () => {
+    const { results } = raiz()
+    const ops = opsConPf(pfs({ 'spx-1d': 1.2, 'ndx-1d': 1.1 }))
+    const base = { periodo: 'veto' }
+    for (const e of ['e1', 'e2', 'e3'])
+      for (const v of ['con', 'sin'])
+        sembrar(results, `veto-${e}-agrupado-agrupado-${v}`, { ...base, estrategia_id: e.toUpperCase(), variante: v, veto_macro: v === 'con', profit_factor: 1.1, operaciones: e === 'e1' ? 35 : 400 }, ops)
+
+    const clasificar = () => ({ clasificacion: 'descartada', motivo: ['diseno.operaciones_min: valor 35, umbral >= 300'] })
+    const lineas = diagnosticoDiseno({ results, params: PARAMS, criterios: CRITERIOS, clasificar })
+
+    // E1 tiene 35 operaciones de 300: no se puede afirmar que falle.
+    expect(lineas[0]).toContain('NO COMPROBABLE — solo 35 operaciones de las 300 que pide el diseño')
+    expect(lineas[0]).not.toContain(': descartada —')
+    // E2 y E3 tienen muestra de sobra: su rechazo sí es un rechazo.
+    expect(lineas[1]).toContain(': descartada —')
+    expect(lineas[1]).not.toContain('NO COMPROBABLE')
+    expect(lineas[2]).toContain(': descartada —')
+  })
+
   it('el diagnóstico avisa cuando falta la corrida de veto en results/', () => {
     const { results } = raiz()
     const lineas = diagnosticoDiseno({
