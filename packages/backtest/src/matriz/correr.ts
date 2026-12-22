@@ -13,7 +13,7 @@ import type { ContextoClasificacion, Criterios, FilaClasificable, Timeframe, Vel
 import { leerConfiguracion } from '../config.ts'
 import { cargarEventosMacro } from '../eventos/cargar.ts'
 import { hashPrereg, type Resultado } from '../prereg.ts'
-import { correrCorrida, type DescarteTope, type ResultadoCorrida } from './corrida.ts'
+import { correrCorrida, type DescarteTope, type Embudo, type ResultadoCorrida } from './corrida.ts'
 import {
   diagnosticoDiseno,
   type FnClasificar,
@@ -213,9 +213,15 @@ export async function ejecutarCorrer(o: OpcionesCorrer): Promise<Resultado> {
   mkdirSync(join(o.raiz, 'results'), { recursive: true })
   let hechas = 0
   const topes = new Map<string, DescarteTope>()
+  const embudo: Embudo = { senales: 0, motivos: {}, operaciones: 0 }
   try {
     for (const corrida of plan) {
       const resultado = await simular(corrida)
+      if (resultado.embudo !== undefined) {
+        embudo.senales += resultado.embudo.senales
+        embudo.operaciones += resultado.embudo.operaciones
+        for (const [k, n] of Object.entries(resultado.embudo.motivos)) embudo.motivos[k] = (embudo.motivos[k] ?? 0) + n
+      }
       for (const t of resultado.tope ?? []) {
         const k = `${t.activo}-${t.timeframe}`
         const y = topes.get(k)
@@ -229,7 +235,7 @@ export async function ejecutarCorrer(o: OpcionesCorrer): Promise<Resultado> {
   }
   return listo(
     `bloque ${bloque}: ${hechas} corridas en results/ y results/summary.csv al día` +
-      diagnosticoTope(topes).map((l) => `\ncorrer: ${l}`).join(''),
+      [...diagnosticoTope(topes), ...diagnosticoEmbudo(embudo)].map((l) => `\ncorrer: ${l}`).join(''),
   )
 }
 
@@ -255,5 +261,45 @@ export function diagnosticoTope(topes: ReadonlyMap<string, DescarteTope>): strin
     ...filas,
     `tope de stop: en total dejó pasar ${total.con} de ${total.sin} (${pct(total.con, total.sin)}); descartó ${total.sin - total.con}.` +
       ' RN-03 ya acota el riesgo por tamaño, así que una descartada no era necesariamente inejecutable (ADR-007)',
+  ]
+}
+
+/** Nombre en castellano de cada motivo del motor, para que el log se lea sin abrir el código. */
+const MOTIVOS: Record<string, string> = {
+  orden_vencida: 'la orden venció sin que el precio tocara el nivel (RN-06)',
+  posicion_abierta: 'ya había una posición abierta en ese activo',
+  sin_corto: 'era corto y el activo no lo permite (RN-14)',
+  max_posiciones: 'ya había 3 posiciones abiertas (RN-04)',
+  cluster: 'ya había una posición en el mismo clúster (RN-04)',
+  riesgo_abierto: 'el riesgo abierto más 1 % pasaba de 3 % (RN-04)',
+  riesgo_usd: 'el riesgo neto en dirección USD pasaba de 2 % (RN-04)',
+  nocional: 'el nocional total pasaba de 3 veces el capital (RN-04)',
+  margen_portafolio: 'el margen usado pasaba de 30 % del capital (RN-04)',
+  escalera_revision: 'la escalera estaba en revisión por drawdown de 10 % (RN-02)',
+  escalera_sin_entradas_mes: 'sin entradas el resto del mes por drawdown de 6-8 % (RN-02)',
+  pausa_semana: 'semana de pausa por 5 pérdidas seguidas (RN-02)',
+  semana_menos_3: 'la semana iba en −3 % (RN-02)',
+  tope_diario: 'ya había 2 entradas ese día (RN-02)',
+  tope_semanal: 'ya había 4 entradas esa semana (RN-02)',
+  viernes: 'era viernes y el activo no abre posiciones (RN-12)',
+  veto_macro: 'estaba dentro de las 24 h de un evento macro (RN-13)',
+  fin_de_semana_riesgo: 'el riesgo cruzando el fin de semana pasaba de 2 % (RN-12)',
+  riesgo_fuera_de_rango: 'el tamaño en pasos dejaba el riesgo real fuera de 0,7-1,1 % (RN-03)',
+  margen: 'el margen pasaba de 25 % del capital libre (RN-03)',
+}
+
+/**
+ * Dónde se perdieron las señales del bloque, de mayor a menor. El motor ya traía estos motivos y el backtest los
+ * tiraba, así que ningún informe podía decir por qué una estrategia operaba poco.
+ */
+export function diagnosticoEmbudo(e: Embudo): string[] {
+  if (e.senales === 0) return []
+  const pct = (n: number): string => `${((n / e.senales) * 100).toFixed(1)} %`
+  const filas = Object.entries(e.motivos)
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .map(([k, n]) => `embudo: ${n} (${pct(n)}) · ${MOTIVOS[k] ?? k}`)
+  return [
+    `embudo: de ${e.senales} señales que pasaron el tope, ${e.operaciones} llegaron a operación (${pct(e.operaciones)})`,
+    ...filas,
   ]
 }

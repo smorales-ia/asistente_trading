@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { parse, stringify } from 'yaml'
 import { hashPrereg } from '../prereg.ts'
 import type { OperacionDetallada, ResultadoCorrida } from './corrida.ts'
-import { diagnosticoTope, ejecutarCorrer } from './correr.ts'
+import { diagnosticoEmbudo, diagnosticoTope, ejecutarCorrer } from './correr.ts'
 import type { CorridaPlan } from './plan.ts'
 
 // RF-10 · C1, C6, C11, C13, C14 y C17 (y el rechazo de C9 al correr `robustez`).
@@ -329,5 +329,27 @@ describe('el diagnóstico del tope de stop', () => {
   it('no divide por cero cuando una combinación no dio ninguna señal', () => {
     const l = diagnosticoTope(new Map([fila('eurusd', 1.2, 0, 0)]))
     expect(l[0]).toContain('dejó pasar 0 de 0 señales (n/d)')
+  })
+})
+
+// El embudo: de las señales que pasaron el tope, dónde murió cada una.
+describe('el diagnóstico del embudo', () => {
+  it('ordena los motivos de mayor a menor y los traduce con su regla', () => {
+    const l = diagnosticoEmbudo({
+      senales: 1000,
+      motivos: { tope_diario: 120, orden_vencida: 600, max_posiciones: 45, riesgo_fuera_de_rango: 10 },
+      operaciones: 93,
+    })
+    expect(l[0]).toBe('embudo: de 1000 señales que pasaron el tope, 93 llegaron a operación (9.3 %)')
+    expect(l[1]).toBe('embudo: 600 (60.0 %) · la orden venció sin que el precio tocara el nivel (RN-06)')
+    expect(l[2]).toBe('embudo: 120 (12.0 %) · ya había 2 entradas ese día (RN-02)')
+    expect(l[3]).toBe('embudo: 45 (4.5 %) · ya había 3 posiciones abiertas (RN-04)')
+    expect(l[4]).toBe('embudo: 10 (1.0 %) · el tamaño en pasos dejaba el riesgo real fuera de 0,7-1,1 % (RN-03)')
+  })
+
+  it('no dice nada sin señales, y un motivo que no conoce lo muestra tal cual', () => {
+    expect(diagnosticoEmbudo({ senales: 0, motivos: { orden_vencida: 3 }, operaciones: 0 })).toEqual([])
+    const l = diagnosticoEmbudo({ senales: 10, motivos: { motivo_nuevo: 2 }, operaciones: 8 })
+    expect(l[1]).toBe('embudo: 2 (20.0 %) · motivo_nuevo')
   })
 })

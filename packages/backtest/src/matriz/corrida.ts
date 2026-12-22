@@ -56,6 +56,8 @@ export interface ResultadoCorrida {
    * Opcional porque un motor inyectado en un test no tiene por qué calcularlo.
    */
   tope?: DescarteTope[]
+  /** Dónde se perdieron las señales de esta corrida. Diagnóstico; no afecta métricas ni decisiones. */
+  embudo?: Embudo
 }
 
 /** La forma de `e1`, `e2` y `e3` de radar-core. */
@@ -102,6 +104,20 @@ interface Preparada {
  * estrategia corre con el tope real y el sistema se comporta igual que siempre. Con `pct` en `null` (cripto spot,
  * sin tope) no hay nada que contar y `sin_tope` repite `con_tope`.
  */
+/**
+ * El embudo de una corrida: de las señales que entraron, cuántas murieron en cada regla del motor y cuántas
+ * llegaron a ser operación. El motor ya devuelve `rechazadas` y `saltadas` con su motivo; el backtest las tiraba,
+ * así que ningún informe decía dónde se pierden las señales (ADR-007, mismo vacío que el tope de stop).
+ */
+export interface Embudo {
+  /** Señales del período que pasaron el tope: la entrada del embudo. */
+  senales: number
+  /** Motivo de `MotivoRechazo` o de `MotivoSaltada` → cuántas. Los `cluster_<id>` se agrupan en `cluster`. */
+  motivos: Record<string, number>
+  /** Las que llegaron a operación cerrada. */
+  operaciones: number
+}
+
 export interface DescarteTope {
   activo: string
   timeframe: Timeframe
@@ -197,7 +213,7 @@ function simularGrupo(
   params: Yaml,
   o: OpcionesCorrida,
   capitalInicial: number,
-): { operaciones: OperacionDetallada[]; saltadas: Saltada[] } {
+): { operaciones: OperacionDetallada[]; saltadas: Saltada[]; motivos: Record<string, number> } {
   const motor = o.motor ?? simular
   const config: ConfigSimulacion = {
     capitalInicial,
@@ -226,7 +242,13 @@ function simularGrupo(
     return { ...op, activo: g.c.activo, timeframe: g.c.timeframe, senal, capitalAntes, indicadores: g.indicadores(senal.indice) }
   })
   const saltadas = r.saltadas.map((s) => ({ ...s, activo: (porId.get(s.activo) as Preparada).c.activo }))
-  return { operaciones, saltadas }
+  // Un `cluster_<id>` por clúster inflaría la lista: todos cuentan como «cluster» (RN-04).
+  const motivos: Record<string, number> = {}
+  for (const x of [...r.rechazadas, ...r.saltadas]) {
+    const k = x.motivo.startsWith('cluster_') ? 'cluster' : x.motivo
+    motivos[k] = (motivos[k] ?? 0) + 1
+  }
+  return { operaciones, saltadas, motivos }
 }
 
 /** Corre una corrida del plan (RF-10). Sincrónica y determinista (RNF-02). */
@@ -258,5 +280,12 @@ export function correrCorrida(corrida: CorridaPlan, o: OpcionesCorrida): Resulta
     semilla: est['semilla'] as number,
     remuestreos: est['remuestreos'] as number,
   })
-  return { operaciones, saltadas, metricas, tope: preparadas.map((x) => x.tope) }
+  const motivos: Record<string, number> = {}
+  for (const p of partes) for (const [k, n] of Object.entries(p.motivos)) motivos[k] = (motivos[k] ?? 0) + n
+  const embudo: Embudo = {
+    senales: preparadas.reduce((a, x) => a + x.tope.con_tope, 0),
+    motivos,
+    operaciones: operaciones.length,
+  }
+  return { operaciones, saltadas, metricas, tope: preparadas.map((x) => x.tope), embudo }
 }
