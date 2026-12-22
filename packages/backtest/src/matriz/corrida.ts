@@ -219,6 +219,9 @@ function simularGrupo(
     capitalInicial,
     activos: grupo.map((g) => g.activo),
     varianteGestion: corrida.variante_gestion as VarianteGestion,
+    // El backtest no tiene a nadie que revise: sin esto la corrida se apaga el día que toca −10 % y los años
+    // siguientes no se miden (ADR-008). En vivo el radar no pasa esta opción y la revisión sigue siendo de Sergio.
+    alRevisar: 'reanudar',
     ...opcionesVetosCorrida(params, corrida.veto_macro, join(o.raiz, 'events')),
   }
   const r = motor(config)
