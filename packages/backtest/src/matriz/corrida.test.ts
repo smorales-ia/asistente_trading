@@ -142,6 +142,51 @@ describe('una corrida', () => {
     expect(res.metricas.operaciones).toBe(1)
   })
 
+  it('el embudo cuenta los rechazos del motor y agrupa los clústeres en uno solo', () => {
+    const { raiz, inst } = raizConSpx()
+    const corrida: CorridaPlan = {
+      codigo: 'base-e1-spx-1d-base',
+      estrategia_id: 'E1',
+      activo_id: 'spx',
+      timeframe: '1d',
+      periodo: 'diseno',
+      variante: 'base',
+      variante_gestion: 'sin_be',
+      veto_macro: true,
+      fecha_inicio: '2005-01-01',
+      fecha_fin: '2018-12-31',
+      combinaciones: [{ activo: 'spx', timeframe: '1d', fecha_inicio: '2005-01-01', fecha_fin: '2018-12-31' }],
+    }
+    const espia = vi.fn((velas: readonly Vela[], _p: unknown, instrumento: { stopTopePct: number | null }): Senal[] => {
+      const fechas = instrumento.stopTopePct === null ? ['2005-01-03', '2005-01-04'] : ['2005-01-03']
+      return fechas.map((f) => {
+        const i = velas.findIndex((v) => v.tiempoCierreUtc.startsWith(f))
+        return {
+          estrategia: 'E1' as const, indice: i, tiempoCierreUtc: (velas[i] as Vela).tiempoCierreUtc,
+          direccion: 'largo' as const, nivel: 100.5, stop: 98, objetivo: 106, salidaEma50: false, salidaMaxVelas: null,
+        }
+      })
+    })
+    // Motor de mentira: ninguna operación, y rechazos de dos clústeres distintos más uno de RN-03.
+    const motor = () => ({
+      operaciones: [],
+      abiertas: [],
+      saltadas: [{ activo: 'spx', tiempoCierreUtc: '2005-01-03T00:00:00Z', motivo: 'margen' as const }],
+      rechazadas: [
+        { activo: 'spx', tiempoCierreUtc: '2005-01-03T00:00:00Z', motivo: 'cluster_risk_on' as const },
+        { activo: 'spx', tiempoCierreUtc: '2005-01-04T00:00:00Z', motivo: 'cluster_anti_usd' as const },
+        { activo: 'spx', tiempoCierreUtc: '2005-01-05T00:00:00Z', motivo: 'orden_vencida' as const },
+      ],
+    })
+    const res = correrCorrida(corrida, { raiz, params: PARAMS, instruments: inst, estrategias: { E1: espia }, motor })
+
+    // Entra lo que pasó el tope (1), no lo que habría sin tope (2).
+    expect(res.embudo?.senales).toBe(1)
+    expect(res.embudo?.operaciones).toBe(0)
+    // Los dos clústeres cuentan juntos; el resto, por su nombre.
+    expect(res.embudo?.motivos).toEqual({ cluster: 2, orden_vencida: 1, margen: 1 })
+  })
+
   it('ADR-007 · sin tope (cripto spot) no hay nada que contar y no corre la estrategia de nuevo', () => {
     const { raiz, inst } = raizConSpx()
     inst['activos']['spx']['stop_tope_pct'] = null
