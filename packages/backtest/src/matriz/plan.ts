@@ -13,7 +13,7 @@ export type Bloque = (typeof BLOQUES)[number]
 export type Periodo = 'diseno' | 'gestion' | 'veto' | 'sesgo' | 'robustez' | 'no_visto' | 'prueba' | 'portafolio'
 
 /** Las 3 estrategias (RN-26). */
-export const ESTRATEGIAS: readonly Estrategia[] = ['E1', 'E2', 'E3']
+export const ESTRATEGIAS: readonly Estrategia[] = ['E1', 'E2', 'E3', 'E4']
 /** Los 5 activos del diseño (S1: los de Spec §6.2 con `no_visto = false`; RN-24, RN-26). */
 export const ACTIVOS_DISENO = ['spx', 'ndx', 'xauusd', 'eurusd', 'btcusdt'] as const
 /** Los 4 no vistos (RN-24). */

@@ -155,7 +155,7 @@ function ordenar(pares: readonly string[]): string[] {
   return [...pares].sort((a, b) => pos(a) - pos(b) || (a < b ? -1 : a > b ? 1 : 0))
 }
 
-const vacias = (): Vivas => ({ E1: [], E2: [], E3: [] })
+const vacias = (): Vivas => ({ E1: [], E2: [], E3: [], E4: [] })
 
 /**
  * Vivas tras el diseño (S8 · C7): la corrida de `veto` elegida de cada estrategia sale `aprobada` (fila con `periodo`

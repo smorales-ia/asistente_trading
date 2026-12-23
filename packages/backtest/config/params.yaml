@@ -108,6 +108,12 @@ e3:
   pendiente_ema50_atr: 0.5                      # RN-22
   salida_velas: 15                              # RN-22
 
+e4:
+  ema: [50, 200]                                # RN-42: la misma tendencia de E1 (RN-20), sin la EMA20
+  pausa_min_velas: 3                            # RN-42: igual que el mínimo del tramo de E1, que es 1..5
+  pausa_max_velas: 6                            # RN-42
+  pausa_rango_atr: 1.0                          # RN-42: rango de la vela < 1,0 × ATR(14); el inverso de la expansión de E2 (1,2)
+
 periodos:
   diseno: ["2005-01-01", "2018-12-31"]          # RN-24: in-sample
   diseno_btc: ["2017-01-01", "2021-12-31"]      # RN-24

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { leerConfiguracion } from '../config.ts'
 import { ORIGEN } from '../velas/origen.ts'
-import { planDeBloque, type CorridaPlan } from './plan.ts'
+import { ESTRATEGIAS, planDeBloque, type CorridaPlan } from './plan.ts'
 
 // RF-10 · C2, C3, C9, C10 y C31.
 // Contrato de la API que fija este test (la spec no nombra las funciones):
@@ -20,8 +20,7 @@ const paramsReales = (): Yaml => structuredClone(leerConfiguracion(CONFIG).param
 const ACTIVOS = ['spx', 'ndx', 'xauusd', 'eurusd', 'btcusdt']
 const TFS = ['1d', '4h']
 const PARES_CON_DATOS = ['spx-1d', 'ndx-1d', 'xauusd-1d', 'xauusd-4h', 'eurusd-1d', 'eurusd-4h', 'btcusdt-1d', 'btcusdt-4h']
-const ESTRATEGIAS = ['E1', 'E2', 'E3'] as const
-const GESTION = { E1: 'be_1r', E2: 'sin_be', E3: 'sin_be' }
+const GESTION: Record<string, string> = { E1: 'be_1r', E2: 'sin_be', E3: 'sin_be', E4: 'sin_be' }
 const VARIANTES_ROBUSTEZ = [
   { ruta: 'e1.ema.0', valor: 17 },
   { ruta: 'e1.ema.1', valor: 45 },
@@ -33,14 +32,15 @@ const VARIANTES_ROBUSTEZ = [
 const conRobustez = (variantes: unknown): Yaml => ({ ...paramsReales(), robustez: variantes === undefined ? undefined : { variantes } })
 
 describe('plan · bloques de la matriz', () => {
-  it('C1 · plan base sin 4h de índices: 24 corridas', () => {
+  it('C1 · plan base sin 4h de índices: una corrida por estrategia y par con datos', () => {
     const plan = planDeBloque('base', paramsReales())
-    expect(plan).toHaveLength(24)
+    // Derivado, no fijo: al sumar E4 (RN-42) el bloque pasó de 24 a 32 corridas y un número a mano se rompía.
+    expect(plan).toHaveLength(ESTRATEGIAS.length * PARES_CON_DATOS.length)
     const esperados = ESTRATEGIAS.flatMap((e) =>
       PARES_CON_DATOS.map((par) => `base-${e.toLowerCase()}-${par}-base`),
     )
     expect(plan.map((c) => c.codigo).sort()).toEqual([...esperados].sort())
-    expect(new Set(plan.map((c) => c.codigo)).size).toBe(24)
+    expect(new Set(plan.map((c) => c.codigo)).size).toBe(ESTRATEGIAS.length * PARES_CON_DATOS.length)
     expect(plan.map((c) => c.codigo)).toContain('base-e1-spx-1d-base')
     expect(plan.map((c) => c.codigo).filter((k) => k.includes('-spx-4h-') || k.includes('-ndx-4h-'))).toEqual([])
     for (const c of plan) {
@@ -73,7 +73,7 @@ describe('plan · bloques de la matriz', () => {
     expect(params.gestion.variantes).toEqual(variantes)
 
     const gestion = planDeBloque('gestion', params)
-    expect(gestion).toHaveLength(12)
+    expect(gestion).toHaveLength(ESTRATEGIAS.length * variantes.length)
     const codigos = ESTRATEGIAS.flatMap((e) => variantes.map((v) => `gestion-${e.toLowerCase()}-agrupado-agrupado-${v}`))
     expect(gestion.map((c) => c.codigo).sort()).toEqual([...codigos].sort())
     for (const c of gestion) {
@@ -91,7 +91,8 @@ describe('plan · bloques de la matriz', () => {
     }
 
     const veto = planDeBloque('veto', params, { variantesGestion: GESTION })
-    expect(veto).toHaveLength(6)
+    // Dos corridas por estrategia (con y sin veto macro): 4 × 2 = 8 al sumar E4.
+    expect(veto).toHaveLength(ESTRATEGIAS.length * 2)
     expect(veto.map((c) => c.codigo).sort()).toEqual(
       ESTRATEGIAS.flatMap((e) => ['con', 'sin'].map((v) => `veto-${e.toLowerCase()}-agrupado-agrupado-${v}`)).sort(),
     )
@@ -109,8 +110,8 @@ describe('plan · bloques de la matriz', () => {
     const params = conRobustez(VARIANTES_ROBUSTEZ)
     const ctx = {
       variantesGestion: GESTION,
-      vetoElegido: { E1: true, E2: true, E3: true },
-      vivas: { E1: ['spx-1d', 'xauusd-1d'], E2: [], E3: [] },
+      vetoElegido: { E1: true, E2: true, E3: true, E4: true },
+      vivas: { E1: ['spx-1d', 'xauusd-1d'], E2: [], E3: [], E4: [] },
     }
     const plan = planDeBloque('robustez', params, ctx)
     expect(plan).toHaveLength(12)

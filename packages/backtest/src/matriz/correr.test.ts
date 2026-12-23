@@ -259,7 +259,7 @@ describe('orden correr', () => {
       return sha(r)
     }
     const primera = await correr()
-    expect(carpetas(r).filter((c) => c.startsWith('base-'))).toHaveLength(24)
+    expect(carpetas(r).filter((c) => c.startsWith('base-'))).toHaveLength(32)
     rmSync(results(r), { recursive: true })
     mkdirSync(results(r))
     const segunda = await correr()
@@ -273,10 +273,10 @@ describe('orden correr', () => {
     const fetchFalso = fetchNunca()
     const res = await ejecutarCorrer({ argv: ['--bloque', 'base'], raiz: r, env: ENV, fetch: fetchFalso as unknown as typeof fetch, simular })
     expect(res.codigo, texto(res)).toBe(0)
-    expect(res.stdout).toContain('bloque base: 24 corridas')
-    expect(simular).toHaveBeenCalledTimes(24)
+    expect(res.stdout).toContain('bloque base: 32 corridas')
+    expect(simular).toHaveBeenCalledTimes(32)
     const base = carpetas(r).filter((c) => c.startsWith('base-'))
-    expect(base).toHaveLength(24)
+    expect(base).toHaveLength(32)
     expect(base.filter((c) => c.includes('-spx-4h-') || c.includes('-ndx-4h-'))).toEqual([])
     expect(base).toContain('base-e1-spx-1d-base')
     expect(texto(res)).not.toContain('spx_4h.csv')
@@ -288,8 +288,8 @@ describe('orden correr', () => {
     const simular = simFalsa()
     const res = await ejecutarCorrer({ argv: ['--bloque', 'gestion'], raiz: r, env: ENV, fetch: fetchNunca() as unknown as typeof fetch, simular })
     expect(res.codigo, texto(res)).toBe(0)
-    expect(res.stdout).toContain('bloque gestion: 12 corridas')
-    expect(carpetas(r).filter((c) => c.startsWith('gestion-'))).toHaveLength(12)
+    expect(res.stdout).toContain('bloque gestion: 16 corridas')
+    expect(carpetas(r).filter((c) => c.startsWith('gestion-'))).toHaveLength(16)
   })
 
   it('C5 · falta una vela con datos: el bloque no corre', async () => {
