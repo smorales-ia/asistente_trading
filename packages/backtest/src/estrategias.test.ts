@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { e1, e2, e3 } from 'radar-core'
+import { ESTRATEGIAS } from './matriz/plan.ts'
 import { CARPETA_CONFIG, leerConfiguracion } from './config.ts'
 import spxJson from '../../radar-core/fixtures/indicadores/spx.json'
 
@@ -62,5 +63,28 @@ describe('RF-09 · params.yaml y estrategias', () => {
     for (const f of [e1, e2, e3] as ((...a: any[]) => unknown)[]) {
       expect(f(velas, params, spx, '1d')).toEqual(f(velas, P_MANO, spx, '1d'))
     }
+  })
+})
+
+// Coherencia entre el código y la base (lección de la corrida 51337127520, 23-dic-2026): E4 entró a `ESTRATEGIAS` y
+// a `params.yaml`, el bloque base simuló sus 9.668 señales, y la corrida murió al subir con «no existe la fila E4 en
+// la base». `subir` valida el catálogo contra params.yaml (§6.2), así que agregar una estrategia al código sin su
+// migración rompe la corrida DESPUÉS de simular, que es la forma más cara de enterarse.
+describe('el catálogo de la base no puede quedarse atrás del código', () => {
+  it('cada estrategia de ESTRATEGIAS tiene su fila en supabase/migrations/', () => {
+    const raizRepo = join(CARPETA_CONFIG, '..', '..', '..')
+    const carpeta = join(raizRepo, 'supabase', 'migrations')
+    const sql = readdirSync(carpeta)
+      .filter((f) => f.endsWith('.sql'))
+      .map((f) => readFileSync(join(carpeta, f), 'utf8'))
+      .join('\n')
+    const sinFila = ESTRATEGIAS.filter((e) => !new RegExp(`\\('${e}',`).test(sql))
+    expect(sinFila, `estrategias sin fila en una migración: ${sinFila.join(', ')}`).toEqual([])
+  })
+
+  it('cada estrategia de ESTRATEGIAS tiene su bloque de parámetros en params.yaml', () => {
+    const yaml = readFileSync(join(CARPETA_CONFIG, 'params.yaml'), 'utf8')
+    const sinBloque = ESTRATEGIAS.filter((e) => !new RegExp(`^${e.toLowerCase()}:`, 'm').test(yaml))
+    expect(sinBloque, `estrategias sin bloque en params.yaml: ${sinBloque.join(', ')}`).toEqual([])
   })
 })
