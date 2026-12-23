@@ -19,6 +19,7 @@ decisiones de la fábrica se llaman DF-nnn y viven en su propio cerebro (abajo).
 | [006](ADR-006-muestra-insuficiente-no-es-rechazo.md) | Una estrategia que no llegó al mínimo de operaciones no queda «descartada»: queda NO COMPROBABLE, y lo que se revisa son sus reglas | 22-dic-2026 |
 | [007](ADR-007-el-tope-de-stop-duplica-a-rn-03.md) | El tope de stop de RN-07 descarta operaciones que RN-03 declara ejecutables con riesgo de 1 % (propuesta: espera decisión de Sergio) | 22-dic-2026 |
 | [008](ADR-008-la-revision-no-tiene-salida.md) | La revisión por drawdown de 10 % no tiene salida posible y apaga la corrida para siempre: es el filtro más grande del backtest; el backtest la reanuda al 0,5 %, en vivo no cambia nada | 22-dic-2026 |
+| [009](ADR-009-e2-y-e3-no-generan-senales-suficientes.md) | E2 y E3 no están filtradas (pasan mejor que E1): generan 337 y 102 señales en 14 años, así que no pueden alcanzar las 300 operaciones con sus reglas de entrada (propuesta: espera decisión de Sergio) | 23-dic-2026 |
 
 ## Las decisiones de la fábrica (DF-nnn)
 
