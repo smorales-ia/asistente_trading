@@ -1,4 +1,4 @@
-# El costo por operación en R: 0,14R, y cuatro quintos son financiación
+# El costo por operación en R: entre 0,05R y 0,14R, y cuatro quintos son financiación
 
 > **Análisis, no decisión.** No cambia ninguna regla ni ningún parámetro. Escrito el 23-dic-2026, tras la corrida
 > 51437344483, para responder si los costos explican que E1 y E4 pierdan con expectativas de apenas −0,05R y −0,07R.
@@ -41,6 +41,9 @@ además cuenta el «día triple» del mercado, así que **el costo real es algo 
 | Bitcoin | **0,2000R** | 0,0000R | **0,2000R** |
 | | | **promedio** | **0,1401R** |
 
+Ese promedio **supone el stop en 1,5 % del precio**. Con el stop medido sobre los fixtures (más ancho) el costo baja a
+~0,05R: ver la corrección más abajo.
+
 En índices y oro la financiación es el **81 %** del costo. El spread es casi irrelevante: atacarlo no serviría de nada.
 
 **Bitcoin es el caso aparte:** no paga financiación (contado, no apalancado), pero su spread de 0,15 % por lado sobre
@@ -55,9 +58,16 @@ un stop de 1,5 % da **0,20R**, diez veces el de un índice. Es el activo más ca
 | E2 | +0,1849R | **+0,3250R** | 93 ops |
 | E3 | −0,2978R | **−0,1577R** | 35 ops |
 
-**E1 y E4 tienen ventaja bruta positiva**: lo que las deja en rojo son los costos. No significa que aprueben —0,09R de
-ventaja bruta es poco y los costos se pagan igual—, pero cambia dónde está el problema: las señales tienen algo, lo que
-queda no alcanza para el peaje.
+> **Corregido el 23-dic-2026, más tarde el mismo día.** La columna de ventaja bruta de arriba usa un costo de 0,1401R,
+> que depende de suponer el stop en 1,5 % del precio. Al medir el stop de verdad sobre los fixtures (1,5 ATR = 2,1 % en
+> el S&P, 2,9 % en el Nasdaq, 6,6 % en Bitcoin), el costo baja a **~0,05R** y las ventajas brutas quedan así: E1
+> **+0,0001R**, E4 **−0,0224R**, E2 **+0,2349R**, E3 **−0,2478R**. Ver
+> [el objetivo 2R, medido](objetivo-2r-medido.md), sección «La corrección del costo».
+
+**La afirmación «E1 y E4 tienen ventaja bruta positiva» no se sostiene como tal.** Depende del costo que se use, y el
+costo depende de la volatilidad real del período, que no se puede leer desde una sesión de la nube. El rango honesto es:
+E1 entre **0 y +0,09R**, E4 entre **−0,02 y +0,07R**. Lo que no cambia con el costo es el orden: E2 es la mejor con
+diferencia y E3 es la única sin nada.
 
 **E3 pierde incluso sin cobrarle nada.** Es la única de las cuatro sin nada que rescatar, y esa distinción no se podía
 ver antes de medir el costo.
