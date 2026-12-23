@@ -111,4 +111,24 @@ revisión, el backtest le pasa «reanudar como se decida» y el radar en vivo ma
 - **No propone bajar `operaciones_min`.** Ajustar un umbral de aprobación después de ver que nadie lo alcanza es lo
   que el pre-registro congelado existe para frenar.
 
+## Qué midió la corrida del arreglo (23-dic-2026)
+
+La corrida `51176885406`, la primera con la política `reanudar`, confirmó el arreglo y **refutó lo que este ADR
+suponía sobre E2 y E3**:
+
+- La escalera en revisión **desapareció del embudo** (era el 29,8 % del bloque del veto) y las operaciones del
+  bloque pasaron de 1.374 a **2.101 (+53 %)**.
+- **E2 y E3 quedaron idénticas: 93 y 35 operaciones.** Ni una de diferencia. Nunca llegaban al −10 %: operan tan
+  poco que no acumulan las pérdidas que gatillan la revisión. Su falta de muestra **no era por esto**.
+- Las 727 operaciones nuevas fueron casi todas a E1, y **E1 empeoró**: profit factor de 0,93 a 0,90, t-stat de
+  −0,65 a −1,17, drawdown p95 de 31,1 % a 41,8 %. Pierde más mientras más opera.
+
+Para lo que sí sirvió: **cerrar E1 sin ambigüedad**. Ya no cabe la duda de si el freno la había cortado antes de
+tiempo. No le faltaban datos; es consistentemente perdedora.
+
+Lo que queda abierto, y que el embudo agregado no puede responder: **por qué E2 y E3 casi no generan señales.**
+E1 produce unas veinte veces más. Para eso se agregó el embudo por estrategia (`diagnosticoPorEstrategia`), que
+dice cuántas señales nace cada una antes de cualquier filtro: así se distingue una estrategia a la que le filtran
+las señales de una que casi no las tiene.
+
 Refs: RN-02 · RF-05 · S8 · [ADR-006](ADR-006-muestra-insuficiente-no-es-rechazo.md) · [ADR-007](ADR-007-el-tope-de-stop-duplica-a-rn-03.md)
