@@ -1,0 +1,210 @@
+{
+  "fecha": "2026-12-23",
+  "modelo": "haiku",
+  "version_bateria": 1,
+  "total": 22,
+  "aprobadas": 19,
+  "puntaje": 0.864,
+  "umbral": 0.85,
+  "aprobado": false,
+  "por_ambito": {
+    "factory": {
+      "total": 5,
+      "aprobadas": 3,
+      "puntaje": 0.6,
+      "umbral": 0.85,
+      "aprobado": false
+    },
+    "proyecto": {
+      "total": 17,
+      "aprobadas": 16,
+      "puntaje": 0.941,
+      "umbral": 0.85,
+      "aprobado": true
+    }
+  },
+  "leidos_promedio": 3.409,
+  "sin_respuesta": [],
+  "ignoradas": [],
+  "preguntas": [
+    {
+      "id": "BC-01",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 4
+    },
+    {
+      "id": "BC-02",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 7
+    },
+    {
+      "id": "BC-03",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 3
+    },
+    {
+      "id": "BC-04",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 4
+    },
+    {
+      "id": "BC-05",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 2
+    },
+    {
+      "id": "BC-06",
+      "ambito": "factory",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 7
+    },
+    {
+      "id": "BC-07",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 2
+    },
+    {
+      "id": "BC-08",
+      "ambito": "proyecto",
+      "pasa": false,
+      "claves_faltan": [],
+      "fuente_ok": false,
+      "leidos": 2,
+      "motivo": "no cita una fuente esperada"
+    },
+    {
+      "id": "BC-09",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 1
+    },
+    {
+      "id": "BC-10",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 4
+    },
+    {
+      "id": "BC-11",
+      "ambito": "factory",
+      "pasa": false,
+      "claves_faltan": [],
+      "fuente_ok": false,
+      "leidos": 4,
+      "motivo": "no cita una fuente esperada"
+    },
+    {
+      "id": "BC-12",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 4
+    },
+    {
+      "id": "BC-13",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 3
+    },
+    {
+      "id": "BC-14",
+      "ambito": "factory",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 2
+    },
+    {
+      "id": "BC-15",
+      "ambito": "factory",
+      "pasa": false,
+      "claves_faltan": [],
+      "fuente_ok": false,
+      "leidos": 4,
+      "motivo": "no cita una fuente esperada"
+    },
+    {
+      "id": "BC-16",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 1
+    },
+    {
+      "id": "BC-23",
+      "ambito": "factory",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 2
+    },
+    {
+      "id": "BC-24",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 5
+    },
+    {
+      "id": "BC-25",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 3
+    },
+    {
+      "id": "BC-26",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 4
+    },
+    {
+      "id": "BC-27",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 5
+    },
+    {
+      "id": "BC-28",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": 2
+    }
+  ]
+}

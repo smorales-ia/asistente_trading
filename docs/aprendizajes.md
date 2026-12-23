@@ -392,3 +392,18 @@ al carril reglas (sumar ADR-002 y `docs/brain/INDICE.md` a sus fuentes, como BC-
 **Prevención futura:** (1) lección de la fábrica `factory/bateria-en-rama-de-produccion`, en captura: no viaja al buzón
 hasta que una sesión la capture con síntoma, causa y prevención; (2) `brain/bateria-fuente-esperada-estrecha`, en la
 propuesta de reglas.
+
+### 2026-12-23 — La batería baja a 0,864 sin que el brain cambie
+**Contexto:** barrido completo del bibliotecario con la batería del 23-dic (`.fabrica/metricas/bateria-2026-12-23.json`).
+**Inconveniente:** (1) el puntaje bajó de 0,955 a 0,864 (fábrica de 1 a 0,6): fallan BC-08, BC-11 y BC-15, las tres por
+«no cita una fuente esperada»; (2) la batería trae otra vez 22 preguntas, así que se respondió en `main` (58c0098, sin
+cambios desde el 12-dic) y no en `dev` (24 preguntas).
+**Causa raíz:** (1) como `main` no cambió entre las dos baterías, la caída no la causó un cambio del brain: es la
+variación del respondedor con fuentes esperadas estrechas; BC-11 (`docs/brain/pruebas/bateria-ciega.json`) espera
+`docs/brain/reglas/fabrica.md`, que no existe, mientras `docs/brain/INDICE.md:33` manda FA-150 a `.fabrica/brain/reglas.md`;
+(2) la misma de ayer (`.claude/skills/fabrica/reanudador.md:140-148`).
+**Solución aplicada:** el puntaje se guardó tal cual y no se propone revertir nada. El arreglo de las fuentes de BC-08,
+BC-11 y BC-15 sigue pendiente: la rama `fabrica/aprendizajes` choca con `dev` en `docs/brain/reglas/comandos.md` por el
+commit efe8cfd del PR #95, que se cerró sin mergear.
+**Prevención futura:** `brain/bateria-fuente-esperada-estrecha` suma la segunda ocurrencia;
+`factory/bateria-en-rama-de-produccion` suma la segunda y sigue en captura hasta que una sesión la capture.
