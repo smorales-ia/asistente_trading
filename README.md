@@ -3,7 +3,7 @@
 Sistema personal de swing trading en gráfico diario: primero un **backtest** honesto (Tanda 1) y, solo si una
 estrategia aprueba fuera de muestra, un **radar** que vigila, avisa y registra (Tanda 2). El sistema nunca opera solo.
 
-- **Especificación única y normativa:** [`docs/_md/Radar_Especificacion_Proyecto_v1_2_2.md`](docs/_md/Radar_Especificacion_Proyecto_v1_2_2.md).
+- **Especificación única y normativa:** [`docs/_md/Radar_Especificacion_Proyecto_v1_2_3.md`](docs/_md/Radar_Especificacion_Proyecto_v1_2_3.md).
   Se lee por el mapa (`docs/brain/spec-mapa.md`), nunca entera.
 - **Stack:** TypeScript · Node 22 · pnpm · Supabase (datos, auth, Edge Functions, pg_cron) · n8n (solo transporta y
   avisa) · Next.js (IF-01 la construye la fábrica; IF-02 según D-12) · TradingView (Pine v6) · OANDA · Resend ·
@@ -18,7 +18,7 @@ estrategia aprueba fuera de muestra, un **radar** que vigila, avisa y registra (
 
 | Hito | Estado |
 |---|---|
-| Spec v1.2.2 | Aprobada por Sergio el 25-nov-2026 (v1.1.0); la v1.2.0 suma su decisión del viernes del 5-dic-2026; la v1.2.1 deja solo dev y prd, sin qa (8-dic-2026); la v1.2.2 escribe el supuesto de las reuniones canceladas del FOMC (21-dic-2026, pendiente de confirmación) |
+| Spec v1.2.3 | Aprobada por Sergio el 25-nov-2026 (v1.1.0); la v1.2.0 suma su decisión del viernes del 5-dic-2026; la v1.2.1 deja solo dev y prd, sin qa (8-dic-2026); la v1.2.2 escribe el supuesto de las reuniones canceladas del FOMC (21-dic-2026, pendiente de confirmación); la v1.2.3 agrega E4 · Continuación tras pausa de volatilidad, RN-42 (23-dic-2026) |
 | Fase 0 | Fábrica 1.1.0 instalada; GitHub configurado (environments, ruleset, auto-merge; sin `qa` desde el 8-dic-2026, ADR-004); falta la Visita 1 de Sergio (`docs/brain/visita-1.md`) |
 | Tanda 1 · Backtest | Lista para partir sola con la llave `radar-tanda1-20261125` cuando el PR de arranque llegue a `main` ([plan](docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md)) |
 | Tanda 2 · Radar | No iniciada (depende de la Puerta 1) |

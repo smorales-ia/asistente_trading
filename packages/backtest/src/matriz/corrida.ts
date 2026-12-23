@@ -7,7 +7,7 @@
 //     en el orden de `agrupar` (por salida y, a igual salida, por combinación); `portafolio` simula todas juntas sobre el
 //     portafolio de RF-05 (RN-04).
 import { join } from 'node:path'
-import { atr, calcularMetricas, e1, e2, e3, ema, rsi, simular } from 'radar-core'
+import { atr, calcularMetricas, e1, e2, e3, e4, ema, rsi, simular } from 'radar-core'
 import type {
   ActivoSimulado,
   ConfigSimulacion,
@@ -81,7 +81,7 @@ export interface OpcionesCorrida {
   cache?: Map<string, Vela[]>
 }
 
-const ESTRATEGIAS_REALES: Record<Estrategia, FnEstrategia> = { E1: e1, E2: e2, E3: e3 }
+const ESTRATEGIAS_REALES: Record<Estrategia, FnEstrategia> = { E1: e1, E2: e2, E3: e3, E4: e4 }
 
 const valor = (serie: readonly number[], i: number): number | null => {
   const v = serie[i]

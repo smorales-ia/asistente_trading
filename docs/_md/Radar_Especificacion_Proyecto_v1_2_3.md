@@ -1,4 +1,4 @@
-> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.2** · 21-dic-2026
+> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.3** · 23-dic-2026
 >
 > **Fuente única.** Este es el único documento normativo del producto. Lo que aquí no está, no se construye; lo que
 > aquí choca con otro archivo de la carpeta, manda este documento. Se escribió a partir de `chat_inicio.txt`,
@@ -449,6 +449,26 @@ Sin volumen como condición: en CFD y forex es volumen de ticks de un solo broke
 | Salida por tiempo | 15 velas sin objetivo → cerrar (sin salida por EMA50) | Igual |
 
 Parámetros base: Bollinger 20 / 2, RSI 14, ATR 14 × 1,5.
+
+**RN-42 · E4 · Continuación tras pausa de volatilidad** (v1.2.3, decisión de Sergio del 23-dic-2026)
+
+| Regla | Largos | Cortos |
+|---|---|---|
+| Tendencia (mismo timeframe) | Cierre > EMA50 > EMA200 | Cierre < EMA50 < EMA200 |
+| Pausa | 3 a 6 velas consecutivas con rango (máximo − mínimo) < 1,0 × ATR(14) | Igual |
+| Entrada | Buy-stop en máximo de la pausa + 0,1 ATR | Sell-stop en mínimo de la pausa − 0,1 ATR |
+| Stop | Mínimo de la pausa o 1,5 ATR, el más amplio (RN-07) | Máximo de la pausa o 1,5 ATR |
+
+Parámetros base: EMA 50 / 200, ATR 14 × 1,5, pausa de 3 a 6 velas. **Sin RSI, sin Bollinger, sin filtro de extensión
+y sin filtro de sesión:** tres condiciones, no seis. Esa es la razón de ser de E4 — E2 y E3 no llegaron a muestra
+comprobable (337 y 102 señales en catorce años) porque multiplican condiciones raras, y en E2 dos de ellas se pelean
+entre sí ([ADR-009](../brain/decisiones/ADR-009-e2-y-e3-no-generan-senales-suficientes.md)).
+
+**Hipótesis, escrita antes de la primera corrida:** en una tendencia ya establecida, varias velas de rango estrecho
+son una pausa y no un cambio, así que la salida de esa pausa suele continuar la tendencia. Los valores (3–6 velas,
+1,0 ATR, 0,1 ATR de gatillo) se tomaron de los que ya usan E1 y E3, **no** de probar cuál daba mejor resultado, y no
+se reajustan según lo que dé la corrida: eso sería ajuste a la muestra
+([ADR-010](../brain/decisiones/ADR-010-e4-continuacion-tras-pausa-de-volatilidad.md)).
 
 **RN-23 · Lo que ninguna estrategia hace:** entrar sin el cierre de la vela; abrir una segunda posición en el mismo
 clúster; mover el stop en contra; cambiar de parámetros según el activo.
@@ -991,6 +1011,7 @@ de la fábrica, plantillas, workflows `fabrica-*`, `gate.yml`, `auto-merge.yml`,
 | RN-39 | Validación: escalón y topes de frecuencia | §5.7 |
 | RN-40 | Claude nunca decide | §5.7 · §7.8 |
 | RN-41 | Protocolo humano: ventana, checklist, anti-persecución, errores | §5.7 |
+| RN-42 | E4 · Continuación tras pausa de volatilidad (v1.2.3) | §5.2 |
 | RN-42 | Sesgo macro solo etiqueta hasta aprobar | §5.7 · §15 D-01 |
 | RN-43 | Pausa determinista mensual | §5.7 · §4.3 RF-28 |
 

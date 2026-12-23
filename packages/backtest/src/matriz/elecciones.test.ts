@@ -17,9 +17,9 @@ import {
 
 // RF-10 · C4, C5, C7, C8, C10 (evaluación de no vistos) y C25.
 // Contrato de la API que fija este test (la spec no nombra las funciones; todas síncronas, leen `results/`):
-//   varianteGestionElegida(results, params): { E1, E2, E3 → variante }
-//   vetoElegido(results): { E1, E2, E3 → boolean }
-//   vivasTrasDiseno({ results, params, criterios, clasificar }): { E1, E2, E3 → ['spx-1d', …] }
+//   varianteGestionElegida(results, params): { E1..E4 → variante }
+//   vetoElegido(results): { E1..E4 → boolean }
+//   vivasTrasDiseno({ results, params, criterios, clasificar }): { E1..E4 → ['spx-1d', …] }
 //   vivasTrasRobustez({ results, params, criterios, clasificar }, vivas): igual
 //   vivasTrasNoVistos({ results, params, criterios, clasificar }, vivas): igual (busca `no_vistos-<e>-*` en results)
 //   agrupar(codigos, results, { calcularMetricas? }?): Metricas   (params: <raíz>/config/params.yaml, raíz = dirname(results))
@@ -102,7 +102,8 @@ describe('elecciones entre bloques', () => {
       sembrar(results, `veto-${e}-agrupado-agrupado-con`, { estrategia_id: e.toUpperCase(), periodo: 'veto', variante: 'con', veto_macro: true, profit_factor: con })
       sembrar(results, `veto-${e}-agrupado-agrupado-sin`, { estrategia_id: e.toUpperCase(), periodo: 'veto', variante: 'sin', veto_macro: false, profit_factor: sin })
     }
-    expect(vetoElegido(results)).toEqual({ E1: false, E2: true, E3: true })
+    // E4 (RN-42) no tiene corridas sembradas en este caso: sale con el valor por defecto.
+    expect(vetoElegido(results)).toEqual({ E1: false, E2: true, E3: true, E4: true })
   })
 
   it('C7 · vivas tras el diseño', () => {
@@ -152,7 +153,8 @@ describe('elecciones entre bloques', () => {
     }
     const lineas = diagnosticoDiseno({ results, params: PARAMS, criterios: CRITERIOS, clasificar })
 
-    expect(lineas).toHaveLength(3)
+    // Cuatro estrategias desde RN-42: E4 no tiene corridas sembradas y su línea lo dice.
+    expect(lineas).toHaveLength(4)
     // E1 aprobada y con los 3 activos que pide `diseno.activos_pf_1_min`.
     expect(lineas[0]).toContain('diseño: E1 (veto-e1-agrupado-agrupado-sin): aprobada, pasa con 3 de 3 activos con PF ≥ 1')
     expect(lineas[0]).toContain('(combinaciones: spx-1d, ndx-1d, xauusd-1d)')
@@ -196,6 +198,7 @@ describe('elecciones entre bloques', () => {
       'diseño: E1 (veto-e1-agrupado-agrupado-con): sin corrida de veto en results/; no se pudo juzgar',
       'diseño: E2 (veto-e2-agrupado-agrupado-con): sin corrida de veto en results/; no se pudo juzgar',
       'diseño: E3 (veto-e3-agrupado-agrupado-con): sin corrida de veto en results/; no se pudo juzgar',
+      'diseño: E4 (veto-e4-agrupado-agrupado-con): sin corrida de veto en results/; no se pudo juzgar',
     ])
   })
 

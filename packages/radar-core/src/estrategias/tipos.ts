@@ -24,6 +24,13 @@ export interface SeriesE1 {
   atr: Serie
 }
 
+/** E4 (RN-42): las dos EMA de tendencia y el ATR. Sin RSI ni Bollinger: E4 tiene tres condiciones, no seis. */
+export interface SeriesE4 {
+  ema50: Serie
+  ema200: Serie
+  atr: Serie
+}
+
 /** E2 (RN-21): EMA de tendencia (`e2.ema_tendencia`), EMA de extensión (`e2.ema_extension`) y ATR. */
 export interface SeriesE2 {
   ema20: Serie
@@ -58,6 +65,12 @@ export interface ParamsEstrategias {
     expansion_atr: number
     extension_atr: number
     sesion_4h_utc: readonly string[]
+  }
+  e4: {
+    ema: readonly number[]
+    pausa_min_velas: number
+    pausa_max_velas: number
+    pausa_rango_atr: number
   }
   e3: {
     ema: readonly number[]
