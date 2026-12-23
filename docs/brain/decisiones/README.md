@@ -21,6 +21,7 @@ decisiones de la fábrica se llaman DF-nnn y viven en su propio cerebro (abajo).
 | [008](ADR-008-la-revision-no-tiene-salida.md) | La revisión por drawdown de 10 % no tiene salida posible y apaga la corrida para siempre: es el filtro más grande del backtest; el backtest la reanuda al 0,5 %, en vivo no cambia nada | 22-dic-2026 |
 | [009](ADR-009-e2-y-e3-no-generan-senales-suficientes.md) | E2 y E3 no están filtradas: casi no nacen (337 y 102 señales en catorce años contra 8.554 de E1), así que no pueden llegar a las 300 operaciones ni quitando todos los filtros (propuesta: espera decisión de Sergio) | 23-dic-2026 |
 | [010](ADR-010-e4-continuacion-tras-pausa-de-volatilidad.md) | E4 · Continuación tras pausa de volatilidad (RN-42): una estrategia nueva con tres condiciones, con su hipótesis escrita antes de la primera corrida y parámetros que no se reajustan según el resultado | 23-dic-2026 |
+| [011](ADR-011-upsert-de-backtests-por-codigo.md) | El upsert de `backtests` resuelve por `codigo` y no por el índice de seis columnas: la tabla tiene dos reglas únicas que no coinciden, y un cambio de parámetros hacía chocar el INSERT con la que el `on_conflict` no cubría (409) | 23-dic-2026 |
 
 ## Las decisiones de la fábrica (DF-nnn)
 
