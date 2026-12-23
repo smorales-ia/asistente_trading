@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { parse, stringify } from 'yaml'
 import { hashPrereg } from '../prereg.ts'
 import type { OperacionDetallada, ResultadoCorrida } from './corrida.ts'
-import { diagnosticoEmbudo, diagnosticoTope, ejecutarCorrer } from './correr.ts'
+import { diagnosticoEmbudo, diagnosticoPorEstrategia, diagnosticoTope, ejecutarCorrer } from './correr.ts'
 import type { CorridaPlan } from './plan.ts'
 
 // RF-10 · C1, C6, C11, C13, C14 y C17 (y el rechazo de C9 al correr `robustez`).
@@ -351,5 +351,35 @@ describe('el diagnóstico del embudo', () => {
     expect(diagnosticoEmbudo({ senales: 0, motivos: { orden_vencida: 3 }, operaciones: 0 })).toEqual([])
     const l = diagnosticoEmbudo({ senales: 10, motivos: { motivo_nuevo: 2 }, operaciones: 8 })
     expect(l[1]).toBe('embudo: 2 (20.0 %) · motivo_nuevo')
+  })
+})
+
+// Por estrategia: si una opera poco, saber si le filtran las señales o si casi no las genera.
+describe('el embudo por estrategia', () => {
+  const m = new Map([
+    ['e2', { senales: 400, motivos: { orden_vencida: 200, viernes: 40 }, operaciones: 93 }],
+    ['e1', { senales: 8000, motivos: { orden_vencida: 2000, posicion_abierta: 1600, viernes: 520 }, operaciones: 1845 }],
+  ])
+
+  it('ordena de más señales a menos y da el peso de cada una en el bloque', () => {
+    const l = diagnosticoPorEstrategia(m)
+    expect(l[0]).toBe(
+      'embudo por estrategia: e1: 8000 señales (95.2 % del bloque) → 1845 operaciones (23.1 %) · pierde en: la orden venció sin que el precio tocara el nivel (RN-06) 25.0 %; ya había una posición abierta en ese activo 20.0 %; era viernes y el activo no abre posiciones (RN-12) 6.5 %',
+    )
+    expect(l[1]).toBe(
+      'embudo por estrategia: e2: 400 señales (4.8 % del bloque) → 93 operaciones (23.3 %) · pierde en: la orden venció sin que el precio tocara el nivel (RN-06) 50.0 %; era viernes y el activo no abre posiciones (RN-12) 10.0 %',
+    )
+  })
+
+  it('muestra a lo más tres motivos por estrategia, para que el log se pueda leer', () => {
+    const l = diagnosticoPorEstrategia(m)
+    expect((l[0]?.match(/;/g) ?? []).length, 'tres motivos van con dos puntos y coma').toBe(2)
+  })
+
+  it('no dice nada sin estrategias ni sin señales, y no divide por cero', () => {
+    expect(diagnosticoPorEstrategia(new Map())).toEqual([])
+    expect(diagnosticoPorEstrategia(new Map([['e1', { senales: 0, motivos: {}, operaciones: 0 }]]))).toEqual([])
+    const l = diagnosticoPorEstrategia(new Map([['e1', { senales: 5, motivos: {}, operaciones: 0 }]]))
+    expect(l[0]).toBe('embudo por estrategia: e1: 5 señales (100.0 % del bloque) → 0 operaciones (0.0 %)')
   })
 })

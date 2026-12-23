@@ -214,6 +214,9 @@ export async function ejecutarCorrer(o: OpcionesCorrer): Promise<Resultado> {
   let hechas = 0
   const topes = new Map<string, DescarteTope>()
   const embudo: Embudo = { senales: 0, motivos: {}, operaciones: 0 }
+  // Por estrategia además del total: E1 opera 20 veces más que E2, y el embudo agregado no podía decir si a E2 le
+  // filtran las señales o si casi no las genera (ADR-008 §Lo que queda por responder).
+  const porEstrategia = new Map<string, Embudo>()
   try {
     for (const corrida of plan) {
       const resultado = await simular(corrida)
@@ -221,6 +224,11 @@ export async function ejecutarCorrer(o: OpcionesCorrer): Promise<Resultado> {
         embudo.senales += resultado.embudo.senales
         embudo.operaciones += resultado.embudo.operaciones
         for (const [k, n] of Object.entries(resultado.embudo.motivos)) embudo.motivos[k] = (embudo.motivos[k] ?? 0) + n
+        const e = porEstrategia.get(corrida.estrategia_id) ?? { senales: 0, motivos: {}, operaciones: 0 }
+        e.senales += resultado.embudo.senales
+        e.operaciones += resultado.embudo.operaciones
+        for (const [k, n] of Object.entries(resultado.embudo.motivos)) e.motivos[k] = (e.motivos[k] ?? 0) + n
+        porEstrategia.set(corrida.estrategia_id, e)
       }
       for (const t of resultado.tope ?? []) {
         const k = `${t.activo}-${t.timeframe}`
@@ -235,7 +243,9 @@ export async function ejecutarCorrer(o: OpcionesCorrer): Promise<Resultado> {
   }
   return listo(
     `bloque ${bloque}: ${hechas} corridas en results/ y results/summary.csv al día` +
-      [...diagnosticoTope(topes), ...diagnosticoEmbudo(embudo)].map((l) => `\ncorrer: ${l}`).join(''),
+      [...diagnosticoTope(topes), ...diagnosticoEmbudo(embudo), ...diagnosticoPorEstrategia(porEstrategia)]
+        .map((l) => `\ncorrer: ${l}`)
+        .join(''),
   )
 }
 
@@ -286,6 +296,29 @@ const MOTIVOS: Record<string, string> = {
   fin_de_semana_riesgo: 'el riesgo cruzando el fin de semana pasaba de 2 % (RN-12)',
   riesgo_fuera_de_rango: 'el tamaño en pasos dejaba el riesgo real fuera de 0,7-1,1 % (RN-03)',
   margen: 'el margen pasaba de 25 % del capital libre (RN-03)',
+}
+
+/**
+ * Cuántas señales nace cada estrategia y cuántas llegan a operación, con sus tres mayores filtros. Responde la
+ * pregunta que el embudo agregado no podía: si una estrategia opera poco porque le filtran las señales o porque
+ * casi no las genera ([ADR-008](../../../../docs/brain/decisiones/ADR-008-la-revision-no-tiene-salida.md)).
+ */
+export function diagnosticoPorEstrategia(m: ReadonlyMap<string, Embudo>): string[] {
+  if (m.size === 0) return []
+  const total = [...m.values()].reduce((a, e) => a + e.senales, 0)
+  if (total === 0) return []
+  return [...m.entries()]
+    .sort(([a, x], [b, y]) => y.senales - x.senales || a.localeCompare(b))
+    .map(([id, e]) => {
+      const share = ((e.senales / total) * 100).toFixed(1)
+      const paso = e.senales === 0 ? '0.0' : ((e.operaciones / e.senales) * 100).toFixed(1)
+      const top = Object.entries(e.motivos)
+        .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+        .slice(0, 3)
+        .map(([k, n]) => `${MOTIVOS[k] ?? k} ${((n / e.senales) * 100).toFixed(1)} %`)
+        .join('; ')
+      return `embudo por estrategia: ${id}: ${e.senales} señales (${share} % del bloque) → ${e.operaciones} operaciones (${paso} %)${top === '' ? '' : ` · pierde en: ${top}`}`
+    })
 }
 
 /**
