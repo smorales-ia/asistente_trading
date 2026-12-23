@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -290,7 +290,9 @@ describe('subir · Storage y fila de la corrida', () => {
     // (b) un solo POST a backtests, después de los dos
     const posts = ll.filter((l) => l.metodo === 'POST' && l.url.includes('/rest/v1/backtests'))
     expect(posts).toHaveLength(1)
-    expect(posts[0]?.url).toBe(`${BASE_REST}/backtests?on_conflict=estrategia_id,activo_id,timeframe,periodo,variante,params_hash`)
+    // Por `codigo`, no por las seis columnas (ADR-011): `codigo` es la otra regla única de la tabla, y resolver por
+    // el índice de seis dejaba el INSERT chocando con ella cuando cambian los parámetros (409 de la 51413661040).
+    expect(posts[0]?.url).toBe(`${BASE_REST}/backtests?on_conflict=codigo`)
     expect(posts[0]?.cab.get('prefer') ?? '').toContain('resolution=merge-duplicates')
     expect(fila).toBeGreaterThan(Math.max(csv, svg))
     // (c)
@@ -423,5 +425,33 @@ describe('subir · CLI', () => {
     const cli = readFileSync(join(AQUI, 'cli.ts'), 'utf8')
     expect(cli).toMatch(/import .*from '\.\/subir(\.ts)?'/)
     expect(cli).toMatch(/case 'subir'/)
+  })
+})
+
+// Lección de la corrida 51413661040 (23-dic-2026): `backtests` tiene DOS reglas de unicidad —`codigo` y el índice
+// `backtests_corrida_unica` de seis columnas, que incluye `params_hash`—. Un upsert resuelve UNA sola; la otra sigue
+// siendo una restricción que el INSERT puede violar. Resolviendo por el índice de seis, cualquier cambio de
+// parámetros (una vez al mes, por diseño) hacía chocar el INSERT con `codigo` y PostgREST respondía 409, con la
+// corrida muerta al guardar tras simular todo. Estos tests fijan el target y dejan la trampa escrita (ADR-011).
+describe('el target del upsert de backtests', () => {
+  const migraciones = (): string => {
+    const carpeta = join(AQUI, '..', '..', '..', 'supabase', 'migrations')
+    return readdirSync(carpeta)
+      .filter((f) => f.endsWith('.sql'))
+      .map((f) => readFileSync(join(carpeta, f), 'utf8'))
+      .join('\n')
+  }
+
+  it('apunta a `codigo`, que es la regla única con la que choca el INSERT', () => {
+    const src = readFileSync(join(AQUI, 'subir.ts'), 'utf8')
+    expect(src).toMatch(/const UNICIDAD = 'codigo'/)
+  })
+
+  it('`codigo` está declarada única en una migración, o el on_conflict no se puede inferir', () => {
+    expect(migraciones()).toMatch(/codigo\s+text\s+not null\s+unique/)
+  })
+
+  it('el índice de seis columnas sigue existiendo: la idempotencia de la Spec §6.2 no se tocó', () => {
+    expect(migraciones()).toMatch(/backtests_corrida_unica/)
   })
 })
