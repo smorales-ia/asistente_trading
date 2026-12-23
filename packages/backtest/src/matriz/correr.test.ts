@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { parse, stringify } from 'yaml'
 import { hashPrereg } from '../prereg.ts'
 import type { OperacionDetallada, ResultadoCorrida } from './corrida.ts'
-import { ejecutarCorrer } from './correr.ts'
+import { diagnosticoEmbudo, diagnosticoPorEstrategia, diagnosticoTope, ejecutarCorrer } from './correr.ts'
 import type { CorridaPlan } from './plan.ts'
 
 // RF-10 · C1, C6, C11, C13, C14 y C17 (y el rechazo de C9 al correr `robustez`).
@@ -303,5 +303,83 @@ describe('orden correr', () => {
       expect(simular, archivo).not.toHaveBeenCalled()
       expect(carpetas(r), archivo).toEqual([])
     }
+  })
+})
+
+// ADR-007: lo que el tope de stop costó, por combinación, en el log del bloque.
+describe('el diagnóstico del tope de stop', () => {
+  const fila = (activo: string, pct: number | null, con: number, sin: number) =>
+    [`${activo}-1d`, { activo, timeframe: '1d' as const, pct, con_tope: con, sin_tope: sin }] as const
+
+  it('dice por combinación cuántas señales dejó pasar y cuántas descartó', () => {
+    const l = diagnosticoTope(new Map([fila('spx', 2.5, 19, 100), fila('ndx', 2.5, 4, 100)]))
+    expect(l[0]).toBe('tope de stop: ndx-1d (tope 2.5 %) dejó pasar 4 de 100 señales (4 %); descartó 96')
+    expect(l[1]).toBe('tope de stop: spx-1d (tope 2.5 %) dejó pasar 19 de 100 señales (19 %); descartó 81')
+    expect(l[2]).toContain('en total dejó pasar 23 de 200 (12 %); descartó 177')
+    expect(l[2]).toContain('RN-03 ya acota el riesgo por tamaño')
+  })
+
+  it('no dice nada de los activos sin tope, y nada en absoluto si ninguno lo tiene', () => {
+    const l = diagnosticoTope(new Map([fila('btcusdt', null, 75, 75), fila('spx', 2.5, 19, 100)]))
+    expect(l).toHaveLength(2)
+    expect(l.join(' ')).not.toContain('btcusdt')
+    expect(diagnosticoTope(new Map([fila('btcusdt', null, 75, 75)]))).toEqual([])
+  })
+
+  it('no divide por cero cuando una combinación no dio ninguna señal', () => {
+    const l = diagnosticoTope(new Map([fila('eurusd', 1.2, 0, 0)]))
+    expect(l[0]).toContain('dejó pasar 0 de 0 señales (n/d)')
+  })
+})
+
+// El embudo: de las señales que pasaron el tope, dónde murió cada una.
+describe('el diagnóstico del embudo', () => {
+  it('ordena los motivos de mayor a menor y los traduce con su regla', () => {
+    const l = diagnosticoEmbudo({
+      senales: 1000,
+      motivos: { tope_diario: 120, orden_vencida: 600, max_posiciones: 45, riesgo_fuera_de_rango: 10 },
+      operaciones: 93,
+    })
+    expect(l[0]).toBe('embudo: de 1000 señales que pasaron el tope, 93 llegaron a operación (9.3 %)')
+    expect(l[1]).toBe('embudo: 600 (60.0 %) · la orden venció sin que el precio tocara el nivel (RN-06)')
+    expect(l[2]).toBe('embudo: 120 (12.0 %) · ya había 2 entradas ese día (RN-02)')
+    expect(l[3]).toBe('embudo: 45 (4.5 %) · ya había 3 posiciones abiertas (RN-04)')
+    expect(l[4]).toBe('embudo: 10 (1.0 %) · el tamaño en pasos dejaba el riesgo real fuera de 0,7-1,1 % (RN-03)')
+  })
+
+  it('no dice nada sin señales, y un motivo que no conoce lo muestra tal cual', () => {
+    expect(diagnosticoEmbudo({ senales: 0, motivos: { orden_vencida: 3 }, operaciones: 0 })).toEqual([])
+    const l = diagnosticoEmbudo({ senales: 10, motivos: { motivo_nuevo: 2 }, operaciones: 8 })
+    expect(l[1]).toBe('embudo: 2 (20.0 %) · motivo_nuevo')
+  })
+})
+
+// Por estrategia: si una opera poco, saber si le filtran las señales o si casi no las genera.
+describe('el embudo por estrategia', () => {
+  const m = new Map([
+    ['e2', { senales: 400, motivos: { orden_vencida: 200, viernes: 40 }, operaciones: 93 }],
+    ['e1', { senales: 8000, motivos: { orden_vencida: 2000, posicion_abierta: 1600, viernes: 520 }, operaciones: 1845 }],
+  ])
+
+  it('ordena de más señales a menos y da el peso de cada una en el bloque', () => {
+    const l = diagnosticoPorEstrategia(m)
+    expect(l[0]).toBe(
+      'embudo por estrategia: e1: 8000 señales (95.2 % del bloque) → 1845 operaciones (23.1 %) · pierde en: la orden venció sin que el precio tocara el nivel (RN-06) 25.0 %; ya había una posición abierta en ese activo 20.0 %; era viernes y el activo no abre posiciones (RN-12) 6.5 %',
+    )
+    expect(l[1]).toBe(
+      'embudo por estrategia: e2: 400 señales (4.8 % del bloque) → 93 operaciones (23.3 %) · pierde en: la orden venció sin que el precio tocara el nivel (RN-06) 50.0 %; era viernes y el activo no abre posiciones (RN-12) 10.0 %',
+    )
+  })
+
+  it('muestra a lo más tres motivos por estrategia, para que el log se pueda leer', () => {
+    const l = diagnosticoPorEstrategia(m)
+    expect((l[0]?.match(/;/g) ?? []).length, 'tres motivos van con dos puntos y coma').toBe(2)
+  })
+
+  it('no dice nada sin estrategias ni sin señales, y no divide por cero', () => {
+    expect(diagnosticoPorEstrategia(new Map())).toEqual([])
+    expect(diagnosticoPorEstrategia(new Map([['e1', { senales: 0, motivos: {}, operaciones: 0 }]]))).toEqual([])
+    const l = diagnosticoPorEstrategia(new Map([['e1', { senales: 5, motivos: {}, operaciones: 0 }]]))
+    expect(l[0]).toBe('embudo por estrategia: e1: 5 señales (100.0 % del bloque) → 0 operaciones (0.0 %)')
   })
 })
