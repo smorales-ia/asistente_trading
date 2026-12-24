@@ -80,7 +80,7 @@ describe('rendimiento de la matriz', () => {
       const ms = Date.now() - t0
       expect(res.codigo, res.stdout + res.stderr).toBe(0)
       expect(ms).toBeLessThan(120_000)
-      expect(readdirSync(join(r, 'results')).filter((c) => c.startsWith('base-'))).toHaveLength(32)
+      expect(readdirSync(join(r, 'results')).filter((c) => c.startsWith('base-'))).toHaveLength(40)
       expect(fetchFalso).not.toHaveBeenCalled()
     },
     240_000,

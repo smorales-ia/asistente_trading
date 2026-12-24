@@ -5,7 +5,7 @@ import type { PoliticaRevision } from './escalera.ts'
 import type { VarianteGestion } from './gestion.ts'
 
 export type Direccion = 'largo' | 'corto'
-export type Estrategia = 'E1' | 'E2' | 'E3' | 'E4'
+export type Estrategia = 'E1' | 'E2' | 'E3' | 'E4' | 'E5'
 /** Clase del instrumento (RN-12 · RN-14 · RN-16). */
 export type Clase = 'indice' | 'oro' | 'plata' | 'forex' | 'cripto'
 /** Dirección frente al USD de una posición (RN-04 · S11): `contra` suma, `favor` resta, `null` no cuenta. */

@@ -50,6 +50,7 @@ export { e1, reglasE1 } from './estrategias/e1.ts'
 export { e2, reglasE2 } from './estrategias/e2.ts'
 export { e3, reglasE3 } from './estrategias/e3.ts'
 export { e4, reglasE4 } from './estrategias/e4.ts'
+export { e5, reglasE5 } from './estrategias/e5.ts'
 export type {
   InstrumentoEstrategia,
   ParamsEstrategias,

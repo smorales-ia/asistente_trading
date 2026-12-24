@@ -248,8 +248,8 @@ describe('subir · sincronización de catálogos (§6.2)', () => {
     expect(r.codigo).toBe(0)
     const params = parse(readFileSync(join(CONFIG, 'params.yaml'), 'utf8')) as Record<string, unknown>
     const patches = llamadas(f).filter((l) => l.metodo === 'PATCH' && l.url.includes('/rest/v1/estrategias'))
-    expect(patches.map((p) => p.url).sort()).toEqual(['E1', 'E2', 'E3', 'E4'].map((e) => `${BASE_REST}/estrategias?id=eq.${e}`))
-    for (const e of ['E1', 'E2', 'E3', 'E4']) {
+    expect(patches.map((p) => p.url).sort()).toEqual(['E1', 'E2', 'E3', 'E4', 'E5'].map((e) => `${BASE_REST}/estrategias?id=eq.${e}`))
+    for (const e of ['E1', 'E2', 'E3', 'E4', 'E5']) {
       const p = patches.find((l) => l.url.endsWith(`id=eq.${e}`))
       expect(JSON.parse(texto(p?.cuerpo))).toEqual({ params_base: params[e.toLowerCase()] })
     }

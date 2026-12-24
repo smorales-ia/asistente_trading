@@ -27,14 +27,14 @@ function escribir(results: string, codigo: string, e: string, periodo: string, e
   writeFileSync(join(results, codigo, 'metrics.json'), JSON.stringify(metrics))
 }
 
-/** Raíz temporal del paquete con config/ y results/ de E1 a E4 (E4 desde RN-42). */
+/** Raíz temporal del paquete con config/ y results/ de E1 a E5 (E4 desde RN-42, E5 desde RN-43). */
 function crearRaiz(conCorridas = true): string {
   const raiz = mkdtempSync(join(tmpdir(), 'informe-'))
   cpSync(CONFIG, join(raiz, 'config'), { recursive: true })
   mkdirSync(join(raiz, 'results'))
   if (!conCorridas) return raiz
   const results = join(raiz, 'results')
-  for (const e of ['E1', 'E2', 'E3', 'E4']) {
+  for (const e of ['E1', 'E2', 'E3', 'E4', 'E5']) {
     const m = e.toLowerCase()
     escribir(results, `veto-${m}-agrupado-agrupado-con`, e, 'veto', { activo_id: 'agrupado', timeframe: 'agrupado', veto_macro: true, profit_factor: 1.3 })
     escribir(results, `veto-${m}-agrupado-agrupado-sin`, e, 'veto', { activo_id: 'agrupado', timeframe: 'agrupado', veto_macro: false, profit_factor: 1.2 })
@@ -62,7 +62,7 @@ const llamadas = (f: ReturnType<typeof fetchDoble>) =>
 const bytes = (c: unknown): Buffer => (typeof c === 'string' ? Buffer.from(c, 'utf8') : Buffer.from(c as Uint8Array))
 const sha = (ruta: string): string => createHash('sha256').update(readFileSync(ruta)).digest('hex')
 const todo = (r: { stdout: string; stderr: string }): string => r.stdout + r.stderr
-const INFORMES = ['informe-e1.md', 'informe-e2.md', 'informe-e3.md', 'informe-e4.md']
+const INFORMES = ['informe-e1.md', 'informe-e2.md', 'informe-e3.md', 'informe-e4.md', 'informe-e5.md']
 const archivos = (carpeta: string): string[] => (existsSync(carpeta) ? readdirSync(carpeta).sort() : [])
 /** Foto de results/: ruta → sha de cada archivo, recursiva. */
 function foto(carpeta: string, base = carpeta, out: Record<string, string> = {}): Record<string, string> {
@@ -147,8 +147,8 @@ describe('informe · archivos y Storage', () => {
     const r = await informe(raiz, [], f)
     expect(r.codigo, r.stderr).toBe(0)
     const ll = llamadas(f)
-    expect(ll).toHaveLength(4)
-    ;['e1', 'e2', 'e3', 'e4'].forEach((e, i) => {
+    expect(ll).toHaveLength(5)
+    ;['e1', 'e2', 'e3', 'e4', 'e5'].forEach((e, i) => {
       const l = ll[i]
       expect(l?.metodo).toBe('POST')
       expect(l?.url).toBe(`${PREFIJO}informe-${e}.md`)
@@ -171,7 +171,7 @@ describe('informe · archivos y Storage', () => {
     }
     const a = await una()
     const b = await una()
-    expect(a).toHaveLength(4)
+    expect(a).toHaveLength(5)
     expect(b).toEqual(a)
   })
 
@@ -185,7 +185,7 @@ describe('informe · archivos y Storage', () => {
     expect(todo(r)).not.toContain(CLAVE)
     expect(todo(r)).not.toContain('detalle interno')
     const urls = llamadas(f).map((l) => l.url)
-    expect(urls.some((u) => u.endsWith('informe-e2.md') || u.endsWith('informe-e3.md') || u.endsWith('informe-e4.md'))).toBe(false)
+    expect(urls.some((u) => u.endsWith('informe-e2.md') || u.endsWith('informe-e3.md') || u.endsWith('informe-e4.md') || u.endsWith('informe-e5.md'))).toBe(false)
   })
 
   it('C18 · solo Storage, nunca la base', async () => {

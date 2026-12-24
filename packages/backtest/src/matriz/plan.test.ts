@@ -20,7 +20,7 @@ const paramsReales = (): Yaml => structuredClone(leerConfiguracion(CONFIG).param
 const ACTIVOS = ['spx', 'ndx', 'xauusd', 'eurusd', 'btcusdt']
 const TFS = ['1d', '4h']
 const PARES_CON_DATOS = ['spx-1d', 'ndx-1d', 'xauusd-1d', 'xauusd-4h', 'eurusd-1d', 'eurusd-4h', 'btcusdt-1d', 'btcusdt-4h']
-const GESTION: Record<string, string> = { E1: 'be_1r', E2: 'sin_be', E3: 'sin_be', E4: 'sin_be' }
+const GESTION: Record<string, string> = { E1: 'be_1r', E2: 'sin_be', E3: 'sin_be', E4: 'sin_be', E5: 'sin_be' }
 const VARIANTES_ROBUSTEZ = [
   { ruta: 'e1.ema.0', valor: 17 },
   { ruta: 'e1.ema.1', valor: 45 },
@@ -110,8 +110,8 @@ describe('plan · bloques de la matriz', () => {
     const params = conRobustez(VARIANTES_ROBUSTEZ)
     const ctx = {
       variantesGestion: GESTION,
-      vetoElegido: { E1: true, E2: true, E3: true, E4: true },
-      vivas: { E1: ['spx-1d', 'xauusd-1d'], E2: [], E3: [], E4: [] },
+      vetoElegido: { E1: true, E2: true, E3: true, E4: true, E5: true },
+      vivas: { E1: ['spx-1d', 'xauusd-1d'], E2: [], E3: [], E4: [], E5: [] },
     }
     const plan = planDeBloque('robustez', params, ctx)
     expect(plan).toHaveLength(12)
