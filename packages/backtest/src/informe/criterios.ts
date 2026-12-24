@@ -6,7 +6,10 @@
 //   - Robustez (3 filas por corrida, RN-28 y RN-31), no vistos (1 fila) y fuera de muestra (6 filas, RN-29), agrupados.
 //   - Decisión (S5): `activa` si cumplen las 9 de diseño, al menos una combinación tiene sus `robustez.variantes`
 //     corridas cumpliendo las 3 filas, cumple no vistos y cumplen las 6 de fuera de muestra; si no, `descartada`.
+//     Puerta abierta (RN-44 · ADR-013): si `criteria.yaml` declara `excepciones.puerta_abierta.estrategia` igual a esta
+//     estrategia, el diseño agrupado descartado no la detiene, como en `decidir` R3; `puertaAbierta` dice si se usó.
 // Exportada para que la decisión por combinación de RF-16 la pueda reutilizar (P1).
+import { puertaAbierta } from '../excepciones.ts'
 import type { Datos, Metricas } from './datos.ts'
 
 export type Decision = 'activa' | 'descartada'
@@ -23,6 +26,8 @@ export interface FilaCriterio {
 export interface Evaluacion {
   filas: FilaCriterio[]
   decision: Decision
+  /** true si el diseño agrupado no cumplió y la estrategia siguió por la puerta abierta pre-registrada (RN-44). */
+  puertaAbierta?: boolean
 }
 
 const SIN_CORRIDA = '—'
@@ -133,6 +138,8 @@ export function evaluarEstrategia(d: Datos, criterios: Record<string, unknown>):
   const noVistos = fila('no_vistos.pf_min', NO_VISTOS, d.noVistos.agrupado?.['profit_factor'], '>=', grupo(criterios, 'no_vistos')['pf_min'])
   const prueba = filasPrueba(d, criterios)
 
-  const activa = diseno.every((f) => f.cumple) && robustezPasa && noVistos.cumple && prueba.every((f) => f.cumple)
-  return { filas: [...diseno, ...robustez, noVistos, ...prueba], decision: activa ? 'activa' : 'descartada' }
+  const disenoOk = diseno.every((f) => f.cumple)
+  const porPuerta = !disenoOk && puertaAbierta(criterios) === d.estrategia
+  const activa = (disenoOk || porPuerta) && robustezPasa && noVistos.cumple && prueba.every((f) => f.cumple)
+  return { filas: [...diseno, ...robustez, noVistos, ...prueba], decision: activa ? 'activa' : 'descartada', puertaAbierta: porPuerta && activa }
 }
