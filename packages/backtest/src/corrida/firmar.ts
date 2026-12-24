@@ -3,21 +3,27 @@
 //   1. Valida el entorno y `--firmado-por` (quien mergeó, `github.actor`).
 //   2. Espera el esquema del backtest (lo aplica `supabase-deploy.yml` en paralelo).
 //   3. Si ya hay un pre-registro vigente firmado: no escribe nada y deja `ya_firmado=1` en GITHUB_OUTPUT (una segunda
-//      entrada a `dev` no repite la corrida).
+//      entrada a `dev` no repite la corrida). Excepción (RN-25 v1.2.6): si `criteria.yaml` declara `excepciones.refirma`
+//      con `reemplaza_hash` igual al hash del vigente firmado y los archivos ya tienen otro hash, llama
+//      `refirmar_preregistro()` (nueva fila firmada y vigente, la anterior queda no vigente, criterios nuevos si
+//      cambiaron) y deja `ya_firmado=0`: la corrida completa vuelve a correr una vez. Nunca si el fuera de muestra ya
+//      corrió con el vigente (`oos_corrido`).
 //   4. Si no: corre `prereg` (RF-02), carga la fila vigente de `criterios` desde `criteria.yaml` si falta (si hay una
 //      distinta, falla), llama `firmar_preregistro()` por RPC con el tag `prereg-AAAA-MM-DD` (fecha UTC) y deja
 //      `ya_firmado=0` y `tag=…` en GITHUB_OUTPUT. El tag lo crea y lo empuja el paso siguiente del workflow.
 // La firma es irreversible (RF-02): GITHUB_OUTPUT solo recibe el tag después de que la RPC respondió bien.
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import { join } from 'node:path'
-import { leerConfiguracion } from '../config.ts'
-import type { Resultado } from '../prereg.ts'
+import { ARCHIVOS, leerConfiguracion } from '../config.ts'
+import { refirmaDeclarada } from '../excepciones.ts'
+import { hashPrereg, sinLineaHash, type Resultado } from '../prereg.ts'
 import {
   bandera,
   crearCliente,
   ErrorCorrida,
   escribir,
+  esperarColumna,
   esperarEsquema,
   fallo,
   leerFilas,
@@ -35,6 +41,34 @@ function salidaGithub(env: OpcionesCorrida['env'], lineas: string[]): void {
   if (ruta) appendFileSync(ruta, lineas.map((l) => `${l}\n`).join(''))
 }
 
+interface Refirma {
+  reemplazaHash: string
+  hash: string
+  contenidoMd: string
+  criterios: Record<string, unknown>
+  motivo: string
+}
+
+/**
+ * La re-firma declarada en `criteria.yaml` que aplica al vigente firmado (RN-25 v1.2.6), o `null` si no hay ninguna,
+ * si declara reemplazar otro hash (ya se aplicó, o no es para este vigente) o si los archivos siguen con el hash vigente.
+ */
+async function refirmaPendiente(o: OpcionesCorrida, hashVigente: string | null): Promise<Refirma | null> {
+  const carpeta = join(o.raiz, 'config')
+  const cfg = leerConfiguracion(carpeta)
+  const declarada = refirmaDeclarada(cfg.criteria)
+  if (declarada === null || hashVigente === null || declarada.reemplazaHash !== hashVigente) return null
+  const hash = await hashPrereg(carpeta)
+  if (hash === hashVigente) return null
+  return {
+    reemplazaHash: declarada.reemplazaHash,
+    hash,
+    contenidoMd: sinLineaHash(readFileSync(join(carpeta, ARCHIVOS.prereg), 'utf8')),
+    criterios: cfg.criteria,
+    motivo: declarada.motivo,
+  }
+}
+
 export async function ejecutarFirmar(o: OpcionesCorrida): Promise<Resultado> {
   const cliente = crearCliente(o.env, o.fetch)
   if (typeof cliente === 'string') return fallo('', `firmar: ${cliente}`)
@@ -47,8 +81,28 @@ export async function ejecutarFirmar(o: OpcionesCorrida): Promise<Resultado> {
 
     const antes = await preregistroVigente(cliente)
     if (antes?.firmado) {
-      salidaGithub(o.env, ['ya_firmado=1'])
-      return { codigo: 0, stdout: `${YA_FIRMADO}\n`, stderr: '' }
+      const refirma = await refirmaPendiente(o, antes.canonicalHash)
+      if (refirma === null) {
+        salidaGithub(o.env, ['ya_firmado=1'])
+        return { codigo: 0, stdout: `${YA_FIRMADO}\n`, stderr: '' }
+      }
+      if (antes.oosCorrido)
+        return fallo(out, 'firmar: el fuera de muestra ya corrió con el pre-registro vigente; no se re-firma (RN-25)')
+      // La RPC y sus columnas las trae la migración 0010, que `supabase-deploy.yml` aplica en paralelo a este job.
+      await esperarColumna(cliente, o.sleep, 'preregistros', 'reemplaza_a')
+      const tag = tagDelDia(o.ahora())
+      await escribir(cliente, '/rest/v1/rpc/refirmar_preregistro', 'llamar refirmar_preregistro', {
+        p_reemplaza_hash: refirma.reemplazaHash,
+        p_canonical_hash: refirma.hash,
+        p_contenido_md: refirma.contenidoMd,
+        p_criterios: refirma.criterios,
+        p_firmado_por: firmadoPor,
+        p_tag_git: tag,
+        p_motivo: refirma.motivo,
+      })
+      salidaGithub(o.env, ['ya_firmado=0', `tag=${tag}`])
+      out += `pre-registro re-firmado por ${firmadoPor} con el tag ${tag}: ${refirma.hash.slice(0, 8)}… reemplaza a ${refirma.reemplazaHash.slice(0, 8)}… (${refirma.motivo})\n`
+      return { codigo: 0, stdout: out, stderr: '' }
     }
 
     const codigo = await o.ejecutar(['prereg'])

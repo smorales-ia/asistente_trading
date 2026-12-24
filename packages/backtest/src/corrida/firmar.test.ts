@@ -261,4 +261,70 @@ describe('corrida firmar', () => {
     // gemelo de presencia: sí se intentó la RPC
     expect(rpcs()).toHaveLength(1)
   })
+
+  // RN-25 v1.2.6 · re-firma declarada (`excepciones.refirma` de criteria.yaml, ADR-013).
+  const HASH_ORIGINAL = (): string => (criterios() as { excepciones: { refirma: { reemplaza_hash: string } } }).excepciones.refirma.reemplaza_hash
+  const vigenteFirmado = (canonical_hash: string, oos_corrido = false): Responder =>
+    (l) => (esPreVigente(l) ? json(200, [{ ...FILA_FIRMADA, canonical_hash, oos_corrido }]) : undefined)
+
+  it('C9 · re-firma cuando el vigente firmado es el hash que la declaración reemplaza', async () => {
+    const { r, ejecutar } = await correr(POR_QUIEN, { responder: vigenteFirmado(HASH_ORIGINAL()) })
+    expect(r.codigo, r.stderr).toBe(0)
+    expect(ejecutar).not.toHaveBeenCalled()
+    const rpc = rpcs()
+    expect(rpc).toHaveLength(1)
+    expect(rpc[0]!.url).toBe(`${URL_BASE}/rest/v1/rpc/refirmar_preregistro`)
+    // antes de la RPC esperó la columna de la migración 0010
+    const columna = llamadas.find((l) => l.metodo === 'GET' && l.url === `${URL_BASE}/rest/v1/preregistros?select=reemplaza_a&limit=1`)
+    expect(columna).toBeDefined()
+    expect(columna!.n).toBeLessThan(rpc[0]!.n)
+    const cuerpo = rpc[0]!.cuerpo as Record<string, unknown>
+    expect(cuerpo['p_reemplaza_hash']).toBe(HASH_ORIGINAL())
+    expect(cuerpo['p_canonical_hash']).toMatch(/^[0-9a-f]{64}$/)
+    expect(cuerpo['p_canonical_hash']).not.toBe(HASH_ORIGINAL())
+    expect(String(cuerpo['p_contenido_md'])).toContain('Puerta abierta de E5')
+    expect(String(cuerpo['p_contenido_md'])).not.toMatch(/^canonical_hash:/m)
+    expect(cuerpo['p_criterios']).toEqual(criterios())
+    expect(cuerpo['p_firmado_por']).toBe('usuario-de-prueba')
+    expect(cuerpo['p_tag_git']).toBe('prereg-2026-11-27')
+    expect(String(cuerpo['p_motivo'])).toContain('RN-44')
+    // la única escritura es la RPC: ni prereg, ni criterios por POST (los registra la RPC)
+    expect(escrituras()).toHaveLength(1)
+    expect(r.stdout).toContain('re-firmado por usuario-de-prueba')
+    const gh = salidaGithub()
+    expect(gh).toContain('ya_firmado=0')
+    expect(gh).toContain('tag=prereg-2026-11-27')
+  })
+
+  it('C10 · con otro hash vigente la declaración no calza: no repite (segundo merge)', async () => {
+    const { r } = await correr(POR_QUIEN, { responder: vigenteFirmado('9'.repeat(64)) })
+    expect(r.codigo).toBe(0)
+    expect(r.stdout).toContain('Ya hay un pre-registro firmado')
+    expect(escrituras()).toEqual([])
+    expect(salidaGithub()).toContain('ya_firmado=1')
+  })
+
+  it('C12 · si la migración 0010 aún no llegó, espera la columna y recién entonces re-firma', async () => {
+    let veces = 0
+    const { r, sleep } = await correr(POR_QUIEN, {
+      responder: (l) => {
+        if (l.metodo === 'GET' && l.url === `${URL_BASE}/rest/v1/preregistros?select=reemplaza_a&limit=1`) return json(++veces <= 2 ? 400 : 200, [])
+        return vigenteFirmado(HASH_ORIGINAL())(l)
+      },
+    })
+    expect(r.codigo, r.stderr).toBe(0)
+    expect(veces).toBe(3)
+    expect(sleep).toHaveBeenCalledTimes(2)
+    expect(rpcs()).toHaveLength(1)
+    expect(salidaGithub()).toContain('ya_firmado=0')
+  })
+
+  it('C11 · con el fuera de muestra ya corrido no re-firma', async () => {
+    const { r } = await correr(POR_QUIEN, { responder: vigenteFirmado(HASH_ORIGINAL(), true) })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('fuera de muestra')
+    expect(escrituras()).toEqual([])
+    expect(salidaGithub()).not.toContain('ya_firmado=0')
+  })
 })
+

@@ -292,3 +292,49 @@ describe('elecciones entre bloques', () => {
     expect(pfPorCombinacion(join(results, 'veto-e2-agrupado-agrupado-con'))).toEqual({ 'spx-1d': null })
   })
 })
+
+describe('RN-44 · puerta abierta pre-registrada (excepciones.puerta_abierta)', () => {
+  // criteria.yaml declara E5. El diseño la descarta; sus combinaciones con PF ≥ 1,0 siguen igual, y el log lo dice.
+  const e5 = () => opsConPf(pfs({ 'spx-1d': 1.2, 'ndx-1d': 1.1, 'xauusd-4h': 1.3, 'eurusd-1d': 0.8, 'btcusdt-1d': 0.9 }))
+  const descartada = { clasificacion: 'descartada', motivo: ['diseno.profit_factor_min: valor 1.26, umbral >= 1.3'] }
+  const sembrarE5 = (results: string) => {
+    sembrar(results, 'veto-e5-agrupado-agrupado-con', { periodo: 'veto', estrategia_id: 'E5', variante: 'con', profit_factor: 1.2 }, e5())
+    sembrar(results, 'veto-e5-agrupado-agrupado-sin', { periodo: 'veto', estrategia_id: 'E5', variante: 'sin', veto_macro: false, profit_factor: 1.26 }, e5())
+  }
+
+  it('E5 descartada en el diseño sigue viva con sus combinaciones de PF ≥ 1,0', () => {
+    const { results } = raiz()
+    sembrarE5(results)
+    const vivas = vivasTrasDiseno({ results, params: PARAMS, criterios: CRITERIOS, clasificar: () => descartada })
+    expect(vivas['E5']).toEqual(['spx-1d', 'ndx-1d', 'xauusd-4h'])
+    expect(vivas['E1']).toEqual([])
+    const lineas = diagnosticoDiseno({ results, params: PARAMS, criterios: CRITERIOS, clasificar: () => descartada })
+    const e5Linea = lineas.find((l) => l.startsWith('diseño: E5'))
+    expect(e5Linea).toContain('descartada en el diseño (diseno.profit_factor_min: valor 1.26, umbral >= 1.3)')
+    expect(e5Linea).toContain('PUERTA ABIERTA (RN-44)')
+    expect(e5Linea).toContain('pasa con 3 de 3 activos')
+  })
+
+  it('la puerta no aprueba: con menos de 3 activos con PF ≥ 1,0, E5 no pasa', () => {
+    const { results } = raiz()
+    const pocas = opsConPf(pfs({ 'spx-1d': 1.2, 'ndx-1d': 1.1, 'xauusd-4h': 0.9 }))
+    sembrar(results, 'veto-e5-agrupado-agrupado-con', { periodo: 'veto', estrategia_id: 'E5', variante: 'con', profit_factor: 1.2 }, pocas)
+    sembrar(results, 'veto-e5-agrupado-agrupado-sin', { periodo: 'veto', estrategia_id: 'E5', variante: 'sin', veto_macro: false, profit_factor: 1.26 }, pocas)
+    const deps = { results, params: PARAMS, criterios: CRITERIOS, clasificar: () => descartada }
+    expect(vivasTrasDiseno(deps)['E5']).toEqual([])
+    expect(diagnosticoDiseno(deps).find((l) => l.startsWith('diseño: E5'))).toContain('no pasa con 2 de 3 activos')
+  })
+
+  it('sin declaración no hay puerta: con los mismos datos y criterios sin excepciones, E5 queda fuera', () => {
+    const { results } = raiz()
+    sembrarE5(results)
+    const sinExcepciones = { ...CRITERIOS } as Record<string, unknown>
+    delete sinExcepciones['excepciones']
+    const deps = { results, params: PARAMS, criterios: sinExcepciones, clasificar: () => descartada }
+    expect(vivasTrasDiseno(deps)['E5']).toEqual([])
+    expect(diagnosticoDiseno(deps).find((l) => l.startsWith('diseño: E5'))).toBe(
+      'diseño: E5 (veto-e5-agrupado-agrupado-sin): descartada — diseno.profit_factor_min: valor 1.26, umbral >= 1.3',
+    )
+  })
+})
+
