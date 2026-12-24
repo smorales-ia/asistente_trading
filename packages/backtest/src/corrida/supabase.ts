@@ -113,6 +113,28 @@ export async function escribir(c: Cliente, ruta: string, que: string, cuerpo: un
   })
 }
 
+/**
+ * Como `escribir`, pero si la base responde 404 (la RPC todavía no existe: `supabase-deploy.yml` aplica la migración en
+ * paralelo, o PostgREST aún no recargó su caché de esquema) espera y reintenta, con las rondas y la pausa de
+ * `esperarEsquema`. Cualquier otro error corta de inmediato. Corrida 51639396332 (24-dic-2026): la firma llamó
+ * `refirmar_preregistro` 25 s antes de que la migración 0011 terminara de aplicarse.
+ */
+export async function escribirEsperandoRpc(c: Cliente, sleep: (ms: number) => Promise<void>, ruta: string, que: string, cuerpo: unknown): Promise<void> {
+  for (let ronda = 1; ronda <= RONDAS_ESQUEMA; ronda++) {
+    const r = await llamar(c, ruta, que, {
+      metodo: 'POST',
+      cuerpo: JSON.stringify(cuerpo),
+      extra: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    })
+    if (r.ok) return
+    if (r.status !== 404) throw new ErrorCorrida(`la base respondió ${r.status} al ${que}`)
+    if (ronda < RONDAS_ESQUEMA) await sleep(PAUSA_ESQUEMA_MS)
+  }
+  throw new ErrorCorrida(
+    `la base respondió 404 al ${que} durante ${RONDAS_ESQUEMA} rondas de ${PAUSA_ESQUEMA_MS / 1000} s (¿terminó supabase-deploy con la migración que la crea?); no se escribió nada`,
+  )
+}
+
 /** Tablas del backtest que deben estar en la base antes de firmar (migraciones 0003 a 0006). */
 export const TABLAS_ESQUEMA = ['preregistros', 'criterios', 'backtests', 'combinaciones'] as const
 export const RONDAS_ESQUEMA = 20

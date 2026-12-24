@@ -23,6 +23,7 @@ import {
   crearCliente,
   ErrorCorrida,
   escribir,
+  escribirEsperandoRpc,
   esperarColumna,
   esperarEsquema,
   fallo,
@@ -90,10 +91,11 @@ export async function ejecutarFirmar(o: OpcionesCorrida): Promise<Resultado> {
       }
       if (antes.oosCorrido && !refirma.rejuzgaFueraDeMuestra)
         return fallo(out, 'firmar: el fuera de muestra ya corrió con el pre-registro vigente y la re-firma no declara rejuzga_fuera_de_muestra; no se re-firma (RN-25)')
-      // La RPC y sus columnas las trae la migración 0010, que `supabase-deploy.yml` aplica en paralelo a este job.
-      await esperarColumna(cliente, o.sleep, 'preregistros', 'reemplaza_a')
+      // La RPC y sus columnas las traen las migraciones 0010 y 0011, que `supabase-deploy.yml` aplica en paralelo a este
+      // job: se espera la columna más nueva y, si la RPC aún responde 404 (caché de PostgREST), se reintenta.
+      await esperarColumna(cliente, o.sleep, 'preregistros', 'rejuzga_oos')
       const tag = tagDelDia(o.ahora())
-      await escribir(cliente, '/rest/v1/rpc/refirmar_preregistro', 'llamar refirmar_preregistro', {
+      await escribirEsperandoRpc(cliente, o.sleep, '/rest/v1/rpc/refirmar_preregistro', 'llamar refirmar_preregistro', {
         p_reemplaza_hash: refirma.reemplazaHash,
         p_canonical_hash: refirma.hash,
         p_contenido_md: refirma.contenidoMd,
