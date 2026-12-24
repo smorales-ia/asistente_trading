@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-24T23:50:00Z",
+  "paso": "recepcion",
+  "issue": 133,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar en este repo", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/README.md", "util": "parcial" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.3, §4.5, §3.6, §15 (por el mapa)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde está la lista de bloques de la tanda con una RF por bloque, si el §4.5 reparte RF-31 y RF-36 entre dos bloques",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md §4.5", "docs/brain/spec-mapa.md"]
+      }
+    ]
+  },
+  "items": []
+}
