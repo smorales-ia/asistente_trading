@@ -2,7 +2,7 @@
   "id": "132",
   "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
   "rama": "fabrica/132-radar-oportunidades-en-vivo",
-  "etapa": "recepcion",
+  "etapa": "spec",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -13,12 +13,192 @@
       "resultado": "iniciada (tanda)",
       "fecha": "2026-12-24T23:44:25.072Z",
       "sesion": "cse_019NUuk7oheHvJVviCjzFYTv"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-24T23:46:51.743Z",
+      "sesion": "cse_019NUuk7oheHvJVviCjzFYTv"
     }
   ],
   "tanda": {
     "fase": "specs",
-    "rfs": [],
+    "rfs": [
+      "RF-20",
+      "RF-25",
+      "RF-26",
+      "RF-21",
+      "RF-22",
+      "RF-23",
+      "RF-38",
+      "RF-24",
+      "RF-29",
+      "RF-31",
+      "RF-37",
+      "RF-28",
+      "RF-30",
+      "RF-27",
+      "RF-32",
+      "RF-33",
+      "RF-34",
+      "RF-35",
+      "RF-36",
+      "RF-39",
+      "INT-1"
+    ],
     "bloque_actual": 1,
-    "bloques": []
+    "bloques": [
+      {
+        "k": 1,
+        "nombre": "esquema del radar, RLS, RPC, Realtime",
+        "rfs": [
+          "RF-20",
+          "RF-25",
+          "RF-26"
+        ],
+        "base": true,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 2,
+        "nombre": "ingesta y detección",
+        "rfs": [
+          "RF-21",
+          "RF-22",
+          "RF-23",
+          "RF-38"
+        ],
+        "base": true,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 3,
+        "nombre": "guardián de reglas duras",
+        "rfs": [
+          "RF-24"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 4,
+        "nombre": "notificaciones y n8n: notificar, watchdog, error",
+        "rfs": [
+          "RF-29",
+          "RF-31",
+          "RF-37"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 5,
+        "nombre": "informe mensual y regla de pausa",
+        "rfs": [
+          "RF-28"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 6,
+        "nombre": "Pine v6 y paridad",
+        "rfs": [
+          "RF-30"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 7,
+        "nombre": "Claude redactor y set de evaluación",
+        "rfs": [
+          "RF-27"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 8,
+        "nombre": "IF-02: señales, posiciones, journal, sistema, parámetros",
+        "rfs": [
+          "RF-32",
+          "RF-33",
+          "RF-34",
+          "RF-35",
+          "RF-36"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 9,
+        "nombre": "despliegue a prd por Actions",
+        "rfs": [
+          "RF-39"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 10,
+        "nombre": "integración",
+        "rfs": [
+          "INT-1"
+        ],
+        "base": false,
+        "etapa": "spec",
+        "resultado": null,
+        "vueltas": 0,
+        "causa": null,
+        "commit": null,
+        "archivos": []
+      }
+    ]
   }
 }
