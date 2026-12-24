@@ -1,7 +1,7 @@
 -- pgTAP · 0010_refirmar_preregistro (RN-25 v1.2.6 · RN-44 · Spec §6.4 · ADR-013). Corre con `pnpm supabase test db`
 -- contra la base local (migraciones + semilla). Todo dentro de una transacción que se deshace al final.
 begin;
-select plan(17);
+select plan(18);
 
 select has_column('public', 'preregistros', 'reemplaza_a', 'C1 · preregistros.reemplaza_a existe');
 select col_type_is('public', 'preregistros', 'reemplaza_a', 'uuid', 'C1 · reemplaza_a es uuid');
