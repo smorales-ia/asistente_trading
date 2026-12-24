@@ -47,7 +47,15 @@ const ESPEJO_ACTIVOS = [
   'paso', 'valor_por_paso', 'minimo_nocional', 'margen_pct', 'permite_corto', 'session_close_utc', 'tasa_largo',
   'tasa_corto', 'tasa_revisada_el', 'tasa_fuente', 'no_visto',
 ] as const
-const UNICIDAD = 'estrategia_id,activo_id,timeframe,periodo,variante,params_hash'
+// El upsert resuelve por `codigo`, no por las seis columnas de `backtests_corrida_unica` (ADR-011). `backtests`
+// tiene dos reglas de unicidad: `codigo` (una columna) y ese índice, que además incluye `params_hash`. Cuando los
+// parámetros cambian —lo que pasa cada vez que se versionan, una vez al mes— el índice ve una corrida nueva y el
+// INSERT choca con `codigo`, que no está en el `on_conflict`: Postgres no lo resuelve y PostgREST responde 409.
+// Pasó en la corrida 51413661040 (23-dic-2026) al agregar E4 a params.yaml. Se resuelve por `codigo` porque todo el
+// resto del sistema ya trata el código como la identidad de la corrida y ya sobrescribe lo anterior: la URL de la
+// pantalla de detalle (`/backtest/corridas/[codigo]`, que consulta esperando una sola fila), las rutas del bucket
+// (`<codigo>/trades.csv`, con x-upsert) y la carpeta `results/<codigo>/`.
+const UNICIDAD = 'codigo'
 
 const fallo = (stdout: string, mensaje: string): Resultado => ({ codigo: 1, stdout, stderr: `subir: ${mensaje}\n` })
 

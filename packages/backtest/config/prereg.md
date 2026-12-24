@@ -6,7 +6,7 @@ del hash; lo calcula y lo escribe `pnpm backtest prereg` (RF-02). Si cambia cual
 el hash. La firma es el merge del PR de la Tanda 1 a `dev`: el workflow de la corrida llama `firmar_preregistro()` antes
 de cualquier bloque (RF-18), y la firma no se repite.
 
-canonical_hash: c063dcc704c03ac95da61799d937d6a2c3743c81a1811eec2cd1bd61b96daf35
+canonical_hash: e93b548f274122c59fd0ccf0014badf7669fb9691bfa68b6fd0b7c5b1c772a9d
 
 ## Reglas
 
@@ -33,8 +33,30 @@ Las reglas exactas son las de la Spec §5 con los valores de `params.yaml`; aqu�
 - **Dirección (RN-14):** largos y cortos en índices, oro y EUR/USD; BTC solo largos (spot).
 - **Costos y financiación (RN-15, RN-16):** el valor alto del rango de costos y las tasas de `instruments.yaml`.
 - **Indicadores (RN-18):** semilla Pine (EMA y RMA sembradas con la SMA; desviación poblacional en Bollinger).
-- **Estrategias (RN-20, RN-21, RN-22):** E1 pullback en tendencia, E2 ruptura con expansión de rango y E3 reversión en
-  rango, con los parámetros base de `params.yaml`; nunca parámetros por activo (RN-23).
+- **Estrategias (RN-20, RN-21, RN-22, RN-42):** E1 pullback en tendencia, E2 ruptura con expansión de rango **sin filtro de
+  extensión** (v1.2.4), E3 reversión en rango y E4 continuación tras pausa de volatilidad, con los parámetros base de
+  `params.yaml`; nunca
+  parámetros por activo (RN-23).
+- **E4 (RN-42), agregada el 23-dic-2026 por decisión de Sergio:** este pre-registro se firma de nuevo porque E4 entra
+  a `params.yaml`; el anterior (`prereg-2026-12-05`) queda cerrado con su resultado — ninguna de las tres primeras
+  aprobó el diseño. La hipótesis de E4 queda escrita **antes** de su primera corrida: en una tendencia ya establecida,
+  varias velas de rango estrecho son una pausa y no un cambio, así que la salida de esa pausa suele continuar la
+  tendencia. Sus valores (pausa de 3 a 6 velas, rango < 1,0 ATR, gatillo 0,1 ATR) se tomaron de los que ya usan E1 y
+  E3, **no** de probar cuál daba mejor resultado, y **no se reajustan según lo que dé la corrida**
+  ([ADR-010](../../../docs/brain/decisiones/ADR-010-e4-continuacion-tras-pausa-de-volatilidad.md)).
+- **E2 (RN-21): se retira el filtro de extensión, 23-dic-2026, decisión de Sergio.** Este pre-registro se firma de
+  nuevo porque cambia `params.yaml` (salen `e2.ema_extension` y `e2.extension_atr`). **La razón queda escrita antes de
+  la corrida y no se reajusta según su resultado.** El filtro medía la distancia del cierre a la EMA20, que es la media
+  de las mismas 20 velas cuyo máximo se acaba de romper: por construcción, un cierre que supera ese máximo está muy por
+  encima de su promedio, y la expansión lo aleja más. Con el umbral en 2 ATR rechazaba el 76,7 % de las velas que ya
+  habían pasado tendencia, ruptura y expansión, y la mediana de esa distancia (2,60 ATR) quedaba por encima del propio
+  umbral: rechazaba el caso típico de lo que E2 busca, no casos raros. **No se reemplazó por otro umbral**, porque
+  elegirlo mirando cuántas señales produce es lo que prohíbe RN-31. La función anti-persecución queda en el mecanismo
+  que ya existe: el stop de E2 se ancla al nivel roto, así que un cierre más alejado da un stop más amplio, que achica
+  el tamaño (RN-03) y, si supera el tope del activo, descarta la operación (RN-07) — medido sobre los fixtures, ese tope
+  descarta el 35,6 % de las rupturas, más de lo que el filtro retirado dejaba pasar (24,4 %). **Lo que esta corrida debe
+  responder es si la ventaja de E2 sobrevive al abrir el filtro:** las 93 operaciones que daban expectativa positiva son
+  las que el filtro dejaba pasar, y las nuevas son otra población, de la que no se sabe nada. Puede que no sobreviva.
 - **Períodos (RN-24):** diseño 2005-01-01 a 2018-12-31 (BTC 2017–2021); prueba 2019-01-01 a 2026-11-01, una sola
   corrida; no vistos: todo el histórico de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros.
 
@@ -46,7 +68,7 @@ Son los únicos grados de libertad, declarados de antemano. Se eligen en el dise
   in-sample por estrategia.
 - **Veto macro (RN-13):** con y sin veto (24 h antes de FOMC, CPI y NFP); si empeora el PF, se quita.
 - **Robustez (RN-28, RN-31):** las 6 variantes ±20 % de `params.robustez.variantes` (stop a 1,2 y 1,8 ATR; ATR de 12 y
-  16 velas; objetivo a 2,4R; filtro «sin tendencia» de E3 a 1,2 ATR), iguales para las tres estrategias; pasa o no pasa,
+  16 velas; objetivo a 2,4R; filtro «sin tendencia» de E3 a 1,2 ATR), iguales para las cuatro estrategias; pasa o no pasa,
   nunca se adopta una variante.
 
 ## Criterios

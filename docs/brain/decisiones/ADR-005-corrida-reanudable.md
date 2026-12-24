@@ -26,8 +26,13 @@ instruccion debe ser una regla».
    no invalidan nada) → la marca propia, al final: si una subida falla, el bloque queda sin marca y se rehace entero, nunca a medias. Un bloque que no
    produjo ninguna corrida también se marca, con la lista vacía.
 3. **`corrida automatica` se salta los bloques ya marcados** y baja sus `results/` para que los bloques siguientes y
-   el informe los encuentren en disco. `corrida manual --bloque <x>` no consulta las marcas: repetir ese bloque es lo
-   que se le pide, y deja la suya al terminar.
+   el informe los encuentren en disco. `corrida manual --bloque <x>` **no consulta la marca del bloque que se pide**
+   —repetirlo es lo que se le pide— pero sí las de los bloques **anteriores** en el orden de RN-26, y baja sus
+   `results/`: todos los requisitos (`veto` ← `gestion`, `robustez` ← `veto`, `no_vistos` ← `robustez`, `portafolio` y
+   `prueba` ← `no_vistos`) vienen antes, y el runner de Actions arranca con `results/` vacío. Sin eso, un
+   `corrida manual --bloque robustez` moría siempre en «el bloque robustez necesita el bloque veto en results/ y no
+   está» (corregido el 21-dic-2026; era además lo que SC-05 del plan de la Tanda 1 pedía desde el principio). El
+   bloque pedido deja su marca al terminar.
 4. **Un resultado solo se reusa si es del mismo trabajo,** y eso son tres huellas, no una: el `hashPrereg` de
    `config/` (RN-25), el sha256 del código que decide los números (`packages/backtest/src/**` y
    `packages/radar-core/src/**`, sin tests ni fixtures) y el sha256 del manifiesto de la descarga

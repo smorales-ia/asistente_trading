@@ -16,6 +16,12 @@ decisiones de la fábrica se llaman DF-nnn y viven en su propio cerebro (abajo).
 | [003](ADR-003-despertador-supabase-n8n.md) | El despertador de Supabase (`RD-despertador`) corre en el n8n de pruebas de la fábrica hasta que exista el del Radar: dos veces al día, consulta real con la clave publicable (desde el 8-dic-2026, solo `iapro-dev`) | 28-nov-2026 |
 | [004](ADR-004-dos-ambientes-dev-prd-sin-qa.md) | Dos ambientes, dev y prd: el Radar no tiene qa (`iapro-qa` queda sin uso; reemplaza los ambientes de ADR-001) | 8-dic-2026 |
 | [005](ADR-005-corrida-reanudable.md) | La corrida que se corta sigue desde donde quedó: cada bloque se guarda apenas termina y no se vuelve a correr (RO-01) | 18-dic-2026 |
+| [006](ADR-006-muestra-insuficiente-no-es-rechazo.md) | Una estrategia que no llegó al mínimo de operaciones no queda «descartada»: queda NO COMPROBABLE, y lo que se revisa son sus reglas | 22-dic-2026 |
+| [007](ADR-007-el-tope-de-stop-duplica-a-rn-03.md) | El tope de stop de RN-07 descarta operaciones que RN-03 declara ejecutables con riesgo de 1 % (propuesta: espera decisión de Sergio) | 22-dic-2026 |
+| [008](ADR-008-la-revision-no-tiene-salida.md) | La revisión por drawdown de 10 % no tiene salida posible y apaga la corrida para siempre: es el filtro más grande del backtest; el backtest la reanuda al 0,5 %, en vivo no cambia nada | 22-dic-2026 |
+| [009](ADR-009-e2-y-e3-no-generan-senales-suficientes.md) | E2 y E3 no están filtradas: casi no nacen (337 y 102 señales en catorce años contra 8.554 de E1), así que no pueden llegar a las 300 operaciones ni quitando todos los filtros (propuesta: espera decisión de Sergio) | 23-dic-2026 |
+| [010](ADR-010-e4-continuacion-tras-pausa-de-volatilidad.md) | E4 · Continuación tras pausa de volatilidad (RN-42): una estrategia nueva con tres condiciones, con su hipótesis escrita antes de la primera corrida y parámetros que no se reajustan según el resultado | 23-dic-2026 |
+| [011](ADR-011-upsert-de-backtests-por-codigo.md) | El upsert de `backtests` resuelve por `codigo` y no por el índice de seis columnas: la tabla tiene dos reglas únicas que no coinciden, y un cambio de parámetros hacía chocar el INSERT con la que el `on_conflict` no cubría (409) | 23-dic-2026 |
 
 ## Las decisiones de la fábrica (DF-nnn)
 

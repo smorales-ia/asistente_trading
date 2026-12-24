@@ -1,10 +1,11 @@
 // Tipos del motor de simulación (RF-05 · RF-06 · RF-07 · Spec §3.3). TypeScript puro, sin dependencias (RT-01):
 // lo importan el backtest y, en la Tanda 2, el radar (Spec §1.5 regla 2: lo que se opera es lo que se probó).
 // Las fechas son ISO-8601 en UTC (`2025-03-04T21:00:00Z`); los porcentajes van como número (1 = 1 %).
+import type { PoliticaRevision } from './escalera.ts'
 import type { VarianteGestion } from './gestion.ts'
 
 export type Direccion = 'largo' | 'corto'
-export type Estrategia = 'E1' | 'E2' | 'E3'
+export type Estrategia = 'E1' | 'E2' | 'E3' | 'E4'
 /** Clase del instrumento (RN-12 · RN-14 · RN-16). */
 export type Clase = 'indice' | 'oro' | 'plata' | 'forex' | 'cripto'
 /** Dirección frente al USD de una posición (RN-04 · S11): `contra` suma, `favor` resta, `null` no cuenta. */
@@ -150,6 +151,12 @@ export interface ConfigSimulacion {
   activos: readonly ActivoSimulado[]
   /** Variante de gestión de RN-09 (RF-06); por defecto `sin_be`. */
   varianteGestion?: VarianteGestion
+  /**
+   * Qué hace la escalera al caer en revisión por drawdown de 10 % (RN-02). Por defecto `detener`, que es lo que
+   * corresponde en vivo: el sistema se queda ahí hasta que Sergio revise. El backtest pide `reanudar` para no
+   * apagarse el día que toca −10 % (ADR-008).
+   */
+  alRevisar?: PoliticaRevision
   // RF-07: obligatorias, sin valor por defecto en el motor (salen de params.yaml).
   vetoMacro: boolean
   eventosMacro: readonly EventoMacro[]

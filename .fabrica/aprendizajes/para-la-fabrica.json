@@ -916,6 +916,54 @@
       ],
       "tarea": "2026-12-19-eventos-lectores",
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "node/url-pathname-en-windows",
+      "alcance": "plataforma:windows",
+      "resumen": "Una ruta sacada de new URL(...).pathname rompe en Windows (queda «C:\\C:\\…»): un script que corre en el PC de Windows usa fileURLToPath.",
+      "sintoma": "Un script de Node que solo corre en el PC (Windows) falló con ENOENT al crear una carpeta cuya ruta repetía la unidad, antes de salir a la red.",
+      "causa_raiz": "El script se escribió y se probó solo en Linux (nube y CI), donde .pathname es inocuo; su único destino real era Windows.",
+      "prevencion": "Una prueba que exige fileURLToPath y prohíbe «import.meta.url).pathname» en el script, más la aserción de que la corrida simulada no diga ENOENT.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-eventos-desde-el-pc.json",
+          "linea": 17
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-eventos-desde-el-pc.json",
+          "linea": 18
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-eventos-desde-el-pc.json",
+          "linea": 20
+        }
+      ],
+      "tarea": "2026-12-21-eventos-desde-el-pc",
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "brain/verificador-recorre-worktrees",
+      "alcance": "factory",
+      "resumen": "verificar-brain.mjs recorre .claude/worktrees/**: cada sesión con worktree deja el brain:check del PC en rojo y el ruido tapa los errores reales.",
+      "sintoma": "262 errores [enlace] en el PC, todos bajo .claude/worktrees/*; en el CI pasa porque el checkout es limpio. Sin los 7 worktrees ya mergeados quedaron 31, todos del único worktree activo.",
+      "causa_raiz": "La excepción del núcleo de la llave de tanda está escrita contra la ruta literal .claude/hooks/CLAUDE.md, así que la copia dentro de un worktree no la toma y sus citas a ADR de la fábrica salen como enlaces rotos.",
+      "prevencion": "El verificador no puede depender de cuántas sesiones haya abiertas: su resultado tiene que ser determinista (que ignore .claude/worktrees/**, ya pedido en smorales-ia/fabrica#60).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-brain-check-ciego.json",
+          "linea": 17
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-brain-check-ciego.json",
+          "linea": 18
+        },
+        {
+          "ruta": ".fabrica/sesiones/2026-12-21-brain-check-ciego.json",
+          "linea": 20
+        }
+      ],
+      "tarea": "2026-12-21-brain-check-ciego",
+      "version_fabrica": "1.1.15"
     }
   ]
 }

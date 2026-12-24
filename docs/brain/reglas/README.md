@@ -6,7 +6,8 @@ va [comandos](comandos.md) (FA-131); el resto, el del tema que vas a tocar.
 **Dos cerebros** (asesoría «dos cerebros», `docs/_planes/ASESORIA_DOS-CEREBROS-20261119.md`):
 - Las reglas **de la fábrica** se llaman FA-nn, viven en [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md),
   viajan con ella y se actualizan solas con cada versión. Aquí no se copian.
-- Las reglas **del proyecto** (RO-xx) viven aquí y solo aquí. Hoy hay una, RO-01 ([corrida](corrida.md)): el proyecto
+- Las reglas **del proyecto** (RO-xx) viven aquí y solo aquí. Hoy hay dos, RO-01 y RO-02, las dos en
+  [corrida](corrida.md): el proyecto
   partió el 17-nov-2026 sin reglas propias. Las 23 RO que se habían copiado de `if-ejecutiva` se borraron el 25-nov-2026 (fábrica 1.1.0) y cada
   cita pasó a su FA con el mismo número.
 - Una lección de alcance fábrica que aprenda este proyecto no se vuelve RO: el bibliotecario la manda al buzón de la
@@ -16,7 +17,7 @@ va [comandos](comandos.md) (FA-131); el resto, el del tema que vas a tocar.
 |---|---|
 | [comandos](comandos.md) | Datos del entorno (PC de Sergio, nube, CI): qué corre dónde, git, pnpm, Supabase CLI. Sin RO propias todavía |
 | [tests](tests.md) | Cómo se prueba este producto. Sin RO propias todavía |
-| [corrida](corrida.md) | La corrida del backtest y cualquier proceso largo: **RO-01** (se reanuda desde donde quedó) |
+| [corrida](corrida.md) | La corrida del backtest y cualquier proceso largo: **RO-01** (se reanuda desde donde quedó) · **RO-02** (cada cosa corre donde corresponde: Actions, el PC o una sesión) |
 
 ## Numeración
 

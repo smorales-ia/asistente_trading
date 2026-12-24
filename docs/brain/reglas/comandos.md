@@ -6,9 +6,11 @@ cerebro, [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md) (FA-16,
 
 **Datos del entorno** (hechos, no reglas):
 - **PC de Sergio:** Windows 11 + PowerShell 5.1 (sin `&&`; en la Bash del arnés sí). Git for Windows 2.56 en el PATH
-  con Git Credential Manager y la identidad `smorales-ia`; `gh` 2.x autenticado como `smorales-ia`. Node 22.23 y pnpm
-  9.15.9. **No hay Python** ni Deno. El navegador integrado de la app no copia con los botones «Copy» de Supabase ni
-  Doppler: Sergio copia con Ctrl+A / Ctrl+C (sin verificar en vivo desde 2026-11-17 · local · entorno-maquina).
+  con Git Credential Manager y la identidad `smorales-ia`; `gh` 2.104 autenticado como `smorales-ia`. Node 22.23.5 y
+  pnpm 9.15.9. **Sí hay Python 3.14**, pero solo como `python`: `python3` no existe (lo intercepta el atajo de la
+  Microsoft Store y falla pidiendo instalarlo). **No hay Deno** (verificado 2026-12-21 · local · entorno-maquina).
+- El navegador integrado de la app no copia con los botones «Copy» de Supabase ni Doppler: Sergio copia con
+  Ctrl+A / Ctrl+C (verificado 2026-11-17 · local · otro).
 - Lo que sí corre en el PC: `pnpm test:hooks`, `pnpm brain:check`, `pnpm spec:check`, `pnpm spec:mapa`,
   `node scripts/fabrica/config.mjs validar`, `node scripts/fabrica/manifiesto.mjs verificar`, `pnpm portabilidad:check`.
   `typecheck`, `lint`, `test`, `deno:check` y `build` corren en el gate de CI o en la nube (FA-46); mientras no haya
@@ -63,5 +65,14 @@ cerebro, [`.fabrica/brain/reglas.md`](../../../.fabrica/brain/reglas.md) (FA-16,
   por `node scripts/producto/bajar-eventos.mjs [fomc] [cpi] [nfp]`, que importa solo el módulo de eventos y corre con
   Node 22 en un repo recién clonado; después se commitean los `events/*.csv` como respaldo a mano
   (verificado 2026-12-19 · nube · corrida 50346043229).
+- **El 403 del BLS ya no mata la corrida: el respaldo del repo está lleno.** Desde el PC bajaron `fomc.csv` 193 filas,
+  `cpi.csv` y `nfp.csv` 263 cada uno (el informe del CPI de octubre de 2025 nunca se publicó: 2025 trae 11). Con esos
+  archivos versionados y la red **entera** bloqueada (403 en todo pedido, sin páginas en caché, como un clon recién
+  hecho en el runner), los tres eventos salen en **código 0** con el aviso «se usa el archivo del repo (respaldo a
+  mano)». Dos tests lo dejan fijo en el gate, para que un CSV corto se note acá y no un día después, cuando Sergio
+  dispara la corrida: los `events/*.csv` del repo tienen que pasar `validarEventos`, y la corrida con la red muerta
+  tiene que salir en verde (`packages/backtest/src/eventos/eventos.test.ts`). Lo que el PC necesitaba para poder
+  bajarlos: la raíz del script sale de `fileURLToPath`, porque `new URL(...).pathname` en Windows devuelve «/C:/...» y
+  la caché terminaba en «C:\C:\...» (verificado 2026-12-21 · local · PR 91).
 
 Numeración y forma de citar: [README](README.md).

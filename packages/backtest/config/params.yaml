@@ -87,12 +87,13 @@ e1:
 
 e2:
   ema_tendencia: 200                            # RN-21
-  ema_extension: 20                             # RN-21: |cierre − EMA20| ≤ 2 ATR
+  # Sin ema_extension ni extension_atr desde v1.2.4 (decisión de Sergio del 23-dic-2026): el filtro de extensión medía
+  # la distancia a la EMA20, la media de las mismas 20 velas cuyo máximo se acaba de romper, y contradecía la ruptura.
+  # Lo anti-persecución lo cumple el stop anclado al nivel roto más el tope de RN-07 (Spec §5.2 · RN-21).
   ruptura_velas:
     1d: 20                                      # RN-21
     4h: 120                                     # RN-21
   expansion_atr: 1.2                            # RN-21
-  extension_atr: 2                              # RN-21
   sesion_4h_utc: ["07:00", "21:00"]             # RN-21: vela de señal 4h entre 07:00 y 21:00 UTC; BTC sin filtro
 
 e3:
@@ -107,6 +108,12 @@ e3:
   pendiente_ema50_velas: 10                     # RN-22
   pendiente_ema50_atr: 0.5                      # RN-22
   salida_velas: 15                              # RN-22
+
+e4:
+  ema: [50, 200]                                # RN-42: la misma tendencia de E1 (RN-20), sin la EMA20
+  pausa_min_velas: 3                            # RN-42: igual que el mínimo del tramo de E1, que es 1..5
+  pausa_max_velas: 6                            # RN-42
+  pausa_rango_atr: 1.0                          # RN-42: rango de la vela < 1,0 × ATR(14); el inverso de la expansión de E2 (1,2)
 
 periodos:
   diseno: ["2005-01-01", "2018-12-31"]          # RN-24: in-sample

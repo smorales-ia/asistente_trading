@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { leerConfiguracion } from '../config.ts'
 import {
   agrupar,
+  diagnosticoDiseno,
   pfPorCombinacion,
   varianteGestionElegida,
   vetoElegido,
@@ -16,9 +17,9 @@ import {
 
 // RF-10 · C4, C5, C7, C8, C10 (evaluación de no vistos) y C25.
 // Contrato de la API que fija este test (la spec no nombra las funciones; todas síncronas, leen `results/`):
-//   varianteGestionElegida(results, params): { E1, E2, E3 → variante }
-//   vetoElegido(results): { E1, E2, E3 → boolean }
-//   vivasTrasDiseno({ results, params, criterios, clasificar }): { E1, E2, E3 → ['spx-1d', …] }
+//   varianteGestionElegida(results, params): { E1..E4 → variante }
+//   vetoElegido(results): { E1..E4 → boolean }
+//   vivasTrasDiseno({ results, params, criterios, clasificar }): { E1..E4 → ['spx-1d', …] }
 //   vivasTrasRobustez({ results, params, criterios, clasificar }, vivas): igual
 //   vivasTrasNoVistos({ results, params, criterios, clasificar }, vivas): igual (busca `no_vistos-<e>-*` en results)
 //   agrupar(codigos, results, { calcularMetricas? }?): Metricas   (params: <raíz>/config/params.yaml, raíz = dirname(results))
@@ -101,7 +102,8 @@ describe('elecciones entre bloques', () => {
       sembrar(results, `veto-${e}-agrupado-agrupado-con`, { estrategia_id: e.toUpperCase(), periodo: 'veto', variante: 'con', veto_macro: true, profit_factor: con })
       sembrar(results, `veto-${e}-agrupado-agrupado-sin`, { estrategia_id: e.toUpperCase(), periodo: 'veto', variante: 'sin', veto_macro: false, profit_factor: sin })
     }
-    expect(vetoElegido(results)).toEqual({ E1: false, E2: true, E3: true })
+    // E4 (RN-42) no tiene corridas sembradas en este caso: sale con el valor por defecto.
+    expect(vetoElegido(results)).toEqual({ E1: false, E2: true, E3: true, E4: true })
   })
 
   it('C7 · vivas tras el diseño', () => {
@@ -130,6 +132,74 @@ describe('elecciones entre bloques', () => {
     expect([...(vivas['E1'] as string[])].sort()).toEqual(['ndx-1d', 'spx-1d', 'xauusd-1d'])
     expect(vivas['E2']).toEqual([])
     expect(vivas['E3']).toEqual([])
+  })
+
+  it('el diagnóstico del diseño dice, por estrategia, por qué pasó o por qué no', () => {
+    const { results } = raiz()
+    const e1 = opsConPf(pfs({ 'spx-1d': 1.2, 'spx-4h': 0.9, 'ndx-1d': 1.0, 'xauusd-1d': 1.5 }))
+    const e3 = opsConPf(pfs({ 'spx-1d': 1.1, 'ndx-4h': 1.2 }))
+    const e2 = opsConPf(pfs({ 'spx-1d': 1.5, 'ndx-1d': 1.5, 'xauusd-1d': 1.5 }))
+    const base = { periodo: 'veto' }
+    sembrar(results, 'veto-e1-agrupado-agrupado-con', { ...base, estrategia_id: 'E1', variante: 'con', profit_factor: 1.3 }, e1)
+    sembrar(results, 'veto-e1-agrupado-agrupado-sin', { ...base, estrategia_id: 'E1', variante: 'sin', veto_macro: false, profit_factor: 1.35 }, e1)
+    sembrar(results, 'veto-e2-agrupado-agrupado-con', { ...base, estrategia_id: 'E2', variante: 'con', profit_factor: 1.3 }, e2)
+    sembrar(results, 'veto-e2-agrupado-agrupado-sin', { ...base, estrategia_id: 'E2', variante: 'sin', veto_macro: false, profit_factor: 1.3 }, e2)
+    sembrar(results, 'veto-e3-agrupado-agrupado-con', { ...base, estrategia_id: 'E3', variante: 'con', profit_factor: 1.4 }, e3)
+    sembrar(results, 'veto-e3-agrupado-agrupado-sin', { ...base, estrategia_id: 'E3', variante: 'sin', veto_macro: false, profit_factor: 1.35 }, e3)
+
+    const clasificar = (fila: Record<string, unknown>) => {
+      const aprobada = fila['codigo'] === 'veto-e1-agrupado-agrupado-sin' || fila['codigo'] === 'veto-e3-agrupado-agrupado-con'
+      return { clasificacion: aprobada ? 'aprobada' : 'descartada', motivo: aprobada ? [] : ['profit_factor: 1,30, umbral >= 1,3', 't_stat: 1,10, umbral >= 2'] }
+    }
+    const lineas = diagnosticoDiseno({ results, params: PARAMS, criterios: CRITERIOS, clasificar })
+
+    // Cuatro estrategias desde RN-42: E4 no tiene corridas sembradas y su línea lo dice.
+    expect(lineas).toHaveLength(4)
+    // E1 aprobada y con los 3 activos que pide `diseno.activos_pf_1_min`.
+    expect(lineas[0]).toContain('diseño: E1 (veto-e1-agrupado-agrupado-sin): aprobada, pasa con 3 de 3 activos con PF ≥ 1')
+    expect(lineas[0]).toContain('(combinaciones: spx-1d, ndx-1d, xauusd-1d)')
+    // E2 ni siquiera aprobó: el log lleva los motivos tal como los dio la clasificación.
+    expect(lineas[1]).toBe(
+      'diseño: E2 (veto-e2-agrupado-agrupado-con): descartada — profit_factor: 1,30, umbral >= 1,3; t_stat: 1,10, umbral >= 2',
+    )
+    // E3 aprobó pero se queda corta de activos: 2 de 3.
+    expect(lineas[2]).toContain('diseño: E3 (veto-e3-agrupado-agrupado-con): aprobada, no pasa con 2 de 3 activos')
+  })
+
+  it('con muestra corta el diagnóstico dice NO COMPROBABLE, no «descartada»', () => {
+    const { results } = raiz()
+    const ops = opsConPf(pfs({ 'spx-1d': 1.2, 'ndx-1d': 1.1 }))
+    const base = { periodo: 'veto' }
+    for (const e of ['e1', 'e2', 'e3'])
+      for (const v of ['con', 'sin'])
+        sembrar(results, `veto-${e}-agrupado-agrupado-${v}`, { ...base, estrategia_id: e.toUpperCase(), variante: v, veto_macro: v === 'con', profit_factor: 1.1, operaciones: e === 'e1' ? 35 : 400 }, ops)
+
+    const clasificar = () => ({ clasificacion: 'descartada', motivo: ['diseno.operaciones_min: valor 35, umbral >= 300'] })
+    const lineas = diagnosticoDiseno({ results, params: PARAMS, criterios: CRITERIOS, clasificar })
+
+    // E1 tiene 35 operaciones de 300: no se puede afirmar que falle.
+    expect(lineas[0]).toContain('NO COMPROBABLE — solo 35 operaciones de las 300 que pide el diseño')
+    expect(lineas[0]).not.toContain(': descartada —')
+    // E2 y E3 tienen muestra de sobra: su rechazo sí es un rechazo.
+    expect(lineas[1]).toContain(': descartada —')
+    expect(lineas[1]).not.toContain('NO COMPROBABLE')
+    expect(lineas[2]).toContain(': descartada —')
+  })
+
+  it('el diagnóstico avisa cuando falta la corrida de veto en results/', () => {
+    const { results } = raiz()
+    const lineas = diagnosticoDiseno({
+      results,
+      params: PARAMS,
+      criterios: CRITERIOS,
+      clasificar: () => ({ clasificacion: 'aprobada', motivo: [] }),
+    })
+    expect(lineas).toEqual([
+      'diseño: E1 (veto-e1-agrupado-agrupado-con): sin corrida de veto en results/; no se pudo juzgar',
+      'diseño: E2 (veto-e2-agrupado-agrupado-con): sin corrida de veto en results/; no se pudo juzgar',
+      'diseño: E3 (veto-e3-agrupado-agrupado-con): sin corrida de veto en results/; no se pudo juzgar',
+      'diseño: E4 (veto-e4-agrupado-agrupado-con): sin corrida de veto en results/; no se pudo juzgar',
+    ])
   })
 
   it('C8 · robustez pasa o no pasa en las 6 variantes', () => {

@@ -7,7 +7,7 @@
 //     en el orden de `agrupar` (por salida y, a igual salida, por combinación); `portafolio` simula todas juntas sobre el
 //     portafolio de RF-05 (RN-04).
 import { join } from 'node:path'
-import { atr, calcularMetricas, e1, e2, e3, ema, rsi, simular } from 'radar-core'
+import { atr, calcularMetricas, e1, e2, e3, e4, ema, rsi, simular } from 'radar-core'
 import type {
   ActivoSimulado,
   ConfigSimulacion,
@@ -51,6 +51,13 @@ export interface ResultadoCorrida {
   operaciones: OperacionDetallada[]
   saltadas: Saltada[]
   metricas: Metricas
+  /**
+   * Una fila por combinación: cuántas señales descartó el tope de stop (ADR-007). Diagnóstico, no afecta nada.
+   * Opcional porque un motor inyectado en un test no tiene por qué calcularlo.
+   */
+  tope?: DescarteTope[]
+  /** Dónde se perdieron las señales de esta corrida. Diagnóstico; no afecta métricas ni decisiones. */
+  embudo?: Embudo
 }
 
 /** La forma de `e1`, `e2` y `e3` de radar-core. */
@@ -74,7 +81,7 @@ export interface OpcionesCorrida {
   cache?: Map<string, Vela[]>
 }
 
-const ESTRATEGIAS_REALES: Record<Estrategia, FnEstrategia> = { E1: e1, E2: e2, E3: e3 }
+const ESTRATEGIAS_REALES: Record<Estrategia, FnEstrategia> = { E1: e1, E2: e2, E3: e3, E4: e4 }
 
 const valor = (serie: readonly number[], i: number): number | null => {
   const v = serie[i]
@@ -88,6 +95,35 @@ interface Preparada {
   senales: Map<number, Senal>
   activo: ActivoSimulado
   indicadores: (i: number) => Indicadores
+  tope: DescarteTope
+}
+
+/**
+ * Cuántas señales descartó el tope de stop de RN-07 en esta combinación, del período de la corrida
+ * ([ADR-007](../../../../docs/brain/decisiones/ADR-007-el-tope-de-stop-duplica-a-rn-03.md)). Solo cuenta: la
+ * estrategia corre con el tope real y el sistema se comporta igual que siempre. Con `pct` en `null` (cripto spot,
+ * sin tope) no hay nada que contar y `sin_tope` repite `con_tope`.
+ */
+/**
+ * El embudo de una corrida: de las señales que entraron, cuántas murieron en cada regla del motor y cuántas
+ * llegaron a ser operación. El motor ya devuelve `rechazadas` y `saltadas` con su motivo; el backtest las tiraba,
+ * así que ningún informe decía dónde se pierden las señales (ADR-007, mismo vacío que el tope de stop).
+ */
+export interface Embudo {
+  /** Señales del período que pasaron el tope: la entrada del embudo. */
+  senales: number
+  /** Motivo de `MotivoRechazo` o de `MotivoSaltada` → cuántas. Los `cluster_<id>` se agrupan en `cluster`. */
+  motivos: Record<string, number>
+  /** Las que llegaron a operación cerrada. */
+  operaciones: number
+}
+
+export interface DescarteTope {
+  activo: string
+  timeframe: Timeframe
+  pct: number | null
+  con_tope: number
+  sin_tope: number
 }
 
 function preparar(
@@ -106,10 +142,26 @@ function preparar(
   const todas = c.timeframe === '1d' ? estrategia(velas, p, ie, c.timeframe) : estrategia(velas, p, ie, c.timeframe, diarias)
 
   // Filtro de período por la fecha UTC del cierre de la vela de señal.
-  const senales = new Map<number, Senal>()
-  for (const s of todas) {
+  const delPeriodo = (s: Senal): boolean => {
     const dia = s.tiempoCierreUtc.slice(0, 10)
-    if (dia >= c.fecha_inicio && dia <= c.fecha_fin) senales.set(s.indice, s)
+    return dia >= c.fecha_inicio && dia <= c.fecha_fin
+  }
+  const senales = new Map<number, Senal>()
+  for (const s of todas) if (delPeriodo(s)) senales.set(s.indice, s)
+
+  // Diagnóstico de ADR-007: la misma estrategia sin el tope, solo para contar. No entra a la simulación.
+  const sinTope = ie.stopTopePct === null
+    ? senales.size
+    : (c.timeframe === '1d'
+        ? estrategia(velas, p, { ...ie, stopTopePct: null }, c.timeframe)
+        : estrategia(velas, p, { ...ie, stopTopePct: null }, c.timeframe, diarias)
+      ).filter(delPeriodo).length
+  const tope: DescarteTope = {
+    activo: c.activo,
+    timeframe: c.timeframe,
+    pct: ie.stopTopePct,
+    con_tope: senales.size,
+    sin_tope: sinTope,
   }
   const { ema50, atr14 } = seriesGestion(velas, diarias, c.timeframe, params)
   const activo: ActivoSimulado = {
@@ -138,7 +190,7 @@ function preparar(
       atr14: valor(series.atr14, i),
     }
   }
-  return { c, id, velas, senales, activo, indicadores }
+  return { c, id, velas, senales, activo, indicadores, tope }
 }
 
 function opcionesVetosCorrida(params: Yaml, vetoMacro: boolean, dirEventos: string): Omit<ConfigSimulacion, 'capitalInicial' | 'activos'> {
@@ -161,12 +213,15 @@ function simularGrupo(
   params: Yaml,
   o: OpcionesCorrida,
   capitalInicial: number,
-): { operaciones: OperacionDetallada[]; saltadas: Saltada[] } {
+): { operaciones: OperacionDetallada[]; saltadas: Saltada[]; motivos: Record<string, number> } {
   const motor = o.motor ?? simular
   const config: ConfigSimulacion = {
     capitalInicial,
     activos: grupo.map((g) => g.activo),
     varianteGestion: corrida.variante_gestion as VarianteGestion,
+    // El backtest no tiene a nadie que revise: sin esto la corrida se apaga el día que toca −10 % y los años
+    // siguientes no se miden (ADR-008). En vivo el radar no pasa esta opción y la revisión sigue siendo de Sergio.
+    alRevisar: 'reanudar',
     ...opcionesVetosCorrida(params, corrida.veto_macro, join(o.raiz, 'events')),
   }
   const r = motor(config)
@@ -190,7 +245,13 @@ function simularGrupo(
     return { ...op, activo: g.c.activo, timeframe: g.c.timeframe, senal, capitalAntes, indicadores: g.indicadores(senal.indice) }
   })
   const saltadas = r.saltadas.map((s) => ({ ...s, activo: (porId.get(s.activo) as Preparada).c.activo }))
-  return { operaciones, saltadas }
+  // Un `cluster_<id>` por clúster inflaría la lista: todos cuentan como «cluster» (RN-04).
+  const motivos: Record<string, number> = {}
+  for (const x of [...r.rechazadas, ...r.saltadas]) {
+    const k = x.motivo.startsWith('cluster_') ? 'cluster' : x.motivo
+    motivos[k] = (motivos[k] ?? 0) + 1
+  }
+  return { operaciones, saltadas, motivos }
 }
 
 /** Corre una corrida del plan (RF-10). Sincrónica y determinista (RNF-02). */
@@ -222,5 +283,12 @@ export function correrCorrida(corrida: CorridaPlan, o: OpcionesCorrida): Resulta
     semilla: est['semilla'] as number,
     remuestreos: est['remuestreos'] as number,
   })
-  return { operaciones, saltadas, metricas }
+  const motivos: Record<string, number> = {}
+  for (const p of partes) for (const [k, n] of Object.entries(p.motivos)) motivos[k] = (motivos[k] ?? 0) + n
+  const embudo: Embudo = {
+    senales: preparadas.reduce((a, x) => a + x.tope.con_tope, 0),
+    motivos,
+    operaciones: operaciones.length,
+  }
+  return { operaciones, saltadas, metricas, tope: preparadas.map((x) => x.tope), embudo }
 }

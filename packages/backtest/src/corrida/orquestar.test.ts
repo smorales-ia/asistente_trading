@@ -76,6 +76,10 @@ interface Opciones {
   responder?: Responder
   /** Qué hace el doble de `ejecutar` con cada orden; devuelve el código (0 por defecto). */
   ejecutar?: (a: string[]) => number | undefined
+  /** Doble de lo que en la CLI escribe en stdout apenas pasa cada tramo. */
+  registrar?: (tramo: string) => void
+  /** Reloj del doble. Por defecto no avanza: cada bloque mide 0 y el log queda determinista. */
+  ahora?: () => Date
 }
 
 async function correr(argv: string[], o: Opciones = {}, env?: Record<string, string | undefined>) {
@@ -102,12 +106,13 @@ async function correr(argv: string[], o: Opciones = {}, env?: Record<string, str
     return o.ejecutar?.([...a]) ?? 0
   })
   const r = await ejecutarCorrida({
+    ...(o.registrar ? { registrar: o.registrar } : {}),
     argv,
     raiz,
     env: env ?? { SUPABASE_URL: URL_BASE, SUPABASE_SECRET_KEY: CLAVE, GITHUB_OUTPUT: salidaGh, GITHUB_SERVER_URL: 'https://github.example', GITHUB_REPOSITORY: 'org/repo', GITHUB_RUN_ID: '123' },
     fetch: fetchDoble as unknown as typeof fetch,
     sleep,
-    ahora: () => new Date('2026-11-27T03:00:00Z'),
+    ahora: o.ahora ?? (() => new Date('2026-11-27T03:00:00Z')),
     ejecutar,
   })
   return { r, fetchDoble, ejecutar }
@@ -118,6 +123,24 @@ const puerta1 = (): boolean => existsSync(join(raiz, 'results', 'puerta1.md'))
 const subidas = (): string[][] => ejecutadas.filter((a) => a[0] === 'subir')
 /** Línea de log que deja cada bloque al quedar guardado en el bucket (RO-01). */
 const guardado = (bloque: string, n: number): string => `reanudar: el bloque ${bloque} quedó guardado en el bucket datos-mercado (${n} corrida(s))\n`
+/** Línea de log con lo que tardó un bloque (RF-10). Con el reloj quieto del doble, todos miden 0,0 min. */
+const duro = (bloque: string, min = '0,0'): string => `corrida: el bloque ${bloque} corrió en ${min} min\n`
+/**
+ * Reloj que avanza `minutosPorLlamada` en cada consulta. Como el salto es parejo, cada bloque mide exactamente eso: la
+ * duración sale de dos consultas seguidas (antes y después de `correr`), y la tercera —la hora de la marca— solo corre
+ * el reloj para el bloque siguiente.
+ */
+function relojQueAvanza(minutosPorLlamada: number): () => Date {
+  let t = Date.parse('2026-11-27T03:00:00Z')
+  return () => {
+    const ahora = new Date(t)
+    t += minutosPorLlamada * 60_000
+    return ahora
+  }
+}
+/** Línea de log que anuncia cada sub-paso ANTES de correrlo: el paso grande del workflow es uno solo. */
+const empieza = (que: string): string => `corrida: empieza ${que}\n`
+const empiezaBloque = (bloque: string): string => empieza(`el bloque ${bloque}`)
 /** Marcas de bloque que la corrida escribió en el bucket, en orden. */
 const marcas = (): string[] => llamadas.filter((l) => l.metodo === 'POST' && l.url.includes('/corridas/') && l.url.includes('/bloques/')).map((l) => l.url)
 
@@ -175,16 +198,12 @@ describe('corrida automatica y manual', () => {
     // el log del camino feliz, tramo por tramo y en orden: `anotar` no lo cambió
     expect(r.stdout).toBe(
       'datos: 2 archivo(s) bajados del bucket datos-mercado\n' +
-        guardado('base', 2) +
-        guardado('gestion', 0) +
-        guardado('veto', 0) +
-        guardado('sesgo', 0) +
-        guardado('robustez', 0) +
-        guardado('no_vistos', 0) +
-        guardado('portafolio', 0) +
-        guardado('prueba', 1) +
+        BLOQUES.map((b, i) => empiezaBloque(b) + duro(b) + guardado(b, i === 0 ? 2 : b === 'prueba' ? 1 : 0)).join('') +
+        'matriz: 0,0 min\n' +
         `bloques corridos: ${BLOQUES.join(', ')}\n` +
         'corridas subidas: 3\n' +
+        empieza('el informe') +
+        empieza('decidir') +
         'puerta1: results/puerta1.md listo para el issue «Puerta 1»\n',
     )
   })
@@ -344,7 +363,7 @@ describe('corrida automatica y manual', () => {
     const { r } = await correr(['manual', '--bloque', 'gestion'], { ejecutar: (a) => (a[0] === 'correr' ? 1 : undefined) })
     expect(r.codigo).toBe(1)
     expect(r.stderr).toContain('correr --bloque gestion')
-    expect(r.stdout).toBe('datos: 2 archivo(s) bajados del bucket datos-mercado\n')
+    expect(r.stdout).toBe('datos: 2 archivo(s) bajados del bucket datos-mercado\n' + empiezaBloque('gestion'))
   })
 
   it('C12 · corrida manual de un bloque', async () => {
@@ -358,9 +377,18 @@ describe('corrida automatica y manual', () => {
     expect(ejecutadas).toEqual([['verificar-datos'], ['velas'], ['correr', '--bloque', 'gestion'], ['subir', 'run-g1']])
     expect(puerta1()).toBe(false)
     // el log del camino feliz, tramo por tramo y en orden: `anotar` no lo cambió
-    expect(r.stdout).toBe('datos: 2 archivo(s) bajados del bucket datos-mercado\n' + guardado('gestion', 1) + 'bloques corridos: gestion\ncorridas subidas: 1\n')
-    // `manual` repite el bloque a propósito: no consulta las marcas, aunque sí deja la suya
-    expect(llamadas.some((l) => l.metodo === 'GET' && l.url.includes('/bloques/'))).toBe(false)
+    expect(r.stdout).toBe(
+      'datos: 2 archivo(s) bajados del bucket datos-mercado\n' +
+        empiezaBloque('gestion') +
+        duro('gestion') +
+        guardado('gestion', 1) +
+        'matriz: 0,0 min\nbloques corridos: gestion\ncorridas subidas: 1\n',
+    )
+    // `manual` repite el bloque a propósito: nunca consulta SU marca, aunque sí deja la suya. Las de los bloques
+    // anteriores sí las consulta: son sus requisitos y en el runner `results/` llega vacío.
+    expect(llamadas.filter((l) => l.metodo === 'GET' && l.url.includes('/bloques/')).map((l) => l.url)).toEqual([
+      `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/base.json`,
+    ])
     expect(marcas()).toEqual([`${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/gestion.json`])
 
     for (const argv of [['manual', '--bloque', 'guardian'], ['manual', '--bloque', 'todo'], ['manual']]) {
@@ -372,6 +400,182 @@ describe('corrida automatica y manual', () => {
       expect(fetchDoble).not.toHaveBeenCalled()
       expect(ejecutar).not.toHaveBeenCalled()
     }
+  })
+
+  // Lo que un test con dobles NO ve: en Actions el runner llega con `results/` vacío, así que `manual` de un bloque que
+  // depende de otro moría siempre en «necesita el bloque … en results/ y no está» (eso lo decide `correr`, que aquí es
+  // un doble). Ahora baja del bucket los bloques anteriores —sus requisitos— y nunca el que se pide.
+  it('RO-01 · una corrida manual baja del bucket los bloques anteriores, nunca el que se repite', async () => {
+    const previo = '{"veto":true}'
+    const marcaVeto = JSON.stringify({
+      bloque: 'veto',
+      hash_prereg: await hashPrereg(join(raiz, 'config')),
+      huella_codigo: huellaCodigo(raiz),
+      huella_datos: sha256(MANIFIESTO),
+      corridas: ['veto-e1-gspc-1d-0'],
+      archivos: { 'veto-e1-gspc-1d-0': { 'metrics.json': sha256(previo) } },
+      commit: 'abc1234',
+      terminado_en: '2026-12-18T19:00:00Z',
+    })
+    const { r } = await correr(['manual', '--bloque', 'robustez'], {
+      responder: (url, metodo) => {
+        if (metodo === 'GET' && url === `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/veto.json`) return new Response(marcaVeto, { status: 200 })
+        if (metodo === 'GET' && url === `${OBJETOS}/corridas/${FILA_FIRMADA.id}/results/veto-e1-gspc-1d-0/metrics.json`) {
+          return new Response(previo, { status: 200 })
+        }
+        return undefined
+      },
+      ejecutar: (a) => {
+        if (a[0] === 'correr' && a[2] === 'robustez') crearCorrida('robustez-e1-gspc-1d-0')
+        return undefined
+      },
+    })
+    expect(r.codigo).toBe(0)
+    // el requisito quedó en results/, que es lo que `correr --bloque robustez` necesita de verdad
+    expect(existsSync(join(raiz, 'results', 'veto-e1-gspc-1d-0', 'metrics.json'))).toBe(true)
+    expect(r.stdout).toContain('el bloque veto ya estaba corrido')
+    // consultó los anteriores en el orden de RN-26 y NO la marca del bloque que se repite
+    expect(llamadas.filter((l) => l.metodo === 'GET' && l.url.includes('/bloques/')).map((l) => l.url)).toEqual(
+      ['base', 'gestion', 'veto', 'sesgo'].map((b) => `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/${b}.json`),
+    )
+    // y el bloque pedido se corrió igual y subió lo suyo
+    expect(ejecutadas).toContainEqual(['correr', '--bloque', 'robustez'])
+    expect(subidas()).toEqual([['subir', 'robustez-e1-gspc-1d-0']])
+  })
+
+  // Lo que un test con dobles tampoco veía: un bloque que se rehace REESCRIBE sus carpetas de `results/`, así que no
+  // aparecen como nuevas. Con la diferencia de carpetas sola no se subía nada y la marca quedaba con cero corridas, y
+  // la corrida siguiente se saltaba el bloque sin bajar nada: los que dependen de él se quedaban sin requisito.
+  it('RO-01 · un bloque que se rehace encima de lo restaurado igual sube sus corridas', async () => {
+    const previo = '{"veto":true}'
+    const RUN = 'veto-e1-gspc-1d-0'
+    const marcaVeto = JSON.stringify({
+      bloque: 'veto',
+      hash_prereg: await hashPrereg(join(raiz, 'config')),
+      huella_codigo: huellaCodigo(raiz),
+      huella_datos: sha256(MANIFIESTO),
+      corridas: [RUN],
+      archivos: { [RUN]: { 'metrics.json': sha256(previo) } },
+      commit: 'abc1234',
+      terminado_en: '2026-12-18T19:00:00Z',
+    })
+    const { r } = await correr(AUTO, {
+      // Hay marca viva de `veto` pero no de `gestion`: al rehacerse gestion, veto caduca y se rehace en esta corrida.
+      responder: (url, metodo) => {
+        if (metodo === 'GET' && url === `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/veto.json`) return new Response(marcaVeto, { status: 200 })
+        if (metodo === 'GET' && url === `${OBJETOS}/corridas/${FILA_FIRMADA.id}/results/${RUN}/metrics.json`) return new Response(previo, { status: 200 })
+        return undefined
+      },
+      ejecutar: (a) => {
+        // `correr --bloque veto` reescribe la MISMA carpeta que se acababa de restaurar (el código es determinista).
+        if (a[0] === 'correr' && a[2] === 'veto') crearCorrida(RUN)
+        return corridasDeC10(a)
+      },
+    })
+    expect(r.codigo).toBe(0)
+    expect(ejecutadas).toContainEqual(['correr', '--bloque', 'veto'])
+    // la corrida rehecha se subió a la base aunque su carpeta ya estuviera en disco
+    expect(subidas()).toContainEqual(['subir', RUN])
+    // y la marca de veto no salió diciendo «cero corridas»
+    expect(r.stdout).toContain(guardado('veto', 1))
+  })
+
+  // Lo que un test con dobles no veía porque nadie le daba el valor que arma Actions: `backtest-corrida.yml` compone
+  // `SUPABASE_URL` como `https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co`. Si ese secreto falta, la variable no
+  // queda vacía: queda `https://.supabase.co` y pasaba el control de variables, para morir mucho después con un error
+  // de red que no nombra al secreto. Vale para las dos subórdenes, y antes de tocar nada.
+  it('RF-18 · un secreto que falta en el environment se dice al empezar, no a mitad de camino', async () => {
+    const env = { SUPABASE_URL: 'https://.supabase.co', SUPABASE_SECRET_KEY: CLAVE }
+    for (const argv of [AUTO, ['manual', '--bloque', 'base']]) {
+      llamadas = []
+      ejecutadas = []
+      const { r, fetchDoble, ejecutar } = await correr(argv, {}, env)
+      expect(r.codigo, argv.join(' ')).toBe(1)
+      expect(r.stderr).toContain('SUPABASE_PROJECT_REF')
+      expect(fetchDoble).not.toHaveBeenCalled()
+      expect(ejecutar).not.toHaveBeenCalled()
+    }
+    // gemelo de presencia: con la URL completa sí arranca
+    const { ejecutar } = await correr(['manual', '--bloque', 'base'], {}, { SUPABASE_URL: URL_BASE, SUPABASE_SECRET_KEY: CLAVE })
+    expect(ejecutar).toHaveBeenCalled()
+  })
+
+  // RF-10 pide que la matriz completa corra en menos de 10 minutos en el runner, y nunca se había medido: ninguna
+  // corrida llegó a los bloques en Actions. Ahora cada bloque se mide y hay tope duro, revisado DESPUÉS de guardar, así
+  // que lo avanzado no se pierde (RO-01). Un proceso congelado no lo ataja esto: eso es el timeout del job.
+  it('RF-10 · la matriz que se pasa del tope corta sin perder lo ya guardado', async () => {
+    // 10 min por bloque: a los 6 lleva justo el tope y recién el séptimo lo pasa.
+    const { r } = await correr(AUTO, { ejecutar: corridasDeC10, ahora: relojQueAvanza(10) })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('la matriz lleva 70,0 min y el tope es 60,0 min')
+    expect(r.stderr).toContain('RF-10 pide menos de 10,0 min')
+    // dice después de cuál bloque cortó y que lo guardado sigue sirviendo
+    expect(r.stderr).toContain('se detuvo después del bloque portafolio')
+    expect(r.stderr).toContain('la corrida siguiente sigue desde ahí')
+    // no siguió con prueba, ni con el informe ni la decisión
+    expect(ejecutadas).not.toContainEqual(['correr', '--bloque', 'prueba'])
+    expect(ejecutadas.some((a) => ['informe', 'decidir'].includes(a[0] as string))).toBe(false)
+    expect(puerta1()).toBe(false)
+    // y los siete bloques que alcanzaron a correr quedaron marcados en el bucket: nada de lo avanzado se perdió
+    expect(marcas()).toEqual(BLOQUES.slice(0, 7).map((b) => `${OBJETOS}/corridas/${FILA_FIRMADA.id}/bloques/${b}.json`))
+    // y el log dice cuánto tardó cada uno, que es lo único que señala al culpable
+    expect(r.stdout).toContain(duro('base', '10,0'))
+  })
+
+  it('RF-10 · pasar el objetivo de 10 minutos sin llegar al tope solo avisa', async () => {
+    // 2 min por bloque: 16 min en total, sobre el objetivo de RF-10 y bajo el tope.
+    const { r } = await correr(AUTO, { ejecutar: corridasDeC10, ahora: relojQueAvanza(2) })
+    expect(r.codigo).toBe(0)
+    expect(r.stdout).toContain('matriz: 16,0 min\n')
+    expect(r.stdout).toContain('aviso: la matriz tardó 16,0 min y RF-10 pide menos de 10,0 min en el runner')
+    // avisa, no corta: la corrida terminó entera
+    expect(ejecutadas).toContainEqual(['correr', '--bloque', 'prueba'])
+    expect(ejecutadas).toContainEqual(['informe'])
+    expect(puerta1()).toBe(true)
+  })
+
+  it('RF-10 · una matriz dentro del objetivo no avisa nada', async () => {
+    const { r } = await correr(AUTO, { ejecutar: corridasDeC10, ahora: relojQueAvanza(1) })
+    expect(r.codigo).toBe(0)
+    expect(r.stdout).toContain('matriz: 8,0 min\n')
+    expect(r.stdout).not.toContain('aviso')
+  })
+
+  // El paso grande de `backtest-corrida.yml` es uno solo y dura horas: si el log del orquestador espera al final, un
+  // timeout del job se lo lleva entero y el diagnóstico obliga a otra corrida (dos ciclos perdidos, dic-2026). Con
+  // `registrar` —lo que la CLI cablea a stdout— cada tramo sale en el momento, y entonces no vuelve también en stdout.
+  it('RF-18 · con registrar el log sale tramo a tramo y no se repite en stdout', async () => {
+    const vivo: string[] = []
+    const { r } = await correr(AUTO, { ejecutar: corridasDeC10, registrar: (t) => void vivo.push(t) })
+    expect(r.codigo).toBe(0)
+    // los mismos tramos del camino feliz de C10, en el mismo orden, pero impresos mientras pasaban
+    expect(vivo.join('')).toBe(
+      'datos: 2 archivo(s) bajados del bucket datos-mercado\n' +
+        BLOQUES.map((b, i) => empiezaBloque(b) + duro(b) + guardado(b, i === 0 ? 2 : b === 'prueba' ? 1 : 0)).join('') +
+        'matriz: 0,0 min\n' +
+        `bloques corridos: ${BLOQUES.join(', ')}\n` +
+        'corridas subidas: 3\n' +
+        empieza('el informe') +
+        empieza('decidir'),
+    )
+    // y cada bloque se anunció ANTES de correrse, no después
+    expect(vivo).toContain(empiezaBloque('base'))
+    expect(vivo.indexOf(empiezaBloque('base'))).toBeLessThan(vivo.indexOf(guardado('base', 2)))
+    // sin duplicar: lo ya impreso no vuelve en stdout
+    expect(r.stdout).toBe('puerta1: results/puerta1.md listo para el issue «Puerta 1»\n')
+  })
+
+  it('RF-18 · con registrar, lo que ya pasó queda impreso aunque la corrida muera después', async () => {
+    const vivo: string[] = []
+    const { r } = await correr(AUTO, {
+      ejecutar: (a) => (a[0] === 'correr' && a[2] === 'veto' ? 1 : corridasDeC10(a)),
+      registrar: (t) => void vivo.push(t),
+    })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('correr --bloque veto')
+    // el log dice dónde murió: el último tramo impreso nombra el bloque que se estaba corriendo
+    expect(vivo[vivo.length - 1]).toBe(empiezaBloque('veto'))
+    expect(vivo.join('')).toContain('archivo(s) bajados del bucket')
   })
 
   it('C13 · base sube sus 30 corridas', async () => {

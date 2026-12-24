@@ -155,7 +155,7 @@ function ordenar(pares: readonly string[]): string[] {
   return [...pares].sort((a, b) => pos(a) - pos(b) || (a < b ? -1 : a > b ? 1 : 0))
 }
 
-const vacias = (): Vivas => ({ E1: [], E2: [], E3: [] })
+const vacias = (): Vivas => ({ E1: [], E2: [], E3: [], E4: [] })
 
 /**
  * Vivas tras el diseño (S8 · C7): la corrida de `veto` elegida de cada estrategia sale `aprobada` (fila con `periodo`
@@ -163,24 +163,86 @@ const vacias = (): Vivas => ({ E1: [], E2: [], E3: [] })
  * `decision.activo_pf_min` (RN-28); combinaciones vivas = las de PF ≥ `decision.activo_pf_min` (RN-30).
  */
 export function vivasTrasDiseno(d: DepsElecciones): Vivas {
+  const out = vacias()
+  for (const x of evaluarDiseno(d)) if (x.pasa) out[x.estrategia] = x.vivas
+  return out
+}
+
+/** Lo que el diseño decidió de una estrategia: por qué pasó o por qué no (S8 · RN-28 · RN-30). */
+interface JuicioDiseno {
+  estrategia: Estrategia
+  codigo: string
+  /** `false` si la corrida de veto elegida no dejó `metrics.json` en `results/`. */
+  hayCorrida: boolean
+  clasificacion: string | null
+  /** Los motivos que dio RF-11; vacío si no hubo corrida que clasificar. */
+  motivo: readonly string[]
+  /** Operaciones de la corrida de veto elegida, y el mínimo que pide el diseño (`diseno.operaciones_min`). */
+  operaciones: number | null
+  operacionesMin: number
+  /**
+   * `true` cuando la corrida no llegó al mínimo de operaciones: el resultado no dice que la estrategia falle,
+   * dice que no hay con qué juzgarla. No cambia los estados de RN-30, solo cómo se lee el rechazo.
+   */
+  muestraInsuficiente: boolean
+  vivas: string[]
+  activos: number
+  activosMin: number
+  pfMin: number
+  pasa: boolean
+}
+
+/**
+ * Juicio del diseño, estrategia por estrategia. Es lo que `vivasTrasDiseno` decide, con el motivo a la vista: sin
+ * esto, una corrida donde nadie pasa solo deja en el log «ninguna combinación viva» y los números hay que ir a
+ * buscarlos al almacén.
+ */
+export function evaluarDiseno(d: DepsElecciones): JuicioDiseno[] {
   const veto = vetoElegido(d.results)
   const pfMin = umbral(d.criterios, 'decision', 'activo_pf_min')
   const activosMin = umbral(d.criterios, 'diseno', 'activos_pf_1_min')
-  const out = vacias()
-  for (const e of ESTRATEGIAS) {
+  const operacionesMin = umbral(d.criterios, 'diseno', 'operaciones_min')
+  return ESTRATEGIAS.map((e) => {
     const codigo = `veto-${minus(e)}-agrupado-agrupado-${veto[e] ? 'con' : 'sin'}`
+    const base = { estrategia: e, codigo, activosMin, pfMin, operacionesMin, vivas: [] as string[], activos: 0, pasa: false }
     const m = metricsDe(d.results, codigo)
-    if (m === null) continue
+    if (m === null)
+      return { ...base, hayCorrida: false, clasificacion: null, motivo: [], operaciones: null, muestraInsuficiente: false }
     const r = d.clasificar({ ...m, codigo, periodo: 'veto' }, d.criterios, { expectativaDisenoR: null })
-    if (r.clasificacion !== 'aprobada') continue
+    const operaciones = typeof m['operaciones'] === 'number' && Number.isFinite(m['operaciones']) ? m['operaciones'] : null
+    const juicio = {
+      ...base,
+      hayCorrida: true,
+      clasificacion: r.clasificacion,
+      motivo: r.motivo,
+      operaciones,
+      muestraInsuficiente: r.clasificacion !== 'aprobada' && operaciones !== null && operaciones < operacionesMin,
+    }
+    if (r.clasificacion !== 'aprobada') return juicio
     const porPar = pfPorCombinacion(join(d.results, codigo), { params: d.params })
-    const vivas = Object.entries(porPar)
-      .filter(([, v]) => v !== null && v >= pfMin)
-      .map(([par]) => par)
-    const activos = new Set(vivas.map((p) => p.slice(0, p.lastIndexOf('-'))))
-    if (activos.size >= activosMin) out[e] = ordenar(vivas)
-  }
-  return out
+    const vivas = ordenar(
+      Object.entries(porPar)
+        .filter(([, v]) => v !== null && v >= pfMin)
+        .map(([par]) => par),
+    )
+    const activos = new Set(vivas.map((p) => p.slice(0, p.lastIndexOf('-')))).size
+    return { ...juicio, vivas, activos, pasa: activos >= activosMin }
+  })
+}
+
+/** El juicio del diseño en líneas para el log, una por estrategia, en el orden de `ESTRATEGIAS`. */
+export function diagnosticoDiseno(d: DepsElecciones): string[] {
+  return evaluarDiseno(d).map((x) => {
+    const cabeza = `diseño: ${x.estrategia} (${x.codigo})`
+    if (!x.hayCorrida) return `${cabeza}: sin corrida de veto en results/; no se pudo juzgar`
+    const porque = x.motivo.length === 0 ? 'sin motivo anotado' : x.motivo.join('; ')
+    // Con muestra corta el rechazo no significa que la estrategia falle: significa que no hay con qué juzgarla.
+    if (x.muestraInsuficiente)
+      return `${cabeza}: NO COMPROBABLE — solo ${x.operaciones} operaciones de las ${x.operacionesMin} que pide el diseño; con esa muestra el rechazo no prueba que la estrategia falle, hay que revisar sus reglas. Lo que midió: ${porque}`
+    if (x.clasificacion !== 'aprobada') return `${cabeza}: ${x.clasificacion} — ${porque}`
+    const cola = `${x.activos} de ${x.activosMin} activos con PF ≥ ${x.pfMin} (combinaciones: ${x.vivas.length === 0 ? 'ninguna' : x.vivas.join(', ')})`
+    return `${cabeza}: aprobada, ${x.pasa ? 'pasa' : 'no pasa'} con ${cola}`
+  })
 }
 
 /** Vivas tras la robustez (S10 · C8 · RN-31): una combinación sigue si sus N corridas salen `aprobada`. */

@@ -315,3 +315,95 @@ en bitácora); (2) y (3) tests en `fed.test.ts` y del BLS, y al buzón de la fá
 `eventos/dos-fuentes-no-una-cadena`); (4) el dato fechado ya está en `docs/brain/reglas/comandos.md` (verificado
 2026-12-19) y viaja al buzón (`nube/sin-fuentes-macro-ni-artefactos`). Corrige la lectura del 18-dic: la corrida no
 murió por falta de fuentes del Fed sino por un año corto (2020 tuvo una reunión cancelada) y por el 403 del BLS.
+
+### 2026-12-21 — Los eventos macro bajados desde el PC: ruta de Windows y los títulos reales del FOMC 2020
+**Contexto:** sesión local que siguió a los PR #88 y #90 (captura `.fabrica/sesiones/2026-12-21-eventos-desde-el-pc.json`).
+Sergio mergeó el #90 y tocaba correr `node scripts/producto/bajar-eventos.mjs` en su PC, el único lugar donde el BLS
+responde.
+**Inconveniente:** (1) el script falló los tres eventos con `ENOENT` en un `mkdir` de una ruta con la unidad repetida
+(`C:\C:\…`), antes de salir a la red; (2) tras el PR #88, 2020 seguía en «7 de 8»: los títulos reales del Fed ponen el
+paréntesis antes de «Meeting» y los tests cubrían la forma al revés; (3) si una reunión cancelada debe quedar en el
+CSV quedó abierta dos sesiones seguidas.
+**Causa raíz:** (1) la ruta salía de `new URL(...).pathname`, inocuo en Linux (nube y CI) pero no en Windows, el único
+destino real del script; (2) desde la nube no se alcanza el Fed, así que la forma del título se supuso en vez de
+leerse; (3) se trató como decisión bloqueante aunque RF-04 («todas las reuniones») y el propósito del veto RN-13 daban
+el criterio.
+**Solución aplicada:** (1) `fileURLToPath(new URL(…, import.meta.url))`, y la prueba del script copia con `cpSync` y
+escribe con `writeFileSync` para correr también en Windows; (2) el lector acepta el paréntesis a cualquier lado y cada
+título real tiene su caso en `fed.test.ts`; (3) Spec v1.2.2: la cancelada no da fila, la de emergencia sí, y la
+cancelada queda nombrada en el log (pendiente de confirmación de Sergio).
+**Prevención futura:** (1) la prueba exige `fileURLToPath` y prohíbe `.pathname` en el script; al buzón de la fábrica
+(`node/url-pathname-en-windows`); (2) lo que el log nombra como «no entendido» entra como caso literal antes de tocar
+el regex (firma `eventos/forma-del-titulo-supuesta`, en bitácora; segunda vuelta del lector del Fed tras
+`eventos/descarte-silencioso-del-lector`); (3) en bitácora (`metodologia/supuesto-en-vez-de-pregunta`). Los ítems 2
+y 3 de la captura traen un alcance fuera del esquema («proyecto:backtest», líneas 40 y 57) y el 3 no trae evidencia
+(línea 59): se leen como `proyecto` y no viajan.
+**Nota del barrido (21-dic-2026):** la batería ciega de hoy (0,818, igual que el 19) respondió 22 de las 24 preguntas
+(faltan BC-29 y BC-30): cuarta vez que corre sobre un árbol que no es el `dev` actual.
+
+### 2026-12-21 — El brain:check del PC estaba ciego: 262 errores, todos de worktrees
+**Contexto:** sesión local en paralelo a otra que auditaba la corrida (captura
+`.fabrica/sesiones/2026-12-21-brain-check-ciego.json`). Al verificar el brain tras un cambio salieron 262 errores que
+no eran del cambio.
+**Inconveniente:** (1) `pnpm brain:check` en el PC dio 262 errores `[enlace]`, todos bajo `.claude/worktrees/*`; en el CI
+pasa siempre porque el checkout es limpio; (2) bajo ese ruido quedaba tapado un aviso real: el dato del entorno del PC
+(«no hay Python») estaba vencido 34 días y era falso.
+**Causa raíz:** (1) el verificador recorre `.claude/worktrees/**` y la excepción del núcleo de la llave de tanda está
+escrita contra la ruta literal `.claude/hooks/CLAUDE.md`, así que la copia de un worktree no la toma; (2) el dato se
+escribió el 17-nov-2026 y nadie lo reverificó al vencer.
+**Solución aplicada:** (1) sacados los 7 worktrees abandonados (sin cambios pendientes, ya en `dev`); el arreglo de fondo
+quedó pedido a la fábrica (smorales-ia/fabrica#60); (2) reverificado en vivo uno por uno y re-estampado en
+`docs/brain/reglas/comandos.md` y `docs/brain/ambientes.md` (Python 3.14, solo como `python`).
+**Prevención futura:** (1) el verificador tiene que dar el mismo resultado sin importar cuántas sesiones haya abiertas:
+al buzón de la fábrica (`brain/verificador-recorre-worktrees`); (2) un dato vencido se reverifica en vivo, no se
+re-estampa (firma `brain/dato-de-entorno-vencido`, en bitácora; ya lo pide `docs/brain/reglas/README.md:42`). Los dos
+ítems traen un alcance fuera del esquema («fabrica», línea 22, y «proyecto:radar», línea 39): se leen como `factory` y
+`proyecto`.
+
+### 2026-12-21 — Dónde corre cada cosa: la corrida en Actions, el dato bloqueado en el PC, el arreglo en una sesión (RO-02)
+**Contexto:** Sergio preguntó dónde conviene correr el backtest —nube o PC, con fábrica o sin ella— y pidió dejarlo
+como regla (captura `.fabrica/sesiones/2026-12-21-donde-corre-cada-cosa.json`).
+**Inconveniente:** (1) la pregunta volvió a hacerse con el backtest ya construido entero (línea 24); (2) el heredoc de
+terminal que escribía la regla quedó bloqueado por el guardia de comandos, porque el texto nombraba los comandos de
+disparo de un workflow (línea 42).
+**Causa raíz:** (1) RT-12, FA-46 y el disparo del workflow estaban escritos por separado y ninguno decía lo que resulta
+de juntarlos (línea 25); (2) el guardia lee el texto entero del comando y no distingue ejecutar de citar (línea 43).
+**Solución aplicada:** (1) RO-02 en `docs/brain/reglas/corrida.md` con los tres lugares y por qué no se intercambian, y
+la fila del backtest en `docs/brain/INDICE.md` la nombra; (2) la regla se escribió con el editor y describe el disparo
+en palabras.
+**Prevención futura:** (1) la firma de la captura (`brain/regla-repartida-sin-conclusion`) queda como alias de la
+lección de RO-02 (`corrida/ro-02`); (2) FA-135 (`.claude/skills/fabrica/referencia.md:145`) ya pedía escribir archivos
+con Write o Edit, nunca con un heredoc: se cuenta como segunda fuga de su lección (`fabrica/ro-135`; la firma de la
+captura, `guardia/comando-citado-en-documentacion`, queda como alias), aunque la captura la marca sin fuga. Pariente de
+`factory/guardia-texto-leido-como-orden`, ya enviada a la fábrica: no viaja de nuevo.
+
+### 2026-12-22 — La batería ciega mide el brain de `main`, no el de `dev`
+**Contexto:** barrido completo del bibliotecario con la batería del 22-dic (puntaje 0,955; `.fabrica/metricas/bateria-2026-12-22.json`).
+**Inconveniente:** (1) la batería se respondió con el repo en `main` (58c0098, 12-dic), 115 commits detrás de `dev`:
+trae 22 preguntas y `dev` tiene 24 (BC-29 y BC-30 entraron el 16-dic, commit 98abe48), y BC-01, BC-02 y BC-08 citan la
+Spec v1.2.1, que en `dev` ya es la v1.2.2. Las baterías del 16, 18, 19 y 21-dic también traen 22: la subida de 0,818 a
+0,955 no mide los cambios del brain de esos días. (2) BC-08 falló en las 14 baterías guardadas; en 13, por «no cita una
+fuente esperada», aunque la respuesta es correcta y cita la Spec (RT-01) y ADR-002, que mandan más que la skill.
+**Causa raíz:** (1) el paso «BARRIDO completo» de `.claude/skills/fabrica/reanudador.md:140-148` no dice en qué rama
+se responde la batería; (2) `fuente_esperada` de BC-08 (`docs/brain/pruebas/bateria-ciega.json:15`) solo acepta
+`.claude/skills/stack-app/SKILL.md`.
+**Solución aplicada:** el puntaje se guardó tal cual y el PR del registro avisa que mide `main`; BC-08 va como propuesta
+al carril reglas (sumar ADR-002 y `docs/brain/INDICE.md` a sus fuentes, como BC-07).
+**Prevención futura:** (1) lección de la fábrica `factory/bateria-en-rama-de-produccion`, en captura: no viaja al buzón
+hasta que una sesión la capture con síntoma, causa y prevención; (2) `brain/bateria-fuente-esperada-estrecha`, en la
+propuesta de reglas.
+
+### 2026-12-23 — La batería baja a 0,864 sin que el brain cambie
+**Contexto:** barrido completo del bibliotecario con la batería del 23-dic (`.fabrica/metricas/bateria-2026-12-23.json`).
+**Inconveniente:** (1) el puntaje bajó de 0,955 a 0,864 (fábrica de 1 a 0,6): fallan BC-08, BC-11 y BC-15, las tres por
+«no cita una fuente esperada»; (2) la batería trae otra vez 22 preguntas, así que se respondió en `main` (58c0098, sin
+cambios desde el 12-dic) y no en `dev` (24 preguntas).
+**Causa raíz:** (1) como `main` no cambió entre las dos baterías, la caída no la causó un cambio del brain: es la
+variación del respondedor con fuentes esperadas estrechas; BC-11 (`docs/brain/pruebas/bateria-ciega.json`) espera
+`docs/brain/reglas/fabrica.md`, que no existe, mientras `docs/brain/INDICE.md:33` manda FA-150 a `.fabrica/brain/reglas.md`;
+(2) la misma de ayer (`.claude/skills/fabrica/reanudador.md:140-148`).
+**Solución aplicada:** el puntaje se guardó tal cual y no se propone revertir nada. El arreglo de las fuentes de BC-08,
+BC-11 y BC-15 sigue pendiente: la rama `fabrica/aprendizajes` choca con `dev` en `docs/brain/reglas/comandos.md` por el
+commit efe8cfd del PR #95, que se cerró sin mergear.
+**Prevención futura:** `brain/bateria-fuente-esperada-estrecha` suma la segunda ocurrencia;
+`factory/bateria-en-rama-de-produccion` suma la segunda y sigue en captura hasta que una sesión la capture.

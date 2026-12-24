@@ -1,7 +1,7 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-12-19",
+  "actualizado": "2026-12-23",
   "tareas_procesadas": [
     7,
     29,
@@ -18,14 +18,42 @@
     "2026-12-16-corrida-fred-y-mensaje",
     "2026-12-17-semilla-multifuente",
     "2026-12-18-corrida-reanudable",
-    "2026-12-19-eventos-lectores"
+    "2026-12-19-eventos-lectores",
+    "2026-12-21-eventos-desde-el-pc",
+    "2026-12-21-brain-check-ciego",
+    "2026-12-21-donde-corre-cada-cosa"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
-    "ultimo": "2026-12-19",
-    "ultimo_completo": "2026-12-19"
+    "ultimo": "2026-12-23",
+    "ultimo_completo": "2026-12-23"
   },
   "firmas": {
+    "corrida/ro-02": {
+      "ro": "RO-02",
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "regla",
+      "destino_actual": "RO-02 (docs/brain/reglas/corrida.md)",
+      "origen": "siembra",
+      "sembrada": "2026-12-21",
+      "ultima_cita": "2026-12-21",
+      "guarda": null,
+      "alias": [
+        "brain/regla-repartida-sin-conclusion"
+      ],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-21-donde-corre-cada-cosa",
+          "sesion": "2026-12-21-donde-corre-cada-cosa",
+          "fecha": "2026-12-21",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Origen de RO-02: la sesión 2026-12-21-donde-corre-cada-cosa (ítem sesion-01) juntó en una regla RT-12, FA-46 y el disparo del workflow, que estaban repartidos sin conclusión. La firma de la captura (brain/regla-repartida-sin-conclusion) queda como alias."
+    },
     "corrida/ro-01": {
       "ro": "RO-01",
       "alcance": "proyecto",
@@ -398,27 +426,34 @@
       "destino_actual": "FA-135 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-21",
       "guarda": null,
       "alias": [
         "comandos/escribir-con-write-edit",
         "comandos/escribir-con-write-o-edit",
         "factory/escribir-solo-con-write-edit",
-        "factory/escritura-con-write-edit"
+        "factory/escritura-con-write-edit",
+        "guardia/comando-citado-en-documentacion"
       ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
           "fuga": true
+        },
+        {
+          "issue": "2026-12-21-donde-corre-cada-cosa",
+          "sesion": "2026-12-21-donde-corre-cada-cosa",
+          "fecha": "2026-12-21",
+          "fuga": true
         }
       ],
-      "fugas": 1,
+      "fugas": 2,
       "carpetas": [],
       "fa": "FA-135",
       "respondida": "2026-11-25",
       "version_respuesta": "1.1.0",
-      "nota": "Sembrada el 17-nov-2026 como copia de la RO-135 de if-ejecutiva; desde la fábrica 1.1.0 la regla vive en su cerebro como FA-135 (dos cerebros)."
+      "nota": "Sembrada el 17-nov-2026 como copia de la RO-135 de if-ejecutiva; desde la fábrica 1.1.0 la regla vive en su cerebro como FA-135 (dos cerebros). Fuga 21-dic-2026 (sesión 2026-12-21-donde-corre-cada-cosa, ítem sesion-02): un heredoc de terminal que escribía docs/brain/reglas/corrida.md quedó bloqueado por el guardia porque el texto nombraba los comandos de disparo de un workflow; la captura la marca sin fuga y el barrido la cuenta. Pariente de factory/guardia-texto-leido-como-orden (enviada)."
     },
     "fabrica/ro-137": {
       "alcance": "factory",
@@ -4526,11 +4561,187 @@
           "fuga": false
         }
       ]
+    },
+    "node/url-pathname-en-windows": {
+      "alcance": "plataforma:windows",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-21",
+      "ultima_cita": "2026-12-21",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "enviada",
+      "carpetas": [
+        "scripts/producto"
+      ],
+      "enviada": "2026-12-21",
+      "nota": "Del lado del proyecto lo fija la prueba de bajar-eventos.mjs (exige fileURLToPath y prohíbe .pathname). La captura la marca fuga, pero no había regla local que lo previniera: no suma a salud.fugas.",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-21-eventos-desde-el-pc",
+          "sesion": "2026-12-21-eventos-desde-el-pc",
+          "fecha": "2026-12-21",
+          "fuga": false
+        }
+      ]
+    },
+    "eventos/forma-del-titulo-supuesta": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-21",
+      "ultima_cita": "2026-12-21",
+      "guarda": null,
+      "alias": [
+        "scraper/forma-del-titulo-supuesta"
+      ],
+      "fugas": 0,
+      "escalon": "bitacora",
+      "carpetas": [
+        "packages/backtest/src/eventos"
+      ],
+      "nota": "Segunda vuelta del lector del Fed tras eventos/descarte-silencioso-del-lector (enviada): los tests del PR #88 cubrían una forma supuesta del título. Cada título real tiene su caso en fed.test.ts. La captura dice alcance «proyecto:backtest» (fuera del esquema) y fuga, sin regla local previa: no suma a salud.fugas. Si se repite, sube a RO en comandos.md junto con eventos/mensaje-de-validacion-vs-red.",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-21-eventos-desde-el-pc",
+          "sesion": "2026-12-21-eventos-desde-el-pc",
+          "fecha": "2026-12-21",
+          "fuga": false
+        }
+      ]
+    },
+    "metodologia/supuesto-en-vez-de-pregunta": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "sesion",
+      "creada": "2026-12-21",
+      "ultima_cita": "2026-12-21",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "escalon": "bitacora",
+      "carpetas": [
+        "docs/_md"
+      ],
+      "nota": "Ítem sin evidencia (el esquema pide al menos una) y con alcance «proyecto:backtest» fuera del esquema. Roza CLAUDE.md §Cómo trabajar 7 (las decisiones de producto son de Sergio): el supuesto de la Spec v1.2.2 sobre reuniones canceladas queda como Duda para Sergio en el PR del registro.",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-21-eventos-desde-el-pc",
+          "sesion": "2026-12-21-eventos-desde-el-pc",
+          "fecha": "2026-12-21",
+          "fuga": false
+        }
+      ]
+    },
+    "brain/verificador-recorre-worktrees": {
+      "alcance": "factory",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "creada": "2026-12-21",
+      "ultima_cita": "2026-12-21",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        ".claude/worktrees"
+      ],
+      "enviada": "2026-12-21",
+      "nota": "La captura trae alcance «fabrica» (fuera del esquema, se lee factory) y marca fuga sin citar qué regla existía: se cuenta sin fuga. El arreglo ya está pedido en smorales-ia/fabrica#60 (que el verificador ignore .claude/worktrees/**).",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-21-brain-check-ciego",
+          "sesion": "2026-12-21-brain-check-ciego",
+          "fecha": "2026-12-21",
+          "fuga": false
+        }
+      ]
+    },
+    "brain/dato-de-entorno-vencido": {
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "bitacora",
+      "origen": "sesion",
+      "creada": "2026-12-21",
+      "ultima_cita": "2026-12-21",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        "docs/brain"
+      ],
+      "nota": "Alcance «proyecto:radar» fuera del esquema, se lee proyecto. Ya lo cubre docs/brain/reglas/README.md:42 (la marca vencida la re-verifica el bibliotecario); el dato del PC solo se puede medir en el PC. 1 sesión, sin costo alto.",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-21-brain-check-ciego",
+          "sesion": "2026-12-21-brain-check-ciego",
+          "fecha": "2026-12-21",
+          "fuga": false
+        }
+      ]
+    },
+    "factory/bateria-en-rama-de-produccion": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-22",
+      "ultima_cita": "2026-12-23",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "barrido-2026-12-22",
+          "fecha": "2026-12-22",
+          "fuga": false
+        },
+        {
+          "issue": "barrido-2026-12-23",
+          "fecha": "2026-12-23",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, vista en el barrido sin captura de tarea ni sesión: no se envía todavía",
+      "nota": "La batería del 22-dic se respondió con el checkout en main (58c0098, 12-dic), no en dev: 22 preguntas en vez de 24 (BC-29 y BC-30 entraron a dev el 16-dic, 98abe48) y BC-01, BC-02 y BC-08 citan la Spec v1_2_1, que ya no existe en dev. Las baterías del 16, 18, 19 y 21-dic también traen 22 (.fabrica/metricas/). El paso BARRIDO completo de .claude/skills/fabrica/reanudador.md:140-148 no dice en qué rama responder. 23-dic: otra vez 22 preguntas (main sigue en 58c0098 del 12-dic; dev trae 24), y la caída de 0,955 a 0,864 no la causó el brain: main no cambió entre las dos baterías."
+    },
+    "brain/bateria-fuente-esperada-estrecha": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-22",
+      "ultima_cita": "2026-12-23",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "barrido-2026-12-22",
+          "fecha": "2026-12-22",
+          "fuga": false
+        },
+        {
+          "issue": "barrido-2026-12-23",
+          "fecha": "2026-12-23",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "propuesta para el carril reglas (BC-08, BC-11 y BC-15 de docs/brain/pruebas/bateria-ciega.json), pendiente: la rama fabrica/aprendizajes sigue chocando con dev por el commit efe8cfd del PR #95 cerrado (docs/brain/reglas/comandos.md)",
+      "nota": "BC-08 falló en las 14 baterías de .fabrica/metricas/ (13 por «no cita una fuente esperada», la del 16-dic por la clave «deno check»), aunque la del 22-dic responde bien y cita fuentes de más autoridad (Spec RT-01 y ADR-002); fuente_esperada solo acepta la skill stack-app. 23-dic: BC-08 falla otra vez por fuente; BC-11 y BC-15 fallan por fuente («no cita una fuente esperada»). BC-11 espera docs/brain/reglas/fabrica.md, que no existe ni en dev ni en main (docs/brain/INDICE.md:33 manda FA-150 a .fabrica/brain/reglas.md); BC-15 falló igual el 18 y el 19-dic."
     }
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-19",
+    "fecha": "2026-12-23",
     "ventana_tareas": 7,
     "vueltas_promedio_aprobador": 1,
     "vueltas_extra_promedio": 0,
@@ -4540,19 +4751,19 @@
     "no_encontrado_por_tarea": 11.14,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
-      "puntaje": 0.818,
-      "factory": 0.8,
-      "proyecto": 0.824,
-      "fecha": "2026-12-19"
+      "puntaje": 0.864,
+      "factory": 0.6,
+      "proyecto": 0.941,
+      "fecha": "2026-12-23"
     },
-    "fugas": 5,
+    "fugas": 6,
     "fabrica": {
-      "enviadas": 45,
+      "enviadas": 47,
       "respondidas": 23,
-      "fugas_fa": 5
+      "fugas_fa": 6
     },
     "anterior": {
-      "fecha": "2026-12-18",
+      "fecha": "2026-12-22",
       "ventana_tareas": 7,
       "vueltas_promedio_aprobador": 1,
       "vueltas_extra_promedio": 0,
@@ -4562,16 +4773,16 @@
       "no_encontrado_por_tarea": 11.14,
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
-        "puntaje": 0.818,
-        "factory": 0.8,
-        "proyecto": 0.824,
-        "fecha": "2026-12-18"
+        "puntaje": 0.955,
+        "factory": 1,
+        "proyecto": 0.941,
+        "fecha": "2026-12-22"
       },
-      "fugas": 5,
+      "fugas": 6,
       "fabrica": {
-        "enviadas": 41,
+        "enviadas": 47,
         "respondidas": 23,
-        "fugas_fa": 5
+        "fugas_fa": 6
       }
     },
     "flechas": {
@@ -4579,7 +4790,7 @@
       "gates_rojos_por_tarea": "=",
       "fugas_30d": "=",
       "no_encontrado_por_tarea": "=",
-      "bateria_ciega": "="
+      "bateria_ciega": "↓ peor"
     },
     "historial": [
       {},
@@ -4834,6 +5045,75 @@
           "enviadas": 41,
           "respondidas": 23,
           "fugas_fa": 5
+        }
+      },
+      {
+        "fecha": "2026-12-19",
+        "ventana_tareas": 7,
+        "vueltas_promedio_aprobador": 1,
+        "vueltas_extra_promedio": 0,
+        "gates_rojos_por_tarea": 0.43,
+        "auditorias_falla": 0,
+        "fugas_30d": 2,
+        "no_encontrado_por_tarea": 11.14,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.818,
+          "factory": 0.8,
+          "proyecto": 0.824,
+          "fecha": "2026-12-19"
+        },
+        "fugas": 5,
+        "fabrica": {
+          "enviadas": 45,
+          "respondidas": 23,
+          "fugas_fa": 5
+        }
+      },
+      {
+        "fecha": "2026-12-21",
+        "ventana_tareas": 7,
+        "vueltas_promedio_aprobador": 1,
+        "vueltas_extra_promedio": 0,
+        "gates_rojos_por_tarea": 0.43,
+        "auditorias_falla": 0,
+        "fugas_30d": 2,
+        "no_encontrado_por_tarea": 11.14,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.818,
+          "factory": 1,
+          "proyecto": 0.765,
+          "fecha": "2026-12-21"
+        },
+        "fugas": 6,
+        "fabrica": {
+          "enviadas": 47,
+          "respondidas": 23,
+          "fugas_fa": 6
+        }
+      },
+      {
+        "fecha": "2026-12-22",
+        "ventana_tareas": 7,
+        "vueltas_promedio_aprobador": 1,
+        "vueltas_extra_promedio": 0,
+        "gates_rojos_por_tarea": 0.43,
+        "auditorias_falla": 0,
+        "fugas_30d": 2,
+        "no_encontrado_por_tarea": 11.14,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.955,
+          "factory": 1,
+          "proyecto": 0.941,
+          "fecha": "2026-12-22"
+        },
+        "fugas": 6,
+        "fabrica": {
+          "enviadas": 47,
+          "respondidas": 23,
+          "fugas_fa": 6
         }
       }
     ]

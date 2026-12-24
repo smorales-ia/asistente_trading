@@ -53,7 +53,7 @@ const OHLC_C6 = [
   [100, 100.8, 99.5, 100.2],
   [100.2, 102, 100.1, 101.5],
 ]
-const seriesC6 = () => ({ ema200: llena(4, 90), ema20: llena(4, 100), atr: llena(4, 1) })
+const seriesC6 = () => ({ ema200: llena(4, 90), atr: llena(4, 1) })
 
 describe('RF-09 · E2 ruptura con expansión de rango', () => {
   it('C6 · E2 largo: ruptura, nivel, stop más amplio', () => {
@@ -69,7 +69,7 @@ describe('RF-09 · E2 ruptura con expansión de rango', () => {
     expect(s[0].salidaMaxVelas).toBeNull()
 
     // con ATR 0,5 y EMA20 101 en la vela 3 gana el nivel roto
-    const b = reglasE2(velas(OHLC_C6), { ema200: llena(4, 90), ema20: [100, 100, 100, 101], atr: [1, 1, 1, 0.5] }, P3, SPX, '1d') as any[]
+    const b = reglasE2(velas(OHLC_C6), { ema200: llena(4, 90), atr: [1, 1, 1, 0.5] }, P3, SPX, '1d') as any[]
     expect(b).toHaveLength(1)
     cerca(b[0].nivel, 102.05)
     cerca(b[0].stop, 100.8)
@@ -83,7 +83,7 @@ describe('RF-09 · E2 ruptura con expansión de rango', () => {
       [100, 100.5, 99.2, 99.8],
       [99.8, 99.9, 98, 98.5],
     ])
-    const s = reglasE2(v, { ema200: llena(4, 110), ema20: llena(4, 100), atr: llena(4, 1) }, P3, SPX, '1d') as any[]
+    const s = reglasE2(v, { ema200: llena(4, 110), atr: llena(4, 1) }, P3, SPX, '1d') as any[]
     expect(s).toHaveLength(1)
     expect(s[0].indice).toBe(3)
     expect(s[0].direccion).toBe('corto')
@@ -101,12 +101,46 @@ describe('RF-09 · E2 ruptura con expansión de rango', () => {
     expect(con(() => {})).toHaveLength(1) // presencia de la base
     // (a) rango 1,1 < 1,2 ATR
     expect(con((o) => { (o[3] as number[])[1] = 101.6; (o[3] as number[])[2] = 100.5 })).toEqual([])
-    // (b) EMA20 99,4: extensión 2,1 > 2 ATR
-    expect(con(() => {}, { ...seriesC6(), ema20: [100, 100, 100, 99.4] })).toEqual([])
     // (c) EMA200 102
     expect(con(() => {}, { ...seriesC6(), ema200: llena(4, 102) })).toEqual([])
     // (d) cierre igual al máximo previo: la ruptura es estricta
     expect(con((o) => { (o[3] as number[])[3] = 100.8 })).toEqual([])
+  })
+
+  it('C8bis · E2 v1.2.4: sin filtro de extensión, y lo anti-persecución lo cumplen el stop y el tope de RN-07', () => {
+    // El filtro |cierre − EMA20| ≤ 2 ATR se retiró en v1.2.4: medía contra la media de las mismas velas cuya cima se
+    // rompe. Su función la cumple el stop, anclado al nivel roto, más el tope del activo.
+
+    // (a) extensión 2,5 ATR sobre una EMA20 de 100: el filtro viejo la rechazaba. Ahora nace, porque su stop (anclado
+    //     al nivel roto, 100,8) deja un riesgo de 1,9 sobre 102,7 = 1,85 %, dentro del tope de 2,5 % del S&P.
+    const extendida = velas([
+      [100, 100.5, 99.5, 100],
+      [100, 100.5, 99.5, 100],
+      [100, 100.8, 99.6, 100.2],
+      [101, 102.6, 101, 102.5],
+    ])
+    const a = reglasE2(extendida, { ema200: llena(4, 90), atr: llena(4, 1) }, P3, SPX, '1d') as any[]
+    expect(a).toHaveLength(1)
+    expect(a[0].direccion).toBe('largo')
+    cerca(a[0].nivel, 102.7)
+    cerca(a[0].stop, 100.8) // el nivel roto, no 1,5 ATR bajo la entrada: gana el más amplio
+    cerca(a[0].objetivo, 106.5)
+
+    // (b) una ruptura mucho más extendida sí queda fuera, pero por el tope de stop (RN-07), no por un filtro de
+    //     extensión: su stop al nivel roto deja un riesgo de 5,3 sobre 106,1 = 5 %, el doble del tope del S&P.
+    const muyExtendida = velas([
+      [100, 100.5, 99.5, 100],
+      [100, 100.5, 99.5, 100],
+      [100, 100.8, 99.6, 100.2],
+      [100.2, 106, 100, 105.8],
+    ])
+    expect(reglasE2(muyExtendida, { ema200: llena(4, 90), atr: llena(4, 1) }, P3, SPX, '1d')).toEqual([])
+    // y en un activo sin tope (BTC, S10) la misma vela sí da señal, con el stop en el nivel roto
+    const c = reglasE2(muyExtendida, { ema200: llena(4, 90), atr: llena(4, 1) }, P3, BTC, '1d') as any[]
+    expect(c).toHaveLength(1)
+    cerca(c[0].nivel, 106.1)
+    cerca(c[0].stop, 100.8)
+    expect(c[0].nivel - c[0].stop).toBeGreaterThan(5)
   })
 
   it('C9 · E2 en 4h: sesión UTC, BTC sin filtro y N de 4h', () => {

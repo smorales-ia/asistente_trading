@@ -11,6 +11,33 @@ Lo que vale para cualquier proceso largo del producto: la corrida completa del b
   de Storage, no un artefacto de GitHub con fecha de vencimiento), la corrida que arranca se salta lo que ya está listo
   y lo dice en el log etapa por etapa, y un resultado solo se reusa si viene del mismo trabajo: los mismos parámetros
   pre-registrados (RN-25), el mismo código que decide los números y los mismos datos.
+- **RO-02 · Cada cosa corre donde corresponde: la corrida en Actions, el dato bloqueado en el PC, el arreglo en una
+  sesión.** La corrida completa del backtest no se ejecuta nunca dentro de una sesión de Claude, ni en la nube ni en el
+  PC: la lanza Sergio en GitHub Actions, el único lugar que tiene los secretos del ambiente y las horas de máquina. El
+  PC entra solo cuando una fuente bloquea a GitHub por IP y hay que traer el dato a mano. Una sesión vigila, diagnostica
+  y arregla; no corre el proceso largo ni lo dispara. La fábrica construye requerimientos, no ejecuta corridas.
+
+## Qué dice RO-02, en detalle
+
+Tres máquinas, tres papeles que no se intercambian.
+
+| Dónde | Qué le toca | Por qué ahí y no en otra parte |
+|---|---|---|
+| **GitHub Actions** (`backtest-corrida.yml`) | La corrida completa: datos, velas, los 8 bloques, `subir`, `informe`, `decidir` y el issue «Puerta 1». | Es el único con los secretos del environment (la base) y con horas de máquina continuas. El disparo es de Sergio: una sesión no puede, y el guardia de comandos se lo bloquea por cualquier vía, también por la API. |
+| **El PC de Sergio** | Traer a mano el dato que Actions no alcanza: hoy Yahoo y el BLS, que responden 403 a una IP de datacenter (`scripts/producto/bajar-eventos.mjs`, la siembra de Yahoo). | Es la única IP residencial del proyecto. Nada más: en el PC no se compila ni se instalan dependencias (FA-46), así que ahí no corre ni el gate ni la matriz. |
+| **Una sesión de Claude** (nube) | Vigilar la corrida por la API de GitHub, leer el log, diagnosticar y arreglar el código con su PR a `dev`. | No tiene los secretos, el proxy le bloquea las fuentes de mercado (RT-12) y su contenedor se recicla por inactividad: un proceso de horas no sobrevive ahí. |
+
+**La fábrica no corre la corrida.** Convierte un requerimiento en código —recepción, spec, pruebas en rojo,
+construcción, revisores, PR— y eso no es lo que falta cuando hay que ejecutar algo ya construido. Un issue con la
+etiqueta de disparo vale cuando el arreglo cambia una regla, agrega una función de la Spec o toca varios archivos con
+criterios que alguien debe verificar. Para un diagnóstico sobre un log —leer en qué sub-paso murió, corregir un lector,
+endurecer un reintento— una sesión directa llega antes: así salieron los PR 86, 88, 90, 92 y 93 entre el 18 y el
+21-dic-2026, en horas y con el gate en verde.
+
+**Por qué.** Hasta el 21-dic-2026 esto estaba repartido en tres lugares que no se leen juntos: RT-12 y DE-12 prohíben
+bajar datos de mercado desde la máquina de la fábrica, FA-46 dice que en el PC no se compila, y que el disparo del
+workflow es de Sergio estaba solo en `comandos.md`. Nadie había escrito lo que resulta de las tres cosas juntas, así
+que la pregunta «¿dónde conviene correr esto?» volvía en cada sesión. Lo pidió Sergio el 21-dic-2026, como regla.
 
 ## Qué dice RO-01, en detalle
 
@@ -36,9 +63,27 @@ arranca se salta lo que ya está listo y lo dice en el log, etapa por etapa.
   igual queda marcado, con su lista de corridas vacía: «no produjo nada» también es un resultado que no se repite.
 - **Al arrancar,** `corrida automatica` baja las carpetas de los bloques ya marcados y no los vuelve a correr. De cada
   archivo que baja comprueba el `sha256` anotado en la marca antes de escribirlo en el disco; si no calza, corta sin
-  dejar el archivo a medias. `corrida manual --bloque <x>` **no** consulta las marcas: repetir ese bloque es justamente
-  lo que se le pidió. Cada lectura y cada escritura del bucket se reintenta hasta 3 veces ante un corte de red o un
-  5xx, nunca ante un 4xx (un 404 significa «no hay marca», no un error que valga la pena repetir).
+  dejar el archivo a medias. `corrida manual --bloque <x>` **no** consulta la marca del bloque que se pide —repetirlo es
+  justamente lo que se le pidió— pero sí baja las de los bloques **anteriores**, que son sus requisitos: en Actions el
+  runner arranca con `results/` vacío, así que sin eso un `manual` de un bloque tardío moría en «necesita el bloque … en
+  results/ y no está». Cada lectura y cada escritura del bucket se reintenta hasta 3 veces ante un corte de red o un
+  5xx, nunca ante un 4xx (un 404 significa «no hay marca», no un error que valga la pena repetir). Eso incluye el paso
+  de datos (`datos-mercado.ts`), que es el que más pedidos hace: más de mil archivos de a uno por corrida.
+- **Las corridas que deja un bloque** se reconocen por su prefijo (`<bloque>-…`, el `codigo` de `matriz/plan.ts`), no
+  solo por «carpetas que antes no estaban»: un bloque que se rehace **reescribe** las carpetas que la reanudación
+  acababa de restaurar, y con la diferencia sola no se subían y su marca quedaba guardada con cero corridas.
+- **La matriz tiene tope de tiempo propio** (`MATRIZ_OBJETIVO_MS` y `MATRIZ_TOPE_MS` en `corrida/orquestar.ts`): se
+  mide el tiempo de cada bloque y el de la matriz completa, sin contar los datos ni la reanudación. RF-10 pide **menos
+  de 10 minutos** en el runner; pasarlo solo **avisa**. El **tope duro es 1 hora** (seis veces el objetivo) y se revisa
+  después de cada bloque, siempre **después de guardarlo**, así que cortar no pierde nada: la corrida siguiente sigue
+  desde el último bloque marcado. Ese 1 hora **no lo fija la Spec**: lo decidió **Sergio el 21-dic-2026**, para que una
+  corrida trabada no se coma las 4 h del job. Cambiarlo es decisión suya, no de una tarea. El tope no puede
+  vivir como `timeout-minutes` del paso del workflow porque ese paso es el mismo que baja los datos, que la primera vez
+  dura horas (≈ 1.300 meses de Dukascopy con pausa). Un proceso **congelado** no lo ataja este tope ni ninguno desde
+  adentro —no se interrumpe trabajo en curso—: eso lo sigue atajando el `timeout-minutes` del job.
+- **El log de la corrida sale tramo a tramo, no al final** (`registrar` en la CLI): el paso de `backtest-corrida.yml`
+  que la corre es uno solo y dura horas, así que un corte duro del job se llevaba entero el log del orquestador, que es
+  justo lo que hace falta para saber en qué sub-paso murió. Cada bloque se anuncia **antes** de correrse.
 
 **Qué hace válido reusar un resultado** (RN-25): la misma fila de `preregistros` vigente y firmada y **tres huellas
 iguales**, las tres anotadas en la marca:

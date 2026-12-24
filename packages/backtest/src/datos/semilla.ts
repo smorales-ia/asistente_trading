@@ -108,8 +108,8 @@ export async function ejecutarSemilla(o: OpcionesSemilla): Promise<Resultado> {
 
   if (cliente !== null) {
     try {
-      for (const e of entradas) await subirArchivo(cliente, o.raiz, e.path, 'text/csv')
-      await subirArchivo(cliente, o.raiz, RUTA_SEMILLA, 'application/json')
+      for (const e of entradas) await subirArchivo(cliente, o.sleep, o.raiz, e.path, 'text/csv')
+      await subirArchivo(cliente, o.sleep, o.raiz, RUTA_SEMILLA, 'application/json')
     } catch (e) {
       if (e instanceof ErrorCorrida) return error(out, `${e.message}; ${RUTA_SEMILLA} no quedó en el bucket ${BUCKET_DATOS}`)
       throw e
