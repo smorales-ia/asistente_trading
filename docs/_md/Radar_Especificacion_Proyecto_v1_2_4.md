@@ -1,4 +1,4 @@
-> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.3** · 23-dic-2026
+> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.4** · 23-dic-2026
 >
 > **Fuente única.** Este es el único documento normativo del producto. Lo que aquí no está, no se construye; lo que
 > aquí choca con otro archivo de la carpeta, manda este documento. Se escribió a partir de `chat_inicio.txt`,
@@ -431,11 +431,27 @@ activo en diario, 15–30 en 4h.
 | Tendencia | Cierre > EMA200 | Cierre < EMA200 |
 | Ruptura | Cierre > máximo de las últimas 20 velas diarias (120 en 4h) | Cierre < mínimo de las últimas 20 |
 | Expansión | Rango de la vela (máximo − mínimo) ≥ 1,2 × ATR(14) | Igual |
-| Filtro de extensión | Cierre a no más de 2 ATR de la EMA20 | Igual |
+| Filtro de extensión | **Retirado en v1.2.4** (ver abajo): la extensión ya la penaliza el stop, anclado al nivel roto | Igual |
 | Sesión (solo 4h) | Vela de señal cierra entre 07:00 y 21:00 UTC; BTC sin filtro | Igual |
 | Stop | Bajo el nivel roto o 1,5 ATR, el más amplio | Sobre el nivel roto o 1,5 ATR |
 
 Sin volumen como condición: en CFD y forex es volumen de ticks de un solo broker y a veces `na`.
+
+**Por qué se retiró el filtro de extensión (v1.2.4, decisión de Sergio del 23-dic-2026).** Medía la distancia del cierre
+a la EMA20, que es la media de las mismas 20 velas cuyo máximo se acaba de romper: por construcción, un cierre que
+supera el máximo de esas velas está muy por encima de su promedio, y la condición de expansión lo aleja todavía más. Con
+el umbral en 2 ATR, el filtro rechazaba el **76,7 %** de las velas que ya habían pasado tendencia, ruptura y expansión,
+y la mediana de esa distancia (2,60 ATR) quedaba **por encima del propio umbral**: no rechazaba casos raros, rechazaba
+el caso típico de lo que E2 busca. En E1 la EMA20 tiene sentido porque el pullback vuelve a la media; en una ruptura
+significa lo contrario.
+
+No se reemplazó por otro umbral, porque elegirlo mirando cuántas señales produce es lo que RN-31 prohíbe. **La función
+anti-persecución queda cubierta por el mecanismo que ya existe:** el stop de E2 se ancla al nivel roto, así que un
+cierre más alejado produce automáticamente un stop más amplio, que reduce el tamaño (RN-03) y, si supera el tope del
+activo, descarta la operación (RN-07). Medido sobre los fixtures, ese tope descarta el **35,6 %** de las rupturas, más
+de lo que el filtro retirado dejaba pasar (24,4 %), de modo que la protección no se afloja: cambia de mecanismo, de uno
+arbitrario a uno proporcional. La hipótesis queda escrita **antes** de la corrida y no se reajusta según su resultado
+([análisis](../brain/analisis/E2-por-que-casi-no-dispara.md)).
 
 **RN-22 · E3 · Reversión en rango**
 
