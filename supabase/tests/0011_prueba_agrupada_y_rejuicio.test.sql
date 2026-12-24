@@ -1,7 +1,7 @@
 -- pgTAP · 0011_prueba_agrupada_y_rejuicio (RN-29 agrupado · RN-25 v1.2.7 · ADR-014). Corre con `pnpm supabase test db`
 -- contra la base local (migraciones + semilla). Todo dentro de una transacción que se deshace al final.
 begin;
-select plan(13);
+select plan(14);
 
 select has_column('public', 'preregistros', 'rejuzga_oos', 'C1 · preregistros.rejuzga_oos existe');
 select col_default_is('public', 'preregistros', 'rejuzga_oos', 'false', 'C1 · rejuzga_oos false por defecto');
