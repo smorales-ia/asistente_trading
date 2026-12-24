@@ -94,7 +94,9 @@ export async function ejecutarFirmar(o: OpcionesCorrida): Promise<Resultado> {
       // La RPC y sus columnas las traen las migraciones 0010 y 0011, que `supabase-deploy.yml` aplica en paralelo a este
       // job: se espera la columna más nueva y, si la RPC aún responde 404 (caché de PostgREST), se reintenta.
       await esperarColumna(cliente, o.sleep, 'preregistros', 'rejuzga_oos')
-      const tag = tagDelDia(o.ahora())
+      // Una re-firma lleva el hash corto en el tag: el del día ya existe (lo puso la primera firma o una re-firma
+      // anterior) y dos firmas el mismo día chocaban en `git push` (corrida 51644955897, 24-dic-2026).
+      const tag = `${tagDelDia(o.ahora())}-${refirma.hash.slice(0, 8)}`
       await escribirEsperandoRpc(cliente, o.sleep, '/rest/v1/rpc/refirmar_preregistro', 'llamar refirmar_preregistro', {
         p_reemplaza_hash: refirma.reemplazaHash,
         p_canonical_hash: refirma.hash,
