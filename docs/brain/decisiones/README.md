@@ -23,6 +23,7 @@ decisiones de la fábrica se llaman DF-nnn y viven en su propio cerebro (abajo).
 | [010](ADR-010-e4-continuacion-tras-pausa-de-volatilidad.md) | E4 · Continuación tras pausa de volatilidad (RN-42): una estrategia nueva con tres condiciones, con su hipótesis escrita antes de la primera corrida y parámetros que no se reajustan según el resultado | 23-dic-2026 |
 | [011](ADR-011-upsert-de-backtests-por-codigo.md) | El upsert de `backtests` resuelve por `codigo` y no por el índice de seis columnas: la tabla tiene dos reglas únicas que no coinciden, y un cambio de parámetros hacía chocar el INSERT con la que el `on_conflict` no cubría (409) | 23-dic-2026 |
 | [012](ADR-012-e5-nuevo-maximo-de-52-semanas.md) | E5 · Nuevo máximo o mínimo de 52 semanas (RN-43): tras quedar las cuatro descartadas en el diseño, una estrategia de una sola condición con hipótesis de anclaje al máximo anual (literatura anterior al período de diseño), parámetros que no se reajustan, y la regla de que no hay tercer intento sin revisar los criterios | 24-dic-2026 |
+| [013](ADR-013-puerta-abierta-e5-y-refirma-declarada.md) | Puerta abierta de E5 al fuera de muestra (RN-44) con la regla escrita antes de abrir 2019–2026, y re-firma declarada del pre-registro (RN-25 v1.2.6, RPC `refirmar_preregistro`): la firma única de la Tanda 1 impedía que cualquier estrategia posterior llegara al bloque prueba | 24-dic-2026 |
 
 ## Las decisiones de la fábrica (DF-nnn)
 

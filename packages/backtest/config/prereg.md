@@ -6,7 +6,7 @@ del hash; lo calcula y lo escribe `pnpm backtest prereg` (RF-02). Si cambia cual
 el hash. La firma es el merge del PR de la Tanda 1 a `dev`: el workflow de la corrida llama `firmar_preregistro()` antes
 de cualquier bloque (RF-18), y la firma no se repite.
 
-canonical_hash: c8c7ceb2f2405e09d73912752595bf67a1fdef0a1e31e5598d40794c2dd0bfe9
+canonical_hash: 7ddccdc848f7ff19f4126529a50b5fceed3e4ad981943dceaff19826e819a897
 
 ## Reglas
 
@@ -72,6 +72,21 @@ Las reglas exactas son las de la Spec §5 con los valores de `params.yaml`; aqu�
   dos intentos sin ventaja aprobarían la Puerta 1 por azar un 29 % de las veces con 50 operaciones y un 2,3 % con 250.
   **Si E5 no aprueba el diseño, no hay un tercer intento** sin revisar antes los criterios y sin que Sergio decida el
   cierre que la Spec §1.4 ya preveía ([ADR-012](../../../docs/brain/decisiones/ADR-012-e5-nuevo-maximo-de-52-semanas.md)).
+- **Puerta abierta de E5 al fuera de muestra (RN-44), 24-dic-2026, decisión de Sergio, escrita antes de abrir 2019–2026.**
+  La corrida 51500572155 descartó a E5 en el diseño por tres criterios de rentabilidad (PF 1,260 contra 1,30; expectativa
+  +0,1755R contra 0,20R; PF P5 del Monte Carlo 1,037 contra 1,10) y la aprobó en los otros cuatro (más de 300
+  operaciones, t-stat ≥ 2, DD P95 ≤ 25 %, peor año ≥ −8 %): la única de las cinco con ventaja distinguible del azar.
+  **La regla, firmada antes de mirar un solo dato de 2019–2026:** (1) E5 entra a robustez, no vistos, portafolio y prueba
+  **tal cual está**, sin cambiar un número (`excepciones.puerta_abierta` en `criteria.yaml`); (2) el único juez es
+  RN-29, con la expectativa del diseño de cada combinación tomada de su propia corrida `diseno`, como para cualquier
+  estrategia (la agrupada fue +0,1755R: su mitad queda bajo el mínimo de 0,15R, que manda);
+  (3) si pasa, se opera donde tuvo PF ≥ 1,0 y la Puerta 1 exige 3 de 5 activos (RN-30), como para cualquier estrategia;
+  (4) si no pasa, **E5 queda descartada, su fuera de muestra gastado, y no hay ajuste ni tercer intento**: se evalúa el
+  cierre que la Spec §1.4 preveía. Por qué se acepta: dos intentos nuevos sin ventaja real pasarían RN-29 por azar un
+  5,6 % de las veces con las ~150 operaciones que E5 juntaría en siete años; mirar primero y decidir después haría ese
+  número incalculable. **Re-firma declarada (RN-25 v1.2.6):** este pre-registro reemplaza al firmado en la Tanda 1
+  (`c063dcc7…`) por `excepciones.refirma`; la firma la hace el workflow al entrar el merge a `dev`, una sola vez, y el
+  anterior queda en la tabla, no vigente ([ADR-013](../../../docs/brain/decisiones/ADR-013-puerta-abierta-e5-y-refirma-declarada.md)).
 - **Períodos (RN-24):** diseño 2005-01-01 a 2018-12-31 (BTC 2017–2021); prueba 2019-01-01 a 2026-11-01, una sola
   corrida; no vistos: todo el histórico de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros.
 

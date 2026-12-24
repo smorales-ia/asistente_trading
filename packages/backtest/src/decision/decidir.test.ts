@@ -205,4 +205,22 @@ describe('RF-16 · decidirCombinaciones', () => {
     // RN-30: nunca observación (grep del código fuente)
     expect(readFileSync(join(AQUI, 'decidir.ts'), 'utf8')).not.toMatch(/observaci/i)
   })
+
+  it('C9 · RN-44: la estrategia con puerta abierta pasa R3 aunque el diseño agrupado esté descartado', () => {
+    const filas = casoActiva().map((f) => ({ ...f, estrategia_id: 'E5', codigo: f.codigo.replace('-E1-', '-E5-') }))
+    const conVetoDescartado = con(filas, (f) => f.periodo === 'veto', { clasificacion: 'descartada' as const })
+    const d = decisionDe(decidirCombinaciones(conVetoDescartado, CRITERIOS), 'E5', 'spx', '1d')
+    expect(d).toMatchObject({ decision: 'activa' })
+    expect(d?.motivo).toContain('puerta abierta pre-registrada (RN-44)')
+    expect(d?.motivo).toContain('diseño agrupado descartado')
+    // La puerta solo levanta R3: si la prueba falla, sigue descartada.
+    const pruebaMala = con(conVetoDescartado, (f) => f.periodo === 'prueba', { clasificacion: 'descartada' as const })
+    expect(decisionDe(decidirCombinaciones(pruebaMala, CRITERIOS), 'E5', 'spx', '1d')).toMatchObject({ decision: 'descartada', motivo: 'fuera de muestra: descartada' })
+    // Para E1 (sin puerta) el mismo veto descartado sigue siendo R3.
+    expect(decisionDe(decidirCombinaciones(con(casoActiva(), (f) => f.periodo === 'veto', { clasificacion: 'descartada' as const }), CRITERIOS), 'E1', 'spx', '1d')).toMatchObject({
+      decision: 'descartada',
+      motivo: 'diseño agrupado: descartada',
+    })
+  })
 })
+

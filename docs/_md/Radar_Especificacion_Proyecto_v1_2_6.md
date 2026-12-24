@@ -1,4 +1,4 @@
-> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.5** · 24-dic-2026
+> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.6** · 24-dic-2026
 >
 > **Fuente única.** Este es el único documento normativo del producto. Lo que aquí no está, no se construye; lo que
 > aquí choca con otro archivo de la carpeta, manda este documento. Se escribió a partir de `chat_inicio.txt`,
@@ -25,6 +25,7 @@
 | 1.2.3 | 23-dic-2026 | Decisión de Sergio del 23-dic-2026: **E4 · Continuación tras pausa de volatilidad** (RN-42, §5.2), con su hipótesis escrita antes de la primera corrida ([ADR-010](../brain/decisiones/ADR-010-e4-continuacion-tras-pausa-de-volatilidad.md)). Fila agregada al historial en la v1.2.5: el cambio ya estaba en el cuerpo. |
 | 1.2.4 | 23-dic-2026 | Decisión de Sergio del 23-dic-2026: **E2 sin filtro de extensión** (RN-21, §5.2): medía contra la EMA20 de las mismas velas cuya cima se rompe; lo anti-persecución lo cumplen el stop anclado al nivel roto y el tope de RN-07. Pre-registro firmado de nuevo. Fila agregada al historial en la v1.2.5. |
 | 1.2.5 | 24-dic-2026 | Decisión de Sergio del 24-dic-2026, tras quedar las cuatro estrategias descartadas en el diseño (E2 con 437 operaciones y +0,0915R, bajo los umbrales): **E5 · Nuevo máximo o mínimo de 52 semanas** (RN-43, §5.2), una sola condición, hipótesis de anclaje al máximo anual escrita antes de la primera corrida y parámetros de la literatura ([ADR-012](../brain/decisiones/ADR-012-e5-nuevo-maximo-de-52-semanas.md)). Pre-registro firmado de nuevo. Sin cambios en otras RN. |
+| 1.2.6 | 24-dic-2026 | Decisión de Sergio del 24-dic-2026, con las cinco estrategias descartadas en el diseño y E5 a un 3 % del umbral (PF 1,26; +0,176R; la única con ventaja distinguible del azar): **puerta abierta de E5 al fuera de muestra** (RN-44, §5.5), con la regla de decisión escrita antes de abrir 2019–2026 y RN-29 como único juez; y **re-firma declarada del pre-registro** (RN-25, §6.4 `refirmar_preregistro`), porque la firma única de la Tanda 1 impedía que cualquier estrategia posterior llegara al bloque prueba ([ADR-013](../brain/decisiones/ADR-013-puerta-abierta-e5-y-refirma-declarada.md)). |
 
 ## Qué cambió frente a los archivos de origen
 
@@ -525,7 +526,7 @@ clúster; mover el stop en contra; cambiar de parámetros según el activo.
 | ID | Regla |
 |---|---|
 | **RN-24** | **Períodos.** Diseño (in-sample): 2005-01-01 a 2018-12-31 (BTC 2017–2021): único lugar donde se tocan parámetros declarados. Prueba (out-of-sample): 2019-01-01 a 2026-11-01, **una sola corrida**, incluye 2020 y 2022. No vistos: todo el histórico disponible de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros |
-| **RN-25** | **Pre-registro.** Antes de la primera corrida: `params.yaml`, `criteria.yaml`, `instruments.yaml` y `prereg.md` (reglas exactas, variantes permitidas, criterios, expectativa a 6 meses) congelados con `canonical_hash`, tag `prereg-AAAA-MM-DD` y fila en `preregistros`. El bloque «prueba» se niega a correr si no hay pre-registro firmado y se niega a correr **dos veces** (`oos_corrido`). Un fuera de muestra negativo descarta sin discusión |
+| **RN-25** | **Pre-registro.** Antes de la primera corrida: `params.yaml`, `criteria.yaml`, `instruments.yaml` y `prereg.md` (reglas exactas, variantes permitidas, criterios, expectativa a 6 meses) congelados con `canonical_hash`, tag `prereg-AAAA-MM-DD` y fila en `preregistros`. El bloque «prueba» se niega a correr si no hay pre-registro firmado y se niega a correr **dos veces** (`oos_corrido`). Un fuera de muestra negativo descarta sin discusión. **Re-firma declarada (v1.2.6):** la firma se repite **solo** si `criteria.yaml` declara en `excepciones.refirma` el hash firmado que reemplaza y el motivo, por decisión de Sergio escrita en esta Spec; la ejecuta una vez el workflow al llegar el merge a `dev` (`refirmar_preregistro`, §6.4), nunca si el fuera de muestra ya corrió con el pre-registro vigente, y el anterior queda en la tabla, no vigente |
 
 ## 5.4 Matriz de corridas y métricas
 
@@ -577,6 +578,18 @@ se excluyen. **Puerta 1** = al menos una estrategia `activa` en ≥ 3 de 5 activ
 **RN-31 · Robustez.** Si una variante cercana se desploma (PF < 1,0), la ventaja base era un accidente y la
 combinación se descarta aunque la base haya aprobado. Ajustar parámetros hasta que algo apruebe está prohibido: si
 E2 pierde con los parámetros base, E2 no sirve.
+
+**RN-44 · Puerta abierta pre-registrada (v1.2.6, decisión de Sergio del 24-dic-2026).** Una estrategia que el diseño
+descartó puede seguir a robustez, no vistos, portafolio y prueba **solo** si está declarada en `criteria.yaml`
+(`excepciones.puerta_abierta.estrategia`) **antes** de abrir el fuera de muestra, con sus parámetros base intactos. La
+puerta no aprueba el diseño ni cambia su clasificación: la combinación es `activa` solo si pasa robustez, no vistos y
+RN-29, y se opera donde PF ≥ 1,0 con la Puerta 1 de RN-30. Si no pasa, la estrategia queda `descartada`, su fuera de
+muestra gastado, y no hay ajuste ni tercer intento sin revisar antes los criterios. Hoy la declarada es **E5**:
+descartada el 24-dic-2026 por PF 1,260 (≥ 1,3), expectativa +0,1755R (≥ 0,2R) y PF P5 1,037 (≥ 1,1), aprobada en
+muestra, t-stat, DD P95 y peor año; para RN-29 la expectativa del diseño es la de la corrida `diseno` de cada
+combinación, como siempre (la agrupada fue +0,1755R). La regla se escribió antes de
+mirar un solo dato de 2019–2026; mirar primero y decidir después gastaría el fuera de muestra sin valor
+([ADR-013](../brain/decisiones/ADR-013-puerta-abierta-e5-y-refirma-declarada.md)).
 
 ## 5.6 Guardián
 
@@ -644,7 +657,7 @@ lee con la clave `publishable` bajo RLS. Migraciones en `supabase/migrations/NNN
 |---|---|---|
 | `estrategias` | `id (E1/E2/E3)`, `nombre`, `descripcion`, `params_base jsonb`, `activa bool` | Semilla desde `params.yaml` |
 | `activos` | `id (spx, ndx, xauusd, eurusd, btcusdt, dax, usdjpy, ethusdt, xagusd)`, `nombre`, `instrumento_vivo`, `broker`, `fuente_datos`, `paso`, `valor_por_paso`, `minimo_nocional`, `margen_pct`, `permite_corto`, `cluster`, `session_close_utc jsonb` (por temporada), `horario_mercado jsonb`, `tasa_largo`, `tasa_corto`, `tasa_revisada_el`, `tasa_fuente`, `spread_costo`, `no_visto bool` | Espejo de `instruments.yaml`; `pnpm backtest subir` lo sincroniza |
-| `preregistros` | `id`, `canonical_hash`, `tag_git`, `contenido_md`, `firmado_en`, `firmado_por`, `oos_corrido bool`, `vigente bool` | Un solo `vigente`; `firmar_preregistro()` rechaza una segunda firma; `oos_corrido` lo pone `pnpm backtest correr --bloque prueba` |
+| `preregistros` | `id`, `canonical_hash`, `tag_git`, `contenido_md`, `firmado_en`, `firmado_por`, `oos_corrido bool`, `vigente bool`, `reemplaza_a` (v1.2.6), `motivo_refirma` (v1.2.6) | Un solo `vigente`; `firmar_preregistro()` rechaza una segunda firma; `refirmar_preregistro()` solo con la re-firma declarada (RN-25 v1.2.6) y nunca si `oos_corrido`; `oos_corrido` lo pone `pnpm backtest correr --bloque prueba` |
 | `criterios` | `version`, `contenido jsonb` (= `criteria.yaml`), `vigente bool` | `clasificar_backtest()` usa el vigente al insertar y guarda `criterios_version` en la fila |
 | `backtests` | `codigo`, `estrategia_id`, `activo_id`, `timeframe {1d, 4h}`, `periodo {diseno, gestion, veto, sesgo, robustez, no_visto, prueba, portafolio, guardian}`, `variante`, `params_hash`, `preregistro_id`, `fecha_inicio`, `fecha_fin`, `operaciones`, `saltadas_por_tamano`, `profit_factor`, `retorno_neto_pct`, `drawdown_max_pct`, `acierto_pct`, `ratio_promedio`, `expectativa_r`, `t_stat`, `peor_anio_pct`, `mayor_ganadora_pct`, `racha_perdedora`, `costo_promedio_r`, `dias_promedio`, `mc_dd_p95`, `mc_pf_p5`, `clasificacion {aprobada, descartada}`, `motivo text[]`, `criterios_version`, `csv_url`, `curva_url`, `metrics jsonb`, `creado_en` | `UNIQUE (estrategia_id, activo_id, timeframe, periodo, variante, params_hash)`; trigger `clasificar_backtest()` al insertar |
 | `combinaciones` | `id`, `estrategia_id`, `activo_id`, `timeframe`, `decision {activa, descartada}`, `motivo`, `params_hash`, `params jsonb`, `variante_gestion`, `veto_macro bool`, `backtests_ids uuid[]`, `decidido_en`, `decidido_por` | Solo por RPC `decidir_combinacion()`; historial en `combinaciones_historial` por trigger. **Es la única tabla que el radar consulta** |
@@ -672,6 +685,7 @@ lee con la clave `publishable` bajo RLS. Migraciones en `supabase/migrations/NNN
 | Objeto | Firma | Regla |
 |---|---|---|
 | `firmar_preregistro(id)` | → `preregistros` | Una sola firma |
+| `refirmar_preregistro(reemplaza_hash, canonical_hash, contenido_md, criterios, firmado_por, tag_git, motivo)` (v1.2.6) | → `preregistros`, `criterios` | Solo con la re-firma declarada en `criteria.yaml` (RN-25); exige vigente firmado con ese hash y `oos_corrido = false`; deja el anterior no vigente y registra los criterios nuevos como versión siguiente |
 | `decidir_combinacion(estrategia, activo, timeframe, decision, motivo)` | → `combinaciones` | Exige corrida `prueba` registrada; nunca «observación» |
 | `decidir_senal(senal_id, decision, precio_real, motivo)` | → `senales`, `posiciones` | Estado y vencimiento; transacción única |
 | `cerrar_posicion(posicion_id, precio, motivo, swap_usd, captura_url)` | → `posiciones` | Calcula R con radar-core (en la Edge Function `cerrar`) o en SQL plpgsql con la misma fórmula; test de igualdad |
@@ -1060,6 +1074,7 @@ de la fábrica, plantillas, workflows `fabrica-*`, `gate.yml`, `auto-merge.yml`,
 | RN-41 | Protocolo humano: ventana, checklist, anti-persecución, errores | §5.7 |
 | RN-42 | E4 · Continuación tras pausa de volatilidad (v1.2.3) | §5.2 |
 | RN-43 | E5 · Nuevo máximo o mínimo de 52 semanas (v1.2.5) | §5.2 |
+| RN-44 | Puerta abierta pre-registrada · E5 al fuera de muestra (v1.2.6) | §5.5 |
 | RN-42 | Sesgo macro solo etiqueta hasta aprobar | §5.7 · §15 D-01 |
 | RN-43 | Pausa determinista mensual | §5.7 · §4.3 RF-28 |
 

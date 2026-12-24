@@ -2,7 +2,7 @@
 
 - **Estado:** aceptada — decisión de producto de Sergio, 24-dic-2026
 - **Contexto:** [ADR-010](ADR-010-e4-continuacion-tras-pausa-de-volatilidad.md) (E4 y la regla «un intento, no veinte») ·
-  [ADR-009](ADR-009-e2-y-e3-no-generan-senales-suficientes.md) · Spec §1.4 · RN-43 (Spec v1.2.5) · corrida 51474007236
+  [ADR-009](ADR-009-e2-y-e3-no-generan-senales-suficientes.md) · Spec §1.4 · RN-43 (Spec v1.2.6) · corrida 51474007236
 
 ## Contexto
 
@@ -60,7 +60,7 @@ bruta, no menos costo. El problema está en la señal, no en lo que cuesta ejecu
 
 ## Decisión
 
-**E5 · Nuevo máximo o mínimo de 52 semanas** (RN-43, Spec v1.2.5). `packages/radar-core/src/estrategias/e5.ts` +
+**E5 · Nuevo máximo o mínimo de 52 semanas** (RN-43, Spec v1.2.6). `packages/radar-core/src/estrategias/e5.ts` +
 `e5.test.ts` (8 casos); `Estrategia` suma `'E5'`; `ESTRATEGIAS` corre cinco; `params.yaml` suma `e5.ventana_velas`;
 migración `0009_estrategia_e5.sql` con pgTAP (la fila en el catálogo entra con el código, para no repetir el PR 113).
 El pre-registro se firma de nuevo (RN-25).
