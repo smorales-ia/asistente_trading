@@ -1,0 +1,24 @@
+{
+  "id": "132",
+  "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
+  "rama": "fabrica/132-radar-oportunidades-en-vivo",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-24T23:44:25.072Z",
+      "sesion": "cse_019NUuk7oheHvJVviCjzFYTv"
+    }
+  ],
+  "tanda": {
+    "fase": "specs",
+    "rfs": [],
+    "bloque_actual": 1,
+    "bloques": []
+  }
+}
