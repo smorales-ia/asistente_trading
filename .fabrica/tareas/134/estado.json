@@ -1,0 +1,18 @@
+{
+  "id": "134",
+  "titulo": "Fixtures de E5 en el repositorio (RF-14)",
+  "rama": "fabrica/134-fixtures-e5-repositorio",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-24T23:45:48.597Z",
+      "sesion": "cse_019NUukAbF8CwViASsRC7TtZ"
+    }
+  ]
+}
