@@ -1,4 +1,4 @@
-> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.8** · 24-dic-2026
+> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.9** · 24-dic-2026
 >
 > **Fuente única.** Este es el único documento normativo del producto. Lo que aquí no está, no se construye; lo que
 > aquí choca con otro archivo de la carpeta, manda este documento. Se escribió a partir de `chat_inicio.txt`,
@@ -28,6 +28,7 @@
 | 1.2.6 | 24-dic-2026 | Decisión de Sergio del 24-dic-2026, con las cinco estrategias descartadas en el diseño y E5 a un 3 % del umbral (PF 1,26; +0,176R; la única con ventaja distinguible del azar): **puerta abierta de E5 al fuera de muestra** (RN-44, §5.5), con la regla de decisión escrita antes de abrir 2019–2026 y RN-29 como único juez; y **re-firma declarada del pre-registro** (RN-25, §6.4 `refirmar_preregistro`), porque la firma única de la Tanda 1 impedía que cualquier estrategia posterior llegara al bloque prueba ([ADR-013](../brain/decisiones/ADR-013-puerta-abierta-e5-y-refirma-declarada.md)). |
 | 1.2.7 | 24-dic-2026 | La corrida 51614496930 juzgó el fuera de muestra de E5 **combinación por combinación** con el mínimo de 50 operaciones (entre las cuatro sumaron 50: ninguna podía pasar por muestra, ganara o perdiera), cuando RN-29 dice «agrupadas por estrategia»: defecto de implementación, no regla. **RN-29 precisado**: el bloque prueba corre una corrida agrupada por estrategia, la única que RN-29 juzga; las corridas por combinación informan el PF por activo (RN-30). **RN-25**: la re-firma declarada admite, solo con `rejuzga_fuera_de_muestra: true` declarado, reemplazar un pre-registro con el fuera de muestra corrido, para re-juzgar las mismas operaciones; decisión de Sergio del 24-dic-2026, única vez ([ADR-014](../brain/decisiones/ADR-014-fuera-de-muestra-agrupado-y-rejuicio-de-e5.md)). |
 | 1.2.8 | 24-dic-2026 | Decisión de Sergio del 24-dic-2026, con el fuera de muestra de E5 ya juzgado (Puerta 1: sí) y E2 descartada en el diseño (437 operaciones, +0,0915R): **puerta abierta de E2 al fuera de muestra, para compararla con E5** (RN-44, §5.5). RN-44 pasa de una estrategia a una **lista declarada** (`excepciones.puerta_abierta.estrategias`), con la regla de E2 escrita antes de mirar un dato de 2019–2026: entra tal cual, con todas sus combinaciones de PF ≥ 1,0 (nunca una selección a mano), RN-29 agrupado como único juez, y si no pasa queda descartada con el fuera de muestra gastado. Riesgo aceptado por escrito: dos estrategias juzgadas fuera de muestra (≈ 6 % de falso positivo conjunto) y el veredicto de E5 pierde algo de fuerza. E5 no se re-juzga. **Re-firma declarada** (RN-25) con `rejuzga_fuera_de_muestra: true` solo porque el vigente ya corrió su fuera de muestra ([ADR-015](../brain/decisiones/ADR-015-puerta-abierta-e2-comparada-con-e5.md)). |
+| 1.2.9 | 24-dic-2026 | Decisiones de Sergio del 24-dic-2026 tras la Puerta 1 (issue 130: E5 aprobada fuera de muestra; E2 no llegó): **da el vamos a la Tanda 2 con E5** y aprueba tres mejoras. Queda escrito, antes de correr nada: **§3.6 nueva** (resultado de la Puerta 1 y qué condiciona a cada combinación activa); el texto del issue de la Tanda 2 nombra a E5 (§16.4); RN-11, RN-32 y el Flujo D nombran a E5 en el cierre contra la EMA50, como ya decía RN-43 y hace el motor; **D-12** queda con supuesto (la fábrica construye IF-02 directo); pendientes nuevos **D-13** (BTC 4h en el radar), **D-14** (costo real del bróker y oro sin financiación), **D-15** (universo ampliado de E5, solo en papel) y **D-16** (E6 de cambio de mes en índices). **No cambia ninguna regla de trading, parámetro ni criterio: el pre-registro no se toca y no hay corrida** ([ADR-016](../brain/decisiones/ADR-016-despues-de-la-puerta-1.md)). |
 
 ## Qué cambió frente a los archivos de origen
 
@@ -314,6 +315,23 @@ Esta tabla va tal cual al issue «Tanda: Backtest» (§16.4). «Base» = sin ese
 - `activos` e `instruments.yaml` con paso, valor por punto, tasas, `session_close_utc`, `permite_corto`, clúster.
 - El pre-registro firmado y el informe por estrategia.
 
+## 3.6 Resultado de la Puerta 1 (24-dic-2026)
+
+**Puerta 1: sí, con E5** (RN-43), juzgada por los criterios pre-registrados en la corrida 51674129243 (pre-registro
+`826298af`, issue 130). Fuera de muestra agrupado (2019-01-01 a 2026-11-01): 50 operaciones, PF 1,59, +0,263R por
+operación, caída máxima 4,5 %, neto 13,2 %. Sergio confirmó la puerta y dio el vamos a la Tanda 2 el 24-dic-2026.
+
+| Combinación `activa` | Fuera de muestra, sola | Qué la condiciona en vivo |
+|---|---|---|
+| E5 · oro · 1d | 25 operaciones, PF 2,38 | Nada |
+| E5 · EUR/USD · 1d | 11 operaciones, PF 0,24 | D-02: `eurusd.activo_v1 = false` hasta confirmar el tamaño en demo |
+| E5 · BTC · 4h | 1 operación | D-13: RT-11 (exchange) y RN-05 (operar en 4h) |
+
+E1 a E4 quedaron `descartada` en el diseño; E2, con puerta abierta (RN-44), cayó en los activos no vistos y no llegó al
+fuera de muestra. La muestra fuera de muestra es chica (50 operaciones, el mínimo de RN-29): la Puerta 2 en papel es la
+que confirma o no la ventaja. El radar lee `combinaciones` (§3.5) y **no** vuelve a decidir; lo que Sergio aprobó
+después de la puerta (costos, universo ampliado, E6) está en D-14, D-15 y D-16 y no cambia esta tabla.
+
 ---
 
 # 4. Tanda 2 · Radar de Oportunidades (IF-02)
@@ -331,7 +349,7 @@ aprobada traducida a Pine.
 | **A · Preparación semanal** | Domingo 19:30 Chile | n8n `RD-semana`: carga `eventos_macro` de los próximos 8 días (fuente §7.6; respaldo: lista trimestral a mano) → llama a la Edge Function `semana` (radar-core: drawdown desde el máximo de capital → escalón de riesgo de la semana (RN-39); sesgo macro como etiqueta (RN-42) si D-01 está resuelto) → `parametros_semana` → email «RADAR · Semana NN» por Resend con eventos, escalón, posiciones abiertas, alertas de TradingView por expirar. `jobs_runs` al empezar y al terminar; ping a healthchecks.io |
 | **B · Detección diaria** | Cierre de sesión del símbolo (17:00 NY) | Pine `alert()` (RF-30) → Edge Function `ingest` (RF-21) → `eventos_webhook` → trigger → Edge Function `detectar` (RF-22, RF-23): si la señal es «ninguna», actualiza el latido y termina; si hay señal, valida RN-34..RN-39, calcula entrada, stop, objetivo 2R y pasos → fila en `senales` (`nueva` o `rechazada` con motivo) → Realtime al dashboard → fila en `notificaciones` → n8n `RD-notificar` envía email 🟢 y Pushover prioridad normal con plantilla (sin esperar a Claude) → Edge Function `redactar` (RF-27) actualiza `senales.explicacion` |
 | **C · Ejecución y aprendizaje** | En la ventana 21:05–21:40 Chile · al cerrar · mensual | Sergio coloca la orden bracket en OANDA y marca «Ejecuté» (precio real) o «Ignoré» (motivo) → RPC `decidir_senal()` (RF-25) crea `posiciones` → al cerrar, RPC `cerrar_posicion()` (precio, motivo, swap, captura) → radar-core calcula R real, costos, días, USD y dólar observado (RF-26) → vista `journal` → mensual: vista materializada `metricas_mensuales` + regla de pausa (RN-43) → n8n `RD-informe` llama a Claude Sonnet vía Batch con la vista (RF-28) → email → Sergio aplica cambios como fila nueva en `parametros` |
-| **D · Guardián v1** | Tras el cierre diario (pg_cron 17:10 NY) | Edge Function `guardian` (RF-24) sobre posiciones abiertas: cierre contra EMA50 (E1, E2), día 15 sin +1R, día 25, stop con gap → recalcular R real; BE según la variante aprobada → `evaluaciones_guardian` (UNIQUE posición + día) → `notificaciones` 🟠 (email + Pushover alta) → Sergio cierra en la ventana. «Mantengo» exige motivo y cuenta como desviación (máximo una al mes) |
+| **D · Guardián v1** | Tras el cierre diario (pg_cron 17:10 NY) | Edge Function `guardian` (RF-24) sobre posiciones abiertas: cierre contra EMA50 (E1, E2, E5), día 15 sin +1R, día 25, stop con gap → recalcular R real; BE según la variante aprobada → `evaluaciones_guardian` (UNIQUE posición + día) → `notificaciones` 🟠 (email + Pushover alta) → Sergio cierra en la ventana. «Mantengo» exige motivo y cuenta como desviación (máximo una al mes) |
 | **E · Vigilancia** | n8n `RD-watchdog` cada 15 min entre 19:30 y 21:00 Chile y a las 19:45 fijo | Sin latido de un activo tras el cierre, `jobs_runs` sin `ok` de `detectar` o `guardian`, alerta de TradingView por expirar en < 7 días, Edge Function con error → Pushover **emergency** (reintenta cada 60 s por 2 h hasta confirmar; el callback registra la hora) · n8n `RD-error` (error workflow global) → mismo push · cada cron hace ping a healthchecks.io |
 
 ## 4.3 Requisitos funcionales
@@ -402,7 +420,7 @@ una versión nueva de parámetros.
 | **RN-08** | Objetivo | 2R. E3: media de Bollinger (SMA20), exigiendo ≥ 1,0R | Comparable entre estrategias |
 | **RN-09** | Gestión | Variable declarada `{sin_be, be_1r, be_1_5r, trailing_2atr_tras_1r}`; se elige la mejor en el agregado in-sample por estrategia y queda fija. BE = entrada + costos ida y vuelta + swap acumulado, nunca el precio exacto | Único grado de libertad, declarado de antemano |
 | **RN-10** | Salidas por tiempo | Día 15 calendario desde el llenado sin tocar +1R → cerrar al cierre; día 25 → cerrar siempre | Acota la financiación a ≤ 0,20R |
-| **RN-11** | Salida de tendencia | Cierre diario contra la EMA50 → cerrar (E1 y E2; no en E3) | Regla dura del guardián v1 |
+| **RN-11** | Salida de tendencia | Cierre diario contra la EMA50 → cerrar (E1, E2 y E5; no en E3) | Regla dura del guardián v1 |
 | **RN-12** | Fin de semana | Sin llenados nuevos en índices, oro y plata el viernes (la señal del jueves no se coloca; la del viernes se coloca para el lunes, RN-37); riesgo abierto en CFD cruzando fin de semana ≤ 2 %; evento de alto impacto lunes o martes y posición no en BE → reducir 50 % el viernes (Fase 3 en backtest; en v1 solo aviso) | Presupuesto de gap |
 | **RN-13** | Veto macro | Sin entradas en las 24 h previas a FOMC, CPI, NFP (fechas históricas en `events/`). Se prueba con y sin veto; si empeora PF, se quita (queda en `params.yaml` como `veto_macro: true/false` tras el bloque «veto») | Prudencia medida, no asumida |
 | **RN-14** | Dirección | Largos y cortos en índices, oro y EUR/USD; BTC solo largos (spot) | BTC spot no permite cortos |
@@ -607,7 +625,7 @@ mirar un solo dato de 2019–2026; mirar primero y decidir después gastaría el
 
 ## 5.6 Guardián
 
-**RN-32 · Reglas duras (v1, sin score, sin Claude):** cierre diario contra EMA50 → cerrar (E1, E2); día 15 calendario
+**RN-32 · Reglas duras (v1, sin score, sin Claude):** cierre diario contra EMA50 → cerrar (E1, E2, E5); día 15 calendario
 sin haber tocado +1R → cerrar; día 25 → cerrar; stop ejecutado con gap → recalcular R real y registrar slippage; BE
 solo según la variante aprobada. Se ejecutan al cierre diario y se avisan 🟠; el stop y el objetivo viven en el broker.
 
@@ -1055,7 +1073,7 @@ de la fábrica, plantillas, workflows `fabrica-*`, `gate.yml`, `auto-merge.yml`,
 | RN-08 | Objetivo 2R (E3: SMA20 ≥ 1,0R) | §5.1 |
 | RN-09 | Gestión como variante declarada; BE con costos y swap | §5.1 |
 | RN-10 | Salidas por tiempo: día 15 sin +1R, día 25 | §5.1 · §5.6 |
-| RN-11 | Cierre contra EMA50 (E1, E2) | §5.1 · §5.6 |
+| RN-11 | Cierre contra EMA50 (E1, E2, E5) | §5.1 · §5.6 |
 | RN-12 | Fin de semana: sin llenados viernes en índices, oro y plata (la señal del viernes, al lunes); ≤ 2 % | §5.1 · §5.7 (RN-37) |
 | RN-13 | Veto macro 24 h; se prueba con y sin | §5.1 · §5.7 (RN-34) |
 | RN-14 | Dirección: largos y cortos; BTC solo largos | §5.1 |
@@ -1144,7 +1162,11 @@ fecha y su decisión pasa a la sección que corresponde.
 | **D-09** | Nombre público del producto y del dominio de correo (`radar.<dominio>`) | «Radar de Oportunidades»; dominio a definir para Resend | Sin dominio no hay email: Pushover y el dashboard cubren el papel | Sergio |
 | **D-10** ✅ | ¿Se agrega rama `qa`? Resuelto el 17-nov-2026 (v1.0.1): sí desde el inicio. **Revertido el 8-dic-2026 (v1.2.1): no**, solo dev → prd, para no pagar un segundo Supabase ni otra herramienta (DE-06) | — | — | Sergio |
 | **D-11** ✅ | Fuente de los índices diarios. Resuelto el 25-nov-2026 (v1.1.0): Stooq bloquea la descarga automática (pide verificación de navegador), así que **Yahoo** es la fuente principal de `^GSPC`, `^NDX` y `^GDAXI`, y la plata sale de Dukascopy (§7.1, RF-03) | — | — | Sergio |
-| **D-12** | ¿IF-02 se diseña en v0.dev o la construye la fábrica directo? | Se decide en la Puerta 1, viendo cómo quedó IF-01 | Sin efecto: IF-02 es de la Tanda 2 | Sergio |
+| **D-12** | ¿IF-02 se diseña en v0.dev o la construye la fábrica directo? | **Supuesto vigente desde la v1.2.9: la fábrica la construye directo** desde §8.1 y §8.3, como IF-01 (DE-07): v0 exige que Sergio genere cada pantalla y hoy no está frente a una pantalla. Sergio lo cambia respondiendo en el issue de la Tanda 2 antes de la construcción | La tanda escribe sus specs con el supuesto | Sergio |
+| **D-13** | **BTC 4h en el radar.** E5 · BTC · 4h quedó `activa` (§3.6), pero RT-11 pide un exchange inscrito en la CMF o aceptación explícita (BTC es spot, nunca CFD) y RN-05 pide, para operar en 4h, PF neto ≥ 1,3 con la entrada retrasada a la siguiente ventana operable y una rutina de ≤ 2 ventanas al día; el backtest no midió RN-05 y la combinación tuvo 1 operación fuera de muestra | La Tanda 2 la construye como a las demás y se vigila **solo en papel**, con la entrada en la siguiente ventana operable; el papel mide lo que pide RN-05. Sin exchange definido no pasa a capital real | Se construye; no se opera con capital | Sergio |
+| **D-14** | **Costo real del bróker e instrumento sin financiación** (decisión de Sergio del 24-dic-2026: medirlo). El backtest cobra el costo pesimista de RN-15 y RN-16: en el diseño de E5, 0,158R por operación sobre +0,1755R netos; fuera de muestra, 0,079R sobre +0,263R. La financiación nocturna es la mayor parte | (1) Medir en demo, 10 sesiones, lo que ya piden D-02, D-03 y D-07: spread en la ventana 21:05–21:40 Chile, tasa del día en largo y en corto, y el cargo triple; llevarlo a `instruments.yaml` en el cambio mensual de parámetros (§1.5, regla 9). (2) Evaluar el oro sin apalancamiento (ETF o cuenta al contado, financiación 0): con riesgo 1 % el nocional cabe en el capital cuando el stop es ≥ 1 % del precio; exige otro bróker, hoy fuera del alcance (§1.2). **Regla escrita antes de medir:** un costo real menor no vuelve a correr ni a juzgar nada del pasado (RN-31); solo cambia lo esperado hacia adelante y se compara en papel | Valores pesimistas de RN-15 y RN-16 | Sergio (demo; un bróker nuevo es dinero) |
+| **D-15** | **Universo ampliado de E5:** DAX, USD/JPY, Ethereum y plata (decisión de Sergio del 24-dic-2026: ampliar y revisar el tope de posiciones). RN-24 ya corrió esos cuatro activos sobre **todo** su histórico (353 operaciones entre 1d y 4h, PF 1,25; en diario, 103): no queda un dato sin mirar para juzgarlos, y elegir ahora los mejores sería ajustar después de mirar (RN-31) | Los cuatro entran **solo en papel y solo en diario** (RN-05), todos o ninguno, durante la Puerta 2; pasan juntos a capital real si su resultado agrupado en papel tiene ≥ 15 señales cerradas y expectativa ≥ 0R. Clústeres (RN-04): DAX y Ethereum en `risk_on`; plata con el oro; USD/JPY cuenta en el tope de dirección USD. **El tope de 3 posiciones y 1 por clúster no cambia** (§1.5, regla 5) | El radar vigila solo las combinaciones `activa` (§3.6) | Sergio |
+| **D-16** | **E6 · cambio de mes en índices** (decisión de Sergio del 24-dic-2026: autorizar una E6 pre-registrada, con el mínimo de operaciones subido). Como está, no puede cumplir los criterios firmados: el diseño tiene dos índices (S&P y Nasdaq, mismo clúster) y RN-28 y RN-30 piden ≥ 3 activos con PF ≥ 1; una operación al mes da 94 fuera de muestra por índice, bajo las 250 | Sumar al diseño tres índices solo para E6 (Dow Jones, Russell 2000 y FTSE 100; diario de Yahoo; CFD en OANDA) y DAX como no visto; `prueba.operaciones_min` de E6 en 250 (5 índices × 94 meses = 470 posibles); la regla, la hipótesis y los riesgos se escriben en una RN nueva y se firman **antes** de la primera corrida ([ADR-016](../brain/decisiones/ADR-016-despues-de-la-puerta-1.md)). Sin ese sí, E6 no se corre | No existe E6; E5 es la única estrategia viva | Sergio |
 
 ---
 
@@ -1284,7 +1306,9 @@ Título: Tanda: Radar de Oportunidades en vivo (IF-02)
 Requisitos: RF-20, RF-21, RF-22, RF-23, RF-24, RF-25, RF-26, RF-27, RF-28, RF-29, RF-30, RF-31, RF-32, RF-33, RF-34, RF-35, RF-36, RF-37, RF-38, RF-39
 Orden sugerido: la tabla de bloques de la Spec §4.5.
 Notas: usa packages/radar-core y la tabla combinaciones de la Tanda 1; no reescribe indicadores ni motor. La estrategia aprobada es
-<E1|E2|E3>; los fixtures están en packages/radar-core/fixtures/<estrategia>/. Interfaz IF-02 según D-12.
+E5 (RN-43; Puerta 1 del 24-dic-2026, Spec §3.6): activas oro 1d, EUR/USD 1d (condicionada por D-02) y BTC 4h (condicionada por D-13).
+Los fixtures van en packages/radar-core/fixtures/e5/ (RF-14: se generan en Actions o en el PC, nunca en la nube de la fábrica, RT-12).
+Interfaz IF-02: la construye la fábrica directo desde la Spec §8.1 y §8.3, sin v0 (D-12, supuesto de la v1.2.9).
 
 ## Respuestas
 ```
