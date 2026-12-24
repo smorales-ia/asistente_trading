@@ -21,7 +21,8 @@
     "2026-12-19-eventos-lectores",
     "2026-12-21-eventos-desde-el-pc",
     "2026-12-21-brain-check-ciego",
-    "2026-12-21-donde-corre-cada-cosa"
+    "2026-12-21-donde-corre-cada-cosa",
+    "2026-12-24-recomendacion-sin-contraste"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
@@ -4742,6 +4743,56 @@
       "escalon": "captura",
       "destino_actual": "propuesta para el carril reglas (BC-08, BC-11 y BC-15 de docs/brain/pruebas/bateria-ciega.json), pendiente: la rama fabrica/aprendizajes sigue chocando con dev por el commit efe8cfd del PR #95 cerrado (docs/brain/reglas/comandos.md)",
       "nota": "BC-08 falló en las 14 baterías de .fabrica/metricas/ (13 por «no cita una fuente esperada», la del 16-dic por la clave «deno check»), aunque la del 22-dic responde bien y cita fuentes de más autoridad (Spec RT-01 y ADR-002); fuente_esperada solo acepta la skill stack-app. 23-dic: BC-08 falla otra vez por fuente; BC-11 y BC-15 fallan por fuente («no cita una fuente esperada»). BC-11 espera docs/brain/reglas/fabrica.md, que no existe ni en dev ni en main (docs/brain/INDICE.md:33 manda FA-150 a .fabrica/brain/reglas.md); BC-15 falló igual el 18 y el 19-dic."
+    },
+    "producto/recomendacion-sin-contrastar-criterios": {
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "bitacora",
+      "origen": "sesion",
+      "creada": "2026-12-24",
+      "ultima_cita": "2026-12-24",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/config",
+        "docs/brain/reglas"
+      ],
+      "nota": "1 sesión, sin costo alto (nada se ejecutó: los choques aparecieron al convertir las palancas en tareas). La captura sugiere ampliar docs/brain/reglas/corrida.md; la lección ya quedó en docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md:55. Sube a RO si se repite.",
+      "destino_actual": "bitácora",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-24-recomendacion-sin-contraste",
+          "sesion": "2026-12-24-recomendacion-sin-contraste",
+          "fecha": "2026-12-24",
+          "fuga": false
+        }
+      ]
+    },
+    "producto/regla-escrita-que-ningun-codigo-lee": {
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "bitacora",
+      "origen": "sesion",
+      "creada": "2026-12-24",
+      "ultima_cita": "2026-12-24",
+      "guarda": null,
+      "alias": [],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/config",
+        "packages/backtest/src"
+      ],
+      "nota": "activo_v1 (packages/backtest/config/instruments.yaml:75) y RN-05 no los lee ningún código de packages/*/src; la Spec §3.6 (v1.2.9) y D-13 lo dejan escrito. Verificable con código: va como issue pedido. Que el backtest juzgue activo_v1 o RN-05 sería decisión de producto; el check solo avisa.",
+      "destino_actual": "issue pedido (AA7)",
+      "ocurrencias": [
+        {
+          "issue": "2026-12-24-recomendacion-sin-contraste",
+          "sesion": "2026-12-24-recomendacion-sin-contraste",
+          "fecha": "2026-12-24",
+          "fuga": false
+        }
+      ]
     }
   },
   "lapidas": {},
@@ -5256,6 +5307,14 @@
       "titulo": "Backtest: un test fija que «descargar» diga cuántos archivos dejó",
       "cuerpo": "Qué pasó: «descargar <fuente>» imprimía «al día (data/manifest.json)» pasara lo que pasara; en la corrida 49880377423 eso se leyó como «no bajó nada» y llevó a sospechar un defecto que no existía (Yahoo había escrito 786 archivos). El PR #77 cambió el mensaje en packages/backtest/src/cli.ts (línea 47) para que cuente los archivos de la fuente en el manifiesto, pero ningún test lo fija.\nEvidencia: .fabrica/sesiones/2026-12-16-corrida-fred-y-mensaje.json (ítem sesion-01, líneas 27 a 31).\nQué check y en qué archivo: un test co-ubicado packages/backtest/src/cli.test.ts, sin red (fetch y disco dobles), que afirme que la salida de «descargar» con éxito trae el número de archivos de esa fuente (por ejemplo «listo · 3 archivo(s)») y que con 0 archivos lo dice con 0. Si otras órdenes de la CLI que mueven datos (velas, subir) terminan con un mensaje fijo, el mismo test las cubre.",
       "pedido": "2026-12-16"
+    },
+    {
+      "clave": "producto/regla-escrita-que-ningun-codigo-lee",
+      "tipo": "aprendizaje-a-codigo",
+      "firma": "producto/regla-escrita-que-ningun-codigo-lee",
+      "titulo": "Backtest: un test avisa si una clave de instruments.yaml no la lee ningún código",
+      "cuerpo": "Qué pasó: al cerrar la Puerta 1 quedaron tres combinaciones activas, pero dos dependen de reglas escritas que el backtest no aplica: EUR/USD con activo_v1: false (D-02, packages/backtest/config/instruments.yaml línea 75) y BTC 4h con RT-11 y RN-05. «grep -rn activo_v1 packages/*/src --include=*.ts» (sin tests) no da resultados: la clave existe y ningún código la lee, así que «qué vigila el radar en v1» no salía de la tabla combinaciones.\nEvidencia: .fabrica/sesiones/2026-12-24-recomendacion-sin-contraste.json (ítem sesion-02).\nQué check y en qué archivo: un test co-ubicado en packages/backtest/src (por ejemplo config.test.ts), sin red, que lea las claves de cada activo de packages/backtest/config/instruments.yaml y falle si una no la usa ningún archivo de packages/*/src fuera de los tests, salvo que esté en una lista corta de claves solo documentales con su motivo (por ejemplo activo_v1 → «la juzga la Spec §3.6 y D-02, no el backtest»). Así una regla nueva no queda escrita sin que nadie la aplique ni la declare. El test no cambia ninguna regla de trading.",
+      "pedido": "2026-12-24"
     }
   ]
 }

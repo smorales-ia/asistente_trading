@@ -407,3 +407,23 @@ BC-11 y BC-15 sigue pendiente: la rama `fabrica/aprendizajes` choca con `dev` en
 commit efe8cfd del PR #95, que se cerró sin mergear.
 **Prevención futura:** `brain/bateria-fuente-esperada-estrecha` suma la segunda ocurrencia;
 `factory/bateria-en-rama-de-produccion` suma la segunda y sigue en captura hasta que una sesión la capture.
+
+### 2026-12-24 — Cuatro palancas aprobadas por Sergio y tres chocaban con reglas firmadas: la recomendación se contrasta antes de ofrecerla
+**Contexto:** tras la Puerta 1 con E5, Sergio pidió al equipo cómo encontrar una estrategia mejor; se le ofrecieron
+cuatro decisiones y respondió «Todas». Al convertirlas en tareas aparecieron los choques (captura de sesión
+`.fabrica/sesiones/2026-12-24-recomendacion-sin-contraste.json`).
+**Inconveniente:** (1) E6 (cambio de mes en índices), ampliar el universo de E5 y revisar el tope de posiciones se
+ofrecieron sin contrastarlas: E6 tiene dos índices y RN-28 y RN-30 piden tres activos con PF ≥ 1; los activos no
+vistos ya corrieron sobre todo su histórico (RN-24); el tope de 3 posiciones es la regla 5 de §1.5. (2) De las tres
+combinaciones activas tras la Puerta 1, dos dependen de reglas de la Spec que el backtest no aplica: EUR/USD con
+`activo_v1: false` (D-02, `packages/backtest/config/instruments.yaml:75`) y BTC 4h con RT-11 y RN-05.
+**Causa raíz:** (1) la recomendación se armó desde la estadística y la literatura, sin pasar cada palanca por
+`packages/backtest/config/criteria.yaml` (líneas 5, 6, 27 y 36), `instruments.yaml` y §1.5; (2) `activo_v1` y RN-05
+están escritos, pero ningún código de `packages/*/src` los lee: la decisión automática solo mira RN-28 a RN-30.
+**Solución aplicada:** Spec v1.2.9 y ADR-016 (cada decisión con su regla previa; lo que falta, como pendientes D-13 a
+D-16); Spec §3.6 nueva con las combinaciones activas y el pendiente de cada una. A Sergio se le dijo cuál de las cuatro
+sí se podía lanzar y por qué las otras tres necesitan otra respuesta.
+**Prevención futura:** (1) `producto/recomendacion-sin-contrastar-criterios`, en bitácora: la lección ya está en
+`docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md:55`; sube a RO de `docs/brain/reglas/corrida.md` si se
+repite; (2) `producto/regla-escrita-que-ningun-codigo-lee`, issue pedido (AA7) para un test que avise si una clave de
+`instruments.yaml` no la lee ningún código.
