@@ -18,7 +18,7 @@ estrategia aprueba fuera de muestra, un **radar** que vigila, avisa y registra (
 
 | Hito | Estado |
 |---|---|
-| Spec v1.2.3 | Aprobada por Sergio el 25-nov-2026 (v1.1.0); la v1.2.0 suma su decisión del viernes del 5-dic-2026; la v1.2.1 deja solo dev y prd, sin qa (8-dic-2026); la v1.2.2 escribe el supuesto de las reuniones canceladas del FOMC (21-dic-2026, pendiente de confirmación); la v1.2.3 agrega E4 · Continuación tras pausa de volatilidad, RN-42 (23-dic-2026) |
+| Spec v1.2.4 | Aprobada por Sergio el 25-nov-2026 (v1.1.0); la v1.2.0 suma su decisión del viernes del 5-dic-2026; la v1.2.1 deja solo dev y prd, sin qa (8-dic-2026); la v1.2.2 escribe el supuesto de las reuniones canceladas del FOMC (21-dic-2026, pendiente de confirmación); la v1.2.3 agrega E4 · Continuación tras pausa de volatilidad, RN-42 (23-dic-2026); la v1.2.4 retira el filtro de extensión de E2, RN-21 (decisión de Sergio del 23-dic-2026) |
 | Fase 0 | Fábrica 1.1.0 instalada; GitHub configurado (environments, ruleset, auto-merge; sin `qa` desde el 8-dic-2026, ADR-004); falta la Visita 1 de Sergio (`docs/brain/visita-1.md`) |
 | Tanda 1 · Backtest | Lista para partir sola con la llave `radar-tanda1-20261125` cuando el PR de arranque llegue a `main` ([plan](docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md)) |
 | Tanda 2 · Radar | No iniciada (depende de la Puerta 1) |
