@@ -181,7 +181,8 @@ describe('RF-16 · decidirCombinaciones', () => {
     //  · E1 spx-1d: R1 PF 1,5 ≥ 1 ok; R2 cinco activos con PF ≥ 1 ok; R3 E1 no tiene fila veto → «sin corrida»;
     //    R4 de las 3 filas robustez solo r1 es aprobada → «1 de 6»; R5 hay no vistos (dax, usdjpy) ok;
     //    R6 el fixture no trae fila prueba agrupada (activo_id null) → «sin corrida» (RN-29 juzga la agrupada, v1.2.7).
-    //  · E2 ndx-4h: R1 sin fila diseno de ndx-4h; R2 cinco activos con PF 1,5 ok; R3 la fila veto de E2 está descartada;
+    //  · E2 ndx-4h: R1 sin fila diseno de ndx-4h; R2 cinco activos con PF 1,5 ok; R3 la fila veto de E2 está descartada,
+    //    pero E2 tiene la puerta abierta en los criterios del fixture (RN-44, v1.2.8): R3 no la frena y no deja motivo;
     //    R4 sin filas robustez → «0 de 6»; R5 E2 sin no vistos; R6 sin fila prueba agrupada → «sin corrida».
     const esperado = [
       {
@@ -190,7 +191,7 @@ describe('RF-16 · decidirCombinaciones', () => {
       },
       {
         estrategia_id: 'E2', activo_id: 'ndx', timeframe: '4h', decision: 'descartada',
-        motivo: 'diseño: sin corrida · diseño agrupado: descartada · robustez: 0 de 6 variantes aprobadas · no vistos: sin corrida · fuera de muestra agrupado: sin corrida',
+        motivo: 'diseño: sin corrida · robustez: 0 de 6 variantes aprobadas · no vistos: sin corrida · fuera de muestra agrupado: sin corrida',
       },
     ]
     const r = decidirCombinaciones(filas as never, doc.criterios)

@@ -13,8 +13,15 @@
       "peor_anio_min_pct": -8,
       "mayor_ganadora_max_pct": 25
     },
-    "robustez": { "variantes": 6, "pf_mayor_que": 1.15, "dd_menor_que_pct": 20, "pf_desplome": 1.0 },
-    "no_vistos": { "pf_min": 1.1 },
+    "robustez": {
+      "variantes": 6,
+      "pf_mayor_que": 1.15,
+      "dd_menor_que_pct": 20,
+      "pf_desplome": 1
+    },
+    "no_vistos": {
+      "pf_min": 1.1
+    },
     "prueba": {
       "operaciones_min": 50,
       "profit_factor_min": 1.2,
@@ -23,13 +30,31 @@
       "expectativa_fraccion_diseno_min": 0.5,
       "neto_positivo": true
     },
-    "decision": { "activo_pf_min": 1.0, "puerta1_activos_min": 3, "estados": ["activa", "descartada"] },
-    "timeframe": { "principal": "1d", "score_4h_factor_min": 1.5, "pf_min": 1.3, "mc_dd_p95_max_pct": 25, "ventanas_dia_max": 2 },
+    "decision": {
+      "activo_pf_min": 1,
+      "puerta1_activos_min": 3,
+      "estados": [
+        "activa",
+        "descartada"
+      ]
+    },
+    "timeframe": {
+      "principal": "1d",
+      "score_4h_factor_min": 1.5,
+      "pf_min": 1.3,
+      "mc_dd_p95_max_pct": 25,
+      "ventanas_dia_max": 2
+    },
     "excepciones": {
-      "puerta_abierta": { "estrategia": "E5" },
+      "puerta_abierta": {
+        "estrategias": [
+          "E5",
+          "E2"
+        ]
+      },
       "refirma": {
-        "reemplaza_hash": "7ddccdc848f7ff19f4126529a50b5fceed3e4ad981943dceaff19826e819a897",
-        "motivo": "RN-29 · el fuera de muestra se juzga agrupado por estrategia, como dice la Spec; re-juicio de las mismas operaciones de E5 del 24-dic-2026, decisión de Sergio (ADR-014)",
+        "reemplaza_hash": "55f6393937540f748d37eb2cd052d73fc8beae4fc5c445970d464eeb5dfe0c9a",
+        "motivo": "RN-44 · puerta abierta de E2 al fuera de muestra, decisión de Sergio del 24-dic-2026, escrita antes de mirar un dato de 2019–2026; E5 ya juzgada no se toca (ADR-015)",
         "rejuzga_fuera_de_muestra": true
       }
     }
@@ -37,153 +62,861 @@
   "filas": [
     {
       "codigo": "clasif-01-diseno-aprobada",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.5, "t_stat": 2.5, "expectativa_r": 0.42, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "aprobada", "motivo": [] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.5,
+        "t_stat": 2.5,
+        "expectativa_r": 0.42,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "aprobada",
+        "motivo": []
+      }
     },
     {
       "codigo": "clasif-02-diseno-en-umbral",
-      "fila": { "estrategia_id": "E1", "activo_id": "ndx", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 300, "profit_factor": 1.3, "t_stat": 2, "expectativa_r": 0.2, "dias_promedio": 10, "mc_dd_p95": 25, "mc_pf_p5": 1.1, "peor_anio_pct": -8, "mayor_ganadora_pct": 25, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "aprobada", "motivo": [] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "ndx",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 300,
+        "profit_factor": 1.3,
+        "t_stat": 2,
+        "expectativa_r": 0.2,
+        "dias_promedio": 10,
+        "mc_dd_p95": 25,
+        "mc_pf_p5": 1.1,
+        "peor_anio_pct": -8,
+        "mayor_ganadora_pct": 25,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "aprobada",
+        "motivo": []
+      }
     },
     {
       "codigo": "clasif-03-diseno-operaciones",
-      "fila": { "estrategia_id": "E1", "activo_id": "xauusd", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 299, "profit_factor": 1.5, "t_stat": 2.5, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.operaciones_min: valor 299, umbral >= 300"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "xauusd",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 299,
+        "profit_factor": 1.5,
+        "t_stat": 2.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.operaciones_min: valor 299, umbral >= 300"
+        ]
+      }
     },
     {
       "codigo": "clasif-04-diseno-profit-factor",
-      "fila": { "estrategia_id": "E1", "activo_id": "eurusd", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.29, "t_stat": 2.5, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.profit_factor_min: valor 1.29, umbral >= 1.3"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "eurusd",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.29,
+        "t_stat": 2.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.profit_factor_min: valor 1.29, umbral >= 1.3"
+        ]
+      }
     },
     {
       "codigo": "clasif-05-diseno-t-stat",
-      "fila": { "estrategia_id": "E1", "activo_id": "btcusdt", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.5, "t_stat": 1.99, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.t_stat_min: valor 1.99, umbral >= 2"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "btcusdt",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.5,
+        "t_stat": 1.99,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.t_stat_min: valor 1.99, umbral >= 2"
+        ]
+      }
     },
     {
       "codigo": "clasif-06-diseno-expectativa",
-      "fila": { "estrategia_id": "E2", "activo_id": "spx", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.5, "t_stat": 2.5, "expectativa_r": 0.19, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.expectativa_r_min: valor 0.19, umbral >= 0.2"] }
+      "fila": {
+        "estrategia_id": "E2",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.5,
+        "t_stat": 2.5,
+        "expectativa_r": 0.19,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.expectativa_r_min: valor 0.19, umbral >= 0.2"
+        ]
+      }
     },
     {
       "codigo": "clasif-07-diseno-mc-dd",
-      "fila": { "estrategia_id": "E2", "activo_id": "ndx", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.5, "t_stat": 2.5, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 25.01, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.mc_dd_p95_max_pct: valor 25.01, umbral <= 25"] }
+      "fila": {
+        "estrategia_id": "E2",
+        "activo_id": "ndx",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.5,
+        "t_stat": 2.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 25.01,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.mc_dd_p95_max_pct: valor 25.01, umbral <= 25"
+        ]
+      }
     },
     {
       "codigo": "clasif-08-diseno-mc-pf",
-      "fila": { "estrategia_id": "E2", "activo_id": "xauusd", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.5, "t_stat": 2.5, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.09, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.mc_pf_p5_min: valor 1.09, umbral >= 1.1"] }
+      "fila": {
+        "estrategia_id": "E2",
+        "activo_id": "xauusd",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.5,
+        "t_stat": 2.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.09,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.mc_pf_p5_min: valor 1.09, umbral >= 1.1"
+        ]
+      }
     },
     {
       "codigo": "clasif-09-diseno-peor-anio",
-      "fila": { "estrategia_id": "E2", "activo_id": "eurusd", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.5, "t_stat": 2.5, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -8.01, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.peor_anio_min_pct: valor -8.01, umbral >= -8"] }
+      "fila": {
+        "estrategia_id": "E2",
+        "activo_id": "eurusd",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.5,
+        "t_stat": 2.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -8.01,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.peor_anio_min_pct: valor -8.01, umbral >= -8"
+        ]
+      }
     },
     {
       "codigo": "clasif-10-diseno-mayor-ganadora",
-      "fila": { "estrategia_id": "E2", "activo_id": "btcusdt", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.5, "t_stat": 2.5, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 25.01, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.mayor_ganadora_max_pct: valor 25.01, umbral <= 25"] }
+      "fila": {
+        "estrategia_id": "E2",
+        "activo_id": "btcusdt",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.5,
+        "t_stat": 2.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 25.01,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.mayor_ganadora_max_pct: valor 25.01, umbral <= 25"
+        ]
+      }
     },
     {
       "codigo": "clasif-11-diseno-duracion-larga",
-      "fila": { "estrategia_id": "E3", "activo_id": "spx", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.5, "t_stat": 2.5, "expectativa_r": 0.3, "dias_promedio": 11, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.expectativa_r_min_larga: valor 0.3, umbral >= 0.35"] }
+      "fila": {
+        "estrategia_id": "E3",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.5,
+        "t_stat": 2.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 11,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.expectativa_r_min_larga: valor 0.3, umbral >= 0.35"
+        ]
+      }
     },
     {
       "codigo": "clasif-12-diseno-t-stat-null",
-      "fila": { "estrategia_id": "E3", "activo_id": "ndx", "timeframe": "1d", "periodo": "diseno", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.5, "t_stat": null, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.t_stat_min: valor null, umbral >= 2"] }
+      "fila": {
+        "estrategia_id": "E3",
+        "activo_id": "ndx",
+        "timeframe": "1d",
+        "periodo": "diseno",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.5,
+        "t_stat": null,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.t_stat_min: valor null, umbral >= 2"
+        ]
+      }
     },
     {
       "codigo": "clasif-13-sesgo-agrupada-tres-motivos",
-      "fila": { "estrategia_id": "E3", "activo_id": null, "timeframe": null, "periodo": "sesgo", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.1, "t_stat": 1.5, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 30, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.profit_factor_min: valor 1.1, umbral >= 1.3", "diseno.t_stat_min: valor 1.5, umbral >= 2", "diseno.mayor_ganadora_max_pct: valor 30, umbral <= 25"] }
+      "fila": {
+        "estrategia_id": "E3",
+        "activo_id": null,
+        "timeframe": null,
+        "periodo": "sesgo",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.1,
+        "t_stat": 1.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 30,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.profit_factor_min: valor 1.1, umbral >= 1.3",
+          "diseno.t_stat_min: valor 1.5, umbral >= 2",
+          "diseno.mayor_ganadora_max_pct: valor 30, umbral <= 25"
+        ]
+      }
     },
     {
       "codigo": "clasif-14-robustez-aprobada",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "robustez", "variante": "r1", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 120, "profit_factor": 1.16, "t_stat": 1.2, "expectativa_r": 0.1, "dias_promedio": 6, "mc_dd_p95": 30, "mc_pf_p5": 0.9, "peor_anio_pct": -9, "mayor_ganadora_pct": 10, "drawdown_max_pct": 19.99, "retorno_neto_pct": 20 },
-      "esperado": { "clasificacion": "aprobada", "motivo": [] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "robustez",
+        "variante": "r1",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 120,
+        "profit_factor": 1.16,
+        "t_stat": 1.2,
+        "expectativa_r": 0.1,
+        "dias_promedio": 6,
+        "mc_dd_p95": 30,
+        "mc_pf_p5": 0.9,
+        "peor_anio_pct": -9,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 19.99,
+        "retorno_neto_pct": 20
+      },
+      "esperado": {
+        "clasificacion": "aprobada",
+        "motivo": []
+      }
     },
     {
       "codigo": "clasif-15-robustez-profit-factor",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "robustez", "variante": "r2", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.15, "t_stat": 2.5, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["robustez.pf_mayor_que: valor 1.15, umbral > 1.15"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "robustez",
+        "variante": "r2",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.15,
+        "t_stat": 2.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "robustez.pf_mayor_que: valor 1.15, umbral > 1.15"
+        ]
+      }
     },
     {
       "codigo": "clasif-16-robustez-drawdown",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "robustez", "variante": "r3", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.5, "t_stat": 2.5, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 20, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["robustez.dd_menor_que_pct: valor 20, umbral < 20"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "robustez",
+        "variante": "r3",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.5,
+        "t_stat": 2.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 20,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "robustez.dd_menor_que_pct: valor 20, umbral < 20"
+        ]
+      }
     },
     {
       "codigo": "clasif-17-no-visto-aprobada",
-      "fila": { "estrategia_id": "E1", "activo_id": "dax", "timeframe": "1d", "periodo": "no_visto", "variante": "be_1r", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 40, "profit_factor": 1.1, "t_stat": 0.8, "expectativa_r": 0.05, "dias_promedio": 6, "mc_dd_p95": 35, "mc_pf_p5": 0.7, "peor_anio_pct": -12, "mayor_ganadora_pct": 40, "drawdown_max_pct": 22, "retorno_neto_pct": 5 },
-      "esperado": { "clasificacion": "aprobada", "motivo": [] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "dax",
+        "timeframe": "1d",
+        "periodo": "no_visto",
+        "variante": "be_1r",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 40,
+        "profit_factor": 1.1,
+        "t_stat": 0.8,
+        "expectativa_r": 0.05,
+        "dias_promedio": 6,
+        "mc_dd_p95": 35,
+        "mc_pf_p5": 0.7,
+        "peor_anio_pct": -12,
+        "mayor_ganadora_pct": 40,
+        "drawdown_max_pct": 22,
+        "retorno_neto_pct": 5
+      },
+      "esperado": {
+        "clasificacion": "aprobada",
+        "motivo": []
+      }
     },
     {
       "codigo": "clasif-18-no-visto-profit-factor",
-      "fila": { "estrategia_id": "E1", "activo_id": "usdjpy", "timeframe": "1d", "periodo": "no_visto", "variante": "be_1r", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.09, "t_stat": 2.5, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["no_vistos.pf_min: valor 1.09, umbral >= 1.1"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "usdjpy",
+        "timeframe": "1d",
+        "periodo": "no_visto",
+        "variante": "be_1r",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.09,
+        "t_stat": 2.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "no_vistos.pf_min: valor 1.09, umbral >= 1.1"
+        ]
+      }
     },
     {
       "codigo": "clasif-19-prueba-aprobada-con-diseno",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "prueba", "variante": "be_1r", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 60, "profit_factor": 1.3, "t_stat": 1.8, "expectativa_r": 0.25, "dias_promedio": 6, "mc_dd_p95": 22, "mc_pf_p5": 1, "peor_anio_pct": -6, "mayor_ganadora_pct": 15, "drawdown_max_pct": 15, "retorno_neto_pct": 8 },
-      "esperado": { "clasificacion": "aprobada", "motivo": [] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "prueba",
+        "variante": "be_1r",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 60,
+        "profit_factor": 1.3,
+        "t_stat": 1.8,
+        "expectativa_r": 0.25,
+        "dias_promedio": 6,
+        "mc_dd_p95": 22,
+        "mc_pf_p5": 1,
+        "peor_anio_pct": -6,
+        "mayor_ganadora_pct": 15,
+        "drawdown_max_pct": 15,
+        "retorno_neto_pct": 8
+      },
+      "esperado": {
+        "clasificacion": "aprobada",
+        "motivo": []
+      }
     },
     {
       "codigo": "clasif-20-prueba-operaciones",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "prueba", "variante": "be_1r", "params_hash": "2222222222222222222222222222222222222222222222222222222222222222", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 49, "profit_factor": 1.3, "t_stat": 1.8, "expectativa_r": 0.25, "dias_promedio": 6, "mc_dd_p95": 22, "mc_pf_p5": 1, "peor_anio_pct": -6, "mayor_ganadora_pct": 15, "drawdown_max_pct": 15, "retorno_neto_pct": 8 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["prueba.operaciones_min: valor 49, umbral >= 50"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "prueba",
+        "variante": "be_1r",
+        "params_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 49,
+        "profit_factor": 1.3,
+        "t_stat": 1.8,
+        "expectativa_r": 0.25,
+        "dias_promedio": 6,
+        "mc_dd_p95": 22,
+        "mc_pf_p5": 1,
+        "peor_anio_pct": -6,
+        "mayor_ganadora_pct": 15,
+        "drawdown_max_pct": 15,
+        "retorno_neto_pct": 8
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "prueba.operaciones_min: valor 49, umbral >= 50"
+        ]
+      }
     },
     {
       "codigo": "clasif-21-prueba-profit-factor",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "prueba", "variante": "be_1r", "params_hash": "3333333333333333333333333333333333333333333333333333333333333333", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 60, "profit_factor": 1.19, "t_stat": 1.8, "expectativa_r": 0.25, "dias_promedio": 6, "mc_dd_p95": 22, "mc_pf_p5": 1, "peor_anio_pct": -6, "mayor_ganadora_pct": 15, "drawdown_max_pct": 15, "retorno_neto_pct": 8 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["prueba.profit_factor_min: valor 1.19, umbral >= 1.2"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "prueba",
+        "variante": "be_1r",
+        "params_hash": "3333333333333333333333333333333333333333333333333333333333333333",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 60,
+        "profit_factor": 1.19,
+        "t_stat": 1.8,
+        "expectativa_r": 0.25,
+        "dias_promedio": 6,
+        "mc_dd_p95": 22,
+        "mc_pf_p5": 1,
+        "peor_anio_pct": -6,
+        "mayor_ganadora_pct": 15,
+        "drawdown_max_pct": 15,
+        "retorno_neto_pct": 8
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "prueba.profit_factor_min: valor 1.19, umbral >= 1.2"
+        ]
+      }
     },
     {
       "codigo": "clasif-22-prueba-drawdown",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "prueba", "variante": "be_1r", "params_hash": "4444444444444444444444444444444444444444444444444444444444444444", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 60, "profit_factor": 1.3, "t_stat": 1.8, "expectativa_r": 0.25, "dias_promedio": 6, "mc_dd_p95": 22, "mc_pf_p5": 1, "peor_anio_pct": -6, "mayor_ganadora_pct": 15, "drawdown_max_pct": 18.01, "retorno_neto_pct": 8 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["prueba.dd_max_pct: valor 18.01, umbral <= 18"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "prueba",
+        "variante": "be_1r",
+        "params_hash": "4444444444444444444444444444444444444444444444444444444444444444",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 60,
+        "profit_factor": 1.3,
+        "t_stat": 1.8,
+        "expectativa_r": 0.25,
+        "dias_promedio": 6,
+        "mc_dd_p95": 22,
+        "mc_pf_p5": 1,
+        "peor_anio_pct": -6,
+        "mayor_ganadora_pct": 15,
+        "drawdown_max_pct": 18.01,
+        "retorno_neto_pct": 8
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "prueba.dd_max_pct: valor 18.01, umbral <= 18"
+        ]
+      }
     },
     {
       "codigo": "clasif-23-prueba-expectativa",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "prueba", "variante": "be_1r", "params_hash": "5555555555555555555555555555555555555555555555555555555555555555", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 60, "profit_factor": 1.3, "t_stat": 1.8, "expectativa_r": 0.14, "dias_promedio": 6, "mc_dd_p95": 22, "mc_pf_p5": 1, "peor_anio_pct": -6, "mayor_ganadora_pct": 15, "drawdown_max_pct": 15, "retorno_neto_pct": 8 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["prueba.expectativa_r_min: valor 0.14, umbral >= 0.15"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "prueba",
+        "variante": "be_1r",
+        "params_hash": "5555555555555555555555555555555555555555555555555555555555555555",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 60,
+        "profit_factor": 1.3,
+        "t_stat": 1.8,
+        "expectativa_r": 0.14,
+        "dias_promedio": 6,
+        "mc_dd_p95": 22,
+        "mc_pf_p5": 1,
+        "peor_anio_pct": -6,
+        "mayor_ganadora_pct": 15,
+        "drawdown_max_pct": 15,
+        "retorno_neto_pct": 8
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "prueba.expectativa_r_min: valor 0.14, umbral >= 0.15"
+        ]
+      }
     },
     {
       "codigo": "clasif-24-prueba-fraccion-diseno",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "prueba", "variante": "be_1r", "params_hash": "6666666666666666666666666666666666666666666666666666666666666666", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 60, "profit_factor": 1.3, "t_stat": 1.8, "expectativa_r": 0.2, "dias_promedio": 6, "mc_dd_p95": 22, "mc_pf_p5": 1, "peor_anio_pct": -6, "mayor_ganadora_pct": 15, "drawdown_max_pct": 15, "retorno_neto_pct": 8 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["prueba.expectativa_fraccion_diseno_min: valor 0.2, umbral >= 0.21"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "prueba",
+        "variante": "be_1r",
+        "params_hash": "6666666666666666666666666666666666666666666666666666666666666666",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 60,
+        "profit_factor": 1.3,
+        "t_stat": 1.8,
+        "expectativa_r": 0.2,
+        "dias_promedio": 6,
+        "mc_dd_p95": 22,
+        "mc_pf_p5": 1,
+        "peor_anio_pct": -6,
+        "mayor_ganadora_pct": 15,
+        "drawdown_max_pct": 15,
+        "retorno_neto_pct": 8
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "prueba.expectativa_fraccion_diseno_min: valor 0.2, umbral >= 0.21"
+        ]
+      }
     },
     {
       "codigo": "clasif-25-prueba-neto",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "prueba", "variante": "be_1r", "params_hash": "7777777777777777777777777777777777777777777777777777777777777777", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 60, "profit_factor": 1.3, "t_stat": 1.8, "expectativa_r": 0.25, "dias_promedio": 6, "mc_dd_p95": 22, "mc_pf_p5": 1, "peor_anio_pct": -6, "mayor_ganadora_pct": 15, "drawdown_max_pct": 15, "retorno_neto_pct": 0 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["prueba.neto_positivo: valor 0, umbral > 0"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "prueba",
+        "variante": "be_1r",
+        "params_hash": "7777777777777777777777777777777777777777777777777777777777777777",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 60,
+        "profit_factor": 1.3,
+        "t_stat": 1.8,
+        "expectativa_r": 0.25,
+        "dias_promedio": 6,
+        "mc_dd_p95": 22,
+        "mc_pf_p5": 1,
+        "peor_anio_pct": -6,
+        "mayor_ganadora_pct": 15,
+        "drawdown_max_pct": 15,
+        "retorno_neto_pct": 0
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "prueba.neto_positivo: valor 0, umbral > 0"
+        ]
+      }
     },
     {
       "codigo": "clasif-26-prueba-sin-diseno",
-      "fila": { "estrategia_id": "E2", "activo_id": "ndx", "timeframe": "4h", "periodo": "prueba", "variante": "be_1r", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 60, "profit_factor": 1.3, "t_stat": 1.8, "expectativa_r": 0.25, "dias_promedio": 2, "mc_dd_p95": 22, "mc_pf_p5": 1, "peor_anio_pct": -6, "mayor_ganadora_pct": 15, "drawdown_max_pct": 15, "retorno_neto_pct": 8 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["prueba.expectativa_fraccion_diseno_min: valor 0.25, umbral >= null"] }
+      "fila": {
+        "estrategia_id": "E2",
+        "activo_id": "ndx",
+        "timeframe": "4h",
+        "periodo": "prueba",
+        "variante": "be_1r",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 60,
+        "profit_factor": 1.3,
+        "t_stat": 1.8,
+        "expectativa_r": 0.25,
+        "dias_promedio": 2,
+        "mc_dd_p95": 22,
+        "mc_pf_p5": 1,
+        "peor_anio_pct": -6,
+        "mayor_ganadora_pct": 15,
+        "drawdown_max_pct": 15,
+        "retorno_neto_pct": 8
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "prueba.expectativa_fraccion_diseno_min: valor 0.25, umbral >= null"
+        ]
+      }
     },
     {
       "codigo": "clasif-27-guardian",
-      "fila": { "estrategia_id": "E1", "activo_id": "spx", "timeframe": "1d", "periodo": "guardian", "variante": "base", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": "00000000-0000-4000-8000-0000000000b1", "operaciones": 400, "profit_factor": 1.5, "t_stat": 2.5, "expectativa_r": 0.3, "dias_promedio": 6, "mc_dd_p95": 20, "mc_pf_p5": 1.2, "peor_anio_pct": -5, "mayor_ganadora_pct": 10, "drawdown_max_pct": 12, "retorno_neto_pct": 40 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["periodo guardian: sin criterios pre-registrados"] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": "spx",
+        "timeframe": "1d",
+        "periodo": "guardian",
+        "variante": "base",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": "00000000-0000-4000-8000-0000000000b1",
+        "operaciones": 400,
+        "profit_factor": 1.5,
+        "t_stat": 2.5,
+        "expectativa_r": 0.3,
+        "dias_promedio": 6,
+        "mc_dd_p95": 20,
+        "mc_pf_p5": 1.2,
+        "peor_anio_pct": -5,
+        "mayor_ganadora_pct": 10,
+        "drawdown_max_pct": 12,
+        "retorno_neto_pct": 40
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "periodo guardian: sin criterios pre-registrados"
+        ]
+      }
     },
     {
       "codigo": "clasif-28-gestion-agrupada",
-      "fila": { "estrategia_id": "E1", "activo_id": null, "timeframe": null, "periodo": "gestion", "variante": "be_1r", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": null, "operaciones": 1200, "profit_factor": 1.45, "t_stat": 3.1, "expectativa_r": 0.28, "dias_promedio": 7.5, "mc_dd_p95": 18.5, "mc_pf_p5": 1.25, "peor_anio_pct": -4.25, "mayor_ganadora_pct": 3.5, "drawdown_max_pct": 11, "retorno_neto_pct": 85 },
-      "esperado": { "clasificacion": "aprobada", "motivo": [] }
+      "fila": {
+        "estrategia_id": "E1",
+        "activo_id": null,
+        "timeframe": null,
+        "periodo": "gestion",
+        "variante": "be_1r",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": null,
+        "operaciones": 1200,
+        "profit_factor": 1.45,
+        "t_stat": 3.1,
+        "expectativa_r": 0.28,
+        "dias_promedio": 7.5,
+        "mc_dd_p95": 18.5,
+        "mc_pf_p5": 1.25,
+        "peor_anio_pct": -4.25,
+        "mayor_ganadora_pct": 3.5,
+        "drawdown_max_pct": 11,
+        "retorno_neto_pct": 85
+      },
+      "esperado": {
+        "clasificacion": "aprobada",
+        "motivo": []
+      }
     },
     {
       "codigo": "clasif-29-veto-agrupada",
-      "fila": { "estrategia_id": "E2", "activo_id": null, "timeframe": null, "periodo": "veto", "variante": "con", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": null, "operaciones": 900, "profit_factor": 1.2, "t_stat": 2.4, "expectativa_r": 0.22, "dias_promedio": 5, "mc_dd_p95": 21, "mc_pf_p5": 1.12, "peor_anio_pct": -6.5, "mayor_ganadora_pct": 4, "drawdown_max_pct": 14, "retorno_neto_pct": 30 },
-      "esperado": { "clasificacion": "descartada", "motivo": ["diseno.profit_factor_min: valor 1.2, umbral >= 1.3"] }
+      "fila": {
+        "estrategia_id": "E2",
+        "activo_id": null,
+        "timeframe": null,
+        "periodo": "veto",
+        "variante": "con",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": null,
+        "operaciones": 900,
+        "profit_factor": 1.2,
+        "t_stat": 2.4,
+        "expectativa_r": 0.22,
+        "dias_promedio": 5,
+        "mc_dd_p95": 21,
+        "mc_pf_p5": 1.12,
+        "peor_anio_pct": -6.5,
+        "mayor_ganadora_pct": 4,
+        "drawdown_max_pct": 14,
+        "retorno_neto_pct": 30
+      },
+      "esperado": {
+        "clasificacion": "descartada",
+        "motivo": [
+          "diseno.profit_factor_min: valor 1.2, umbral >= 1.3"
+        ]
+      }
     },
     {
       "codigo": "clasif-30-portafolio-agrupada",
-      "fila": { "estrategia_id": "E3", "activo_id": null, "timeframe": null, "periodo": "portafolio", "variante": "be_1r", "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "preregistro_id": null, "operaciones": 650, "profit_factor": 1.35, "t_stat": 2.2, "expectativa_r": 0.24, "dias_promedio": 8, "mc_dd_p95": 24, "mc_pf_p5": 1.15, "peor_anio_pct": -7, "mayor_ganadora_pct": 6, "drawdown_max_pct": 16, "retorno_neto_pct": 55 },
-      "esperado": { "clasificacion": "aprobada", "motivo": [] }
+      "fila": {
+        "estrategia_id": "E3",
+        "activo_id": null,
+        "timeframe": null,
+        "periodo": "portafolio",
+        "variante": "be_1r",
+        "params_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "preregistro_id": null,
+        "operaciones": 650,
+        "profit_factor": 1.35,
+        "t_stat": 2.2,
+        "expectativa_r": 0.24,
+        "dias_promedio": 8,
+        "mc_dd_p95": 24,
+        "mc_pf_p5": 1.15,
+        "peor_anio_pct": -7,
+        "mayor_ganadora_pct": 6,
+        "drawdown_max_pct": 16,
+        "retorno_neto_pct": 55
+      },
+      "esperado": {
+        "clasificacion": "aprobada",
+        "motivo": []
+      }
     }
   ]
 }

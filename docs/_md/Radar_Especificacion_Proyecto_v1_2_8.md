@@ -1,4 +1,4 @@
-> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.7** · 24-dic-2026
+> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.8** · 24-dic-2026
 >
 > **Fuente única.** Este es el único documento normativo del producto. Lo que aquí no está, no se construye; lo que
 > aquí choca con otro archivo de la carpeta, manda este documento. Se escribió a partir de `chat_inicio.txt`,
@@ -27,6 +27,7 @@
 | 1.2.5 | 24-dic-2026 | Decisión de Sergio del 24-dic-2026, tras quedar las cuatro estrategias descartadas en el diseño (E2 con 437 operaciones y +0,0915R, bajo los umbrales): **E5 · Nuevo máximo o mínimo de 52 semanas** (RN-43, §5.2), una sola condición, hipótesis de anclaje al máximo anual escrita antes de la primera corrida y parámetros de la literatura ([ADR-012](../brain/decisiones/ADR-012-e5-nuevo-maximo-de-52-semanas.md)). Pre-registro firmado de nuevo. Sin cambios en otras RN. |
 | 1.2.6 | 24-dic-2026 | Decisión de Sergio del 24-dic-2026, con las cinco estrategias descartadas en el diseño y E5 a un 3 % del umbral (PF 1,26; +0,176R; la única con ventaja distinguible del azar): **puerta abierta de E5 al fuera de muestra** (RN-44, §5.5), con la regla de decisión escrita antes de abrir 2019–2026 y RN-29 como único juez; y **re-firma declarada del pre-registro** (RN-25, §6.4 `refirmar_preregistro`), porque la firma única de la Tanda 1 impedía que cualquier estrategia posterior llegara al bloque prueba ([ADR-013](../brain/decisiones/ADR-013-puerta-abierta-e5-y-refirma-declarada.md)). |
 | 1.2.7 | 24-dic-2026 | La corrida 51614496930 juzgó el fuera de muestra de E5 **combinación por combinación** con el mínimo de 50 operaciones (entre las cuatro sumaron 50: ninguna podía pasar por muestra, ganara o perdiera), cuando RN-29 dice «agrupadas por estrategia»: defecto de implementación, no regla. **RN-29 precisado**: el bloque prueba corre una corrida agrupada por estrategia, la única que RN-29 juzga; las corridas por combinación informan el PF por activo (RN-30). **RN-25**: la re-firma declarada admite, solo con `rejuzga_fuera_de_muestra: true` declarado, reemplazar un pre-registro con el fuera de muestra corrido, para re-juzgar las mismas operaciones; decisión de Sergio del 24-dic-2026, única vez ([ADR-014](../brain/decisiones/ADR-014-fuera-de-muestra-agrupado-y-rejuicio-de-e5.md)). |
+| 1.2.8 | 24-dic-2026 | Decisión de Sergio del 24-dic-2026, con el fuera de muestra de E5 ya juzgado (Puerta 1: sí) y E2 descartada en el diseño (437 operaciones, +0,0915R): **puerta abierta de E2 al fuera de muestra, para compararla con E5** (RN-44, §5.5). RN-44 pasa de una estrategia a una **lista declarada** (`excepciones.puerta_abierta.estrategias`), con la regla de E2 escrita antes de mirar un dato de 2019–2026: entra tal cual, con todas sus combinaciones de PF ≥ 1,0 (nunca una selección a mano), RN-29 agrupado como único juez, y si no pasa queda descartada con el fuera de muestra gastado. Riesgo aceptado por escrito: dos estrategias juzgadas fuera de muestra (≈ 6 % de falso positivo conjunto) y el veredicto de E5 pierde algo de fuerza. E5 no se re-juzga. **Re-firma declarada** (RN-25) con `rejuzga_fuera_de_muestra: true` solo porque el vigente ya corrió su fuera de muestra ([ADR-015](../brain/decisiones/ADR-015-puerta-abierta-e2-comparada-con-e5.md)). |
 
 ## Qué cambió frente a los archivos de origen
 
@@ -527,7 +528,7 @@ clúster; mover el stop en contra; cambiar de parámetros según el activo.
 | ID | Regla |
 |---|---|
 | **RN-24** | **Períodos.** Diseño (in-sample): 2005-01-01 a 2018-12-31 (BTC 2017–2021): único lugar donde se tocan parámetros declarados. Prueba (out-of-sample): 2019-01-01 a 2026-11-01, **una sola corrida**, incluye 2020 y 2022. No vistos: todo el histórico disponible de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros |
-| **RN-25** | **Pre-registro.** Antes de la primera corrida: `params.yaml`, `criteria.yaml`, `instruments.yaml` y `prereg.md` (reglas exactas, variantes permitidas, criterios, expectativa a 6 meses) congelados con `canonical_hash`, tag `prereg-AAAA-MM-DD` y fila en `preregistros`. El bloque «prueba» se niega a correr si no hay pre-registro firmado y se niega a correr **dos veces** (`oos_corrido`). Un fuera de muestra negativo descarta sin discusión. **Re-firma declarada (v1.2.6):** la firma se repite **solo** si `criteria.yaml` declara en `excepciones.refirma` el hash firmado que reemplaza y el motivo, por decisión de Sergio escrita en esta Spec; la ejecuta una vez el workflow al llegar el merge a `dev` (`refirmar_preregistro`, §6.4), nunca si el fuera de muestra ya corrió con el pre-registro vigente, salvo que la declaración traiga `rejuzga_fuera_de_muestra: true` (v1.2.7: solo para re-juzgar las mismas operaciones con una regla corregida, queda anotado en `rejuzga_oos`), y el anterior queda en la tabla, no vigente |
+| **RN-25** | **Pre-registro.** Antes de la primera corrida: `params.yaml`, `criteria.yaml`, `instruments.yaml` y `prereg.md` (reglas exactas, variantes permitidas, criterios, expectativa a 6 meses) congelados con `canonical_hash`, tag `prereg-AAAA-MM-DD` y fila en `preregistros`. El bloque «prueba» se niega a correr si no hay pre-registro firmado y se niega a correr **dos veces** (`oos_corrido`). Un fuera de muestra negativo descarta sin discusión. **Re-firma declarada (v1.2.6):** la firma se repite **solo** si `criteria.yaml` declara en `excepciones.refirma` el hash firmado que reemplaza y el motivo, por decisión de Sergio escrita en esta Spec; la ejecuta una vez el workflow al llegar el merge a `dev` (`refirmar_preregistro`, §6.4), nunca si el fuera de muestra ya corrió con el pre-registro vigente, salvo que la declaración traiga `rejuzga_fuera_de_muestra: true` (v1.2.7: para re-juzgar las mismas operaciones con una regla corregida; v1.2.8: también para abrir el fuera de muestra a otra estrategia declarada en RN-44 sin tocar lo ya juzgado; queda anotado en `rejuzga_oos`), y el anterior queda en la tabla, no vigente |
 
 ## 5.4 Matriz de corridas y métricas
 
@@ -586,10 +587,16 @@ E2 pierde con los parámetros base, E2 no sirve.
 
 **RN-44 · Puerta abierta pre-registrada (v1.2.6, decisión de Sergio del 24-dic-2026).** Una estrategia que el diseño
 descartó puede seguir a robustez, no vistos, portafolio y prueba **solo** si está declarada en `criteria.yaml`
-(`excepciones.puerta_abierta.estrategia`) **antes** de abrir el fuera de muestra, con sus parámetros base intactos. La
-puerta no aprueba el diseño ni cambia su clasificación: la combinación es `activa` solo si pasa robustez, no vistos y
-RN-29, y se opera donde PF ≥ 1,0 con la Puerta 1 de RN-30. Si no pasa, la estrategia queda `descartada`, su fuera de
-muestra gastado, y no hay ajuste ni tercer intento sin revisar antes los criterios. Hoy la declarada es **E5**:
+(`excepciones.puerta_abierta.estrategias`, lista desde la v1.2.8; antes `estrategia`, una sola) **antes** de abrir el
+fuera de muestra, con sus parámetros base intactos y con **todas** sus combinaciones de PF ≥ 1,0 en el diseño agrupado,
+nunca una selección a mano. La puerta no aprueba el diseño ni cambia su clasificación: la combinación es `activa` solo
+si pasa robustez, no vistos y RN-29, y se opera donde PF ≥ 1,0 con la Puerta 1 de RN-30. Si no pasa, la estrategia
+queda `descartada`, su fuera de muestra gastado, y no hay ajuste ni tercer intento sin revisar antes los criterios.
+Cada estrategia que entra suma un intento a la familia (dos intentos sin ventaja real pasan RN-29 por azar cerca del
+6 % de las veces; cinco, cerca del 13 %): el costo se escribe aquí al declararla. Las declaradas son **E5** y **E2**
+(v1.2.8: E2 cerró el diseño `descartada` con 437 operaciones y +0,0915R, el 46 % del mínimo; entra tal cual, sin
+re-juzgar a E5, para comparar las dos en los mismos datos, decisión de Sergio del 24-dic-2026,
+[ADR-015](../brain/decisiones/ADR-015-puerta-abierta-e2-comparada-con-e5.md)). La primera fue **E5**:
 descartada el 24-dic-2026 por PF 1,260 (≥ 1,3), expectativa +0,1755R (≥ 0,2R) y PF P5 1,037 (≥ 1,1), aprobada en
 muestra, t-stat, DD P95 y peor año; para RN-29 la expectativa del diseño es la del diseño agrupado (+0,1755R). Su
 fuera de muestra se corrió el 24-dic-2026 (corrida 51614496930) y se juzgó por combinación por el defecto que corrige la

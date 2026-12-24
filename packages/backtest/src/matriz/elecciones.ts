@@ -209,7 +209,6 @@ export function evaluarDiseno(d: DepsElecciones): JuicioDiseno[] {
   const pfMin = umbral(d.criterios, 'decision', 'activo_pf_min')
   const activosMin = umbral(d.criterios, 'diseno', 'activos_pf_1_min')
   const operacionesMin = umbral(d.criterios, 'diseno', 'operaciones_min')
-  const abierta = puertaAbierta(d.criterios)
   return ESTRATEGIAS.map((e) => {
     const codigo = `veto-${minus(e)}-agrupado-agrupado-${veto[e] ? 'con' : 'sin'}`
     const base = { estrategia: e, codigo, activosMin, pfMin, operacionesMin, vivas: [] as string[], activos: 0, pasa: false, puertaAbierta: false }
@@ -227,7 +226,7 @@ export function evaluarDiseno(d: DepsElecciones): JuicioDiseno[] {
       muestraInsuficiente: r.clasificacion !== 'aprobada' && operaciones !== null && operaciones < operacionesMin,
     }
     // RN-44: la puerta abierta no aprueba el diseño; solo deja seguir a la estrategia declarada con sus combinaciones.
-    const porPuerta = r.clasificacion !== 'aprobada' && abierta === e
+    const porPuerta = r.clasificacion !== 'aprobada' && puertaAbierta(d.criterios, e)
     if (r.clasificacion !== 'aprobada' && !porPuerta) return juicio
     const porPar = pfPorCombinacion(join(d.results, codigo), { params: d.params })
     const vivas = ordenar(

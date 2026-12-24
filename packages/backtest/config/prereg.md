@@ -6,7 +6,7 @@ del hash; lo calcula y lo escribe `pnpm backtest prereg` (RF-02). Si cambia cual
 el hash. La firma es el merge del PR de la Tanda 1 a `dev`: el workflow de la corrida llama `firmar_preregistro()` antes
 de cualquier bloque (RF-18), y la firma no se repite.
 
-canonical_hash: 55f6393937540f748d37eb2cd052d73fc8beae4fc5c445970d464eeb5dfe0c9a
+canonical_hash: 826298af19d04effd5f7e8b99f0da7b4ee4c2af9ecccaa3350ad6b66e6d4430c
 
 ## Reglas
 
@@ -100,6 +100,22 @@ Las reglas exactas son las de la Spec §5 con los valores de `params.yaml`; aqu�
   ([ADR-014](../../../docs/brain/decisiones/ADR-014-fuera-de-muestra-agrupado-y-rejuicio-de-e5.md)).
 - **Períodos (RN-24):** diseño 2005-01-01 a 2018-12-31 (BTC 2017–2021); prueba 2019-01-01 a 2026-11-01, una sola
   corrida; no vistos: todo el histórico de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros.
+- **Puerta abierta de E2 al fuera de muestra (RN-44), 24-dic-2026, decisión de Sergio, escrita antes de mirar un dato
+  de 2019–2026.** Con el fuera de muestra de E5 ya juzgado (corrida 51647590625: agrupado 50 operaciones, PF 1,59,
+  +0,263R, Puerta 1: sí), Sergio pidió probar E2 en los mismos datos y comparar. E2 cerró el diseño `descartada`
+  (437 operaciones, +0,0915R, bajo los cuatro umbrales de rentabilidad: 46 % del mínimo de expectativa, contra el 88 % de
+  E5). **La regla, firmada antes de abrir 2019–2026 para E2:** (1) E2 entra **tal cual está** (parámetros base de la
+  v1.2.4, sin filtro de extensión), con **todas** sus combinaciones de PF ≥ 1,0 en el diseño agrupado, nunca una
+  selección a mano; si tiene menos de 3 activos con PF ≥ 1,0, no entra (RN-28), y ese resultado se acepta; (2) el único
+  juez es RN-29 agrupado, con la expectativa de su diseño agrupado (+0,0915R) como referencia; (3) si pasa, se opera
+  donde PF ≥ 1,0 (RN-30); (4) si no pasa, E2 queda descartada y su fuera de muestra gastado, sin ajuste. **Riesgo
+  aceptado por escrito:** el sistema pasa a **dos** estrategias juzgadas fuera de muestra; dos intentos sin ventaja real
+  pasarían RN-29 por azar cerca del 6 % de las veces, y el veredicto de E5 pierde algo de fuerza por pertenecer a una
+  familia de dos. E5 **no se re-juzga**: su corrida agrupada es determinista sobre los mismos datos y dará las mismas
+  operaciones; la comparación E2 contra E5 se lee del issue «Puerta 1» (métricas RN-29 por estrategia). **Re-firma
+  declarada (RN-25):** reemplaza al `55f63939…` (re-juicio de E5); `rejuzga_fuera_de_muestra: true` solo porque el
+  vigente ya corrió su fuera de muestra, no porque E5 se re-juzgue
+  ([ADR-015](../../../docs/brain/decisiones/ADR-015-puerta-abierta-e2-comparada-con-e5.md)).
 
 ## Variantes permitidas
 
