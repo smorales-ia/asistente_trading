@@ -37,7 +37,10 @@ const P_MANO: any = {
 describe('RF-09 · params.yaml y estrategias', () => {
   it('C17 · params.yaml alimenta las estrategias', () => {
     const params = leerConfiguracion().params as any
-    expect(params.e2.ema_extension).toBe(20)
+    // Sin ema_extension ni extension_atr en e2 desde v1.2.4 (RN-21): el filtro de extensión se retiró.
+    expect(params.e2.ema_extension).toBeUndefined()
+    expect(params.e2.extension_atr).toBeUndefined()
+    expect(params.e1.extension_atr).toBe(1) // E1 sí lo conserva: ahí la EMA20 es la premisa del pullback
     expect(params.e3.ema).toEqual([50, 200])
     expect(params.e3.rsi_periodo).toBe(14)
 
@@ -47,7 +50,7 @@ describe('RF-09 · params.yaml y estrategias', () => {
       expect(l, `línea ${patron}`).toBeDefined()
       expect(cita.test(l as string), `cita en ${l}`).toBe(true)
     }
-    conCita(/^\s+ema_extension:/, /RN-2[12]/)
+    conCita(/^\s+ema_tendencia:/, /RN-21/) // e2.ema_extension se retiró en v1.2.4
     conCita(/^\s+ema:\s*\[50,\s*200\]/, /RN-2[12]/)
     expect(lineas.some((l) => /rsi_periodo:\s*14/.test(l) && /RN-22/.test(l))).toBe(true)
 

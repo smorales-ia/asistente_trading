@@ -31,9 +31,8 @@ export interface SeriesE4 {
   atr: Serie
 }
 
-/** E2 (RN-21): EMA de tendencia (`e2.ema_tendencia`), EMA de extensión (`e2.ema_extension`) y ATR. */
+/** E2 (RN-21): EMA de tendencia (`e2.ema_tendencia`) y ATR. Sin EMA de extensión desde v1.2.4. */
 export interface SeriesE2 {
-  ema20: Serie
   ema200: Serie
   atr: Serie
 }

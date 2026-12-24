@@ -90,7 +90,6 @@ describe('config · params.yaml', () => {
       ['e2.ruptura_velas.1d', 20],
       ['e2.ruptura_velas.4h', 120],
       ['e2.expansion_atr', 1.2],
-      ['e2.extension_atr', 2],
       ['e2.sesion_4h_utc', ['07:00', '21:00']],
       ['e3.bollinger.periodo', 20],
       ['e3.bollinger.desvios', 2],
