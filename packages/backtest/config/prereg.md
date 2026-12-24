@@ -6,7 +6,7 @@ del hash; lo calcula y lo escribe `pnpm backtest prereg` (RF-02). Si cambia cual
 el hash. La firma es el merge del PR de la Tanda 1 a `dev`: el workflow de la corrida llama `firmar_preregistro()` antes
 de cualquier bloque (RF-18), y la firma no se repite.
 
-canonical_hash: e93b548f274122c59fd0ccf0014badf7669fb9691bfa68b6fd0b7c5b1c772a9d
+canonical_hash: c8c7ceb2f2405e09d73912752595bf67a1fdef0a1e31e5598d40794c2dd0bfe9
 
 ## Reglas
 
@@ -33,10 +33,9 @@ Las reglas exactas son las de la Spec §5 con los valores de `params.yaml`; aqu�
 - **Dirección (RN-14):** largos y cortos en índices, oro y EUR/USD; BTC solo largos (spot).
 - **Costos y financiación (RN-15, RN-16):** el valor alto del rango de costos y las tasas de `instruments.yaml`.
 - **Indicadores (RN-18):** semilla Pine (EMA y RMA sembradas con la SMA; desviación poblacional en Bollinger).
-- **Estrategias (RN-20, RN-21, RN-22, RN-42):** E1 pullback en tendencia, E2 ruptura con expansión de rango **sin filtro de
-  extensión** (v1.2.4), E3 reversión en rango y E4 continuación tras pausa de volatilidad, con los parámetros base de
-  `params.yaml`; nunca
-  parámetros por activo (RN-23).
+- **Estrategias (RN-20, RN-21, RN-22, RN-42, RN-43):** E1 pullback en tendencia, E2 ruptura con expansión de rango **sin
+  filtro de extensión** (v1.2.4), E3 reversión en rango, E4 continuación tras pausa de volatilidad y **E5 nuevo máximo o
+  mínimo de 52 semanas** (v1.2.5), con los parámetros base de `params.yaml`; nunca parámetros por activo (RN-23).
 - **E4 (RN-42), agregada el 23-dic-2026 por decisión de Sergio:** este pre-registro se firma de nuevo porque E4 entra
   a `params.yaml`; el anterior (`prereg-2026-12-05`) queda cerrado con su resultado — ninguna de las tres primeras
   aprobó el diseño. La hipótesis de E4 queda escrita **antes** de su primera corrida: en una tendencia ya establecida,
@@ -57,6 +56,22 @@ Las reglas exactas son las de la Spec §5 con los valores de `params.yaml`; aqu�
   descarta el 35,6 % de las rupturas, más de lo que el filtro retirado dejaba pasar (24,4 %). **Lo que esta corrida debe
   responder es si la ventaja de E2 sobrevive al abrir el filtro:** las 93 operaciones que daban expectativa positiva son
   las que el filtro dejaba pasar, y las nuevas son otra población, de la que no se sabe nada. Puede que no sobreviva.
+- **E5 (RN-43): nuevo máximo o mínimo de 52 semanas, 24-dic-2026, decisión de Sergio.** Este pre-registro se firma
+  de nuevo porque E5 entra a `params.yaml` (`e5.ventana_velas`: 252 en diario, 1.512 en 4h). El anterior queda cerrado
+  con su resultado: la corrida 51474007236 dejó a las **cuatro** estrategias descartadas en el diseño, E2 incluida, con
+  437 operaciones y +0,0915R, bajo los cuatro umbrales — la advertencia del punto anterior se cumplió y la expectativa
+  cayó a la mitad al abrir el filtro. **La hipótesis de E5 queda escrita antes de su primera corrida:** el máximo del
+  último año es un ancla para quienes participan del mercado; cuesta comprar cerca de él, la información buena se
+  incorpora despacio y, roto el máximo, el precio tiende a continuar sin resistencia previa (George y Hwang, 2004,
+  publicado **antes** del período de diseño). Una sola condición: sin EMA, sin expansión de rango, sin filtro de sesión.
+  Lo que los datos del proyecto exigen y E5 respeta: las estrategias que disparan en la mitad de las velas (E1, E4)
+  tienen ventaja bruta cero, así que E5 es por construcción mucho más selectiva. La ventana es de la literatura, **no**
+  de probar cuál rinde, y **no se reajusta según lo que dé la corrida**. Riesgos declarados a priori: muestra escasa en
+  diario (nuevos máximos anuales concentrados en 2013–2018) y cortos en índices con la deriva en contra; el objetivo 2R
+  corta siempre, así que E5 debe ganar por acierto, no por dejar correr. E5 es el **segundo** intento nuevo tras E4:
+  dos intentos sin ventaja aprobarían la Puerta 1 por azar un 29 % de las veces con 50 operaciones y un 2,3 % con 250.
+  **Si E5 no aprueba el diseño, no hay un tercer intento** sin revisar antes los criterios y sin que Sergio decida el
+  cierre que la Spec §1.4 ya preveía ([ADR-012](../../../docs/brain/decisiones/ADR-012-e5-nuevo-maximo-de-52-semanas.md)).
 - **Períodos (RN-24):** diseño 2005-01-01 a 2018-12-31 (BTC 2017–2021); prueba 2019-01-01 a 2026-11-01, una sola
   corrida; no vistos: todo el histórico de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros.
 

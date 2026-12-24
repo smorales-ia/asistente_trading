@@ -1,4 +1,4 @@
-> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.4** · 23-dic-2026
+> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.5** · 24-dic-2026
 >
 > **Fuente única.** Este es el único documento normativo del producto. Lo que aquí no está, no se construye; lo que
 > aquí choca con otro archivo de la carpeta, manda este documento. Se escribió a partir de `chat_inicio.txt`,
@@ -22,6 +22,9 @@
 | 1.2.0 | 5-dic-2026 | Decisión de Sergio del 5-dic-2026 sobre el viernes (pregunta 1 del pre-registro, opción A; `docs/_planes/RESPUESTAS_TANDA1-20261128.md` fila «RF-07 · P1»): en índices, oro y plata el viernes no hay **llenados**; la señal del jueves no se coloca y la del viernes se coloca el domingo 20:00–21:00 con validez hasta el cierre del lunes. La plata se suma al freno, igual que el oro (decisión de Sergio del mismo día, SC-16). Se alinean RF-07, RN-12, RN-37 y su fila de §13, que antes chocaban (RN-12 vetaba la señal del viernes y RN-37 la colocaba el domingo). El resto de RN-12 (2 % cruzando el fin de semana, reducción del 50 % en Fase 3) no cambia. |
 | 1.2.1 | 8-dic-2026 | Decisión de Sergio del 8-dic-2026: «el proyecto del radar de oportunidades, solo tendrá dev y prd. qa no tendrá. para evitar pagar en supabase y en otra herramienta.» Ambientes **dev → prd**, sin qa (DE-06, `docs/brain/decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md`): `iapro-qa` queda sin uso, Doppler sin config `qa`, GitHub sin rama ni environment `qa`; un cambio pasa de `dev` a `main` con un solo PR. Se alinean §2.1, DE-06, el árbol de §2.5, RF-39 (solo los environments), §12.1, §12.2, §12.4, D-10 y §16.1 (`ramas_promocion: ["main"]`, Sentry solo `production`). Sin cambios en reglas de trading (RN) ni en otros requisitos. |
 | 1.2.2 | 21-dic-2026 | **Supuesto** escrito al bajar los eventos macro desde el PC (RF-04 S4; sin decisión de Sergio todavía): en `events/fomc.csv` una reunión del FOMC **cancelada** no da fila, y una **no programada** (de emergencia) sí, etiquetada «FOMC (no programada)». Razón: el veto de RN-13 tapa las 24 h previas a un anuncio del Fed, y el día de una reunión que no se hizo no tuvo anuncio; vetarlo sacaría del backtest un día operable. Solo afecta marzo de 2020 (la del 17-18 se canceló y se reemplazó por dos acciones de emergencia): 2020 queda en 9 filas. Las canceladas quedan nombradas en el log, no desaparecen. Sin cambios en reglas de trading (RN) ni en otros requisitos. |
+| 1.2.3 | 23-dic-2026 | Decisión de Sergio del 23-dic-2026: **E4 · Continuación tras pausa de volatilidad** (RN-42, §5.2), con su hipótesis escrita antes de la primera corrida ([ADR-010](../brain/decisiones/ADR-010-e4-continuacion-tras-pausa-de-volatilidad.md)). Fila agregada al historial en la v1.2.5: el cambio ya estaba en el cuerpo. |
+| 1.2.4 | 23-dic-2026 | Decisión de Sergio del 23-dic-2026: **E2 sin filtro de extensión** (RN-21, §5.2): medía contra la EMA20 de las mismas velas cuya cima se rompe; lo anti-persecución lo cumplen el stop anclado al nivel roto y el tope de RN-07. Pre-registro firmado de nuevo. Fila agregada al historial en la v1.2.5. |
+| 1.2.5 | 24-dic-2026 | Decisión de Sergio del 24-dic-2026, tras quedar las cuatro estrategias descartadas en el diseño (E2 con 437 operaciones y +0,0915R, bajo los umbrales): **E5 · Nuevo máximo o mínimo de 52 semanas** (RN-43, §5.2), una sola condición, hipótesis de anclaje al máximo anual escrita antes de la primera corrida y parámetros de la literatura ([ADR-012](../brain/decisiones/ADR-012-e5-nuevo-maximo-de-52-semanas.md)). Pre-registro firmado de nuevo. Sin cambios en otras RN. |
 
 ## Qué cambió frente a los archivos de origen
 
@@ -235,7 +238,7 @@ asistente_trading/
 
 ## 3.1 Objetivo
 
-Demostrar, con un harness reproducible en TypeScript, si alguna de las tres estrategias (§5.2) tiene ventaja neta de
+Demostrar, con un harness reproducible en TypeScript, si alguna de las estrategias (§5.2) tiene ventaja neta de
 costos fuera de muestra, y dejar: (a) la tabla `combinaciones` con la decisión por estrategia + activo + timeframe,
 (b) los parámetros congelados con hash, (c) los fixtures que garantizan que el radar y el Pine operan lo mismo que se
 probó, (d) la consola IF-01 para leer corridas, métricas y decisiones, y (e) el documento de pre-registro firmado.
@@ -406,7 +409,7 @@ una versión nueva de parámetros.
 | **RN-18** | Indicadores con semilla Pine | EMA α = 2/(n+1) sembrada con la SMA de las primeras n velas; RSI y ATR con RMA de Wilder (α = 1/n) sembrada con SMA; `tr[0] = high − low`; desviación **poblacional** (ddof = 0) en Bollinger. Tolerancia 1e-6 relativa tras el warmup | Un RSI «de pandas» no es el de TradingView en las primeras 150 velas |
 | **RN-19** | Alineación de velas | La vela diaria cierra al cierre de sesión del símbolo (17:00 NY para OANDA); `instruments.yaml` guarda `session_close_utc` (con horario de verano) por activo; Dukascopy se baja en 1h y se re-muestrea con ese offset; Binance 4h ya coincide con TradingView. El desfase con los índices cash (16:00 NY) se calibra en demo antes del papel (D-03) | El puente entre backtest y vivo |
 
-## 5.2 Las tres estrategias
+## 5.2 Las estrategias
 
 E1 es la candidata principal; E2 y E3 se corren porque cuesta lo mismo, pero solo se construye Pine para la que apruebe.
 
@@ -485,6 +488,34 @@ son una pausa y no un cambio, así que la salida de esa pausa suele continuar la
 1,0 ATR, 0,1 ATR de gatillo) se tomaron de los que ya usan E1 y E3, **no** de probar cuál daba mejor resultado, y no
 se reajustan según lo que dé la corrida: eso sería ajuste a la muestra
 ([ADR-010](../brain/decisiones/ADR-010-e4-continuacion-tras-pausa-de-volatilidad.md)).
+
+**RN-43 · E5 · Nuevo máximo o mínimo de 52 semanas** (v1.2.5, decisión de Sergio del 24-dic-2026)
+
+| Regla | Largos | Cortos |
+|---|---|---|
+| Nuevo extremo anual | Cierre > máximo de las 252 velas anteriores (1.512 en 4h) | Cierre < mínimo de las 252 velas anteriores |
+| Entrada | Buy-stop en máximo de la vela de ruptura + 0,1 ATR (RN-06) | Sell-stop en mínimo − 0,1 ATR |
+| Stop | Nivel roto o 1,5 ATR, el más amplio, con el tope del activo (RN-07) | Igual |
+| Objetivo | 2R (RN-08); cierre contra la EMA50 (RN-11) | Igual |
+
+Parámetros base: ventana 252 velas en diario (52 semanas bursátiles) y 1.512 en 4h, el mismo ×6 que usa E2 (20 → 120);
+ATR 14 × 1,5. **Una sola condición:** sin EMA de tendencia, sin expansión de rango, sin filtro de extensión ni de
+sesión. El nuevo extremo anual ya es la tendencia por definición (el precio está por encima de todo el último año), y
+la anti-persecución la cumplen el stop anclado al nivel roto y el tope de RN-07, como en E2 desde la v1.2.4. En BTC,
+que cotiza siete días, 252 velas son unos ocho meses: se acepta, porque RN-23 prohíbe parámetros por activo, igual que
+con las 20 velas de E2 y la EMA200.
+
+**Hipótesis, escrita antes de la primera corrida:** el máximo del último año es un ancla para quienes participan del
+mercado: cuesta comprar cerca de él, así que la información buena se incorpora despacio y, roto el máximo, el precio
+tiende a continuar sin una resistencia técnica previa que lo frene (George y Hwang, 2004, *The 52-Week High and
+Momentum Investing*, publicado **antes** del período de diseño 2005–2018). Lo que los datos del proyecto exigen y E5
+respeta: las estrategias que disparan en la mitad de las velas (E1 45,8 %, E4 51,8 %) tienen ventaja bruta cero; E5 es
+por construcción mucho más selectiva. La ventana es de la literatura, **no** de probar cuál rinde, y no se reajusta
+según lo que dé la corrida. Riesgos declarados a priori: muestra escasa en diario (los nuevos máximos anuales se
+concentran en 2013–2018 y escasean en 2008–2012), y cortos en índices con la deriva en contra. E5 es el **segundo**
+intento nuevo tras E4: con 50 operaciones, dos intentos sin ventaja aprobarían la Puerta 1 por azar un 29 % de las
+veces; con 250, un 2,3 %. Si E5 no aprueba, no hay un tercer intento sin revisar antes los criterios
+([ADR-012](../brain/decisiones/ADR-012-e5-nuevo-maximo-de-52-semanas.md)).
 
 **RN-23 · Lo que ninguna estrategia hace:** entrar sin el cierre de la vela; abrir una segunda posición en el mismo
 clúster; mover el stop en contra; cambiar de parámetros según el activo.
@@ -1028,6 +1059,7 @@ de la fábrica, plantillas, workflows `fabrica-*`, `gate.yml`, `auto-merge.yml`,
 | RN-40 | Claude nunca decide | §5.7 · §7.8 |
 | RN-41 | Protocolo humano: ventana, checklist, anti-persecución, errores | §5.7 |
 | RN-42 | E4 · Continuación tras pausa de volatilidad (v1.2.3) | §5.2 |
+| RN-43 | E5 · Nuevo máximo o mínimo de 52 semanas (v1.2.5) | §5.2 |
 | RN-42 | Sesgo macro solo etiqueta hasta aprobar | §5.7 · §15 D-01 |
 | RN-43 | Pausa determinista mensual | §5.7 · §4.3 RF-28 |
 

@@ -115,6 +115,11 @@ e4:
   pausa_max_velas: 6                            # RN-42
   pausa_rango_atr: 1.0                          # RN-42: rango de la vela < 1,0 × ATR(14); el inverso de la expansión de E2 (1,2)
 
+e5:                                             # RN-43 · nuevo máximo o mínimo de 52 semanas (decisión de Sergio, 24-dic-2026)
+  ventana_velas:                                # 52 semanas bursátiles; en 4h el ×6 que ya usa E2 (20 → 120). De la literatura, no de probar
+    1d: 252                                     # RN-43: 52 semanas bursátiles = 252 velas diarias
+    4h: 1512                                    # RN-43: 252 × 6 velas de 4h por día, el mismo factor que ruptura_velas de E2
+
 periodos:
   diseno: ["2005-01-01", "2018-12-31"]          # RN-24: in-sample
   diseno_btc: ["2017-01-01", "2021-12-31"]      # RN-24
