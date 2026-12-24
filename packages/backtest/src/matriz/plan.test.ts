@@ -183,7 +183,10 @@ describe('plan · bloques de la matriz', () => {
 
     const prueba = planDeBloque('prueba', params, ctx)
     const porCodigo = Object.fromEntries(prueba.map((c) => [c.codigo, c]))
-    expect(Object.keys(porCodigo).sort()).toEqual(['prueba-e1-btcusdt-1d-be_1r', 'prueba-e1-spx-1d-be_1r'])
+    expect(Object.keys(porCodigo).sort()).toEqual(['prueba-e1-agrupado-agrupado-be_1r', 'prueba-e1-btcusdt-1d-be_1r', 'prueba-e1-spx-1d-be_1r'])
+    // RN-29 (v1.2.7): la agrupada junta las vivas con las fechas de prueba de cada activo; activo y timeframe quedan null
+    expect(porCodigo['prueba-e1-agrupado-agrupado-be_1r']).toMatchObject({ periodo: 'prueba', activo_id: 'agrupado', timeframe: 'agrupado', fecha_inicio: '2019-01-01', fecha_fin: '2026-11-01' })
+    expect((porCodigo['prueba-e1-agrupado-agrupado-be_1r'] as CorridaPlan).combinaciones.map((x) => `${x.activo}-${x.timeframe}-${x.fecha_inicio}`).sort()).toEqual(['btcusdt-1d-2022-01-01', 'spx-1d-2019-01-01'])
     expect(porCodigo['prueba-e1-spx-1d-be_1r']).toMatchObject({ periodo: 'prueba', fecha_inicio: '2019-01-01', fecha_fin: '2026-11-01' })
     expect(porCodigo['prueba-e1-btcusdt-1d-be_1r']).toMatchObject({ periodo: 'prueba', fecha_inicio: '2022-01-01', fecha_fin: '2026-11-01' })
   })

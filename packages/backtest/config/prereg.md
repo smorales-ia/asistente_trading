@@ -6,7 +6,7 @@ del hash; lo calcula y lo escribe `pnpm backtest prereg` (RF-02). Si cambia cual
 el hash. La firma es el merge del PR de la Tanda 1 a `dev`: el workflow de la corrida llama `firmar_preregistro()` antes
 de cualquier bloque (RF-18), y la firma no se repite.
 
-canonical_hash: 7ddccdc848f7ff19f4126529a50b5fceed3e4ad981943dceaff19826e819a897
+canonical_hash: 55f6393937540f748d37eb2cd052d73fc8beae4fc5c445970d464eeb5dfe0c9a
 
 ## Reglas
 
@@ -87,6 +87,17 @@ Las reglas exactas son las de la Spec §5 con los valores de `params.yaml`; aqu�
   número incalculable. **Re-firma declarada (RN-25 v1.2.6):** este pre-registro reemplaza al firmado en la Tanda 1
   (`c063dcc7…`) por `excepciones.refirma`; la firma la hace el workflow al entrar el merge a `dev`, una sola vez, y el
   anterior queda en la tabla, no vigente ([ADR-013](../../../docs/brain/decisiones/ADR-013-puerta-abierta-e5-y-refirma-declarada.md)).
+- **Re-juicio agrupado del fuera de muestra de E5 (RN-29), 24-dic-2026, decisión de Sergio.** La corrida 51614496930
+  llevó a E5 al fuera de muestra con cuatro combinaciones vivas (BTC 1d y 4h, EUR/USD 1d, oro 1d) y las juzgó **una por
+  una** con el mínimo de 50 operaciones de RN-29; entre las cuatro sumaron 50, así que ninguna podía pasar por muestra,
+  ganara o perdiera. RN-29 dice «≥ 50 operaciones **agrupadas por estrategia**», igual que el diseño se juzga sobre la
+  corrida agrupada: era un defecto de implementación (el bloque prueba no tenía corrida agrupada), no una regla. Se
+  corrige el bloque (una corrida agrupada por estrategia, la única que RN-29 juzga; las corridas por combinación informan
+  el PF por activo, RN-30) y se **re-juzgan las mismas operaciones**: mismos parámetros, mismos datos, mismo período
+  2019-01-01 a 2026-11-01, sin tocar un número. Nadie vio las métricas de esas operaciones antes de escribir esto. Esta
+  re-firma declara `rejuzga_fuera_de_muestra: true` porque el pre-registro que reemplaza (`7ddccdc8…`) ya tiene su
+  fuera de muestra corrido; es la **única** vez que se admite, y queda escrita aquí
+  ([ADR-014](../../../docs/brain/decisiones/ADR-014-fuera-de-muestra-agrupado-y-rejuicio-de-e5.md)).
 - **Períodos (RN-24):** diseño 2005-01-01 a 2018-12-31 (BTC 2017–2021); prueba 2019-01-01 a 2026-11-01, una sola
   corrida; no vistos: todo el histórico de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros.
 

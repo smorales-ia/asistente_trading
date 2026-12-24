@@ -18,11 +18,18 @@ export function puertaAbierta(criterios: Readonly<Record<string, unknown>>): str
   return typeof e === 'string' && e !== '' ? e : null
 }
 
-/** La re-firma declarada (RN-25 v1.2.6): qué hash firmado reemplaza y por qué. `null` si no hay ninguna. */
-export function refirmaDeclarada(criterios: Readonly<Record<string, unknown>>): { reemplazaHash: string; motivo: string } | null {
+/**
+ * La re-firma declarada (RN-25 v1.2.6): qué hash firmado reemplaza y por qué. `rejuzgaFueraDeMuestra` (v1.2.7) es la
+ * declaración explícita de que el vigente ya corrió su fuera de muestra y aun así se reemplaza (solo para re-juzgar las
+ * mismas operaciones con la regla corregida, ADR-014); sin ella, un `oos_corrido = true` frena la re-firma.
+ * `null` si no hay ninguna.
+ */
+export function refirmaDeclarada(
+  criterios: Readonly<Record<string, unknown>>,
+): { reemplazaHash: string; motivo: string; rejuzgaFueraDeMuestra: boolean } | null {
   const r = seccion(criterios, 'refirma')
   const h = r?.['reemplaza_hash']
   const m = r?.['motivo']
   if (typeof h !== 'string' || !/^[0-9a-f]{64}$/.test(h) || typeof m !== 'string' || m.trim() === '') return null
-  return { reemplazaHash: h, motivo: m }
+  return { reemplazaHash: h, motivo: m, rejuzgaFueraDeMuestra: r?.['rejuzga_fuera_de_muestra'] === true }
 }

@@ -274,13 +274,20 @@ export function planDeBloque(bloque: string, params: Yaml, ctx: ContextoPlan = {
         return [agrupada('portafolio', e, combos, 'portafolio', g, g, vetoDe(ctx, e))]
       })
     case 'prueba':
-      return ESTRATEGIAS.flatMap((e) =>
-        vivasDe(ctx, e).map(({ activo, timeframe }) => {
+      // RN-29 (v1.2.7): el juicio del fuera de muestra es sobre la corrida AGRUPADA por estrategia (las vivas juntas, como
+      // el diseño en `veto`); las corridas por combinación informan el PF por activo (RN-30) y no se juzgan solas.
+      return ESTRATEGIAS.flatMap((e) => {
+        const combos = vivasDe(ctx, e).map(({ activo, timeframe }) => {
           const [fecha_inicio, fecha_fin] = fechasPrueba(params, activo)
-          const g = gestionDe(params, ctx, e)
-          return una('prueba', e, { activo, timeframe, fecha_inicio, fecha_fin }, 'prueba', g, g, vetoDe(ctx, e))
-        }),
-      )
+          return { activo, timeframe, fecha_inicio, fecha_fin }
+        })
+        if (combos.length === 0) return []
+        const g = gestionDe(params, ctx, e)
+        return [
+          ...combos.map((c) => una('prueba', e, c, 'prueba', g, g, vetoDe(ctx, e))),
+          agrupada('prueba', e, combos, 'prueba', g, g, vetoDe(ctx, e)),
+        ]
+      })
     default:
       throw new Error(`plan: bloque desconocido «${bloque}»; válidos: ${BLOQUES.join(', ')}`)
   }

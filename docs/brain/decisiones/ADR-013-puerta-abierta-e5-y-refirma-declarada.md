@@ -2,7 +2,7 @@
 
 - **Estado:** aceptada — decisión de producto de Sergio, 24-dic-2026 («Anda con E5 al fuera de muestra, con la regla escrita antes»)
 - **Contexto:** [ADR-012](ADR-012-e5-nuevo-maximo-de-52-semanas.md) · corridas 51492563345 y 51500572155 · RN-25 · RN-29 ·
-  RN-30 · RN-44 (Spec v1.2.6)
+  RN-30 · RN-44 (Spec v1.2.7)
 
 ## Contexto
 

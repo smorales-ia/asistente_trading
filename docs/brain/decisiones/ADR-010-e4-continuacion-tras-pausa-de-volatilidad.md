@@ -2,7 +2,7 @@
 
 - **Estado:** aceptada — decisión de producto de Sergio, 23-dic-2026
 - **Contexto:** [ADR-009](ADR-009-e2-y-e3-no-generan-senales-suficientes.md) (E2 y E3 sin muestra comprobable) ·
-  [ADR-008](ADR-008-la-revision-no-tiene-salida.md) (la revisión por drawdown) · Spec §1.4 · RN-42 (Spec v1.2.6)
+  [ADR-008](ADR-008-la-revision-no-tiene-salida.md) (la revisión por drawdown) · Spec §1.4 · RN-42 (Spec v1.2.7)
 
 ## Contexto
 
@@ -33,7 +33,7 @@ Tres hechos medidos, no intuiciones:
 
 ## Decisión
 
-**E4 · Continuación tras pausa de volatilidad** (RN-42, Spec v1.2.6). Tendencia establecida (la misma de E1, que sí
+**E4 · Continuación tras pausa de volatilidad** (RN-42, Spec v1.2.7). Tendencia establecida (la misma de E1, que sí
 genera señales) + una pausa de 3 a 6 velas con rango menor al ATR(14) + entrada al romper el extremo de la pausa.
 Tres condiciones. Sin RSI, sin Bollinger, sin filtro de extensión, sin filtro de sesión.
 

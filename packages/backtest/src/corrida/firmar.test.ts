@@ -287,7 +287,8 @@ describe('corrida firmar', () => {
     expect(cuerpo['p_criterios']).toEqual(criterios())
     expect(cuerpo['p_firmado_por']).toBe('usuario-de-prueba')
     expect(cuerpo['p_tag_git']).toBe('prereg-2026-11-27')
-    expect(String(cuerpo['p_motivo'])).toContain('RN-44')
+    expect(String(cuerpo['p_motivo'])).toContain('RN-29')
+    expect(cuerpo['p_rejuzga_fuera_de_muestra']).toBe(true)
     // la única escritura es la RPC: ni prereg, ni criterios por POST (los registra la RPC)
     expect(escrituras()).toHaveLength(1)
     expect(r.stdout).toContain('re-firmado por usuario-de-prueba')
@@ -319,12 +320,23 @@ describe('corrida firmar', () => {
     expect(salidaGithub()).toContain('ya_firmado=0')
   })
 
-  it('C11 · con el fuera de muestra ya corrido no re-firma', async () => {
+  it('C11 · con el fuera de muestra ya corrido y sin rejuzga_fuera_de_muestra declarado no re-firma', async () => {
+    const ruta = join(raiz, 'config', 'criteria.yaml')
+    writeFileSync(ruta, readFileSync(ruta, 'utf8').replace(/^\s*rejuzga_fuera_de_muestra:.*\n/m, ''))
+    expect((criterios() as { excepciones: { refirma: Record<string, unknown> } }).excepciones.refirma['rejuzga_fuera_de_muestra']).toBeUndefined()
     const { r } = await correr(POR_QUIEN, { responder: vigenteFirmado(HASH_ORIGINAL(), true) })
     expect(r.codigo).toBe(1)
     expect(r.stderr).toContain('fuera de muestra')
     expect(escrituras()).toEqual([])
     expect(salidaGithub()).not.toContain('ya_firmado=0')
+  })
+
+  it('C13 · con el fuera de muestra ya corrido y rejuzga_fuera_de_muestra declarado (v1.2.7) sí re-firma', async () => {
+    const { r } = await correr(POR_QUIEN, { responder: vigenteFirmado(HASH_ORIGINAL(), true) })
+    expect(r.codigo, r.stderr).toBe(0)
+    expect(rpcs()).toHaveLength(1)
+    expect((rpcs()[0]!.cuerpo as Record<string, unknown>)['p_rejuzga_fuera_de_muestra']).toBe(true)
+    expect(salidaGithub()).toContain('ya_firmado=0')
   })
 })
 
