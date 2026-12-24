@@ -28,8 +28,9 @@
     "excepciones": {
       "puerta_abierta": { "estrategia": "E5" },
       "refirma": {
-        "reemplaza_hash": "c063dcc704c03ac95da61799d937d6a2c3743c81a1811eec2cd1bd61b96daf35",
-        "motivo": "RN-44 · puerta abierta de E5 al fuera de muestra, decisión de Sergio del 24-dic-2026 (ADR-013)"
+        "reemplaza_hash": "7ddccdc848f7ff19f4126529a50b5fceed3e4ad981943dceaff19826e819a897",
+        "motivo": "RN-29 · el fuera de muestra se juzga agrupado por estrategia, como dice la Spec; re-juicio de las mismas operaciones de E5 del 24-dic-2026, decisión de Sergio (ADR-014)",
+        "rejuzga_fuera_de_muestra": true
       }
     }
   },

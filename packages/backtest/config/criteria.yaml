@@ -47,5 +47,6 @@ excepciones:                                    # RN-44 · RN-25 (v1.2.6): decis
   puerta_abierta:                               # RN-44: la estrategia sigue a robustez, no vistos, portafolio y prueba aunque el diseño la descarte
     estrategia: E5                              # RN-44: decisión de Sergio del 24-dic-2026; RN-29 es su único juez, una sola vez, sin tocar un número
   refirma:                                      # RN-25: re-firma declarada, una sola vez, al llegar el merge a dev (quien mergeó firma)
-    reemplaza_hash: c063dcc704c03ac95da61799d937d6a2c3743c81a1811eec2cd1bd61b96daf35  # RN-25: la firma original de la Tanda 1
-    motivo: "RN-44 · puerta abierta de E5 al fuera de muestra, decisión de Sergio del 24-dic-2026 (ADR-013)"  # RN-25
+    reemplaza_hash: 7ddccdc848f7ff19f4126529a50b5fceed3e4ad981943dceaff19826e819a897  # RN-25: la firma del 24-dic-2026 (PR 121, puerta abierta de E5)
+    motivo: "RN-29 · el fuera de muestra se juzga agrupado por estrategia, como dice la Spec; re-juicio de las mismas operaciones de E5 del 24-dic-2026, decisión de Sergio (ADR-014)"  # RN-25
+    rejuzga_fuera_de_muestra: true              # RN-25 · RN-29: el vigente ya corrió su fuera de muestra (por combinación, defecto de implementación); se reemplaza solo para re-juzgarlo agrupado, sin tocar un parámetro (ADR-014)

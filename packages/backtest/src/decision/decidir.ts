@@ -9,7 +9,9 @@
 //      estrategia con puerta abierta pre-registrada (`excepciones.puerta_abierta`, RN-44), cuyo motivo lo dice;
 //   R4 hay robustez.variantes filas `robustez` (E, A, T) y todas están `aprobada`;
 //   R5 E tiene al menos una fila `no_visto`;
-//   R6 las filas `prueba` (E, A, T) están `aprobada`.
+//   R6 la fila `prueba` AGRUPADA de E (activo_id null) está `aprobada` (RN-29 juzga las operaciones agrupadas por
+//      estrategia, v1.2.7); las filas `prueba` por combinación solo dicen qué combinaciones se deciden (S1) e informan
+//      el PF por activo, no se juzgan solas.
 // El motivo de una descartada son las partes que fallan, en el orden R1…R6, unidas con « · ».
 
 import { puertaAbierta } from '../excepciones.ts'
@@ -127,8 +129,9 @@ export function decidirCombinaciones(filas: readonly FilaDecision[], criterios: 
     if (de(e, 'no_visto').length === 0) partes.push('no vistos: sin corrida')
 
     // R6
-    const prueba = deCombinacion(e, a, t, 'prueba')
-    if (!prueba.every((f) => f.clasificacion === 'aprobada')) partes.push('fuera de muestra: descartada')
+    const pruebaAgrupada = de(e, 'prueba').filter((f) => f.activo_id === null)
+    if (pruebaAgrupada.length === 0) partes.push('fuera de muestra agrupado: sin corrida')
+    else if (!pruebaAgrupada.every((f) => f.clasificacion === 'aprobada')) partes.push('fuera de muestra agrupado: descartada')
 
     decisiones.push(
       partes.length === 0
