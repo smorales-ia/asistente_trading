@@ -275,7 +275,7 @@ describe('corrida firmar', () => {
     expect(rpc).toHaveLength(1)
     expect(rpc[0]!.url).toBe(`${URL_BASE}/rest/v1/rpc/refirmar_preregistro`)
     // antes de la RPC esperó la columna de la migración 0010
-    const columna = llamadas.find((l) => l.metodo === 'GET' && l.url === `${URL_BASE}/rest/v1/preregistros?select=reemplaza_a&limit=1`)
+    const columna = llamadas.find((l) => l.metodo === 'GET' && l.url === `${URL_BASE}/rest/v1/preregistros?select=rejuzga_oos&limit=1`)
     expect(columna).toBeDefined()
     expect(columna!.n).toBeLessThan(rpc[0]!.n)
     const cuerpo = rpc[0]!.cuerpo as Record<string, unknown>
@@ -305,11 +305,11 @@ describe('corrida firmar', () => {
     expect(salidaGithub()).toContain('ya_firmado=1')
   })
 
-  it('C12 · si la migración 0010 aún no llegó, espera la columna y recién entonces re-firma', async () => {
+  it('C12 · si la migración 0011 aún no llegó, espera la columna y recién entonces re-firma', async () => {
     let veces = 0
     const { r, sleep } = await correr(POR_QUIEN, {
       responder: (l) => {
-        if (l.metodo === 'GET' && l.url === `${URL_BASE}/rest/v1/preregistros?select=reemplaza_a&limit=1`) return json(++veces <= 2 ? 400 : 200, [])
+        if (l.metodo === 'GET' && l.url === `${URL_BASE}/rest/v1/preregistros?select=rejuzga_oos&limit=1`) return json(++veces <= 2 ? 400 : 200, [])
         return vigenteFirmado(HASH_ORIGINAL())(l)
       },
     })
@@ -318,6 +318,27 @@ describe('corrida firmar', () => {
     expect(sleep).toHaveBeenCalledTimes(2)
     expect(rpcs()).toHaveLength(1)
     expect(salidaGithub()).toContain('ya_firmado=0')
+  })
+
+  it('C14 · si la RPC responde 404 (PostgREST sin la migración aún), espera y reintenta; otro error corta', async () => {
+    let intentos = 0
+    const { r, sleep } = await correr(POR_QUIEN, {
+      responder: (l) => {
+        if (l.metodo === 'POST' && l.url === `${URL_BASE}/rest/v1/rpc/refirmar_preregistro`) return json(++intentos <= 2 ? 404 : 200, null)
+        return vigenteFirmado(HASH_ORIGINAL())(l)
+      },
+    })
+    expect(r.codigo, r.stderr).toBe(0)
+    expect(intentos).toBe(3)
+    expect(sleep).toHaveBeenCalledTimes(2)
+    expect(salidaGithub()).toContain('ya_firmado=0')
+    // un 500 no se reintenta
+    const b = await correr(POR_QUIEN, {
+      responder: (l) => (l.metodo === 'POST' && l.url === `${URL_BASE}/rest/v1/rpc/refirmar_preregistro` ? json(500, null) : vigenteFirmado(HASH_ORIGINAL())(l)),
+    })
+    expect(b.r.codigo).toBe(1)
+    expect(b.r.stderr).toContain('500')
+    expect(b.sleep).not.toHaveBeenCalled()
   })
 
   it('C11 · con el fuera de muestra ya corrido y sin rejuzga_fuera_de_muestra declarado no re-firma', async () => {
