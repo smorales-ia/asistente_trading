@@ -287,7 +287,7 @@ describe('corrida firmar', () => {
     expect(cuerpo['p_criterios']).toEqual(criterios())
     expect(cuerpo['p_firmado_por']).toBe('usuario-de-prueba')
     expect(cuerpo['p_tag_git']).toMatch(/^prereg-2026-11-27-[0-9a-f]{8}$/)
-    expect(String(cuerpo['p_motivo'])).toContain('RN-29')
+    expect(String(cuerpo['p_motivo'])).toBe((criterios() as { excepciones: { refirma: { motivo: string } } }).excepciones.refirma.motivo)
     expect(cuerpo['p_rejuzga_fuera_de_muestra']).toBe(true)
     // la única escritura es la RPC: ni prereg, ni criterios por POST (los registra la RPC)
     expect(escrituras()).toHaveLength(1)

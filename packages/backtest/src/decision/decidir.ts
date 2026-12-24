@@ -6,7 +6,7 @@
 //   R1 la fila `diseno` (E, A, T) tiene PF ≥ decision.activo_pf_min;
 //   R2 E cumple R1 en ≥ diseno.activos_pf_1_min activos distintos;
 //   R3 la fila agrupada `veto` elegida (mayor PF; con empate la de veto_macro true) está `aprobada`, salvo para la
-//      estrategia con puerta abierta pre-registrada (`excepciones.puerta_abierta`, RN-44), cuyo motivo lo dice;
+//      estrategia con puerta abierta pre-registrada (`excepciones.puerta_abierta`, RN-44; lista desde la v1.2.8), cuyo motivo lo dice;
 //   R4 hay robustez.variantes filas `robustez` (E, A, T) y todas están `aprobada`;
 //   R5 E tiene al menos una fila `no_visto`;
 //   R6 la fila `prueba` AGRUPADA de E (activo_id null) está `aprobada` (RN-29 juzga las operaciones agrupadas por
@@ -74,7 +74,6 @@ export function decidirCombinaciones(filas: readonly FilaDecision[], criterios: 
   const activosMin = criterio(criterios, 'diseno', 'activos_pf_1_min')
   const variantes = criterio(criterios, 'robustez', 'variantes')
   const puertaMin = criterio(criterios, 'decision', 'puerta1_activos_min')
-  const abierta = puertaAbierta(criterios)
 
   const de = (e: string, periodo: string): FilaDecision[] => filas.filter((f) => f.estrategia_id === e && f.periodo === periodo)
   const deCombinacion = (e: string, a: string, t: string, periodo: string): FilaDecision[] =>
@@ -114,7 +113,7 @@ export function decidirCombinaciones(filas: readonly FilaDecision[], criterios: 
         return m
       })
       if (elegida.clasificacion !== 'aprobada') {
-        if (abierta === e) porPuerta = true
+        if (puertaAbierta(criterios, e)) porPuerta = true
         else partes.push(`diseño agrupado: ${elegida.clasificacion ?? 'sin clasificación'}`)
       }
     }

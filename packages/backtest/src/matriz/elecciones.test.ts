@@ -29,6 +29,8 @@ const CONFIG = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'config
 const cfg = leerConfiguracion(CONFIG)
 const PARAMS = cfg.params
 const CRITERIOS = cfg.criteria
+// Los criterios reales declaran la puerta abierta de E5 y E2 (RN-44, v1.2.8); estos tests de diseño son sobre E2 sin puerta.
+const SOLO_E5 = { ...CRITERIOS, excepciones: { ...(CRITERIOS['excepciones'] as Record<string, unknown>), puerta_abierta: { estrategias: ['E5'] } } }
 const HASH = 'a'.repeat(64)
 
 function raiz(): { raiz: string; results: string } {
@@ -123,9 +125,9 @@ describe('elecciones entre bloques', () => {
       const aprobada = fila['codigo'] === 'veto-e1-agrupado-agrupado-sin' || fila['codigo'] === 'veto-e3-agrupado-agrupado-con'
       return { clasificacion: aprobada ? 'aprobada' : 'descartada', motivo: aprobada ? [] : ['x: valor 1, umbral >= 2'] }
     })
-    const vivas = vivasTrasDiseno({ results, params: PARAMS, criterios: CRITERIOS, clasificar })
+    const vivas = vivasTrasDiseno({ results, params: PARAMS, criterios: SOLO_E5, clasificar })
     expect(clasificar).toHaveBeenCalledTimes(3)
-    for (const llamada of clasificar.mock.calls) expect(llamada[1]).toEqual(CRITERIOS)
+    for (const llamada of clasificar.mock.calls) expect(llamada[1]).toEqual(SOLO_E5)
     const filas = Object.fromEntries(clasificar.mock.calls.map((l) => [String(l[0]['codigo']), l[0]]))
     expect(Object.keys(filas).sort()).toEqual(['veto-e1-agrupado-agrupado-sin', 'veto-e2-agrupado-agrupado-con', 'veto-e3-agrupado-agrupado-con'])
     expect(filas['veto-e1-agrupado-agrupado-sin']).toMatchObject({ periodo: 'veto', profit_factor: 1.35 })
@@ -151,7 +153,7 @@ describe('elecciones entre bloques', () => {
       const aprobada = fila['codigo'] === 'veto-e1-agrupado-agrupado-sin' || fila['codigo'] === 'veto-e3-agrupado-agrupado-con'
       return { clasificacion: aprobada ? 'aprobada' : 'descartada', motivo: aprobada ? [] : ['profit_factor: 1,30, umbral >= 1,3', 't_stat: 1,10, umbral >= 2'] }
     }
-    const lineas = diagnosticoDiseno({ results, params: PARAMS, criterios: CRITERIOS, clasificar })
+    const lineas = diagnosticoDiseno({ results, params: PARAMS, criterios: SOLO_E5, clasificar })
 
     // Cinco estrategias desde RN-43: E4 y E5 no tienen corridas sembradas y su línea lo dice.
     expect(lineas).toHaveLength(5)
@@ -175,7 +177,7 @@ describe('elecciones entre bloques', () => {
         sembrar(results, `veto-${e}-agrupado-agrupado-${v}`, { ...base, estrategia_id: e.toUpperCase(), variante: v, veto_macro: v === 'con', profit_factor: 1.1, operaciones: e === 'e1' ? 35 : 400 }, ops)
 
     const clasificar = () => ({ clasificacion: 'descartada', motivo: ['diseno.operaciones_min: valor 35, umbral >= 300'] })
-    const lineas = diagnosticoDiseno({ results, params: PARAMS, criterios: CRITERIOS, clasificar })
+    const lineas = diagnosticoDiseno({ results, params: PARAMS, criterios: SOLO_E5, clasificar })
 
     // E1 tiene 35 operaciones de 300: no se puede afirmar que falle.
     expect(lineas[0]).toContain('NO COMPROBABLE — solo 35 operaciones de las 300 que pide el diseño')
@@ -313,6 +315,23 @@ describe('RN-44 · puerta abierta pre-registrada (excepciones.puerta_abierta)', 
     expect(e5Linea).toContain('descartada en el diseño (diseno.profit_factor_min: valor 1.26, umbral >= 1.3)')
     expect(e5Linea).toContain('PUERTA ABIERTA (RN-44)')
     expect(e5Linea).toContain('pasa con 3 de 3 activos')
+  })
+
+  it('v1.2.8 · la lista declarada abre la puerta a E2 también, y a E1 no', () => {
+    const { results } = raiz()
+    sembrarE5(results)
+    const e2 = opsConPf(pfs({ 'spx-1d': 1.5, 'ndx-1d': 1.5, 'xauusd-1d': 1.5 }))
+    sembrar(results, 'veto-e2-agrupado-agrupado-con', { periodo: 'veto', estrategia_id: 'E2', variante: 'con', profit_factor: 1.1 }, e2)
+    sembrar(results, 'veto-e2-agrupado-agrupado-sin', { periodo: 'veto', estrategia_id: 'E2', variante: 'sin', veto_macro: false, profit_factor: 1.12 }, e2)
+    sembrar(results, 'veto-e1-agrupado-agrupado-sin', { periodo: 'veto', estrategia_id: 'E1', variante: 'sin', veto_macro: false, profit_factor: 1.12 }, e2)
+    const deps = { results, params: PARAMS, criterios: CRITERIOS, clasificar: () => descartada }
+    const vivas = vivasTrasDiseno(deps)
+    expect(vivas['E2']).toEqual(['spx-1d', 'ndx-1d', 'xauusd-1d'])
+    expect(vivas['E5']).toEqual(['spx-1d', 'ndx-1d', 'xauusd-4h'])
+    expect(vivas['E1']).toEqual([])
+    expect(diagnosticoDiseno(deps).find((l) => l.startsWith('diseño: E2'))).toContain('PUERTA ABIERTA (RN-44)')
+    // con la lista reducida a E5, E2 queda fuera
+    expect(vivasTrasDiseno({ ...deps, criterios: SOLO_E5 })['E2']).toEqual([])
   })
 
   it('la puerta no aprueba: con menos de 3 activos con PF ≥ 1,0, E5 no pasa', () => {

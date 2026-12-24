@@ -2,7 +2,7 @@
 
 - **Estado:** aceptada — decisión de producto de Sergio, 24-dic-2026 («Anda con E5 al fuera de muestra, con la regla escrita antes»)
 - **Contexto:** [ADR-012](ADR-012-e5-nuevo-maximo-de-52-semanas.md) · corridas 51492563345 y 51500572155 · RN-25 · RN-29 ·
-  RN-30 · RN-44 (Spec v1.2.7)
+  RN-30 · RN-44 (Spec v1.2.8)
 
 ## Contexto
 
@@ -58,7 +58,8 @@ jamás al fuera de muestra**, aprobara o no el diseño. Un defecto del mecanismo
   código solo las lee (`excepciones.ts`), en los tres lugares que decidían sin ellas: `vivasTrasDiseno` (qué sigue
   tras el diseño), `decidirCombinaciones` (R3, el diseño agrupado) y `firmar`.
 - **Una puerta, no una lista.** `puerta_abierta.estrategia` es un solo valor. Abrirle la puerta a varias a la vez es
-  volver a la lotería de intentos que el ADR-012 cuantificó.
+  volver a la lotería de intentos que el ADR-012 cuantificó. *(Superado el 24-dic-2026 por decisión de Sergio: RN-44
+  pasa a una lista declarada con el costo escrito, [ADR-015](ADR-015-puerta-abierta-e2-comparada-con-e5.md).)*
 - **La re-firma conserva la historia.** El pre-registro original no se borra ni se edita; la fila nueva lo apunta. Y
   no hay re-firma posible después de gastar un fuera de muestra: eso cerraría la puerta a un segundo fuera de muestra
   «por la ventana».

@@ -9,13 +9,22 @@ const seccion = (criterios: Readonly<Record<string, unknown>>, clave: string): R
 }
 
 /**
- * La estrategia con puerta abierta (RN-44): sigue a robustez, no vistos, portafolio y prueba aunque el diseño agrupado
- * la haya descartado; RN-29 es su único juez. `null` si no hay ninguna declarada.
+ * Las estrategias con puerta abierta (RN-44): siguen a robustez, no vistos, portafolio y prueba aunque el diseño agrupado
+ * las haya descartado; RN-29 es su único juez. Se declaran en `puerta_abierta.estrategias` (lista, v1.2.8: E5 y E2) o,
+ * como en la v1.2.6, en `puerta_abierta.estrategia` (una sola). Vacía si no hay ninguna declarada.
  */
-export function puertaAbierta(criterios: Readonly<Record<string, unknown>>): string | null {
+export function puertasAbiertas(criterios: Readonly<Record<string, unknown>>): string[] {
   const p = seccion(criterios, 'puerta_abierta')
-  const e = p?.['estrategia']
-  return typeof e === 'string' && e !== '' ? e : null
+  const una = p?.['estrategia']
+  const varias = p?.['estrategias']
+  const lista = Array.isArray(varias) ? varias : []
+  const out = [...(typeof una === 'string' && una !== '' ? [una] : []), ...lista.filter((e): e is string => typeof e === 'string' && e !== '')]
+  return [...new Set(out)]
+}
+
+/** `true` si `e` tiene la puerta abierta de RN-44 declarada en los criterios. */
+export function puertaAbierta(criterios: Readonly<Record<string, unknown>>, e: string): boolean {
+  return puertasAbiertas(criterios).includes(e)
 }
 
 /**
