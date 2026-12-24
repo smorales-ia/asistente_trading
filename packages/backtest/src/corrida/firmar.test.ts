@@ -286,7 +286,7 @@ describe('corrida firmar', () => {
     expect(String(cuerpo['p_contenido_md'])).not.toMatch(/^canonical_hash:/m)
     expect(cuerpo['p_criterios']).toEqual(criterios())
     expect(cuerpo['p_firmado_por']).toBe('usuario-de-prueba')
-    expect(cuerpo['p_tag_git']).toBe('prereg-2026-11-27')
+    expect(cuerpo['p_tag_git']).toMatch(/^prereg-2026-11-27-[0-9a-f]{8}$/)
     expect(String(cuerpo['p_motivo'])).toContain('RN-29')
     expect(cuerpo['p_rejuzga_fuera_de_muestra']).toBe(true)
     // la única escritura es la RPC: ni prereg, ni criterios por POST (los registra la RPC)
@@ -294,7 +294,7 @@ describe('corrida firmar', () => {
     expect(r.stdout).toContain('re-firmado por usuario-de-prueba')
     const gh = salidaGithub()
     expect(gh).toContain('ya_firmado=0')
-    expect(gh).toContain('tag=prereg-2026-11-27')
+    expect(gh).toMatch(/tag=prereg-2026-11-27-[0-9a-f]{8}\n/)
   })
 
   it('C10 · con otro hash vigente la declaración no calza: no repite (segundo merge)', async () => {

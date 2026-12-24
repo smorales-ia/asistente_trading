@@ -68,5 +68,11 @@ de implementación, no una regla de trading.
   el cierre (Spec §1.4).
 - `decidir.test` C7 (fixture de 30 filas) pasa a «fuera de muestra agrupado: sin corrida», porque el fixture no trae fila
   agrupada de prueba.
+- La re-firma quedó hecha el 24-dic-2026 a las 15:35 de Concepción (corrida 51644955897, hash `55f63939…`,
+  `rejuzga_oos = true`), pero su fila guarda `tag_git = prereg-2026-12-24`, que en git apunta al merge del PR 121
+  (la firma anterior, del mismo día): el push del tag chocó con el existente y la corrida completa no arrancó. Desde
+  entonces una re-firma lleva el hash corto en el tag (`prereg-<fecha>-<hash8>`); el tag de esta re-firma se lee desde
+  la columna `canonical_hash`, no desde `tag_git`. La corrida completa se relanzó con `workflow_dispatch` modo
+  `automatica`, que no vuelve a firmar.
 - Fricción para la fábrica: el artefacto `results` de Actions no se puede leer desde la nube; el issue «Puerta 1» debería
   traer las métricas de RN-29 de la agrupada, no solo la decisión. Queda anotado, no se hace en este cambio.
