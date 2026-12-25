@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 4/10 «notificaciones y n8n: notificar, watchdog, error»",
-    "desde": "2026-12-25T05:19:17.952Z",
-    "ultima": "2026-12-25T05:19:17.952Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -239,6 +235,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 4/10 «notificaciones y n8n: notificar, watchdog, error»",
       "fecha": "2026-12-25T05:19:17.952Z",
       "sesion": "cse_019NUuk945rL2Mkoo2dQyK7X"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T05:20:44.769Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
     }
   ],
   "tanda": {
