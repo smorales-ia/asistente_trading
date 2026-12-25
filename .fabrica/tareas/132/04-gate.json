@@ -1,17 +1,17 @@
 {
-  "ok": false,
-  "sha": "504d9306bd1547530de0b72ec195ada1a4779592",
+  "ok": true,
+  "sha": "742f94e6c6a9785ba7988103e558a36f5f0d9165",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ok" },
-    { "nombre": "typecheck", "ok": true, "resumen": "ok" },
-    { "nombre": "lint", "ok": true, "resumen": "ok (solo errores cuentan; avisos de deuda conocida)" },
-    { "nombre": "test", "ok": false, "resumen": "dashboard 139/140 (1 falla); radar-core 192/192. Falla C6 en apps/dashboard/app/backtest/integracion.test.tsx: AssertionError, apps/dashboard/app/radar/acciones.ts contiene .rpc( (linea 45)" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "ok" },
-    { "nombre": "deno:check", "ok": true, "resumen": "ok" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ok" },
-    { "nombre": "spec:check", "ok": true, "resumen": "ok" },
-    { "nombre": "portabilidad:check", "ok": true, "resumen": "ok" },
-    { "nombre": "build", "ok": true, "resumen": "ok (gate.entorno no define variables para build)" }
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ok (package.json y pnpm-lock.yaml cambiaron frente a dev)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "ok: radar-core, dashboard (rutas generadas) y backtest sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "ok: sin errores (3 de 4 proyectos del workspace con script lint)" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 192/192; dashboard 140/140; backtest 444 pasan y 1 omitido de 445; 52/52 de los tests de scripts" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1047 pasan, 0 fallan, 27 omitidos" },
+    { "nombre": "deno:check", "ok": true, "resumen": "ok: radar-core y las funciones detectar, guardian, ingest, ingest-pushover y redactar" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 38 avisos de tamaño y referencias (no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 149 archivos revisados, 0 errores, 1 aviso (README.md cita Spec v1.2.3, vigente 1.2.11)" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "2 pruebas pasan, 0 fallan" },
+    { "nombre": "build", "ok": true, "resumen": "ok: build de apps/dashboard completo (rutas /radar y /radar/posiciones incluidas)" }
   ],
-  "fecha": "2026-12-25T08:47:42Z"
+  "fecha": "2026-12-25T09:05:00Z"
 }
