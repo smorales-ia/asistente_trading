@@ -93,6 +93,20 @@ instalar `@sentry/nextjs` (va simulado). Después se ajustó solo el tipado de u
 | RF-37 C18 | `pnpm test:hooks` y `node scripts/producto/test-hooks.mjs --lista` | es sobre la propia corrida de HC |
 | RF-37 C24 | `pnpm portabilidad:check` y `pnpm exec vitest run --dir supabase/functions` | corrida completa |
 
+## Vuelta 2 · pendiente [probador-rojo] de `06-aprobacion.json`
+| Cn | Archivo | Caso | Estado |
+|---|---|---|---|
+| RF-31 C18 | `scripts/n8n/workflows.test.mjs` | el tramo rd-plantillas del JSON es la transpilación de plantillas.ts | Nace en verde: la copia vigente ya calza. Caso de guardia, el constructor no tiene que regenerar el nodo |
+
+Opciones que dan la copia vigente: `ts.transpileModule` con `target: ES2022`, `module: ESNext`, `removeComments: true`;
+después se quita `export ` al inicio de línea y se compara sin los espacios de los extremos. La línea de apertura de la
+marca lleva texto y queda fuera del tramo.
+
+- `pnpm exec vitest run scripts/n8n/workflows.test.mjs` → 1 archivo, 10 pasados, 0 fallidos.
+- Control del rojo (en memoria, sin tocar el repo): la misma comparación da igual con la fuente vigente y distinta al
+  cambiar `'día 25'` por `'día 26'` en `plantillas.ts`.
+- `pnpm typecheck` en verde.
+
 ## Candado (el constructor no puede editarlos)
 - scripts/n8n/notificar.test.mjs
 - scripts/n8n/plantillas.test.ts

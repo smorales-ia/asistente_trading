@@ -1,6 +1,7 @@
 // RF-31 C2 y C18 a C24: prueba estática de los JSON de `n8n/workflows/pruebas/`. Sin red ni instancia.
 // La copia de `prd/` la cubre RF-31 C27 (derivar-prd.test.mjs).
 import { readFileSync } from 'node:fs'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 const MODULOS = {
@@ -72,6 +73,25 @@ describe('RF-31 · workflows de pruebas/', () => {
       expect(codigos.length, nombre).toBeGreaterThan(0)
       for (const n of codigos) expect(tramos(n.parameters.jsCode), `${nombre} · ${n.name}`).toEqual(modulo)
     }
+  })
+
+  // La marca de apertura lleva texto al lado («copia transpilada de…»): el tramo empieza en la línea siguiente.
+  it('RF-31 · C18 · el tramo rd-plantillas del JSON es la transpilación de plantillas.ts', () => {
+    const fuente = readFileSync(new URL('./plantillas.ts', import.meta.url), 'utf8')
+    const { outputText } = ts.transpileModule(fuente, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, removeComments: true },
+    })
+    const esperado = outputText.replace(/^export /gm, '').trim()
+    expect(esperado).toContain('function renderizar(')
+
+    const copias = nodos('RD-notificar', 'code').flatMap((n) =>
+      [...n.parameters.jsCode.matchAll(/\/\/ <rd-plantillas>[^\n]*\n([\s\S]*?)\/\/ <\/rd-plantillas>/g)].map((m) => ({
+        nodo: n.name,
+        tramo: m[1].trim(),
+      })),
+    )
+    expect(copias.map((c) => c.nodo)).toEqual(['Armar envío'])
+    expect(copias[0].tramo).toBe(esperado)
   })
 
   it('RF-31 · C19 · credenciales solo por nombre y de la lista', () => {
