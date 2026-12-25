@@ -2,8 +2,8 @@
   "id": "132",
   "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
   "rama": "fabrica/132-radar-oportunidades-en-vivo",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -349,6 +349,12 @@
       "resultado": "bloque 7/10 «Claude redactor y set de evaluación»: empieza",
       "fecha": "2026-12-25T07:12:25.093Z",
       "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-25T07:16:26.088Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
     }
   ],
   "tanda": {
@@ -567,7 +573,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "5ec56b78dfbca57f7ef05699a4009fc9f3e471f3",
         "archivos": [
           "package.json",
           "packages/backtest/src/paridad/pine-archivo.test.ts",
@@ -585,9 +591,9 @@
           "RF-27"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [
