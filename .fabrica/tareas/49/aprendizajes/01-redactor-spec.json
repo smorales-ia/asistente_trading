@@ -1,0 +1,84 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 49,
+  "fecha": "2026-12-25T02:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/contexto.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-18 · §3.3", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_11.md", "seccion": "§3.3 RF-18", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md", "seccion": "§Resolución", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-01 · RO-02", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "disparo de backtest-corrida.yml", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "La pregunta del issue 49 ya estaba resuelta en la Spec v1.2.11 (RF-18 trae SC-01 y SC-02): la lección spec/rf18-relanzar-automatica se puede cerrar al construir.",
+      "sintoma": "El issue del bibliotecario (2026-12-05) pide agregar SC-01 y SC-02 a RF-18, pero la Spec ya los trae desde el 24-dic-2026.",
+      "causa_raiz": "El issue se creó antes del bump v1.2.11 y se disparó después.",
+      "solucion": "La spec solo cambia `bloque.required` a false; no toca la Spec.",
+      "prevencion": "Antes de disparar un issue de origen bibliotecario de tipo decisión, comprobar con Grep si la Spec vigente ya trae el ID (SC-xx) que pregunta.",
+      "firma": "spec/rf18-relanzar-automatica",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "ADR-016"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_11.md", "linea": 292, "extracto": "automatica relanza la secuencia completa en dev sin volver a firmar, ignora bloque y ambiente y no exige elegir un bloque; ... SC-01, issue 49 ... SC-02" },
+        { "ruta": "docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md", "linea": 73 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'SC-01' en la Spec vigente antes de disparar el issue",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Con .github/workflows/backtest-corrida.yml ya copiado, todo cambio a packages/backtest/ci/backtest-corrida.yml deja rojo el caso C26 hasta que una persona copie el archivo: la tarea se bloquea en construcción.",
+      "sintoma": "La tarea 30 cambiaba solo la copia de packages/ porque .github no existía (C26 saltaba); hoy existe y C26 exige identidad byte a byte.",
+      "causa_raiz": "El candado de agentes cierra .github/** y el test de identidad no tiene un modo «pendiente de copia» cuando la copia ya existe.",
+      "solucion": "La spec 49 lista .github/workflows/backtest-corrida.yml en §4 y deja la copia a una sesión con el OK de Sergio (S1).",
+      "prevencion": "Toda spec que toque packages/backtest/ci/backtest-corrida.yml incluye la copia de .github en §4 y avisa del bloqueo en construcción.",
+      "firma": "spec/workflow-copia-github",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "linea": 221 },
+        { "ruta": ".claude/hooks/candado.mjs", "linea": 104 }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/reglas/corrida.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "workflow.test.ts › «C26 · la copia en .github es idéntica»",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: medir la CLI mostró que `corrida manual --bloque \"\"` ya sale en 1 sin red; no hace falta validar el bloque en el workflow.",
+      "firma": "metodo/premisa-medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/supabase.ts", "linea": 210 },
+        { "ruta": "packages/backtest/src/corrida/orquestar.ts", "linea": 193 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "orquestar.test.ts › «#49 C4 · manual con bloque vacío no hace nada»",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

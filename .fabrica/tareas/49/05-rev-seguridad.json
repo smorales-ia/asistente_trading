@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": ".github/workflows/backtest-corrida.yml",
+      "linea": 32,
+      "detalle": "Único archivo de la fábrica en el diff (`.github/**`, bajo candado de todos los agentes). El cambio es una sola línea (`required: true` → `false` del input `bloque`, commit 74066fc) y no amplía permisos: `permissions`, `environment`, los `if` de jobs y pasos, los secretos por `env:` y la ausencia de `${{` dentro de `run:` siguen iguales (casos RF-18 «C23» y «C25» verdes en el gate; `cmp` con `packages/backtest/ci/backtest-corrida.yml` sale 0). El OK de Sergio para escribirlo consta solo en `estado.json` (`desbloqueos[0]`, sesión `cse_012gisQKrXH5b1t8h4vEAkxX`) y en `03-construccion.md`; el PR 140 que citan es el borrador de esta misma tarea y no tiene comentarios, así que el revisor no encontró el OK escrito en GitHub.",
+      "sugerencia": "Nada que cambiar en el código. Como el riesgo es alto y el merge es de Sergio, que él confirme al mergear que la copia a `.github/` fue con su OK. Para la fábrica: que un desbloqueo que toca `.github/` deje en `estado.json` el enlace al comentario o la nota donde está el OK."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/ci/backtest-corrida.yml",
+      "linea": 32,
+      "detalle": "Con `bloque` opcional, un disparo con `modo = manual` y sin `bloque` (que GitHub antes rechazaba en el formulario o en la API) ahora llega al job `manual`, que corre en el environment `dev` con `SUPABASE_SECRET_KEY` cargada en `env:` (líneas 146-148). No hay escritura posible: la CLI sale en 1 antes de cualquier llamada de red (`packages/backtest/src/corrida/orquestar.ts:206-208`, `bandera()` en `supabase.ts:206-211` devuelve `null` para un valor vacío) y el test «#49 C4 · manual con bloque vacío no hace nada» lo prueba con `fetchDoble`, `ejecutar` y `globalFetch` sin llamadas. El costo es una corrida que instala dependencias y termina; el secreto no se imprime (caso «C20» y «C25»).",
+      "sugerencia": "Ninguna en esta tarea: la spec excluye a propósito un `if` de validación en el job `manual` (§3 NO: ya lo valida la CLI). Queda como constancia para quien lea el log de una corrida corta en 1 con «no se hizo nada»."
+    }
+  ]
+}

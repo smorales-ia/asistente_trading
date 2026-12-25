@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 49,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T02:16:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/49/01-spec.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Cambiar el workflow en ci/ deja «C26» en rojo hasta que alguien copie el archivo a .github/: el gate no sale verde solo con la fábrica.",
+      "firma": "factory/copia-workflow-producto",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "extracto": "C26: expect(readFileSync(RUTA_COPIA).equals(readFileSync(RUTA_CI))).toBe(true)" },
+        { "comando": "pnpm --filter backtest exec vitest run src/corrida/workflow.test.ts src/corrida/orquestar.test.ts", "extracto": "Tests 2 failed | 53 passed (55): C22 y #49 C1; C26 pasa antes de construir" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
