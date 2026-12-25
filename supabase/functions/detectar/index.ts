@@ -3,6 +3,7 @@
 // dependencias, spec RF-23 §3 NO) y le pasa todo a `procesarEvento` (procesar.ts).
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los inyecta el runtime de Edge Functions; nunca van fijos en el código.
 // Las respuestas no traen el texto de un error de la base ni el payload (RNF-04).
+import { compararSecreto } from '../ingest/ingest.ts'
 import { type Db, type Fila, procesarEvento } from './procesar.ts'
 
 const BASE = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/+$/, '')
@@ -17,10 +18,21 @@ function cabeceras(prefer?: string): Record<string, string> {
 
 const literal = (v: unknown): string => `"${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
 
+/**
+ * Orden de lectura de las tablas que pueden crecer: PostgREST corta en `max_rows` (1.000, supabase/config.toml), y el
+ * corte debe dejar lo reciente (los eventos macro de esta semana para RN-34, las últimas posiciones).
+ */
+const ORDEN: Readonly<Record<string, string>> = {
+  eventos_macro: 'fecha_utc.desc',
+  posiciones: 'abierta_en.desc',
+}
+
 /** Filtros de PostgREST: `{ c: v }` → `c=eq.v`; `{ c: [a, b] }` → `c=in.("a","b")`. */
 function url(tabla: string, filtros: Fila = {}, conSelect = false): string {
   const q = new URLSearchParams()
   if (conSelect) q.set('select', '*')
+  const orden = ORDEN[tabla]
+  if (conSelect && orden !== undefined) q.set('order', orden)
   for (const [c, v] of Object.entries(filtros)) {
     q.append(c, Array.isArray(v) ? `in.(${v.map(literal).join(',')})` : `eq.${String(v)}`)
   }
@@ -71,6 +83,10 @@ const responder = (status: number): Response =>
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') return responder(405)
   if (BASE === '' || CLAVE === '') return responder(500)
+  // Solo la llama el trigger de RF-22 con la clave del service role (Vault): cualquier otra clave, también la
+  // publishable, que pasa el `verify_jwt` de la plataforma, recibe 401 sin tocar la base. Tiempo constante (RNF-04).
+  const bearer = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (!(await compararSecreto(bearer, CLAVE))) return responder(401)
   let eventoId: unknown
   try {
     eventoId = (JSON.parse(await req.text()) as Fila)['evento_id']

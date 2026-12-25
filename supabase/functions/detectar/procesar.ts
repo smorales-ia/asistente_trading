@@ -42,10 +42,13 @@ type Estado = 'ok' | 'error' | 'omitido'
 
 /** Error con un motivo que se puede guardar en `jobs_runs` (nunca el payload ni el texto de un servicio). */
 class Fallo extends Error {
-  constructor(readonly motivo: string, readonly estado: Estado = 'error') {
+  constructor(readonly motivo: string, readonly estado: Estado = 'error', readonly extra: Fila = {}) {
     super(motivo)
   }
 }
+
+/** Intentos de cada insert de `notificaciones` antes de dar el aviso por no encolado. */
+const INTENTOS_AVISO = 3
 
 /**
  * Clase de cada activo de la Spec §6.2 (RN-12 · RN-14): `activos` no la guarda. Tope de stop por clase (RN-07: 2,5 % en
@@ -74,6 +77,8 @@ const num = (v: unknown): number => (typeof v === 'number' ? v : typeof v === 's
 const finito = (v: unknown): boolean => Number.isFinite(num(v))
 const objeto = (v: unknown): Fila => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Fila) : {})
 const lista = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+const esObjeto = (v: unknown): boolean => v !== null && typeof v === 'object' && !Array.isArray(v)
+const esNumero = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v)
 
 /** Hora del aviso: texto ISO-8601 o milisegundos UTC (como la guarda `ingest`); `null` si no se entiende. */
 function horaIso(t: unknown): string | null {
@@ -99,11 +104,18 @@ function leerAviso(payload: Fila): AvisoRadar {
   return aviso
 }
 
-/** `Instrumento` de radar-core desde la fila de `activos` y `parametros.portafolio` (como `armarInstrumento` del backtest). */
+/**
+ * `Instrumento` de radar-core desde la fila de `activos` y `parametros.portafolio` (como `armarInstrumento` del backtest).
+ * Falla en cerrado: sin `valor_por_paso` (> 0) o sin `margen_pct` el tamaño, el margen y el riesgo abierto no se pueden
+ * calcular y una comparación con NaN dejaría pasar la señal.
+ */
 function instrumentoDe(fila: Fila, portafolio: Fila): Instrumento {
   const id = String(fila['id'])
   const clase = CLASE_POR_ACTIVO[id]
   if (clase === undefined) throw new Fallo('activo_sin_clase')
+  if (!finito(fila['valor_por_paso']) || num(fila['valor_por_paso']) <= 0 || !finito(fila['margen_pct'])) {
+    throw new Fallo('activo_incompleto')
+  }
   const clusters = objeto(portafolio['clusters'])
   const antiUsd = lista(portafolio['anti_usd_largos']).includes(id)
   const enClusters = Object.keys(clusters).filter((nombre) => lista(clusters[nombre]).includes(id))
@@ -186,6 +198,25 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
     const horasPreviasVeto = num(objeto(contenido['veto_macro'])['horas_previas'])
     const riesgoMaxFinDeSemanaPct = num(objeto(contenido['fin_de_semana'])['riesgo_max_pct'])
     if (![capitalBase, horasPreviasVeto, riesgoMaxFinDeSemanaPct].every(Number.isFinite)) throw new Fallo('parametros_incompletos')
+    // Sin clústeres ni lista anti-USD, RN-04 (1 por clúster y riesgo en USD) se apagaría sin aviso: falla en cerrado.
+    if (!esObjeto(portafolio['clusters']) || !Array.isArray(portafolio['anti_usd_largos'])) throw new Fallo('parametros_incompletos')
+
+    // Parámetros de E5: la base vigente de `parametros` (forma de params.yaml) y encima lo de la combinación.
+    // `combinaciones.params` es la copia de `estrategias.params_base`, que `pnpm backtest subir` llena solo con el bloque
+    // de la estrategia (para E5, `{ ventana_velas }`): sin la base no hay `entrada`, `stop` ni `objetivo`.
+    const paramsE5: Fila = {
+      entrada: contenido['entrada'],
+      stop: contenido['stop'],
+      objetivo: contenido['objetivo'],
+      ...objeto(combo['params']),
+    }
+    if (
+      !esNumero(objeto(paramsE5['entrada'])['offset_atr']) ||
+      !esNumero(objeto(paramsE5['stop'])['atr_mult']) ||
+      !esNumero(objeto(paramsE5['objetivo'])['r'])
+    ) {
+      throw new Fallo('parametros_incompletos')
+    }
 
     const porId = new Map(activos.map((a) => [String(a['id']), a]))
     const instrumentoPorId = (id: unknown): Instrumento => {
@@ -246,7 +277,7 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
       timeframe,
       instrumento,
       instrumentoEstrategia: { id: activoId, stopTopePct: TOPE_STOP_PCT[instrumento.clase] },
-      params: objeto(combo['params']) as unknown as Pick<ParamsEstrategias, 'entrada' | 'stop' | 'objetivo'>,
+      params: paramsE5 as unknown as Pick<ParamsEstrategias, 'entrada' | 'stop' | 'objetivo'>,
       capitalBase,
       cierres,
       llenados,
@@ -295,8 +326,28 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
     })
 
     if (r.estado === 'nueva') {
+      // La señal ya quedó guardada y un reintento saldría por `ya_procesado`: cada aviso se intenta hasta 3 veces y el
+      // segundo canal se prueba aunque falle el primero. Si alguno no entra, el job lo dice con la señal (sin tocarla).
+      const sinEncolar: string[] = []
       for (const canal of ['email', 'pushover']) {
-        await db.insert('notificaciones', { tipo: 'senal', prioridad: 'normal', canal, estado: 'pendiente', payload: { senal_id: senal['id'] } })
+        let encolado = false
+        for (let intento = 1; intento <= INTENTOS_AVISO && !encolado; intento++) {
+          try {
+            await db.insert('notificaciones', { tipo: 'senal', prioridad: 'normal', canal, estado: 'pendiente', payload: { senal_id: senal['id'] } })
+            encolado = true
+          } catch {
+            // Sin el texto del error (podría traer el cuerpo de un servicio): se reintenta.
+          }
+        }
+        if (!encolado) sinEncolar.push(canal)
+      }
+      if (sinEncolar.length > 0) {
+        try {
+          await marcarProcesado()
+        } catch {
+          // Lo que importa registrar es el aviso que falta; el job lo dice abajo.
+        }
+        throw new Fallo('aviso_no_encolado', 'error', { senal_id: senal['id'], canales: sinEncolar })
       }
     }
     await marcarProcesado()
@@ -306,7 +357,7 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
     // Falla de la base o error inesperado: sin el texto del error (podría traer el cuerpo de un servicio).
     const fallo = e instanceof Fallo ? e : new Fallo('error_interno')
     try {
-      await cerrar(fallo.estado, { motivo: fallo.motivo })
+      await cerrar(fallo.estado, { ...fallo.extra, motivo: fallo.motivo })
     } catch {
       return { status: 500 }
     }
