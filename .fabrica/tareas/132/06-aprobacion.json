@@ -1,0 +1,21 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "bloque": "7/10",
+  "pendientes": [
+    "[rev-codigo] packages/radar-core/src/redactor/explicacion.ts:54 — en SISTEMA_V1 cambia «y que el riesgo real quede entre el 0,7 % y el 1,1 % del capital» por «y que el riesgo real no pase del 1,1 % del capital (puede ser menor cuando el sistema reduce el riesgo)»; copia el mismo texto en el bloque $sistema$ de supabase/migrations/0019_radar_redactar.sql:188 y recalcula ahí el hash con canonicalHash(PROMPT_EXPLICACION_V1). La migración todavía no está en dev, así que se edita (no hace falta versión 2). Motivo: motor/tamano.ts:48 compara contra el escalón vigente (min*riesgoPct, max*riesgoPct), y con escalón de 0,5 % una señal correcta trae entre 0,35 y 0,55 %, así que Claude marcaría una incoherencia falsa — verifica: grep -c «0,7 %» en los dos archivos da 0; redactar.test.ts › «C17 · el prompt de la migración es el de radar-core» en verde; el caso sembrado riesgo_fuera (1,5) sigue en evaluar.test.ts › C24 en verde",
+    "[rev-codigo] packages/radar-core/src/redactor/explicacion.ts:203 — en validarExplicacion saca direccion de las cifras citables: `const { direccion: _codigo, ...citables } = entrada` y `const valores = Object.values(citables) as number[]`. Hoy la cifra 1 (o -1) siempre pasa por direccion, y eso deja pasar «Riesgo real de 1 % del capital» con un riesgo real de 0,96 o de 0,5 (contradice RN-40 y el objetivo de RF-27). El prompt ya prohíbe citar direccion. Anota en 03-construccion.md, en «Desvíos», que S6 se aplica sin direccion — verifica: explicacion.test.ts C4 a C9 en verde; validarExplicacion({ ...SALIDA, linea_4: 'Riesgo real de 1 % del capital.' }, ENTRADA) devuelve { ok: false, motivo: 'cifra_fuera_del_input', cifra: 1 } (pruébalo a mano o con node; no edites los tests del candado)"
+  ],
+  "descartes": [
+    {
+      "origen": "aprobador",
+      "hallazgo": "CE1 de alcance.mjs verificar 132: supabase/migrations/0019_radar_redactar.sql y supabase/tests/0019_radar_redactar.test.sql no están en la §4 (la spec dice 0020)",
+      "razon": "Es el desvío que permite la spec RF-27 S10 (usar el siguiente correlativo libre; el último en la rama era 0018). No lo arregla el constructor: la spec de INT-1 tiene que sumar las dos rutas 0019 a su §4 antes de la auditoría de la tanda, igual que guardian/deno.json del bloque 4."
+    },
+    {
+      "origen": "aprobador",
+      "hallazgo": "index.ts de redactar lleva Sentry (conObservabilidad e iniciarSentry) aunque RF-27 deja Sentry en su NO",
+      "razon": "Lo exigen RF-37 C9 (supabase/functions/_shared/observabilidad.test.ts, bloque 4, que se pone en rojo si una Edge Function no lo usa) y RF-37 P4, que nombra redactar. Como choca con la spec del bloque, gana la prueba que ya existe."
+    }
+  ]
+}
