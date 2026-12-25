@@ -2,7 +2,7 @@
   "id": "134",
   "titulo": "Fixtures de E5 en el repositorio (RF-14)",
   "rama": "fabrica/134-fixtures-e5-repositorio",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 2,
   "riesgo": "medio",
   "bloqueo": null,
@@ -90,6 +90,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2026-12-25T00:35:57.374Z",
+      "sesion": "cse_019NUukAbF8CwViASsRC7TtZ"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/138",
+      "fecha": "2026-12-25T00:37:52.429Z",
       "sesion": "cse_019NUukAbF8CwViASsRC7TtZ"
     }
   ],
