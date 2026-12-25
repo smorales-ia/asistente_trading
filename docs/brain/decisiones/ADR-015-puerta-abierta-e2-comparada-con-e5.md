@@ -3,7 +3,7 @@
 - **Estado:** aceptada — decisión de producto de Sergio, 24-dic-2026 («Prueba E2 en la data fuera de muestra y luego
   compara su resultado con lo que se obtuvo con E5 en dicha data»)
 - **Contexto:** [ADR-013](ADR-013-puerta-abierta-e5-y-refirma-declarada.md) · [ADR-014](ADR-014-fuera-de-muestra-agrupado-y-rejuicio-de-e5.md)
-  · corrida 51647590625 · issue 126 · RN-44 · RN-25 · RN-29 · RN-31 (Spec v1.2.9)
+  · corrida 51647590625 · issue 126 · RN-44 · RN-25 · RN-29 · RN-31 (Spec v1.2.10)
 
 ## Contexto
 
