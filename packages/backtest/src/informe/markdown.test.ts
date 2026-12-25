@@ -143,6 +143,10 @@ describe('informe · escribirInforme', () => {
     expect(seccion(md, 'Decisión').filter((l) => l.trim() !== '')).toEqual(['Decisión: activa'])
     const md2 = escribirInforme(DATOS, { filas: FILAS, decision: 'descartada' })
     expect(seccion(md2, 'Decisión').filter((l) => l.trim() !== '')).toEqual(['Decisión: descartada'])
+    const md3 = escribirInforme(DATOS, { filas: FILAS, decision: 'activa', puertaAbierta: true })
+    expect(seccion(md3, 'Decisión').filter((l) => l.trim() !== '')).toEqual(['Decisión: activa (diseño agrupado descartado, admitido por la puerta abierta pre-registrada, RN-44)'])
+    // la tabla por combinación va precedida de qué PF es
+    expect(seccion(md, 'Por combinación (diseño)').some((l) => l.startsWith('PF de las operaciones de cada combinación'))).toBe(true)
   })
 
   it('C13 · sin recomendaciones', () => {

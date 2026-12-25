@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-12-24-recomendacion-sin-contraste",
+  "titulo": "Cuatro palancas aprobadas por Sergio y tres chocaban con reglas firmadas: la recomendación se contrasta antes de ofrecerla",
+  "contexto": "Tras la Puerta 1 con E5, Sergio pidió al equipo cómo encontrar una estrategia mejor; se le ofrecieron cuatro decisiones y respondió «Todas». Al convertirlas en tareas aparecieron los choques.",
+  "agente": "sesion-nube",
+  "modelo": "no declarado",
+  "fecha": "2026-12-24T00:00:00Z",
+  "paso": "cierre",
+  "lecturas": {
+    "archivos": [
+      "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md",
+      "packages/backtest/config/criteria.yaml",
+      "packages/backtest/config/instruments.yaml",
+      "packages/backtest/src/decision/decidir.ts",
+      ".github/workflows/fabrica-issues.yml"
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "Se recomendaron una E6 de cambio de mes en índices, ampliar el universo de E5 y revisar el tope de posiciones sin contrastarlas con los criterios firmados ni con la Spec §1.5; Sergio las aprobó y tres no se podían ejecutar como estaban.",
+      "sintoma": "Al escribir la regla de cada una: E6 tiene dos índices en el diseño y RN-28 y RN-30 piden tres activos con PF ≥ 1; los activos no vistos ya corrieron sobre todo su histórico (RN-24), así que no queda prueba que correr; el tope de 3 posiciones es la regla 5 de §1.5, que ninguna tarea cambia.",
+      "causa_raiz": "La respuesta de «equipo de expertos» se armó desde la estadística y la literatura, sin pasar cada palanca por los umbrales de criteria.yaml, el universo de instruments.yaml y las reglas de §1.5.",
+      "solucion": "Spec v1.2.9 y ADR-016: cada decisión queda con su regla previa y lo que falta va como pendiente con propuesta (D-13 a D-16); a Sergio se le dijo sin vueltas cuál de sus cuatro sí se podía lanzar y por qué las otras tres necesitan una respuesta más.",
+      "prevencion": "Antes de ofrecer una estrategia, un activo o un cambio de límite: contar las operaciones que daría contra operaciones_min, los activos contra activos_pf_1_min y puerta1_activos_min, y leer §1.5. Lo que no pasa se ofrece ya con su costo o no se ofrece.",
+      "firma": "producto/recomendacion-sin-contrastar-criterios",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "grep -n \"activos_pf_1_min\\|puerta1_activos_min\\|operaciones_min\" packages/backtest/config/criteria.yaml",
+          "extracto": "operaciones_min: 300 · activos_pf_1_min: 3 · operaciones_min: 50 · puerta1_activos_min: 3"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/corrida.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "La Puerta 1 dejó tres combinaciones activas, pero dos tienen reglas de la Spec que el backtest no aplica: EUR/USD con activo_v1 en falso (D-02) y BTC 4h con RT-11 y RN-05.",
+      "sintoma": "Al preparar el issue de la Tanda 2, «qué vigila el radar en v1» no se podía responder solo con la tabla combinaciones.",
+      "causa_raiz": "RN-05 (cuándo se opera en 4h) y activo_v1 están escritos en la Spec y en instruments.yaml, pero ningún código del backtest los lee; la decisión automática solo mira RN-28 a RN-30.",
+      "solucion": "Spec §3.6 nueva con la tabla de combinaciones activas y el pendiente que condiciona a cada una; D-13 nuevo para BTC 4h.",
+      "prevencion": "Al cerrar una puerta, listar las reglas de la Spec que condicionan a cada combinación activa y que el código no juzga.",
+      "firma": "producto/regla-escrita-que-ningun-codigo-lee",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "grep -rn \"activo_v1\" packages/*/src --include=*.ts | grep -v test",
+          "extracto": "(sin resultados)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

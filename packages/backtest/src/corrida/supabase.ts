@@ -113,6 +113,28 @@ export async function escribir(c: Cliente, ruta: string, que: string, cuerpo: un
   })
 }
 
+/**
+ * Como `escribir`, pero si la base responde 404 (la RPC todavía no existe: `supabase-deploy.yml` aplica la migración en
+ * paralelo, o PostgREST aún no recargó su caché de esquema) espera y reintenta, con las rondas y la pausa de
+ * `esperarEsquema`. Cualquier otro error corta de inmediato. Corrida 51639396332 (24-dic-2026): la firma llamó
+ * `refirmar_preregistro` 25 s antes de que la migración 0011 terminara de aplicarse.
+ */
+export async function escribirEsperandoRpc(c: Cliente, sleep: (ms: number) => Promise<void>, ruta: string, que: string, cuerpo: unknown): Promise<void> {
+  for (let ronda = 1; ronda <= RONDAS_ESQUEMA; ronda++) {
+    const r = await llamar(c, ruta, que, {
+      metodo: 'POST',
+      cuerpo: JSON.stringify(cuerpo),
+      extra: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    })
+    if (r.ok) return
+    if (r.status !== 404) throw new ErrorCorrida(`la base respondió ${r.status} al ${que}`)
+    if (ronda < RONDAS_ESQUEMA) await sleep(PAUSA_ESQUEMA_MS)
+  }
+  throw new ErrorCorrida(
+    `la base respondió 404 al ${que} durante ${RONDAS_ESQUEMA} rondas de ${PAUSA_ESQUEMA_MS / 1000} s (¿terminó supabase-deploy con la migración que la crea?); no se escribió nada`,
+  )
+}
+
 /** Tablas del backtest que deben estar en la base antes de firmar (migraciones 0003 a 0006). */
 export const TABLAS_ESQUEMA = ['preregistros', 'criterios', 'backtests', 'combinaciones'] as const
 export const RONDAS_ESQUEMA = 20
@@ -144,12 +166,40 @@ export async function esperarEsquema(c: Cliente, sleep: (ms: number) => Promise<
   )
 }
 
-/** Fila del pre-registro vigente (id y firmado_en) o null si no hay. */
-export async function preregistroVigente(c: Cliente): Promise<{ id: string; firmado: boolean } | null> {
-  const filas = await leerFilas(c, '/rest/v1/preregistros?select=id,firmado_en&vigente=eq.true', 'consultar el pre-registro vigente')
+/**
+ * Espera a que `tabla` tenga la columna `columna` (una migración nueva aplicada en paralelo por `supabase-deploy.yml`):
+ * PostgREST responde 400 (42703) mientras la columna no exista. Mismas rondas y pausa que `esperarEsquema`.
+ */
+export async function esperarColumna(c: Cliente, sleep: (ms: number) => Promise<void>, tabla: string, columna: string): Promise<void> {
+  const que = `revisar la columna ${tabla}.${columna}`
+  for (let ronda = 1; ronda <= RONDAS_ESQUEMA; ronda++) {
+    const r = await llamar(c, `/rest/v1/${tabla}?select=${columna}&limit=1`, que, { extra: { Accept: 'application/json' } })
+    if (r.ok) return
+    if (r.status !== 400 && r.status !== 404) throw new ErrorCorrida(`la base respondió ${r.status} al ${que}`)
+    if (ronda < RONDAS_ESQUEMA) await sleep(PAUSA_ESQUEMA_MS)
+  }
+  throw new ErrorCorrida(
+    `la columna ${tabla}.${columna} no está en la base tras ${RONDAS_ESQUEMA} rondas de ${PAUSA_ESQUEMA_MS / 1000} s (¿terminó supabase-deploy con la migración 0010?); no se escribió nada`,
+  )
+}
+
+/** Fila del pre-registro vigente (id, firmado_en, canonical_hash y oos_corrido) o null si no hay. */
+export async function preregistroVigente(
+  c: Cliente,
+): Promise<{ id: string; firmado: boolean; canonicalHash: string | null; oosCorrido: boolean } | null> {
+  const filas = await leerFilas(
+    c,
+    '/rest/v1/preregistros?select=id,firmado_en,canonical_hash,oos_corrido&vigente=eq.true',
+    'consultar el pre-registro vigente',
+  )
   const f = filas[0]
   if (!f || typeof f['id'] !== 'string' || f['id'] === '') return null
-  return { id: f['id'], firmado: f['firmado_en'] !== null && f['firmado_en'] !== undefined && f['firmado_en'] !== '' }
+  return {
+    id: f['id'],
+    firmado: f['firmado_en'] !== null && f['firmado_en'] !== undefined && f['firmado_en'] !== '',
+    canonicalHash: typeof f['canonical_hash'] === 'string' ? f['canonical_hash'] : null,
+    oosCorrido: f['oos_corrido'] === true,
+  }
 }
 
 /** Valor de `--<nombre> <valor>` no vacío, o null. */

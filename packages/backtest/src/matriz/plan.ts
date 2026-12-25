@@ -13,7 +13,7 @@ export type Bloque = (typeof BLOQUES)[number]
 export type Periodo = 'diseno' | 'gestion' | 'veto' | 'sesgo' | 'robustez' | 'no_visto' | 'prueba' | 'portafolio'
 
 /** Las 3 estrategias (RN-26). */
-export const ESTRATEGIAS: readonly Estrategia[] = ['E1', 'E2', 'E3', 'E4']
+export const ESTRATEGIAS: readonly Estrategia[] = ['E1', 'E2', 'E3', 'E4', 'E5']
 /** Los 5 activos del diseño (S1: los de Spec §6.2 con `no_visto = false`; RN-24, RN-26). */
 export const ACTIVOS_DISENO = ['spx', 'ndx', 'xauusd', 'eurusd', 'btcusdt'] as const
 /** Los 4 no vistos (RN-24). */
@@ -274,13 +274,20 @@ export function planDeBloque(bloque: string, params: Yaml, ctx: ContextoPlan = {
         return [agrupada('portafolio', e, combos, 'portafolio', g, g, vetoDe(ctx, e))]
       })
     case 'prueba':
-      return ESTRATEGIAS.flatMap((e) =>
-        vivasDe(ctx, e).map(({ activo, timeframe }) => {
+      // RN-29 (v1.2.7): el juicio del fuera de muestra es sobre la corrida AGRUPADA por estrategia (las vivas juntas, como
+      // el diseño en `veto`); las corridas por combinación informan el PF por activo (RN-30) y no se juzgan solas.
+      return ESTRATEGIAS.flatMap((e) => {
+        const combos = vivasDe(ctx, e).map(({ activo, timeframe }) => {
           const [fecha_inicio, fecha_fin] = fechasPrueba(params, activo)
-          const g = gestionDe(params, ctx, e)
-          return una('prueba', e, { activo, timeframe, fecha_inicio, fecha_fin }, 'prueba', g, g, vetoDe(ctx, e))
-        }),
-      )
+          return { activo, timeframe, fecha_inicio, fecha_fin }
+        })
+        if (combos.length === 0) return []
+        const g = gestionDe(params, ctx, e)
+        return [
+          ...combos.map((c) => una('prueba', e, c, 'prueba', g, g, vetoDe(ctx, e))),
+          agrupada('prueba', e, combos, 'prueba', g, g, vetoDe(ctx, e)),
+        ]
+      })
     default:
       throw new Error(`plan: bloque desconocido «${bloque}»; válidos: ${BLOQUES.join(', ')}`)
   }

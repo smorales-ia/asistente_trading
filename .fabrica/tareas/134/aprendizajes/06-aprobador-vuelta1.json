@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:20:00Z",
+  "paso": "aprobacion",
+  "issue": 134,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/01-spec.md", "seccion": "§3 SÍ/NO, C1–C12, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "util": "si" },
+      { "ruta": "packages/backtest/src/equivalencia/fixtures.ts", "seccion": "líneas 155-200", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La vuelta 1 vuelve porque el paso del PR hace `git add --` de una carpeta generada que no está versionada: sin archivos escritos, git sale en 128 y el job queda en rojo en vez de verde sin PR.",
+      "sintoma": "packages/backtest/ci/backtest-fixtures.yml:71 `git add -- packages/backtest/fixtures packages/radar-core/fixtures` con `set -euo pipefail`; `packages/backtest/fixtures/` no existe en el repo y fixtures.ts:172-173 sale en 0 sin escribir cuando no hay combinaciones activas.",
+      "causa_raiz": "Los tests del workflow (C10) solo miran el texto del `run`, no su conducta en el caso sin salida; la spec pedía «sin cambios, termina en verde» pero ningún criterio fijaba el caso de carpeta inexistente.",
+      "solucion": "`mkdir -p` de las dos carpetas antes del `git add --`.",
+      "prevencion": "Redactor: cuando un workflow hace `git add` de carpetas que genera una orden, un criterio exige que las cree antes (o que la carpeta exista versionada). Constructor: probar `git add --dry-run` sobre las rutas en una copia limpia del repo.",
+      "firma": "git/add-carpeta-inexistente",
+      "alcance": "plataforma:github-actions",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "linea": 71 },
+        { "ruta": "packages/backtest/src/equivalencia/fixtures.ts", "linea": 172 },
+        { "comando": "ls packages/backtest/fixtures", "extracto": "No such file or directory" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un test de workflow que, para cada ruta de un `git add --`, exija que esté versionada o que un `mkdir -p` de esa ruta la preceda en el mismo `run`",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "El comentario «no escribe nada en el bucket» se corrige en la misma vuelta (lo marcaron los dos revisores); el «Re-run jobs» que repite GITHUB_RUN_ID queda como deuda baja.",
+      "sintoma": "Dos bajas coincidentes de rev-codigo y rev-seguridad sobre orquestar.ts:226 y backtest-fixtures.yml:8-9; una baja de rev-codigo sobre backtest-fixtures.yml:77.",
+      "solucion": "Pendiente 2 de 06-aprobacion.json; la del re-run va a los pendientes del PR si el director lo estima.",
+      "firma": "comentario/promete-mas-que-el-codigo",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/134/05-rev-codigo.json", "linea": 1 },
+        { "ruta": ".fabrica/tareas/134/05-rev-seguridad.json", "linea": 1 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-// Tipos de las estrategias E1, E2 y E3 (RF-09 · Spec §5.2). TypeScript puro, sin dependencias (RT-01).
+// Tipos de las estrategias E1 a E5 (RF-09 · Spec §5.2). TypeScript puro, sin dependencias (RT-01).
 // `Vela` y `Senal` son las de `motor/tipos.ts` (RF-05): una sola señal para backtest y radar (Spec §1.5 regla 2).
 import type { Senal, Vela } from '../motor/tipos.ts'
 
@@ -37,6 +37,11 @@ export interface SeriesE2 {
   atr: Serie
 }
 
+/** E5 (RN-43): solo el ATR. Una condición, ningún indicador de tendencia: el nuevo extremo anual ya es la tendencia. */
+export interface SeriesE5 {
+  atr: Serie
+}
+
 /** E3 (RN-22): EMA50 y EMA200 de `e3.ema`, RSI, ATR del timeframe, ATR diario y Bollinger de `e3.bollinger`. */
 export interface SeriesE3 {
   ema50: Serie
@@ -59,11 +64,12 @@ export interface ParamsEstrategias {
   }
   e2: {
     ema_tendencia: number
-    ema_extension: number
     ruptura_velas: Readonly<Record<Timeframe, number>>
     expansion_atr: number
-    extension_atr: number
     sesion_4h_utc: readonly string[]
+  }
+  e5: {
+    ventana_velas: Readonly<Record<Timeframe, number>>
   }
   e4: {
     ema: readonly number[]

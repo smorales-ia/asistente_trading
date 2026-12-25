@@ -3,7 +3,10 @@
 // (`vetoElegido`) y el PF por combinación y las métricas agrupadas, de las funciones de `matriz/`, inyectables.
 //   - diseño agrupado = la corrida `veto` con el veto elegido (RF-10 C5);
 //   - robustez, no vistos, portafolio y fuera de muestra = sus corridas, ordenadas por `codigo`;
-//   - no vistos y fuera de muestra, además, sus métricas agrupadas (`agrupar`), o `null` si no hay corridas.
+//   - no vistos y fuera de muestra, además, sus métricas agrupadas: si el bloque trae su propia corrida AGRUPADA
+//     (`<bloque>-<e>-agrupado-agrupado-*`, el fuera de muestra desde v1.2.7 · RN-29 · ADR-014) se usan las de esa corrida,
+//     que es la que juzga la base; si no, `agrupar` sobre las corridas (no vistos). Sumar la agrupada con las corridas por
+//     combinación contaba las mismas operaciones dos veces (informe E5 del 24-dic-2026: 100 en vez de 50). `null` sin corridas.
 // Síncrono y determinista: las carpetas se leen en orden fijo.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -72,7 +75,8 @@ export function reunirDatos(opciones: OpcionesDatos): Datos {
 
   const grupo = (periodo: string): Grupo => {
     const corridas = delPeriodo(periodo)
-    const agrupado = corridas.length === 0 ? null : opciones.agrupar(corridas.map((c) => c.codigo), results)
+    const propia = corridas.find((c) => /-agrupado-agrupado-/.test(c.codigo))
+    const agrupado = corridas.length === 0 ? null : propia !== undefined ? propia.metrics : opciones.agrupar(corridas.map((c) => c.codigo), results)
     return { corridas, agrupado }
   }
 

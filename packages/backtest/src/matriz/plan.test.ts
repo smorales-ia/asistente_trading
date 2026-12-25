@@ -20,7 +20,7 @@ const paramsReales = (): Yaml => structuredClone(leerConfiguracion(CONFIG).param
 const ACTIVOS = ['spx', 'ndx', 'xauusd', 'eurusd', 'btcusdt']
 const TFS = ['1d', '4h']
 const PARES_CON_DATOS = ['spx-1d', 'ndx-1d', 'xauusd-1d', 'xauusd-4h', 'eurusd-1d', 'eurusd-4h', 'btcusdt-1d', 'btcusdt-4h']
-const GESTION: Record<string, string> = { E1: 'be_1r', E2: 'sin_be', E3: 'sin_be', E4: 'sin_be' }
+const GESTION: Record<string, string> = { E1: 'be_1r', E2: 'sin_be', E3: 'sin_be', E4: 'sin_be', E5: 'sin_be' }
 const VARIANTES_ROBUSTEZ = [
   { ruta: 'e1.ema.0', valor: 17 },
   { ruta: 'e1.ema.1', valor: 45 },
@@ -110,8 +110,8 @@ describe('plan · bloques de la matriz', () => {
     const params = conRobustez(VARIANTES_ROBUSTEZ)
     const ctx = {
       variantesGestion: GESTION,
-      vetoElegido: { E1: true, E2: true, E3: true, E4: true },
-      vivas: { E1: ['spx-1d', 'xauusd-1d'], E2: [], E3: [], E4: [] },
+      vetoElegido: { E1: true, E2: true, E3: true, E4: true, E5: true },
+      vivas: { E1: ['spx-1d', 'xauusd-1d'], E2: [], E3: [], E4: [], E5: [] },
     }
     const plan = planDeBloque('robustez', params, ctx)
     expect(plan).toHaveLength(12)
@@ -183,7 +183,10 @@ describe('plan · bloques de la matriz', () => {
 
     const prueba = planDeBloque('prueba', params, ctx)
     const porCodigo = Object.fromEntries(prueba.map((c) => [c.codigo, c]))
-    expect(Object.keys(porCodigo).sort()).toEqual(['prueba-e1-btcusdt-1d-be_1r', 'prueba-e1-spx-1d-be_1r'])
+    expect(Object.keys(porCodigo).sort()).toEqual(['prueba-e1-agrupado-agrupado-be_1r', 'prueba-e1-btcusdt-1d-be_1r', 'prueba-e1-spx-1d-be_1r'])
+    // RN-29 (v1.2.7): la agrupada junta las vivas con las fechas de prueba de cada activo; activo y timeframe quedan null
+    expect(porCodigo['prueba-e1-agrupado-agrupado-be_1r']).toMatchObject({ periodo: 'prueba', activo_id: 'agrupado', timeframe: 'agrupado', fecha_inicio: '2019-01-01', fecha_fin: '2026-11-01' })
+    expect((porCodigo['prueba-e1-agrupado-agrupado-be_1r'] as CorridaPlan).combinaciones.map((x) => `${x.activo}-${x.timeframe}-${x.fecha_inicio}`).sort()).toEqual(['btcusdt-1d-2022-01-01', 'spx-1d-2019-01-01'])
     expect(porCodigo['prueba-e1-spx-1d-be_1r']).toMatchObject({ periodo: 'prueba', fecha_inicio: '2019-01-01', fecha_fin: '2026-11-01' })
     expect(porCodigo['prueba-e1-btcusdt-1d-be_1r']).toMatchObject({ periodo: 'prueba', fecha_inicio: '2022-01-01', fecha_fin: '2026-11-01' })
   })

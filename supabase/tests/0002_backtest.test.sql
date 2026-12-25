@@ -8,8 +8,8 @@ select ok((select relrowsecurity from pg_class where oid = 'public.estrategias':
 select ok((select relrowsecurity from pg_class where oid = 'public.activos'::regclass), 'RLS activa en activos');
 select policies_are('public', 'estrategias', array['estrategias_leer'], 'estrategias: solo lectura por política');
 select policies_are('public', 'activos', array['activos_leer'], 'activos: solo lectura por política');
--- Cuatro desde la 0008 (E4, RN-42): la semilla trae una fila por cada estrategia de `ESTRATEGIAS` del plan.
-select is((select count(*)::int from public.estrategias), 4, 'semilla: E1, E2, E3 y E4');
+-- Cinco desde la 0009 (E5, RN-43; cuatro desde la 0008, E4): la semilla trae una fila por cada estrategia de `ESTRATEGIAS` del plan.
+select is((select count(*)::int from public.estrategias), 5, 'semilla: E1, E2, E3, E4 y E5');
 select is((select count(*)::int from public.activos), 9, 'semilla: 9 activos');
 select is((select count(*)::int from public.activos where no_visto), 4, 'semilla: 4 activos no vistos');
 select is((select bool_and(not activa) from public.estrategias), true, 'ninguna estrategia activa antes de la Puerta 1 (RN-30)');

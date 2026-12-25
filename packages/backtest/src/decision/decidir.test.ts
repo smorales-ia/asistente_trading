@@ -49,6 +49,8 @@ function casoActiva(): Fila[] {
   for (let i = 1; i <= 6; i++) f.push(fila('E1', 'spx', '1d', 'robustez', `r${i}`, 1.3))
   f.push(fila('E1', 'dax', '1d', 'no_visto', 'be_1r', 1.2))
   f.push(fila('E1', 'spx', '1d', 'prueba', 'be_1r', 1.3, 'aprobada', { variante_gestion: 'be_1r', veto_macro: true }))
+  // RN-29 (v1.2.7): la que se juzga es la agrupada por estrategia
+  f.push(fila('E1', null, null, 'prueba', 'be_1r', 1.3, 'aprobada', { variante_gestion: 'be_1r', veto_macro: true }))
   return f
 }
 
@@ -119,13 +121,16 @@ describe('RF-16 · decidirCombinaciones', () => {
   it('C5 · R5, R6 y motivo con varias partes', () => {
     const motivo = (filas: Fila[]) => decisionDe(decidirCombinaciones(filas, CRITERIOS), 'E1', 'spx', '1d')
     expect(motivo(sin(casoActiva(), (f) => f.periodo === 'no_visto'))).toMatchObject({ decision: 'descartada', motivo: 'no vistos: sin corrida' })
-    const prueba = (f: Fila): boolean => f.periodo === 'prueba'
-    expect(motivo(con(casoActiva(), prueba, { clasificacion: 'descartada' }))).toMatchObject({ decision: 'descartada', motivo: 'fuera de muestra: descartada' })
+    const prueba = (f: Fila): boolean => f.periodo === 'prueba' && f.activo_id === null
+    expect(motivo(con(casoActiva(), prueba, { clasificacion: 'descartada' }))).toMatchObject({ decision: 'descartada', motivo: 'fuera de muestra agrupado: descartada' })
+    // la fila por combinación descartada (p. ej. por muestra) no decide: RN-29 juzga la agrupada (v1.2.7)
+    expect(motivo(con(casoActiva(), (f) => f.periodo === 'prueba' && f.activo_id !== null, { clasificacion: 'descartada' }))).toMatchObject({ decision: 'activa' })
+    expect(motivo(sin(casoActiva(), prueba))).toMatchObject({ decision: 'descartada', motivo: 'fuera de muestra agrupado: sin corrida' })
     // (c) varias partes, en orden, unidas con « · » (eurusd 1,05 aísla R1 de R2, igual que en C2)
     const c = con(con(casoActiva(), (f) => es(f, 'E1', 'eurusd', '1d', 'diseno'), { profit_factor: 1.05 }), (f) => es(f, 'E1', 'spx', '1d', 'diseno'), { profit_factor: 0.95 })
     expect(motivo(con(c, prueba, { clasificacion: 'descartada' }))).toMatchObject({
       decision: 'descartada',
-      motivo: 'diseño: PF 0.95, umbral >= 1 · fuera de muestra: descartada',
+      motivo: 'diseño: PF 0.95, umbral >= 1 · fuera de muestra agrupado: descartada',
     })
   })
 
@@ -138,6 +143,7 @@ describe('RF-16 · decidirCombinaciones', () => {
         for (let i = 1; i <= 6; i++) filas.push(fila(e, a, t, 'robustez', `r${i}`, 1.3))
         filas.push(fila(e, a, t, 'prueba', 'be_1r', 1.3, 'aprobada', { variante_gestion: 'be_1r', veto_macro: true }))
       }
+      filas.push(fila(e, null, null, 'prueba', 'be_1r', 1.3, 'aprobada', { variante_gestion: 'be_1r', veto_macro: true }))
       filas.push(fila(e, 'dax', '1d', 'no_visto', 'be_1r', 1.2))
     }
     armar('E2', [['spx', '1d'], ['spx', '4h']], [['spx', '1d'], ['spx', '4h'], ['ndx', '1d'], ['xauusd', '1d']])
@@ -174,17 +180,18 @@ describe('RF-16 · decidirCombinaciones', () => {
     // Calculado a mano con R1–R6 sobre las filas con `prueba` del fixture (E1 spx-1d y E2 ndx-4h):
     //  · E1 spx-1d: R1 PF 1,5 ≥ 1 ok; R2 cinco activos con PF ≥ 1 ok; R3 E1 no tiene fila veto → «sin corrida»;
     //    R4 de las 3 filas robustez solo r1 es aprobada → «1 de 6»; R5 hay no vistos (dax, usdjpy) ok;
-    //    R6 con 7 filas prueba, una sola aprobada → no todas aprobadas (lectura conservadora, «faltar un dato no aprueba»).
-    //  · E2 ndx-4h: R1 sin fila diseno de ndx-4h; R2 cinco activos con PF 1,5 ok; R3 la fila veto de E2 está descartada;
-    //    R4 sin filas robustez → «0 de 6»; R5 E2 sin no vistos; R6 su fila prueba está descartada.
+    //    R6 el fixture no trae fila prueba agrupada (activo_id null) → «sin corrida» (RN-29 juzga la agrupada, v1.2.7).
+    //  · E2 ndx-4h: R1 sin fila diseno de ndx-4h; R2 cinco activos con PF 1,5 ok; R3 la fila veto de E2 está descartada,
+    //    pero E2 tiene la puerta abierta en los criterios del fixture (RN-44, v1.2.8): R3 no la frena y no deja motivo;
+    //    R4 sin filas robustez → «0 de 6»; R5 E2 sin no vistos; R6 sin fila prueba agrupada → «sin corrida».
     const esperado = [
       {
         estrategia_id: 'E1', activo_id: 'spx', timeframe: '1d', decision: 'descartada',
-        motivo: 'diseño agrupado: sin corrida · robustez: 1 de 6 variantes aprobadas · fuera de muestra: descartada',
+        motivo: 'diseño agrupado: sin corrida · robustez: 1 de 6 variantes aprobadas · fuera de muestra agrupado: sin corrida',
       },
       {
         estrategia_id: 'E2', activo_id: 'ndx', timeframe: '4h', decision: 'descartada',
-        motivo: 'diseño: sin corrida · diseño agrupado: descartada · robustez: 0 de 6 variantes aprobadas · no vistos: sin corrida · fuera de muestra: descartada',
+        motivo: 'diseño: sin corrida · robustez: 0 de 6 variantes aprobadas · no vistos: sin corrida · fuera de muestra agrupado: sin corrida',
       },
     ]
     const r = decidirCombinaciones(filas as never, doc.criterios)
@@ -205,4 +212,22 @@ describe('RF-16 · decidirCombinaciones', () => {
     // RN-30: nunca observación (grep del código fuente)
     expect(readFileSync(join(AQUI, 'decidir.ts'), 'utf8')).not.toMatch(/observaci/i)
   })
+
+  it('C9 · RN-44: la estrategia con puerta abierta pasa R3 aunque el diseño agrupado esté descartado', () => {
+    const filas = casoActiva().map((f) => ({ ...f, estrategia_id: 'E5', codigo: f.codigo.replace('-E1-', '-E5-') }))
+    const conVetoDescartado = con(filas, (f) => f.periodo === 'veto', { clasificacion: 'descartada' as const })
+    const d = decisionDe(decidirCombinaciones(conVetoDescartado, CRITERIOS), 'E5', 'spx', '1d')
+    expect(d).toMatchObject({ decision: 'activa' })
+    expect(d?.motivo).toContain('puerta abierta pre-registrada (RN-44)')
+    expect(d?.motivo).toContain('diseño agrupado descartado')
+    // La puerta solo levanta R3: si la prueba falla, sigue descartada.
+    const pruebaMala = con(conVetoDescartado, (f) => f.periodo === 'prueba', { clasificacion: 'descartada' as const })
+    expect(decisionDe(decidirCombinaciones(pruebaMala, CRITERIOS), 'E5', 'spx', '1d')).toMatchObject({ decision: 'descartada', motivo: 'fuera de muestra agrupado: descartada' })
+    // Para E1 (sin puerta) el mismo veto descartado sigue siendo R3.
+    expect(decisionDe(decidirCombinaciones(con(casoActiva(), (f) => f.periodo === 'veto', { clasificacion: 'descartada' as const }), CRITERIOS), 'E1', 'spx', '1d')).toMatchObject({
+      decision: 'descartada',
+      motivo: 'diseño agrupado: descartada',
+    })
+  })
 })
+

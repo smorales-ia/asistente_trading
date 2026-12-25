@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path'
 import { calcularMetricas as calcularMetricasCore } from 'radar-core'
 import type { Estrategia, Metricas, OpcionesMetricas, OperacionCerrada, SaltadaCorrida } from 'radar-core'
 import { leerConfiguracion } from '../config.ts'
+import { puertaAbierta } from '../excepciones.ts'
 import { ACTIVOS_DISENO, ACTIVOS_NO_VISTOS, ESTRATEGIAS, TIMEFRAMES, type Yaml } from './plan.ts'
 
 export type Vivas = Record<Estrategia, string[]>
@@ -155,7 +156,7 @@ function ordenar(pares: readonly string[]): string[] {
   return [...pares].sort((a, b) => pos(a) - pos(b) || (a < b ? -1 : a > b ? 1 : 0))
 }
 
-const vacias = (): Vivas => ({ E1: [], E2: [], E3: [], E4: [] })
+const vacias = (): Vivas => ({ E1: [], E2: [], E3: [], E4: [], E5: [] })
 
 /**
  * Vivas tras el diseño (S8 · C7): la corrida de `veto` elegida de cada estrategia sale `aprobada` (fila con `periodo`
@@ -190,6 +191,12 @@ interface JuicioDiseno {
   activosMin: number
   pfMin: number
   pasa: boolean
+  /**
+   * `true` cuando el diseño la descartó pero la declaración `excepciones.puerta_abierta` de `criteria.yaml` (RN-44) la
+   * deja seguir: sus combinaciones con PF ≥ `decision.activo_pf_min` van a robustez, no vistos, portafolio y prueba, y
+   * RN-29 es el único juez. Nunca cambia la clasificación del diseño, que queda a la vista en `clasificacion`.
+   */
+  puertaAbierta: boolean
 }
 
 /**
@@ -204,7 +211,7 @@ export function evaluarDiseno(d: DepsElecciones): JuicioDiseno[] {
   const operacionesMin = umbral(d.criterios, 'diseno', 'operaciones_min')
   return ESTRATEGIAS.map((e) => {
     const codigo = `veto-${minus(e)}-agrupado-agrupado-${veto[e] ? 'con' : 'sin'}`
-    const base = { estrategia: e, codigo, activosMin, pfMin, operacionesMin, vivas: [] as string[], activos: 0, pasa: false }
+    const base = { estrategia: e, codigo, activosMin, pfMin, operacionesMin, vivas: [] as string[], activos: 0, pasa: false, puertaAbierta: false }
     const m = metricsDe(d.results, codigo)
     if (m === null)
       return { ...base, hayCorrida: false, clasificacion: null, motivo: [], operaciones: null, muestraInsuficiente: false }
@@ -218,7 +225,9 @@ export function evaluarDiseno(d: DepsElecciones): JuicioDiseno[] {
       operaciones,
       muestraInsuficiente: r.clasificacion !== 'aprobada' && operaciones !== null && operaciones < operacionesMin,
     }
-    if (r.clasificacion !== 'aprobada') return juicio
+    // RN-44: la puerta abierta no aprueba el diseño; solo deja seguir a la estrategia declarada con sus combinaciones.
+    const porPuerta = r.clasificacion !== 'aprobada' && puertaAbierta(d.criterios, e)
+    if (r.clasificacion !== 'aprobada' && !porPuerta) return juicio
     const porPar = pfPorCombinacion(join(d.results, codigo), { params: d.params })
     const vivas = ordenar(
       Object.entries(porPar)
@@ -226,7 +235,7 @@ export function evaluarDiseno(d: DepsElecciones): JuicioDiseno[] {
         .map(([par]) => par),
     )
     const activos = new Set(vivas.map((p) => p.slice(0, p.lastIndexOf('-')))).size
-    return { ...juicio, vivas, activos, pasa: activos >= activosMin }
+    return { ...juicio, vivas, activos, pasa: activos >= activosMin, puertaAbierta: porPuerta }
   })
 }
 
@@ -236,11 +245,13 @@ export function diagnosticoDiseno(d: DepsElecciones): string[] {
     const cabeza = `diseño: ${x.estrategia} (${x.codigo})`
     if (!x.hayCorrida) return `${cabeza}: sin corrida de veto en results/; no se pudo juzgar`
     const porque = x.motivo.length === 0 ? 'sin motivo anotado' : x.motivo.join('; ')
+    const cola = `${x.activos} de ${x.activosMin} activos con PF ≥ ${x.pfMin} (combinaciones: ${x.vivas.length === 0 ? 'ninguna' : x.vivas.join(', ')})`
+    if (x.puertaAbierta)
+      return `${cabeza}: ${x.clasificacion} en el diseño (${porque}) — PUERTA ABIERTA (RN-44): sigue a robustez, no vistos, portafolio y prueba, ${x.pasa ? 'pasa' : 'no pasa'} con ${cola}`
     // Con muestra corta el rechazo no significa que la estrategia falle: significa que no hay con qué juzgarla.
     if (x.muestraInsuficiente)
       return `${cabeza}: NO COMPROBABLE — solo ${x.operaciones} operaciones de las ${x.operacionesMin} que pide el diseño; con esa muestra el rechazo no prueba que la estrategia falle, hay que revisar sus reglas. Lo que midió: ${porque}`
     if (x.clasificacion !== 'aprobada') return `${cabeza}: ${x.clasificacion} — ${porque}`
-    const cola = `${x.activos} de ${x.activosMin} activos con PF ≥ ${x.pfMin} (combinaciones: ${x.vivas.length === 0 ? 'ninguna' : x.vivas.join(', ')})`
     return `${cabeza}: aprobada, ${x.pasa ? 'pasa' : 'no pasa'} con ${cola}`
   })
 }

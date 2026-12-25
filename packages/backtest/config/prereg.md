@@ -6,7 +6,7 @@ del hash; lo calcula y lo escribe `pnpm backtest prereg` (RF-02). Si cambia cual
 el hash. La firma es el merge del PR de la Tanda 1 a `dev`: el workflow de la corrida llama `firmar_preregistro()` antes
 de cualquier bloque (RF-18), y la firma no se repite.
 
-canonical_hash: e93b548f274122c59fd0ccf0014badf7669fb9691bfa68b6fd0b7c5b1c772a9d
+canonical_hash: 826298af19d04effd5f7e8b99f0da7b4ee4c2af9ecccaa3350ad6b66e6d4430c
 
 ## Reglas
 
@@ -33,10 +33,9 @@ Las reglas exactas son las de la Spec §5 con los valores de `params.yaml`; aqu�
 - **Dirección (RN-14):** largos y cortos en índices, oro y EUR/USD; BTC solo largos (spot).
 - **Costos y financiación (RN-15, RN-16):** el valor alto del rango de costos y las tasas de `instruments.yaml`.
 - **Indicadores (RN-18):** semilla Pine (EMA y RMA sembradas con la SMA; desviación poblacional en Bollinger).
-- **Estrategias (RN-20, RN-21, RN-22, RN-42):** E1 pullback en tendencia, E2 ruptura con expansión de rango **sin filtro de
-  extensión** (v1.2.4), E3 reversión en rango y E4 continuación tras pausa de volatilidad, con los parámetros base de
-  `params.yaml`; nunca
-  parámetros por activo (RN-23).
+- **Estrategias (RN-20, RN-21, RN-22, RN-42, RN-43):** E1 pullback en tendencia, E2 ruptura con expansión de rango **sin
+  filtro de extensión** (v1.2.4), E3 reversión en rango, E4 continuación tras pausa de volatilidad y **E5 nuevo máximo o
+  mínimo de 52 semanas** (v1.2.5), con los parámetros base de `params.yaml`; nunca parámetros por activo (RN-23).
 - **E4 (RN-42), agregada el 23-dic-2026 por decisión de Sergio:** este pre-registro se firma de nuevo porque E4 entra
   a `params.yaml`; el anterior (`prereg-2026-12-05`) queda cerrado con su resultado — ninguna de las tres primeras
   aprobó el diseño. La hipótesis de E4 queda escrita **antes** de su primera corrida: en una tendencia ya establecida,
@@ -57,8 +56,66 @@ Las reglas exactas son las de la Spec §5 con los valores de `params.yaml`; aqu�
   descarta el 35,6 % de las rupturas, más de lo que el filtro retirado dejaba pasar (24,4 %). **Lo que esta corrida debe
   responder es si la ventaja de E2 sobrevive al abrir el filtro:** las 93 operaciones que daban expectativa positiva son
   las que el filtro dejaba pasar, y las nuevas son otra población, de la que no se sabe nada. Puede que no sobreviva.
+- **E5 (RN-43): nuevo máximo o mínimo de 52 semanas, 24-dic-2026, decisión de Sergio.** Este pre-registro se firma
+  de nuevo porque E5 entra a `params.yaml` (`e5.ventana_velas`: 252 en diario, 1.512 en 4h). El anterior queda cerrado
+  con su resultado: la corrida 51474007236 dejó a las **cuatro** estrategias descartadas en el diseño, E2 incluida, con
+  437 operaciones y +0,0915R, bajo los cuatro umbrales — la advertencia del punto anterior se cumplió y la expectativa
+  cayó a la mitad al abrir el filtro. **La hipótesis de E5 queda escrita antes de su primera corrida:** el máximo del
+  último año es un ancla para quienes participan del mercado; cuesta comprar cerca de él, la información buena se
+  incorpora despacio y, roto el máximo, el precio tiende a continuar sin resistencia previa (George y Hwang, 2004,
+  publicado **antes** del período de diseño). Una sola condición: sin EMA, sin expansión de rango, sin filtro de sesión.
+  Lo que los datos del proyecto exigen y E5 respeta: las estrategias que disparan en la mitad de las velas (E1, E4)
+  tienen ventaja bruta cero, así que E5 es por construcción mucho más selectiva. La ventana es de la literatura, **no**
+  de probar cuál rinde, y **no se reajusta según lo que dé la corrida**. Riesgos declarados a priori: muestra escasa en
+  diario (nuevos máximos anuales concentrados en 2013–2018) y cortos en índices con la deriva en contra; el objetivo 2R
+  corta siempre, así que E5 debe ganar por acierto, no por dejar correr. E5 es el **segundo** intento nuevo tras E4:
+  dos intentos sin ventaja aprobarían la Puerta 1 por azar un 29 % de las veces con 50 operaciones y un 2,3 % con 250.
+  **Si E5 no aprueba el diseño, no hay un tercer intento** sin revisar antes los criterios y sin que Sergio decida el
+  cierre que la Spec §1.4 ya preveía ([ADR-012](../../../docs/brain/decisiones/ADR-012-e5-nuevo-maximo-de-52-semanas.md)).
+- **Puerta abierta de E5 al fuera de muestra (RN-44), 24-dic-2026, decisión de Sergio, escrita antes de abrir 2019–2026.**
+  La corrida 51500572155 descartó a E5 en el diseño por tres criterios de rentabilidad (PF 1,260 contra 1,30; expectativa
+  +0,1755R contra 0,20R; PF P5 del Monte Carlo 1,037 contra 1,10) y la aprobó en los otros cuatro (más de 300
+  operaciones, t-stat ≥ 2, DD P95 ≤ 25 %, peor año ≥ −8 %): la única de las cinco con ventaja distinguible del azar.
+  **La regla, firmada antes de mirar un solo dato de 2019–2026:** (1) E5 entra a robustez, no vistos, portafolio y prueba
+  **tal cual está**, sin cambiar un número (`excepciones.puerta_abierta` en `criteria.yaml`); (2) el único juez es
+  RN-29, con la expectativa del diseño de cada combinación tomada de su propia corrida `diseno`, como para cualquier
+  estrategia (la agrupada fue +0,1755R: su mitad queda bajo el mínimo de 0,15R, que manda);
+  (3) si pasa, se opera donde tuvo PF ≥ 1,0 y la Puerta 1 exige 3 de 5 activos (RN-30), como para cualquier estrategia;
+  (4) si no pasa, **E5 queda descartada, su fuera de muestra gastado, y no hay ajuste ni tercer intento**: se evalúa el
+  cierre que la Spec §1.4 preveía. Por qué se acepta: dos intentos nuevos sin ventaja real pasarían RN-29 por azar un
+  5,6 % de las veces con las ~150 operaciones que E5 juntaría en siete años; mirar primero y decidir después haría ese
+  número incalculable. **Re-firma declarada (RN-25 v1.2.6):** este pre-registro reemplaza al firmado en la Tanda 1
+  (`c063dcc7…`) por `excepciones.refirma`; la firma la hace el workflow al entrar el merge a `dev`, una sola vez, y el
+  anterior queda en la tabla, no vigente ([ADR-013](../../../docs/brain/decisiones/ADR-013-puerta-abierta-e5-y-refirma-declarada.md)).
+- **Re-juicio agrupado del fuera de muestra de E5 (RN-29), 24-dic-2026, decisión de Sergio.** La corrida 51614496930
+  llevó a E5 al fuera de muestra con cuatro combinaciones vivas (BTC 1d y 4h, EUR/USD 1d, oro 1d) y las juzgó **una por
+  una** con el mínimo de 50 operaciones de RN-29; entre las cuatro sumaron 50, así que ninguna podía pasar por muestra,
+  ganara o perdiera. RN-29 dice «≥ 50 operaciones **agrupadas por estrategia**», igual que el diseño se juzga sobre la
+  corrida agrupada: era un defecto de implementación (el bloque prueba no tenía corrida agrupada), no una regla. Se
+  corrige el bloque (una corrida agrupada por estrategia, la única que RN-29 juzga; las corridas por combinación informan
+  el PF por activo, RN-30) y se **re-juzgan las mismas operaciones**: mismos parámetros, mismos datos, mismo período
+  2019-01-01 a 2026-11-01, sin tocar un número. Nadie vio las métricas de esas operaciones antes de escribir esto. Esta
+  re-firma declara `rejuzga_fuera_de_muestra: true` porque el pre-registro que reemplaza (`7ddccdc8…`) ya tiene su
+  fuera de muestra corrido; es la **única** vez que se admite, y queda escrita aquí
+  ([ADR-014](../../../docs/brain/decisiones/ADR-014-fuera-de-muestra-agrupado-y-rejuicio-de-e5.md)).
 - **Períodos (RN-24):** diseño 2005-01-01 a 2018-12-31 (BTC 2017–2021); prueba 2019-01-01 a 2026-11-01, una sola
   corrida; no vistos: todo el histórico de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros.
+- **Puerta abierta de E2 al fuera de muestra (RN-44), 24-dic-2026, decisión de Sergio, escrita antes de mirar un dato
+  de 2019–2026.** Con el fuera de muestra de E5 ya juzgado (corrida 51647590625: agrupado 50 operaciones, PF 1,59,
+  +0,263R, Puerta 1: sí), Sergio pidió probar E2 en los mismos datos y comparar. E2 cerró el diseño `descartada`
+  (437 operaciones, +0,0915R, bajo los cuatro umbrales de rentabilidad: 46 % del mínimo de expectativa, contra el 88 % de
+  E5). **La regla, firmada antes de abrir 2019–2026 para E2:** (1) E2 entra **tal cual está** (parámetros base de la
+  v1.2.4, sin filtro de extensión), con **todas** sus combinaciones de PF ≥ 1,0 en el diseño agrupado, nunca una
+  selección a mano; si tiene menos de 3 activos con PF ≥ 1,0, no entra (RN-28), y ese resultado se acepta; (2) el único
+  juez es RN-29 agrupado, con la expectativa de su diseño agrupado (+0,0915R) como referencia; (3) si pasa, se opera
+  donde PF ≥ 1,0 (RN-30); (4) si no pasa, E2 queda descartada y su fuera de muestra gastado, sin ajuste. **Riesgo
+  aceptado por escrito:** el sistema pasa a **dos** estrategias juzgadas fuera de muestra; dos intentos sin ventaja real
+  pasarían RN-29 por azar cerca del 6 % de las veces, y el veredicto de E5 pierde algo de fuerza por pertenecer a una
+  familia de dos. E5 **no se re-juzga**: su corrida agrupada es determinista sobre los mismos datos y dará las mismas
+  operaciones; la comparación E2 contra E5 se lee del issue «Puerta 1» (métricas RN-29 por estrategia). **Re-firma
+  declarada (RN-25):** reemplaza al `55f63939…` (re-juicio de E5); `rejuzga_fuera_de_muestra: true` solo porque el
+  vigente ya corrió su fuera de muestra, no porque E5 se re-juzgue
+  ([ADR-015](../../../docs/brain/decisiones/ADR-015-puerta-abierta-e2-comparada-con-e5.md)).
 
 ## Variantes permitidas
 
