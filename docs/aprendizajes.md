@@ -427,3 +427,29 @@ sí se podía lanzar y por qué las otras tres necesitan otra respuesta.
 `docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md:55`; sube a RO de `docs/brain/reglas/corrida.md` si se
 repite; (2) `producto/regla-escrita-que-ningun-codigo-lee`, issue pedido (AA7) para un test que avise si una clave de
 `instruments.yaml` no la lee ningún código.
+
+### 2026-12-25 — #134 (RF-14): los fixtures de E5 se generan con una plantilla de workflow; un `git add` de una carpeta que no existe costó la vuelta
+**Contexto:** barrido completo con la tarea #134 (subórden `corrida fixtures` y plantilla
+`packages/backtest/ci/backtest-fixtures.yml`, que una sesión copia a `.github/workflows/` con tu OK; cerrada el
+25-dic-2026). `recolectar-senales.mjs tarea 134`: 2 vueltas (1 extra), gate verde las dos veces, 2 hallazgos bajos,
+riesgo medio (por juicio), auditoría PASA, 16 capturas válidas, 31 ítems, 4 lecturas sin encontrar, 0 fugas; 52 min y
+1 relanzamiento del redactor-spec.
+**Inconveniente:** (1) el paso que abre el PR hacía `git add --` de `packages/backtest/fixtures/`, que no existe en el
+repo: bajo `set -euo pipefail` git sale en 128 y el caso «sin cambios, verde sin PR» quedaba en rojo (motivo de la
+vuelta del aprobador); (2) el comentario «no escribe nada en el bucket» omitía la subida heredada del paso de datos
+(`datos-mercado.ts`, línea 180); (3) el test C3 afirma «solo GET» con dobles de las órdenes hijas, así que no prueba
+lo que hacen `correr` y `fixtures` de verdad; (4) el chequeo FA-137 de `estado.mjs avanzar` rechazó la spec por un
+«git diff» que era texto buscado dentro del YAML, no un comando; (5) `riesgo.mjs` volvió a dar «bajo» a una plantilla
+de workflow con permisos de escritura y secretos (tercera tarea con el mismo juicio).
+**Causa raíz:** (1) git trata un pathspec sin coincidencias como error fatal y el test del workflow solo miraba el
+texto del `run`; (2) la subórden reusa `firmaYDatos` sin revisar las ramas de ese paso; (3) el orquestador llama a
+otras órdenes por `ejecutar` y el test no las ve; (4) el chequeo de FA-137 no distingue un comando de un texto citado;
+(5) `packages/backtest/ci/**` no está en `riesgo.reglas_proyecto` de `factory.config.json`.
+**Solución aplicada:** `mkdir -p` de las dos carpetas antes del `git add` (`backtest-fixtures.yml`, línea 74) y
+comentarios que nombran la escritura heredada; el revisor de seguridad leyó `matriz/correr.ts` (línea 176: solo
+`prueba` abre conexión) y `equivalencia/fixtures.ts` (un GET); la spec nombró solo la opción («--cached --quiet»).
+**Prevención futura:** `git/add-carpeta-inexistente` y `secretos/actions-write-alcance-por-repo` van a la fábrica por
+el buzón; `tests/dobles-no-prueban-ordenes-hijas` y `comentario/promete-mas-que-el-codigo` quedan en bitácora (suben
+a RO si se repiten); `factory/riesgo-workflow-fuera-de-github` espera tu clic en el issue #42; qué bloque necesita a
+cuál y cuáles órdenes escriben en la base van como propuesta de índice para `docs/brain/reglas/corrida.md`. Pendiente
+tuyo: copiar la plantilla a `.github/workflows/` y lanzar la corrida de fixtures.

@@ -964,6 +964,54 @@
       ],
       "tarea": "2026-12-21-brain-check-ciego",
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "git/add-carpeta-inexistente",
+      "alcance": "plataforma:github-actions",
+      "resumen": "En un paso de Actions con set -euo pipefail, git add -- de una carpeta generada que no existe sale en 128: el camino «sin cambios, verde sin PR» queda en rojo.",
+      "sintoma": "El paso que abre el PR falla con «pathspec did not match any files» (exit 128) cuando la orden no escribió nada y la carpeta de salida no está versionada.",
+      "causa_raiz": "git trata un pathspec sin coincidencias como error fatal y el guardia de «sin cambios» viene después; el test del workflow solo miraba el texto del run, no su conducta en el caso sin salida.",
+      "prevencion": "Un paso que hace git add de carpetas que genera una orden las crea antes con mkdir -p (o las versiona); el redactor pone ese caso como criterio y el constructor lo prueba con git add --dry-run en una copia limpia.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/134/aprendizajes/05-revisor-codigo-vuelta1.json",
+          "linea": 21
+        },
+        {
+          "ruta": ".fabrica/tareas/134/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 77
+        },
+        {
+          "ruta": ".fabrica/tareas/134/aprendizajes/06-aprobador-vuelta1.json",
+          "linea": 32
+        }
+      ],
+      "tarea": 134,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "secretos/actions-write-alcance-por-repo",
+      "alcance": "plataforma:github-actions",
+      "resumen": "actions: write para lanzar gate.yml permite lanzar cualquier workflow del repo; la defensa es que el paso con el token no corra código del proyecto ni reciba inputs.",
+      "sintoma": "Un job pide actions: write solo para lanzar gate.yml por workflow_dispatch sobre su rama, y ese permiso alcanza a todos los workflows del repo.",
+      "causa_raiz": "El permiso actions de GITHUB_TOKEN es por repo, no por workflow: GitHub no tiene un alcance más fino.",
+      "prevencion": "Cuando un job pida actions: write, el paso que recibe el token no corre pnpm ni código del proyecto ni interpola inputs; si lo hace, el lanzamiento va en un paso propio con su propio env.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/134/aprendizajes/05-revisor-seguridad-vuelta2.json",
+          "linea": 61
+        },
+        {
+          "ruta": ".fabrica/tareas/134/aprendizajes/05-revisor-seguridad-vuelta2.json",
+          "linea": 62
+        },
+        {
+          "ruta": ".fabrica/tareas/134/aprendizajes/05-revisor-seguridad-vuelta2.json",
+          "linea": 64
+        }
+      ],
+      "tarea": 134,
+      "version_fabrica": "1.1.15"
     }
   ]
 }

@@ -9,7 +9,8 @@
     31,
     32,
     46,
-    69
+    69,
+    134
   ],
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
@@ -63,11 +64,14 @@
       "destino_actual": "RO-01 (docs/brain/reglas/corrida.md)",
       "origen": "siembra",
       "sembrada": "2026-12-18",
-      "ultima_cita": "2026-12-18",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
       "alias": [
         "corrida/reuso-tres-huellas",
-        "corrida/invalidar-dependientes"
+        "corrida/invalidar-dependientes",
+        "backtest/fixtures-sin-escribir-bucket",
+        "metodo/corrida-sin-tocar-marcas",
+        "tests/orden-sin-escrituras"
       ],
       "ocurrencias": [
         {
@@ -81,12 +85,18 @@
           "sesion": "2026-12-18-corrida-reanudable",
           "fecha": "2026-12-18",
           "fuga": false
+        },
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [
         "packages/backtest/src/corrida"
-      ]
+      ],
+      "nota": "#134: regla aplicada (la subórden fixtures no guarda ni borra marcas); lo verifica orquestar.test.ts › «#134 · C3»."
     },
     "fabrica/ro-03": {
       "alcance": "factory",
@@ -291,14 +301,15 @@
       "destino_actual": "FA-111 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
       "alias": [
         "factory/borrador-pgtap-del-probador-copiado-por-constructor",
         "metodo/contrastar-informe-con-disco",
         "metodo/diff-de-la-vuelta-antes-de-rehacer",
         "metodo/vuelta-recomprobar-contra-sha-revisado",
-        "tests/cli-backtest-conexion-solo-en-prueba"
+        "tests/cli-backtest-conexion-solo-en-prueba",
+        "metodo/vuelta-se-verifica-contra-el-diff-del-commit"
       ],
       "ocurrencias": [
         {
@@ -309,6 +320,11 @@
         {
           "issue": 29,
           "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
           "fuga": false
         }
       ],
@@ -326,11 +342,12 @@
       "destino_actual": "FA-125 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-12-15",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
       "alias": [
         "metodo/reutilizar-antes-de-crear",
-        "reutilizar/fuente-unica-de-combinaciones-construibles"
+        "reutilizar/fuente-unica-de-combinaciones-construibles",
+        "metodo/reusar-antes-de-crear"
       ],
       "ocurrencias": [
         {
@@ -356,6 +373,11 @@
         {
           "issue": 69,
           "fecha": "2026-12-15",
+          "fuga": false
+        },
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
           "fuga": false
         }
       ],
@@ -2330,14 +2352,15 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
       "alias": [
         "comandos/grep-con-nombres-de-rutas-de-la-fabrica",
         "comandos/guardia-claude-en-patron-grep",
         "comandos/guardia-env-en-patron-grep",
         "comandos/guardia-nombre-carpeta-fabrica-en-grep",
-        "comandos/titulo-pr-sin-ampersand"
+        "comandos/titulo-pr-sin-ampersand",
+        "comandos/guardia-patron-de-busqueda"
       ],
       "ocurrencias": [
         {
@@ -2348,6 +2371,11 @@
         {
           "issue": 29,
           "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
           "fuga": false
         }
       ],
@@ -2966,13 +2994,20 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "aprobacion/listo-tras-pendientes-atendidos"
+      ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
           "fuga": false
         }
       ],
@@ -3006,10 +3041,11 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
       "alias": [
-        "factory/riesgo-plan-matriz-backtest"
+        "factory/riesgo-plan-matriz-backtest",
+        "factory/riesgo-plantilla-workflow-fuera-de-github"
       ],
       "ocurrencias": [
         {
@@ -3026,11 +3062,16 @@
           "issue": 30,
           "fecha": "2026-12-05",
           "fuga": false
+        },
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
-      "nota": "Dos tareas (#7 y #30) con el mismo juicio: riesgo.mjs dice «bajo» a la fuente del workflow de la corrida (packages/backtest/ci/**); en #29 lo mismo con el plan de la matriz. Se arregla en riesgo.reglas_proyecto de factory.config.json (no está en el manifiesto), con el botón de Sergio.",
+      "nota": "Dos tareas (#7 y #30) con el mismo juicio: riesgo.mjs dice «bajo» a la fuente del workflow de la corrida (packages/backtest/ci/**); en #29 lo mismo con el plan de la matriz. Se arregla en riesgo.reglas_proyecto de factory.config.json (no está en el manifiesto), con el botón de Sergio. #134: tercera tarea con el mismo juicio (packages/backtest/ci/backtest-fixtures.yml salió bajo, el revisor lo subió a medio). El issue #42 sigue esperando el clic de Sergio.",
       "escalon": "captura",
       "destino_actual": "issue pedido (AA7)"
     },
@@ -3252,20 +3293,29 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "factory/workflow-producto-fuera-de-github",
+        "workflow/plantilla-ci-copia-manual"
+      ],
       "ocurrencias": [
         {
           "issue": 30,
           "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
           "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "captura"
+      "destino_actual": "captura",
+      "nota": "#134: segunda tarea (plantilla packages/backtest/ci/backtest-fixtures.yml con test de copia idéntica). Sin costo y sin síntoma, causa ni prevención en las capturas: no viaja al buzón todavía."
     },
     "ci/outputs-de-paso-saltado": {
       "alcance": "plataforma:github-actions",
@@ -3384,13 +3434,20 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "brain/agente-sobre-tamano"
+      ],
       "ocurrencias": [
         {
           "issue": 30,
           "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
           "fuga": false
         }
       ],
@@ -4793,6 +4850,281 @@
           "fuga": false
         }
       ]
+    },
+    "git/add-carpeta-inexistente": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [
+        "ci/git-add-carpeta-inexistente",
+        "git/add-pathspec-carpeta-ausente",
+        "git/mkdir-antes-de-add-no-suma-archivos"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/ci"
+      ],
+      "nota": "#134: motivo de la única vuelta extra del aprobador (git add de una carpeta generada que no existe sale en 128 bajo set -e). Arreglado con mkdir -p (backtest-fixtures.yml:74). Lección de plataforma: va al buzón.",
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "secretos/actions-write-alcance-por-repo": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/ci"
+      ],
+      "nota": "#134: hallazgo bajo, sin cambio (la spec exigía actions: write para lanzar gate.yml).",
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "tests/dobles-no-prueban-ordenes-hijas": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/src/corrida"
+      ],
+      "nota": "#134: el test C3 usa dobles de las órdenes hijas; la revisión abrió correr.ts y fixtures.ts para confirmar que no escriben. Sube a RO si se repite.",
+      "escalon": "bitacora",
+      "destino_actual": "bitácora"
+    },
+    "comentario/promete-mas-que-el-codigo": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [
+        "secretos/promesa-solo-lectura-con-paso-compartido",
+        "metodo/comentario-afirma-lo-que-el-codigo-cumple"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/src/corrida",
+        "packages/backtest/ci"
+      ],
+      "nota": "#134: el comentario «no escribe en el bucket» omitía la subida heredada de prepararDatos; lo marcaron dos revisores y se corrigió en la vuelta 2. Roza FA-51 (buscar el escritor real).",
+      "escalon": "bitacora",
+      "destino_actual": "bitácora"
+    },
+    "secretos/credencial-efimera-push-actions": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "#134: el patrón del workflow hermano se copió bien; lo verifican workflow-fixtures.test.ts C9 a C11.",
+      "escalon": "captura",
+      "destino_actual": "captura · regla aplicada"
+    },
+    "git/pr-con-github-token-sin-gate": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "#134: ya lo cubre DF-113 de la fábrica y el comentario de .github/workflows/gate.yml:43. Sin texto nuevo.",
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "factory/fa137-git-diff-en-contenido": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [
+        "factory/fa137-git-diff-literal-en-contenido",
+        "spec/fa137-git-diff-en-contenido"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "#134: el chequeo FA-137 de estado.mjs avanzar rechazó la spec por un «git diff» que era texto buscado dentro de un YAML; costó 1 relanzamiento del redactor-spec. Las capturas no traen síntoma, causa y prevención por separado: no viaja al buzón todavía.",
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "tests/archivo-aun-inexistente": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "#134: técnica del probador-rojo, sin costo.",
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "tests/aviso-tautologico": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "#134: workflow-fixtures.test.ts:152 afirma sobre un console.warn que hace el propio test. Candidata de la fábrica, sin síntoma, causa y prevención en la captura.",
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "brain/requisitos-de-bloques": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [
+        "docs/brain/reglas"
+      ],
+      "nota": "#134: el auditor no encontró en corrida.md qué bloque necesita a cuál; está en matriz/correr.ts:132-136 y corrida/orquestar.ts:62-71.",
+      "escalon": "captura",
+      "destino_actual": "captura · propuesta de índice en «Aprendizajes · reglas»"
+    },
+    "backtest/fixtures-corrida-actions": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [
+        "packages/backtest/ci"
+      ],
+      "nota": "#134 dejó la plantilla packages/backtest/ci/backtest-fixtures.yml; falta que una sesión la copie a .github/workflows/ con el OK de Sergio y que él lance la corrida.",
+      "escalon": "captura",
+      "destino_actual": "captura"
+    },
+    "spec/fixtures-menos-de-20-operaciones": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 134,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "#134: la Spec (RF-14, línea 288 de v1.2.11) pide 20 operaciones «por estrategia aprobada» y fixtures.ts:118 corta si una combinación trae menos. Que E5 BTC 4h traiga menos es inferido (el dato solo está en el artefacto de la corrida): no se pide decisión hasta que la corrida de fixtures lo confirme.",
+      "escalon": "captura",
+      "destino_actual": "captura"
     }
   },
   "lapidas": {},
