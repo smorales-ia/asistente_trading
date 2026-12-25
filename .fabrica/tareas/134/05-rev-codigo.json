@@ -1,26 +1,12 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "packages/backtest/ci/backtest-fixtures.yml",
-      "linea": 71,
-      "detalle": "Si `corrida fixtures` termina en 0 sin escribir nada (cero combinaciones activas: `equivalencia/fixtures.ts` sale en 0 sin crear carpetas), `packages/backtest/fixtures` no existe (hoy no está en el repo) y `git add --` termina con `fatal: pathspec 'packages/backtest/fixtures' did not match any files` (exit 128, comprobado con `git add --dry-run`). Con `set -e` el job queda en rojo, contra la spec §3 SÍ: «si no hay cambios, termina en verde sin rama ni PR».",
-      "sugerencia": "Agregar antes del `git add` la línea `mkdir -p packages/backtest/fixtures packages/radar-core/fixtures`. `git add` sobre una carpeta que existe y está vacía sale en 0, y el `git add -- ...` que exige C10 queda igual."
-    },
-    {
-      "severidad": "baja",
-      "archivo": "packages/backtest/src/corrida/orquestar.ts",
-      "linea": 229,
-      "detalle": "El comentario de `fixtures` (y las líneas 8-9 de la cabecera y 8-10 del YAML) dice que no escribe nada en el bucket, pero el paso de datos compartido (`prepararDatos`) sube las fuentes y el manifiesto si el bucket no tiene `data/manifest.json` (excepción heredada que la spec §6 reconoce). El comentario afirma más de lo que el código cumple.",
-      "sugerencia": "Precisar: «no sube corridas ni toca marcas de bloque; solo el paso de datos puede subir las fuentes al bucket si faltara el manifiesto (igual que RF-18)»."
-    },
-    {
       "severidad": "baja",
       "archivo": "packages/backtest/ci/backtest-fixtures.yml",
-      "linea": 77,
-      "detalle": "Con «Re-run jobs» el `GITHUB_RUN_ID` se repite: si el primer intento alcanzó a empujar la rama y falló después (por ejemplo `gh pr create` sin el ajuste de Actions activado), el nuevo push a la misma rama se rechaza por no ser fast-forward.",
+      "linea": 80,
+      "detalle": "Sigue de la vuelta 1 (no entró en los pendientes): con «Re-run jobs» el `GITHUB_RUN_ID` se repite, así que si el primer intento alcanzó a empujar la rama y falló después (por ejemplo en `gh pr create` sin el ajuste de Actions activado), el nuevo push a la misma rama se rechaza por no ser fast-forward.",
       "sugerencia": "Anotar en la cabecera del YAML que ante un fallo se relanza con «Run workflow» (corrida nueva), no con «Re-run jobs»."
     }
   ]
