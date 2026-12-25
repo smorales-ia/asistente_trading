@@ -402,6 +402,27 @@ describe('corrida automatica y manual', () => {
     }
   })
 
+  it('#49 C4 · manual con bloque vacío no hace nada', async () => {
+    const { r, fetchDoble, ejecutar } = await correr(['manual', '--bloque', ''])
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain(BLOQUES.join(', '))
+    expect(r.stderr).toContain('no se hizo nada')
+    expect(fetchDoble).not.toHaveBeenCalled()
+    expect(ejecutar).not.toHaveBeenCalled()
+    expect(globalFetch).not.toHaveBeenCalled()
+
+    // gemelo de presencia: con un bloque válido los mismos dobles sí se llaman
+    const valida = await correr(['manual', '--bloque', 'gestion'], {
+      ejecutar: (a) => {
+        if (a[0] === 'correr') crearCorrida('run-g1')
+        return undefined
+      },
+    })
+    expect(valida.r.codigo).toBe(0)
+    expect(valida.fetchDoble).toHaveBeenCalled()
+    expect(valida.ejecutar).toHaveBeenCalled()
+  })
+
   // Lo que un test con dobles NO ve: en Actions el runner llega con `results/` vacío, así que `manual` de un bloque que
   // depende de otro moría siempre en «necesita el bloque … en results/ y no está» (eso lo decide `correr`, que aquí es
   // un doble). Ahora baja del bucket los bloques anteriores —sus requisitos— y nunca el que se pide.
