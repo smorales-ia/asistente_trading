@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "67d02c45504a33ed4aaedbd7767090a4a8242780",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día (pnpm-lock.yaml cambió frente a origin/dev); 4 proyectos del workspace" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en los paquetes" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint sin errores (3 de 4 proyectos; avisos de deuda conocida no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 183/183 (30 archivos); backtest 425 pasan, 1 omitido (53 archivos); apps 40/40 (6 archivos)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1047 pass, 0 fail" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check ingest e ingest-pushover sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); avisos de tamaño y excepciones del núcleo van al resumen" },
+    { "nombre": "spec:check", "ok": true, "resumen": "149 archivos revisados · 0 errores · 1 aviso (README.md:21 cita Spec v1.2.3, vigente 1.2.11)" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "2 de 2 pruebas ok; ningún archivo del producto nombra plataformas de origen" },
+    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard terminó (Done) con código 0" }
+  ],
+  "fecha": "2026-12-25T06:12:31Z"
+}

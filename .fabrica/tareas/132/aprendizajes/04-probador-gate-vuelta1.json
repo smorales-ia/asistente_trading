@@ -1,20 +1,20 @@
 {
   "version": 3,
+  "issue": 132,
   "agente": "probador-gate",
   "modelo": "claude-haiku-5-5",
-  "fecha": "2026-12-25T03:22:35Z",
+  "fecha": "2026-12-25T06:12:31Z",
   "paso": "gate",
   "vuelta": 1,
-  "issue": 132,
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril, §Dónde se compila, §Contrato de riesgo", "util": "si" },
-      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "entero (datos del entorno, install en la nube)", "util": "si" },
-      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
-      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar y Comandos", "util": "si" },
-      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate.completo", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "gate y repo", "util": "si" },
-      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "entera", "util": "si" }
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril de la tarea; Contrato 04-gate", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Comandos, tests y dependencias", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138, FA-141)", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "§5 criterios y tests del cambio", "util": "si" }
     ],
     "no_encontrado": []
   },
