@@ -1,17 +1,16 @@
 {
   "ok": true,
-  "sha": "c5298e7d50a281dd5d334093ca35924df7aefce3",
+  "sha": "90c592146daed371e7af8c7dc2796449524d9fe0",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día, sin cambios" },
-    { "nombre": "typecheck", "ok": true, "resumen": "apps/dashboard: Types generated successfully; sin errores de tipos" },
-    { "nombre": "lint", "ok": true, "resumen": "sin errores de lint (salida vacía, código 0)" },
-    { "nombre": "test", "ok": true, "resumen": "backtest: 444 passed, 1 skipped (56 archivos); radar-core: 52 passed (7 archivos); sin fallos" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1047 pass, 0 fail" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (38), solo avisos" },
+    { "nombre": "typecheck", "ok": true, "resumen": "packages/radar-core, apps/dashboard y packages/backtest: tsc sin errores (Done)" },
+    { "nombre": "lint", "ok": true, "resumen": "3 de 4 proyectos del workspace; sin errores (salida de error vacía, código 0)" },
+    { "nombre": "test", "ok": true, "resumen": "backtest: 444 passed, 1 skipped (56 archivos); radar-core: 192 passed (31 archivos); dashboard: 65 passed (22 archivos); sin fallos" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1047 pass, 0 fail, 27 skipped" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check de guardian, ingest, ingest-pushover y redactar: código 0, sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (38), solo avisos (p. ej. .claude/agents/*.md por encima de 60 líneas)" },
     { "nombre": "spec:check", "ok": true, "resumen": "149 archivos revisados · 0 errores · 1 aviso (README.md:21 cita Spec v1.2.3, vigente 1.2.11)" },
-    { "nombre": "deno:check", "ok": true, "resumen": "deno check (radar-core) código 0, sin salida de error" },
     { "nombre": "portabilidad:check", "ok": true, "resumen": "pass 2, fail 0" },
-    { "nombre": "build", "ok": true, "resumen": "apps/dashboard: Compiled successfully; sin variables de gate.entorno (la config no trae la clave)" }
+    { "nombre": "build", "ok": true, "resumen": "apps/dashboard: Compiled successfully; rutas generadas; sin gate.entorno (la clave no existe en la config)" }
   ],
-  "fecha": "2026-12-25T07:40:00Z"
+  "fecha": "2026-12-25T08:00:00Z"
 }
