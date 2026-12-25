@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/paridad/pine.ts",
+      "linea": 28,
+      "detalle": "FILAS_WARMUP = 2000 repite VELAS_WARMUP = 2000 de packages/backtest/src/equivalencia/fixtures.ts:37 (FA-05): dos fuentes para el mismo número. Hoy coinciden y la spec (S5) lo fija; fixtures.ts no está en §4.",
+      "sugerencia": "No cambiar en este bloque salvo que se abra el alcance: exportar VELAS_WARMUP desde fixtures.ts e importarlo en pine.ts (ojo: tocar fixtures.ts cambia la huella de código de la corrida, RO-01)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/paridad/pine.ts",
+      "linea": 209,
+      "detalle": "conHiLo se incrementa siempre junto con exactas (líneas 225-226): son el mismo número en dos variables.",
+      "sugerencia": "Quitar conHiLo y usar exactas en la línea 255."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/paridad/pine.ts",
+      "linea": 87,
+      "detalle": "Si un fixture no es JSON válido, sale el mensaje de JSON.parse sin decir qué archivo es (los demás errores de leerFixture sí lo nombran).",
+      "sugerencia": "Envolver el JSON.parse en try/catch y lanzar new Error(`${nombre} no es JSON válido`), como hace equivalencia/comparar.ts."
+    }
+  ]
+}
