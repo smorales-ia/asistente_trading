@@ -1,0 +1,96 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T00:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "diff de la tarea, escala de severidad, vueltas", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "GitHub Environments · Variables", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-01 · RO-02", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/05-rev-seguridad.json", "seccion": "hallazgos de la vuelta 1 (para contrastar con el disco)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En la vuelta 2 se contrastó cada pendiente del aprobador con el disco y con el diff del commit de la vuelta (f6350ee), no con el informe del constructor.",
+      "firma": "metodo/vuelta-se-verifica-contra-el-diff-del-commit",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "git show f6350ee -- packages/ ':(exclude).fabrica'", "extracto": "+ mkdir -p packages/backtest/fixtures packages/radar-core/fixtures · comentarios de orquestar.ts:8-11, :227-233 y backtest-fixtures.yml:8-10 nombran la subida heredada del paso de datos" },
+        { "comando": "git diff --stat f6350ee HEAD -- ':(exclude).fabrica'", "extracto": "(vacío: ningún cambio de código después del sha del gate)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git show <sha de la vuelta> -- <rutas de código> y comparar con los pendientes de 06-aprobacion.json",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un `mkdir -p` de carpetas vacías antes de `git add -- <carpeta>` no agrega nada al índice: el guardia «sin cambios, verde sin PR» funciona sin ampliar lo que se sube.",
+      "firma": "git/mkdir-antes-de-add-no-suma-archivos",
+      "alcance": "plataforma:github-actions",
+      "evidencia": [
+        { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "linea": 74, "extracto": "mkdir -p packages/backtest/fixtures packages/radar-core/fixtures · git add -- packages/backtest/fixtures packages/radar-core/fixtures · if git diff --cached --quiet; then … exit 0" },
+        { "ruta": "packages/backtest/src/equivalencia/fixtures.ts", "linea": 185, "extracto": "dirCsv = join(raizBacktest, 'fixtures') · dirJson = join(raizRadarCore, 'fixtures') — las mismas dos rutas que el git add; data/ y results/ quedan fuera y además en .gitignore" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "workflow-fixtures.test.ts C10 (orden git add → --cached --quiet → git push)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "`actions: write` para `gh workflow run gate.yml` permite lanzar cualquier workflow del repo; GitHub no tiene alcance más fino, así que la defensa es que ese paso no corra código del proyecto ni reciba inputs.",
+      "sintoma": "backtest-fixtures.yml:43 `actions: write`; el paso con GH_TOKEN (67-93) corre solo git y gh con texto fijo.",
+      "causa_raiz": "El permiso `actions` de GITHUB_TOKEN es por repo, no por workflow.",
+      "solucion": "Hallazgo baja, sin cambio: la spec lo exige (C8) y el paso no ejecuta código del paquete ni toma entradas.",
+      "prevencion": "Cuando un job pida `actions: write`, revisar que el paso que recibe el token no corra `pnpm`/código del proyecto ni interpole `inputs`; si lo hace, separar el `gh workflow run` en su propio paso con su propio `env`.",
+      "firma": "secretos/actions-write-alcance-por-repo",
+      "alcance": "plataforma:github-actions",
+      "evidencia": [
+        { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "linea": 43, "extracto": "actions: write # lanzar gate.yml sobre la rama" },
+        { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "linea": 93, "extracto": "gh workflow run gate.yml --ref \"$RAMA\" --repo \"$GITHUB_REPOSITORY\"" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test del YAML: el paso con `actions: write` en su job y GH_TOKEN en env no contiene `pnpm ` ni `${{ inputs` en su run",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Las órdenes hijas que la subórden invoca con la clave del service role se revisaron una por una: `correr` solo abre conexión en `prueba`, `fixtures` hace un GET y ningún error lleva la clave ni el cuerpo del servicio.",
+      "firma": "tests/dobles-no-prueban-ordenes-hijas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-01", "RF-14"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/matriz/correr.ts", "linea": 177, "extracto": "if (bloque === 'prueba') { const c = conexionDesdeEntorno(o.env, o.fetch)" },
+        { "ruta": "packages/backtest/src/equivalencia/fixtures.ts", "linea": 166, "extracto": "if (!r.ok) return fallo(`la base respondió ${r.status} al leer combinaciones`) … catch { return fallo('no se pudo leer combinaciones en la base') }" },
+        { "ruta": "packages/backtest/src/corrida/supabase.ts", "linea": 3, "extracto": "Ningún error lleva la clave ni el cuerpo de una respuesta del servicio (RNF-06): solo la operación y el código HTTP." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE \"PATCH|POST|DELETE|/rpc/\" en cada archivo que cli.ts enruta para verificar-datos, velas, correr y fixtures",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

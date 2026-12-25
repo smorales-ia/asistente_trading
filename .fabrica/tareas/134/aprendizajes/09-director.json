@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukAbF8CwViASsRC7TtZ",
+  "fecha": "2026-12-25T00:37:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 51,
+    "relanzados": [
+      { "agente": "redactor-spec", "motivo": "avanzar rechazó 01-spec.md por FA-137: C10 nombraba «git diff» sin exclusión de .fabrica; se relanzó con «Reintento: ya cambiaste 01-spec.md…» y el mensaje RECHAZADO" }
+    ],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "El chequeo FA-137 de avanzar spec marca «git diff» también cuando es un texto que el test busca dentro de un YAML, no un comando del auditor; cuesta un relanzamiento del redactor-spec.",
+      "firma": "spec/fa137-git-diff-en-contenido",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-137"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 134 spec ok", "extracto": "RECHAZADO: 01-spec.md · C10: «git diff --cached --quiet» — «git diff» mostraría también los informes de .fabrica/tareas/" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Un workflow nuevo del producto se entrega como plantilla en packages/<pkg>/ci/ con test de copia idéntica; así la tarea no se bloquea por .github/ y la copia queda como pendiente de Sergio en el PR.",
+      "firma": "workflow/plantilla-ci-copia-manual",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-02"],
+      "fuga": false,
+      "evidencia": [{ "comando": "alcance.mjs verificar 134", "extracto": "CE1 OK · CE2 OK · CE3 OK" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

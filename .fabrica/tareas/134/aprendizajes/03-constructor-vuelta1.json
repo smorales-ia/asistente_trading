@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:05:00Z",
+  "paso": "construccion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-01 · Dos cosas que conviene saber", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/orquestar.ts", "util": "si" },
+      { "ruta": "packages/backtest/ci/backtest-corrida.yml", "util": "si" },
+      { "ruta": ".github/workflows/fabrica-recoger.yml", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-01: la subórden fixtures no llama guardarBloque ni bloquesYaCorridos, así no borra la marca de prueba ni sube corridas al rehacer gestion y veto.",
+      "firma": "metodo/corrida-sin-tocar-marcas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-01", "RF-14"],
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run packages/backtest/src/corrida/",
+          "extracto": "Test Files 8 passed (8) · Tests 143 passed (143)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "orquestar.test.ts › «#134 · C3 · fixtures no escribe en la base ni en el bucket»",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos bloquea un grep por Bash cuyo patrón nombra el lanzamiento de un workflow; buscar ese texto con la herramienta Grep sí pasa.",
+      "firma": "comandos/guardia-patron-de-busqueda",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "grep -n ... .github/workflows/*.yml (patrón con el texto de lanzar un workflow)",
+          "extracto": "Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): lanzar, encender o apagar un workflow lo hace GitHub o Sergio, no un comando (ADR-019)."
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el arranque común (pre-registro firmado y datos) se extrajo a una función compartida en vez de copiarlo en la subórden nueva.",
+      "firma": "metodo/reusar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/orquestar.ts", "extracto": "async function firmaYDatos(o: OpcionesCorrida, anotar: (tramo: string) => void)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

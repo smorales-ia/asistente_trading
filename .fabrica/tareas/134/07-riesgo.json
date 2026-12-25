@@ -1,0 +1,19 @@
+{
+  "nivel": "medio",
+  "motivos": [
+    "juicio: packages/backtest/ci/backtest-fixtures.yml — medio (sube desde bajo) — plantilla de un workflow con contents: write, pull-requests: write y actions: write, que recibe SUPABASE_SECRET_KEY del environment dev y empuja con el token del workflow; el gate solo prueba su texto (C7-C12), no cómo corre en Actions. Hoy está inerte: se activa recién al copiarlo a .github/workflows/, que es otro PR y sale alto (lo mergea Sergio)",
+    "juicio: packages/backtest/src/corrida/orquestar.ts — medio — subórden nueva `fixtures` que en Actions corre con la clave secreta contra iapro-dev; hereda de prepararDatos una escritura posible al bucket datos-mercado si falta data/manifest.json (no es prd ni irreversible). Cubierta por los tests «#134 · C1»…«#134 · C6» con dobles, sin red",
+    "juicio: sin descartes del aprobador (06-aprobacion.json · descartes = []); los dos hallazgos abiertos son baja (Re-run jobs repite GITHUB_RUN_ID; actions: write más amplio que gate.yml). Ningún archivo fuera de .fabrica/tareas/134/ cambió después del sha del gate (f6350ee)"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 162,
+    "lineas_fabrica": 1261,
+    "lineas_tests": 278,
+    "archivos": 29,
+    "confirmacion": null
+  }
+}
