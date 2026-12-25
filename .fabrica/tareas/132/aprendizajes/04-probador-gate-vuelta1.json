@@ -3,18 +3,15 @@
   "issue": 132,
   "agente": "probador-gate",
   "modelo": "claude-haiku-5-5",
-  "fecha": "2026-12-25T06:12:31Z",
+  "fecha": "2026-12-25T07:06:09Z",
   "paso": "gate",
   "vuelta": 1,
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril de la tarea; Contrato 04-gate", "util": "si" },
-      { "ruta": "CLAUDE.md", "seccion": "Comandos, tests y dependencias", "util": "si" },
-      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
-      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138, FA-141)", "util": "si" },
-      { "ruta": ".github/workflows/gate.yml", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
-      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "§5 criterios y tests del cambio", "util": "si" }
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-131, FA-138, FA-46, FA-135", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "entorno y comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos y alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-30 · alcance y criterios", "util": "si" }
     ],
     "no_encontrado": []
   },
