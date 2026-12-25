@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 8/10 «IF-02: señales, posiciones, journal, sistema, parámetros»",
-    "desde": "2026-12-25T08:03:56.037Z",
-    "ultima": "2026-12-25T08:03:56.037Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -419,6 +415,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 8/10 «IF-02: señales, posiciones, journal, sistema, parámetros»",
       "fecha": "2026-12-25T08:03:56.037Z",
       "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T08:05:22.399Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
     }
   ],
   "tanda": {
