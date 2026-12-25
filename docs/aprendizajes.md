@@ -466,3 +466,23 @@ contestan bien pero citan la Spec y `docs/brain/INDICE.md` en vez de la skill; B
 y el 25-dic son solo los cambios de versión de la Spec en `spec-mapa.md` e `INDICE.md`, y `main` no los tiene).
 **Prevención futura:** `factory/bateria-en-rama-de-produccion` y `brain/bateria-fuente-esperada-estrecha` suman una
 ocurrencia cada una.
+
+### 2026-12-25 — #49 (RF-18): relanzar la corrida automática; la copia a `.github/` frenó la construcción
+**Contexto:** barrido ligero con la tarea #49 (el bloque de la corrida manual pasa a opcional en
+`packages/backtest/ci/backtest-corrida.yml`; PR 140, ya en `dev`). `recolectar-senales.mjs tarea 49`: 1 vuelta, gate
+verde, 2 hallazgos bajos, riesgo alto, auditoría PASA, 54 min, sin relanzamientos, 16 ítems, 1 fuga y 1 lectura sin
+encontrar. Se saltaron `00-recepcion.json`, `01-redactor-spec.json` (un resumen pasa de 200 caracteres) y
+`04-probador-gate-vuelta1.json` (sin ítems).
+**Inconveniente:** (1) como `.github/workflows/backtest-corrida.yml` ya existe, el caso C26 de `workflow.test.ts`
+(copia idéntica) quedó rojo y la construcción cerró BLOQUEADA hasta que una sesión hizo la copia con tu OK; (2) ese OK
+quedó solo como texto en `estado.json`: ni el revisor de seguridad ni el auditor ciego pudieron verlo en GitHub ni en
+el commit de la copia; (3) el revisor de seguridad usó `sed` para filtrar una salida y el candado lo bloqueó (FA-135);
+(4) la verificación CE3 imprime «sin errores» pegado a un aviso de tamaño y se lee como error.
+**Causa raíz:** (1) la fábrica no escribe `.github/` y el test de copia no tiene un modo «copia pendiente»; (2) el
+desbloqueo anota el arreglo pero no pide dónde está el OK; (3) regla de la fábrica que ya existía y no se aplicó;
+(4) el formato de salida de `alcance.mjs`.
+**Solución aplicada:** la copia la hizo una sesión (commit de la rama de #49) y `cmp` de las dos copias dio 0; el
+revisor cambió `sed` por `--format` de git; el aprobador dejó las dos bajas como deuda.
+**Prevención futura:** `tests/input-opcional-valor-vacio`, `factory/desbloqueo-ok-sin-enlace` y
+`factory/alcance-ce3-avisos-mezclados` van a la fábrica por el buzón; `factory/candado-github-fuente-en-paquete` suma
+su tercera tarea y el aviso de C26 va como propuesta de índice (carril reglas).

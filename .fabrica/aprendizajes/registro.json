@@ -10,7 +10,8 @@
     32,
     46,
     69,
-    134
+    134,
+    49
   ],
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
@@ -71,7 +72,8 @@
         "corrida/invalidar-dependientes",
         "backtest/fixtures-sin-escribir-bucket",
         "metodo/corrida-sin-tocar-marcas",
-        "tests/orden-sin-escrituras"
+        "tests/orden-sin-escrituras",
+        "factory/huella-codigo-corrida"
       ],
       "ocurrencias": [
         {
@@ -90,13 +92,18 @@
           "issue": 134,
           "fecha": "2026-12-25",
           "fuga": false
+        },
+        {
+          "issue": 49,
+          "fecha": "2026-12-25",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [
         "packages/backtest/src/corrida"
       ],
-      "nota": "#134: regla aplicada (la subórden fixtures no guarda ni borra marcas); lo verifica orquestar.test.ts › «#134 · C3»."
+      "nota": "#134: regla aplicada (la subórden fixtures no guarda ni borra marcas); lo verifica orquestar.test.ts › «#134 · C3». #49: regla aplicada (el arreglo quedó en el YAML de ci/ para no cambiar huella_codigo)."
     },
     "fabrica/ro-03": {
       "alcance": "factory",
@@ -213,7 +220,7 @@
       "destino_actual": "FA-48 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
       "alias": [
         "factory/vuelta-medir-antes-de-tocar",
@@ -222,7 +229,8 @@
         "metodo/premisa-medida",
         "metodo/premisa-medida-cambio-minimo",
         "metodo/premisa-usos-compartidos",
-        "recepcion/archivos-probables-vs-spec"
+        "recepcion/archivos-probables-vs-spec",
+        "metodo/auditor-criterio-ya-pasa"
       ],
       "ocurrencias": [
         {
@@ -248,6 +256,11 @@
         {
           "issue": 31,
           "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 49,
+          "fecha": "2026-12-25",
           "fuga": false
         }
       ],
@@ -1332,7 +1345,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
       "alias": [
         "candado/log-fuera-de-04",
@@ -1343,7 +1356,8 @@
         "factory/candado-comando-compuesto-script-fabrica",
         "factory/candado-scratchpad",
         "factory/comandos-log-fuera-del-repo",
-        "factory/verifica-del-auditor-vs-hooks"
+        "factory/verifica-del-auditor-vs-hooks",
+        "factory/candado-sed-filtro"
       ],
       "ocurrencias": [
         {
@@ -1355,12 +1369,18 @@
           "issue": 32,
           "fecha": "2026-12-05",
           "fuga": false
+        },
+        {
+          "issue": 49,
+          "fecha": "2026-12-25",
+          "fuga": true
         }
       ],
-      "fugas": 0,
+      "fugas": 1,
       "carpetas": [],
       "escalon": "enviada",
-      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "#49: fuga de FA-135 (un revisor usó sed para filtrar y el candado leyó «]*» como ruta). Ya enviada: solo suma."
     },
     "entorno/node-strip-types-workspace": {
       "alcance": "plataforma:node",
@@ -3297,7 +3317,9 @@
       "guarda": null,
       "alias": [
         "factory/workflow-producto-fuera-de-github",
-        "workflow/plantilla-ci-copia-manual"
+        "workflow/plantilla-ci-copia-manual",
+        "factory/copia-workflow-producto",
+        "spec/workflow-copia-github"
       ],
       "ocurrencias": [
         {
@@ -3309,13 +3331,18 @@
           "issue": 134,
           "fecha": "2026-12-25",
           "fuga": false
+        },
+        {
+          "issue": 49,
+          "fecha": "2026-12-25",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
       "destino_actual": "captura",
-      "nota": "#134: segunda tarea (plantilla packages/backtest/ci/backtest-fixtures.yml con test de copia idéntica). Sin costo y sin síntoma, causa ni prevención en las capturas: no viaja al buzón todavía."
+      "nota": "#134: segunda tarea (plantilla packages/backtest/ci/backtest-fixtures.yml con test de copia idéntica). Sin costo y sin síntoma, causa ni prevención en las capturas: no viaja al buzón todavía. #49: tercera tarea; con .github/workflows/backtest-corrida.yml ya copiado, el caso C26 de workflow.test.ts quedó rojo y la construcción cerró BLOQUEADA hasta que una sesión con el OK de Sergio hizo la copia. Las capturas válidas la marcan proyecto, sin síntoma, causa ni prevención (esas vienen solo en 01-redactor-spec.json, inválida): no viaja al buzón; el aviso del índice va como propuesta del carril reglas."
     },
     "ci/outputs-de-paso-saltado": {
       "alcance": "plataforma:github-actions",
@@ -3402,10 +3429,11 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
       "alias": [
-        "factory/gate-sha-vigente"
+        "factory/gate-sha-vigente",
+        "factory/aprobacion-gate-sha-vigente"
       ],
       "ocurrencias": [
         {
@@ -3421,6 +3449,11 @@
         {
           "issue": 31,
           "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 49,
+          "fecha": "2026-12-25",
           "fuga": false
         }
       ],
@@ -3849,19 +3882,26 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-25",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "pr/desbloqueada-reusa-borrador"
+      ],
       "ocurrencias": [
         {
           "issue": 31,
           "fecha": "2026-12-05",
           "fuga": false
+        },
+        {
+          "issue": 49,
+          "fecha": "2026-12-25",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
-      "nota": "El PR #33 quedó borrador con el título del bloqueo; se mergeó después. Si vuelve, pedirle al director síntoma, causa y prevención para enviarla.",
+      "nota": "El PR #33 quedó borrador con el título del bloqueo; se mergeó después. Si vuelve, pedirle al director síntoma, causa y prevención para enviarla. #49: segunda tarea (el director reusó el PR borrador 140 y reemplazó su cuerpo). Sigue sin síntoma, causa y prevención: no se envía todavía.",
       "escalon": "captura",
       "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
     },
@@ -5135,18 +5175,100 @@
       "nota": "#134: la Spec (RF-14, línea 288 de v1.2.11) pide 20 operaciones «por estrategia aprobada» y fixtures.ts:118 corta si una combinación trae menos. Que E5 BTC 4h traiga menos es inferido (el dato solo está en el artefacto de la corrida): no se pide decisión hasta que la corrida de fixtures lo confirme.",
       "escalon": "captura",
       "destino_actual": "captura"
+    },
+    "tests/workflow-permisos-por-test": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 49,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · regla aplicada (casos C23 y C25 de workflow.test.ts), sin síntoma ni causa: no se envía"
+    },
+    "tests/input-opcional-valor-vacio": {
+      "alcance": "plataforma:github-actions",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 49,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/desbloqueo-ok-sin-enlace": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [
+        "factory/copia-github-ok-en-commit"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 49,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+    },
+    "factory/alcance-ce3-avisos-mezclados": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-25",
+      "ultima_cita": "2026-12-25",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 49,
+          "fecha": "2026-12-25",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)"
     }
   },
   "lapidas": {},
   "salud": {
     "fecha": "2026-12-25",
-    "ventana_tareas": 8,
-    "vueltas_promedio_aprobador": 1.13,
-    "vueltas_extra_promedio": 0.13,
-    "gates_rojos_por_tarea": 0.38,
+    "ventana_tareas": 9,
+    "vueltas_promedio_aprobador": 1.11,
+    "vueltas_extra_promedio": 0.11,
+    "gates_rojos_por_tarea": 0.33,
     "auditorias_falla": 0,
-    "fugas_30d": 2,
-    "no_encontrado_por_tarea": 10.25,
+    "fugas_30d": 3,
+    "no_encontrado_por_tarea": 9.22,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.818,
@@ -5154,9 +5276,9 @@
       "proyecto": 0.824,
       "fecha": "2026-12-25"
     },
-    "fugas": 6,
+    "fugas": 7,
     "fabrica": {
-      "enviadas": 49,
+      "enviadas": 52,
       "respondidas": 23,
       "fugas_fa": 6
     },
@@ -5186,7 +5308,7 @@
     "flechas": {
       "vueltas_extra_promedio": "↑ peor",
       "gates_rojos_por_tarea": "↓ mejor",
-      "fugas_30d": "=",
+      "fugas_30d": "↑ peor",
       "no_encontrado_por_tarea": "↓ mejor",
       "bateria_ciega": "↓ peor"
     },

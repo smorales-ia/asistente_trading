@@ -1012,6 +1012,82 @@
       ],
       "tarea": 134,
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tests/input-opcional-valor-vacio",
+      "alcance": "plataforma:github-actions",
+      "resumen": "Si un input de workflow_dispatch pasa a required: false, GitHub deja de cortarlo en el formulario: hace falta un test con el valor vacío que afirme que no se toca la red.",
+      "sintoma": "Con `bloque` opcional, `modo=manual` sin bloque llega al job `manual`, que carga la clave secreta de Supabase en `env:`.",
+      "causa_raiz": "GitHub ya no valida el input; la única guarda es la CLI (`bandera()` devuelve null para un valor vacío).",
+      "prevencion": "Cada vez que un input deje de ser obligatorio, pedir un test con el valor vacío que afirme «sin red y sin órdenes».",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/49/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 52
+        },
+        {
+          "ruta": ".fabrica/tareas/49/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 53
+        },
+        {
+          "ruta": ".fabrica/tareas/49/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 55
+        }
+      ],
+      "tarea": 49,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/desbloqueo-ok-sin-enlace",
+      "alcance": "factory",
+      "resumen": "El OK del responsable para un desbloqueo que escribe en .github/ queda solo como texto en estado.json: ni el revisor ni el auditor ciego pueden contrastarlo en GitHub ni en git.",
+      "sintoma": "`estado.json` y `03-construccion.md` citan «OK de Sergio (PR 140)»; el PR 140 es el borrador de la misma tarea, sin comentarios, y el commit de la copia no dice dónde está el OK.",
+      "causa_raiz": "El flujo de desbloqueo anota el arreglo pero no pide un enlace a dónde está el OK; la evidencia queda fuera de lo que el auditor lee.",
+      "prevencion": "Que `estado.mjs desbloquear` acepte y guarde un enlace al OK cuando el arreglo toca `.github/`, `.claude/` o el candado, y que el commit de la copia cite dónde está ese OK.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/49/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 74
+        },
+        {
+          "ruta": ".fabrica/tareas/49/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 76
+        },
+        {
+          "ruta": ".fabrica/tareas/49/aprendizajes/08-auditor-ciego.json",
+          "linea": 64
+        },
+        {
+          "ruta": ".fabrica/tareas/49/aprendizajes/08-auditor-ciego.json",
+          "linea": 66
+        }
+      ],
+      "tarea": 49,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/alcance-ce3-avisos-mezclados",
+      "alcance": "factory",
+      "resumen": "CE3 de alcance.mjs imprime «brain:check sin errores:» pegado a un aviso [tamano]: se lee como error aunque brain:check salga en 0.",
+      "sintoma": "La salida de `alcance.mjs verificar 49` dice «CE3 OK · brain:check sin errores:» seguido de un aviso [tamano] de un agente que no está en el diff.",
+      "causa_raiz": "El verificador pega la última línea de la salida de brain:check al texto «sin errores», sin distinguir aviso de error ni decir que el archivo no está en el diff.",
+      "prevencion": "Que CE3 imprima solo «OK · exit 0» y, si brain:check deja avisos, una línea aparte «avisos (no bloquean): N».",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/49/aprendizajes/08-auditor-ciego.json",
+          "linea": 25
+        },
+        {
+          "ruta": ".fabrica/tareas/49/aprendizajes/08-auditor-ciego.json",
+          "linea": 26
+        },
+        {
+          "ruta": ".fabrica/tareas/49/aprendizajes/08-auditor-ciego.json",
+          "linea": 28
+        }
+      ],
+      "tarea": 49,
+      "version_fabrica": "1.1.15"
     }
   ]
 }
