@@ -3,7 +3,7 @@
   "issue": 49,
   "agente": "constructor",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-25T02:20:00Z",
+  "fecha": "2026-12-25T02:42:00Z",
   "paso": "construccion",
   "lecturas": {
     "archivos": [
@@ -40,7 +40,8 @@
       "alcance": "proyecto",
       "evidencia": [
         { "comando": "pnpm --filter backtest exec vitest run src/corrida/workflow.test.ts src/corrida/orquestar.test.ts", "extracto": "Tests 1 failed | 54 passed (55): C26 · la copia en .github es idéntica" },
-        { "ruta": ".github/workflows/backtest-corrida.yml", "extracto": "Bloqueado por el candado del constructor: está bajo candado (CI, workflows y auto-merge)" }
+        { "ruta": ".github/workflows/backtest-corrida.yml", "extracto": "Bloqueado por el candado del constructor: está bajo candado (CI, workflows y auto-merge)" },
+        { "comando": "pnpm --filter backtest exec vitest run src/corrida/workflow.test.ts src/corrida/orquestar.test.ts", "extracto": "Tras la copia de una sesión con el OK de Sergio (74066fc): Tests 55 passed (55); cmp de las dos copias sale 0 sin salida" }
       ],
       "destino_sugerido": "ninguno",
       "verificable_con_codigo": true,
