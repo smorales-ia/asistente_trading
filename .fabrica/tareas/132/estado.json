@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 8/10 «IF-02: señales, posiciones, journal, sistema, parámetros»",
+    "desde": "2026-12-25T08:03:56.037Z",
+    "ultima": "2026-12-25T08:03:56.037Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -409,6 +413,12 @@
       "resultado": "bloque 8/10 «IF-02: señales, posiciones, journal, sistema, parámetros»: empieza",
       "fecha": "2026-12-25T08:03:40.760Z",
       "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 8/10 «IF-02: señales, posiciones, journal, sistema, parámetros»",
+      "fecha": "2026-12-25T08:03:56.037Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
     }
   ],
   "tanda": {
@@ -649,7 +659,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "ee4a81ccd6110453818b8e64f060aa52be4f7a0b",
         "archivos": [
           "packages/backtest/src/cli.ts",
           "packages/backtest/src/redactor/evaluar.test.ts",
