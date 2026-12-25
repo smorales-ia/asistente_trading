@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T12:00:00Z",
+  "paso": "revision",
+  "issue": 132,
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una Server Action pasada directa a useActionState no atrapa el fallo de red: el try/catch del servidor no corre y la pantalla se cae en vez de mostrar el mensaje canónico.",
+      "sintoma": "Sin red, «Publicar versión» reemplaza la pantalla por el error por defecto de Next.",
+      "causa_raiz": "El rechazo de la llamada ocurre en el cliente y useActionState lo relanza al pintar; no hay error.tsx.",
+      "solucion": "Envolver la acción en el cliente con try/catch que devuelva el estado de error canónico.",
+      "prevencion": "Al corregir este patrón en un formulario, buscar todos los useActionState del bloque.",
+      "firma": "ui/fallo-de-red-en-server-action-sin-atrapar",
+      "alcance": "plataforma:nextjs",
+      "reglas_relacionadas": ["RF-36"],
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/formulario-parametros.tsx", "linea": 134 }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba del componente con la acción que rechaza: debe mostrar el mensaje canónico.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-ux-02",
+      "tipo": "leccion",
+      "resumen": "El candado del revisor-ux bloquea un comando que escribe un arnés en el scratchpad si la ruta va en una variable; la vuelta 3 se revisó solo leyendo el código.",
+      "sintoma": "«$S/medir4.mjs está fuera de lo que revisor-ux puede escribir».",
+      "causa_raiz": "El candado no resuelve la variable; además el agente solo debe usar Bash para leer.",
+      "solucion": "No rodear el bloqueo y declarar como no medido lo que dependía del arnés.",
+      "prevencion": "Si la revisión de UX necesita medir en navegador, la fábrica debe decirlo y abrirle esa escritura.",
+      "firma": "factory/revisor-sin-arnes-de-navegador",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "escribir medir4.mjs en el scratchpad con la ruta en $S", "extracto": "Bloqueado por el candado de revisor-ux (.claude/hooks/candado.mjs): «$S/medir4.mjs» está fuera de lo que revisor-ux puede escribir" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

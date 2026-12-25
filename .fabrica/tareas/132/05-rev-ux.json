@@ -1,68 +1,47 @@
 {
   "revisor": "ux",
-  "veredicto": "bloqueante",
+  "veredicto": "cambios",
   "hallazgos": [
-    {
-      "severidad": "alta",
-      "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
-      "linea": 203,
-      "detalle": "Regla D no funciona en «Ejecuté» / «Ignoré» (RF-32). `setUltima` se llama dentro de la acción del formulario, que es una transición: React no lo pinta hasta que la acción termina. Medido en Chromium con el componente real y la acción simulada: en el primer envío los dos botones siguen activos, sin Loader2 ni «Guardando…», y un segundo clic manda una segunda llamada a `decidir_senal` (llamadas=2). En el envío siguiente «Guardando…» sale en el botón de la decisión anterior (se pulsó «Ignoré» y lo mostró «Ejecuté»). Los tests no lo ven porque pintan la vista con `enVuelo` puesto a mano.",
-      "sugerencia": "Marcar la decisión en vuelo con `useOptimistic` (`const [enVuelo, setEnVuelo] = useOptimistic<DecisionSenal | null>(null)` y `setEnVuelo(...)` dentro de `alEjecutar` / `alIgnorar`), que sí se pinta durante la acción. Deshabilitar además botones y campos con `pendiente`, no solo con `enVuelo`. Agregar una prueba de `TarjetaSenal` (no solo de la vista) con la acción sin resolver."
-    },
-    {
-      "severidad": "alta",
-      "archivo": "apps/dashboard/components/radar/formulario-cierre.tsx",
-      "linea": 113,
-      "detalle": "Al registrar un cierre con éxito no sale ningún aviso. `revalidatePath` saca la fila en el mismo pintado en que llega el resultado, el formulario se desmonta y el `useEffect` del toast no corre. Medido en Chromium: con error sale el toast, con éxito la lista de toasts queda vacía. La posición desaparece sin decir qué pasó, tras una acción que no se puede deshacer (RF-33: «si sale bien, revalida y avisa por toast»).",
-      "sugerencia": "Lanzar el toast dentro de la función que se pasa a `useActionState` (esperar `cerrarPosicion` y ahí llamar `toast.success('Registramos el cierre de la posición.')` o `toast.error(...)`), como ya hace `boton-reintentar.tsx`."
-    },
-    {
-      "severidad": "media",
-      "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
-      "linea": 188,
-      "detalle": "Mismo riesgo en la señal (inferido, no medido): el toast de éxito vive en un `useEffect` de la tarjeta. Si el cambio de Realtime pasa la señal al historial antes de que responda la Server Action, la tarjeta se desmonta y «Registramos la señal como ejecutada.» o «Registramos la señal como ignorada.» no salen.",
-      "sugerencia": "Igual que en el cierre: lanzar el toast dentro de la función de la acción, no en un efecto del componente que puede desaparecer."
-    },
-    {
-      "severidad": "media",
-      "archivo": "apps/dashboard/components/radar/formulario-cierre.tsx",
-      "linea": 53,
-      "detalle": "Con `<form action={...}>`, React 19 reinicia el formulario al terminar la acción, también si falló. Medido en Chromium: tras el mensaje canónico, precio y motivo quedan vacíos, así que hay que escribir de nuevo los datos del cierre para «intentar nuevamente». «Precio real» y «Motivo» de la tarjeta de señal usan el mismo mecanismo con campos no controlados (`tarjeta-senal.tsx` líneas 131 y 158).",
-      "sugerencia": "Enviar con `onSubmit` (`preventDefault` y `startTransition(() => accion(new FormData(e.currentTarget)))`, leyendo el FormData antes de la transición) o dejar los campos controlados."
-    },
     {
       "severidad": "media",
       "archivo": "apps/dashboard/components/radar/formulario-parametros.tsx",
-      "linea": 102,
-      "detalle": "El mismo reinicio desmarca la casilla «Emergencia» aunque el estado del componente siga en verdadero. Medido en Chromium: tras un error la casilla se ve desmarcada y el segundo envío viaja sin `emergencia` (envíos: «on», null). El reintento de una publicación de emergencia se manda como una normal y la base la rechaza si ya hubo versión en el mes.",
-      "sugerencia": "Enviar con `onSubmit` + `startTransition` (sin reinicio automático), para que lo que se ve y lo que se envía sean lo mismo."
+      "linea": 134,
+      "detalle": "Con un fallo de red al pulsar «Publicar versión», la Server Action rechaza en el navegador y `useActionState(publicarVersion, …)` relanza el error al pintar. El `try/catch` de `publicarVersion` corre en el servidor y no lo ve, y no hay `error.tsx` bajo `app/`: el usuario pierde el formulario y el borrador y ve la pantalla de error por defecto de Next, no el mensaje canónico. La tarjeta de señal, el cierre y «Reintentar notificación» ya atrapan este caso. Ya estaba así en las vueltas anteriores y no lo reporté entonces. Inferido del código, no medido en el navegador.",
+      "sugerencia": "Envolver la acción como en `formulario-cierre.tsx`: `useActionState(async (previo: EstadoPublicar, datos: FormData): Promise<EstadoPublicar> => { try { return await publicarVersion(previo, datos) } catch { return { estado: 'error', mensaje: MENSAJE_ERROR } } }, { estado: 'inicial' })`. El efecto que ya existe muestra «No pudimos completar la acción. Intenta nuevamente en unos segundos.» en el toast y en el Alert."
     },
     {
       "severidad": "baja",
-      "archivo": "apps/dashboard/app/radar/metricas/page.tsx",
-      "linea": 154,
-      "detalle": "Texto pequeño en ámbar `#D97706` sobre blanco: contraste cercano a 3,2:1, bajo el 4,5:1 de AA. Lo mismo en la insignia «Por expirar» (`semaforo-alerta.tsx` línea 16). El icono y el texto están, así que no depende solo del color, y el color es el de la paleta de la Spec §8.1.",
-      "sugerencia": "Dejar el ámbar en el icono y el borde y poner el texto en `text-neutral-900`."
+      "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
+      "linea": 165,
+      "detalle": "Sin `<form action>`, un envío antes de que la página termine de hidratar hace el envío nativo del navegador (GET a la misma ruta): la página se recarga, no se registra nada y los campos quedan en la URL, sin aviso. Pasa igual en `formulario-cierre.tsx` (línea 54) y `formulario-parametros.tsx` (línea 49). La ventana es muy corta.",
+      "sugerencia": "Opcional: `method=\"post\"` en los tres formularios, o dejar el botón deshabilitado hasta que el componente esté montado."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/semaforo-alerta.tsx",
+      "linea": 16,
+      "detalle": "La insignia ámbar («Por expirar») sigue con texto pequeño `#D97706` sobre blanco, cerca de 3,2:1, bajo el 4,5:1 de AA. Lleva texto, así que no depende solo del color.",
+      "sugerencia": "Dejar el ámbar en el borde y el icono y poner el texto en `text-neutral-900`, como quedó en Métricas."
     },
     {
       "severidad": "baja",
       "archivo": "apps/dashboard/components/radar/formulario-parametros.tsx",
       "linea": 48,
-      "detalle": "«Publicar versión» cambia los parámetros con un clic y gasta el cambio del mes, sin paso de confirmación (también con «Sin cambios frente a la vigente.»). La spec no lo pide y el diff se ve antes de publicar.",
+      "detalle": "«Publicar versión» cambia los parámetros con un clic y gasta el cambio del mes, sin confirmación. La spec no la pide y el diff se ve antes de publicar.",
       "sugerencia": "Para Sergio, si quiere confirmación: «Vas a publicar una versión nueva de los parámetros. ¿Confirmas?»"
     },
     {
       "severidad": "baja",
       "archivo": "apps/dashboard/app/radar/acciones.ts",
       "linea": 34,
-      "detalle": "Los rechazos de negocio (señal vencida, límite de posiciones, una versión al mes) muestran «No pudimos completar la acción. Intenta nuevamente en unos segundos.»: no dice qué pasó y reintentar no sirve. Es lo que fija la spec; no se cambia sin decisión de Sergio.",
+      "detalle": "Los rechazos de negocio (señal vencida, límite de posiciones, una versión al mes) muestran el mensaje canónico: no dice qué pasó y reintentar no sirve. Es lo que fija la spec; no se cambia sin decisión de Sergio.",
       "sugerencia": "Pregunta para Sergio. Ejemplos: «Esta señal ya venció.», «Ya tienes el máximo de posiciones abiertas.», «Ya publicaste una versión este mes. Marca «Emergencia» y escribe el motivo.»"
     },
     {
       "severidad": "baja",
       "archivo": "apps/dashboard/components/radar/tabla-posiciones.tsx",
       "linea": 100,
-      "detalle": "Con varias filas, todos los desplegables se llaman «Cerré» (y en Sistema todos los botones «Reintentar notificación»): con lector de pantalla no se distingue a cuál corresponden. Además el menú no marca la pantalla actual y `/radar/**` no tiene estado de carga al cambiar de pantalla.",
+      "detalle": "Con varias filas, todos los desplegables se llaman «Cerré» (y en Sistema todos los botones «Reintentar notificación»): con lector de pantalla no se distingue a cuál corresponden. El menú no marca la pantalla actual y `/radar/**` no tiene estado de carga al cambiar de pantalla.",
       "sugerencia": "`aria-label` con el activo («Cerré la posición de <activo>»), `aria-current=\"page\"` en el menú y un `app/radar/loading.tsx` con «Cargando…»."
     }
   ]
