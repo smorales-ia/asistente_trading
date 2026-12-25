@@ -6,11 +6,7 @@
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · desbloqueada: copiado packages/backtest/ci/backtest-corrida.yml sobre .github/workflows/backtest-corrida.yml en esta rama, con el OK de Sergio (PR 140): la copia es idéntica y «C26» ya no falla",
-    "desde": "2026-12-25T02:38:31.835Z",
-    "ultima": "2026-12-25T02:38:31.835Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -47,6 +43,12 @@
       "resultado": "desbloqueada: copiado packages/backtest/ci/backtest-corrida.yml sobre .github/workflows/backtest-corrida.yml en esta rama, con el OK de Sergio (PR 140): la copia es idéntica y «C26» ya no falla",
       "fecha": "2026-12-25T02:38:31.835Z",
       "sesion": "cse_012gisQKrXH5b1t8h4vEAkxX"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T02:40:24.609Z",
+      "sesion": "cse_019NUuk92StDKsFfkT1tNgRJ"
     }
   ],
   "issue_huella": "5acc41d064f48a59",
