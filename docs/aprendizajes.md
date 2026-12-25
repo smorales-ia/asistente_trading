@@ -453,3 +453,16 @@ el buzón; `tests/dobles-no-prueban-ordenes-hijas` y `comentario/promete-mas-que
 a RO si se repiten); `factory/riesgo-workflow-fuera-de-github` espera tu clic en el issue #42; qué bloque necesita a
 cuál y cuáles órdenes escriben en la base van como propuesta de índice para `docs/brain/reglas/corrida.md`. Pendiente
 tuyo: copiar la plantilla a `.github/workflows/` y lanzar la corrida de fixtures.
+
+### 2026-12-25 — La batería baja a 0,818 y otra vez se respondió con la copia de `main`
+**Contexto:** barrido completo del bibliotecario con la batería del 25-dic (`.fabrica/metricas/bateria-2026-12-25.json`).
+**Inconveniente:** el puntaje bajó de 0,864 a 0,818 (fábrica 0,8 · proyecto 0,824): fallan BC-02, BC-08, BC-11 y BC-12;
+pasan BC-05 y BC-28, que ayer fallaban. La batería trae 22 preguntas (la de `dev` tiene 24) y las respuestas citan
+la Spec v1.2.1, que es la que nombra el `CLAUDE.md` de `main`.
+**Causa raíz:** el respondedor volvió a correr sobre `main` (58c0098, sin cambios del brain desde el 12-dic), así que
+la caída no la causó un cambio del brain: es variación del respondedor con fuentes esperadas estrechas. BC-02 y BC-11
+contestan bien pero citan la Spec y `docs/brain/INDICE.md` en vez de la skill; BC-12 omite la palabra «fixtures».
+**Solución aplicada:** el puntaje se guardó tal cual y no se propone revertir nada (los commits del brain entre el 24
+y el 25-dic son solo los cambios de versión de la Spec en `spec-mapa.md` e `INDICE.md`, y `main` no los tiene).
+**Prevención futura:** `factory/bateria-en-rama-de-produccion` y `brain/bateria-fuente-esperada-estrecha` suman una
+ocurrencia cada una.
