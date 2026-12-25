@@ -1,11 +1,14 @@
-# Construcción · tarea 132 · bloque 8/10 (RF-32 a RF-36) · vuelta 1
+# Construcción · tarea 132 · bloque 8/10 (RF-32 a RF-36) · vuelta 2
 Estado: LISTA
 
 Bloque «IF-02: señales, posiciones, journal, sistema, parámetros». Sin commit (lo hace el director).
 
 ## Archivos
+Vuelta 2: solo la primera fila. Las demás son de la vuelta 1 y no cambian.
+
 | Ruta | A/M/D | Qué y por qué |
 |---|---|---|
+| supabase/tests/0013_radar_decidir_senal.test.sql | M | Vuelta 2 · pendiente RF-36 C2: el escenario «sin portafolio» apaga la vigente antes de su insert y la devuelve después de su delete (índice `parametros_una_vigente` de 0022) |
 | supabase/migrations/0020_radar_riesgo_abierto.sql | A | RF-33: vistas `riesgo_abierto` y `riesgo_abierto_total` (`security_invoker`, solo SELECT a authenticated). Número 0020: el correlativo libre (la spec decía 0021, S11) |
 | supabase/tests/0020_radar_riesgo_abierto.test.sql | A | RF-33 C1–C6 (42 pruebas) |
 | supabase/migrations/0021_radar_sistema.sql | A | RF-35: `semaforo_alertas_tv(p_ahora)` (security invoker, regla S2) y `reintentar_notificacion(uuid)` (security definer, `es_dueno()`, llama `avisar_n8n`) |
@@ -48,7 +51,11 @@ Bloque «IF-02: señales, posiciones, journal, sistema, parámetros». Sin commi
 | scripts/n8n/plantillas.ts | M | Solo tipo: `evaluacion?: … \| null \| undefined` en `EntradaCerrar` (ver Desvíos) |
 
 ## Criterios → test que lo cubre
-Vitest corrido con `pnpm exec vitest run` en `apps/dashboard`: **los 28 archivos del candado en verde** (139 de 140 casos del
+**Vuelta 2:** `pnpm exec vitest run` en `apps/dashboard` da **48 archivos y 140 de 140 casos en verde** (el C6 de IF-01 ya
+lo acotó el probador-rojo en `3236c3b`); `pnpm typecheck` verde. pgTAP con stubs (ver «Pendientes»): 0013 65/65 y 0022 34/34.
+El mapeo de abajo es el de la vuelta 1 y no cambia.
+
+Vuelta 1: vitest con `pnpm exec vitest run` en `apps/dashboard`: **los 28 archivos del candado en verde** (139 de 140 casos del
 dashboard; el que falla es de IF-01, ver «Tests que creo mal»). `pnpm typecheck` verde; `pnpm build` del dashboard verde.
 - RF-32 C1, C2 → app/radar/layout.test.tsx · C3, C14, C15 → lib/radar/senales.test.ts · C4, C21 → app/radar/page.test.tsx
   · C5–C11 y C9 (tarjeta) → components/radar/tarjeta-senal.test.tsx · C9 (historial), C13, C16 → senales-en-vivo.test.tsx
@@ -77,9 +84,27 @@ dashboard; el que falla es de IF-01, ver «Tests que creo mal»). `pnpm typechec
   bloque) · `brain:check` 0 errores · `spec:check` 0 errores · `portabilidad:check` sin fallas.
 
 ## Pendientes del aprobador (vuelta 2 o 3)
-- No aplica (vuelta 1).
+- **[probador-rojo] `app/backtest/integracion.test.tsx` · C6 alcanzaba a IF-02** → lo atendió el probador-rojo (test del
+  candado, commit `3236c3b`; yo no lo toqué). Verifiqué: `pnpm exec vitest run app/backtest/integracion.test.tsx` da 5/5;
+  con una línea `// CONTRAPRUEBA x.rpc(` agregada a propósito en `app/backtest/page.tsx`, C6 vuelve a fallar
+  (`AssertionError … not to match /\.(rpc|insert|update|…)/`); quité la línea y vuelve a 5/5 (el archivo quedó igual, `git status` no lo lista).
+- **[RF-36 · C2] `supabase/tests/0013_radar_decidir_senal.test.sql`** → solo el dato del escenario «sin portafolio», sin
+  tocar ninguna aserción: `update public.parametros set vigente = false where vigente;` antes del insert (línea 260) y
+  `update public.parametros set vigente = true where motivo = 'prueba';` después del delete (línea 275). `grep -n "set vigente"`
+  muestra las dos líneas (260 y 275). Corrida en un Postgres 16 desechable, fuera del repo (stubs de roles, `auth`,
+  `storage`, `realtime`, `vault`, `net` y `cron`; las líneas `create extension pg_cron/pg_net` se omiten en la copia; pgTAP
+  mínimo), con las 22 migraciones y la semilla: **0013 → 65/65 ok** · **0022 → 34/34 ok** · contraprueba: el 0013 de `HEAD`
+  (sin el cambio) se corta en la línea 260 con `duplicate key value violates unique constraint "parametros_una_vigente"`.
+  No reemplaza al job `pgtap` del CI.
 
 ## Desvíos
+- **Vuelta 2 · `supabase/tests/0013_radar_decidir_senal.test.sql` (bloque 1, fuera de la §4 de este bloque):** lo pidió el
+  aprobador. Con el índice único parcial `parametros_una_vigente` (0022, RF-36 C2) el escenario «sin portafolio» ya no podía
+  tener dos filas vigentes; se apaga la de partida mientras dura y se devuelve después. Mismo patrón que ya usa
+  `0020_radar_riesgo_abierto.test.sql` (líneas 86 y 95). Va a los pendientes del PR.
+- **Vuelta 2 · `supabase/functions/detectar/deno.lock` sin seguimiento:** ya estaba sin seguimiento en la carpeta de trabajo
+  al empezar esta vuelta (lo genera `pnpm deno:check`; nunca estuvo en ningún commit). Lo borré para que no entre al commit,
+  igual que en la vuelta 2 del bloque 7.
 - **Números de migración (S11 de RF-33, S1 de RF-35 y RF-36):** RF-33 → `0020`, RF-35 → `0021`, RF-36 → `0022` (las
   specs decían 0021, 0021 y 0022; la última en `dev`+rama era 0019). Va también a los pendientes del PR.
 - **`scripts/n8n/plantillas.ts` (fuera de §4):** al importarlo desde el dashboard (RF-32 C6) su tipo `EntradaCerrar`
@@ -104,6 +129,10 @@ dashboard; el que falla es de IF-01, ver «Tests que creo mal»). `pnpm typechec
   de las activas por Realtime.
 
 ## Tests que creo mal (no los toqué: decide el aprobador)
+- **Vuelta 2:** ninguno nuevo. Los dos de la vuelta 1 (abajo) quedaron resueltos: el C6 de IF-01 lo acotó el probador-rojo y
+  el escenario de 0013 lo ajusté yo por pedido del aprobador (ver «Pendientes»).
+
+Vuelta 1:
 - **`apps/dashboard/app/backtest/integracion.test.tsx` › «C6 · la consola entera es de solo lectura»** (IF-01, Tanda 1, ya en
   `dev`): recorre todo `app/`, `components/` y `lib/` del dashboard y prohíbe `.rpc(`. IF-02 necesita `.rpc(` por spec
   (RF-32 C17/C21, RF-33 C14/C21, RF-35 C13, RF-36 C19) en `app/radar/**/acciones.ts`, así que este caso falla. Propongo

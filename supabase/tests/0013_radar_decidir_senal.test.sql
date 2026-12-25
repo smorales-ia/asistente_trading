@@ -256,6 +256,8 @@ select ok(
 delete from public.posiciones;
 
 -- Parámetros vigentes sin `portafolio`: el límite por clúster no se apaga; ejecutar se rechaza (RN-04 · S5).
+-- A lo sumo una fila vigente (índice parametros_una_vigente de 0022): la de partida se apaga mientras dura el escenario.
+update public.parametros set vigente = false where vigente;
 insert into public.parametros (contenido, motivo, vigente, creado_por)
   values ('{"riesgo": {"pct": 1}}', 'prueba sin portafolio', true, 'pgtap');
 insert into public.senales (id, activo_id, lado, estado, entrada, stop, objetivo, pasos, vence_en)
@@ -270,6 +272,7 @@ select is((select count(*)::int from public.posiciones where senal_id = '0000000
           'C12 · un clúster por dirección se rechaza · sin portafolio no se crea posición');
 -- Se quita (como postgres) para que los criterios siguientes usen la fila con clústeres.
 delete from public.parametros where motivo = 'prueba sin portafolio';
+update public.parametros set vigente = true where motivo = 'prueba';
 
 -- ─────────────────────────────── C13 · clúster en dirección contraria se acepta ───────────────────────────────
 -- Escenario A: spx largo abierta; ndx corto (risk_on, dirección contraria).
