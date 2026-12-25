@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T05:14:30Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde va el código compartido entre Edge Functions (cliente PostgREST)",
+        "donde_busco": [".claude/skills/stack-app", ".claude/skills/plataforma-datos", "supabase/functions"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El cliente PostgREST por fetch quedó copiado en dos Edge Functions de la misma tanda: ninguna spec de RF listaba un módulo compartido",
+      "causa_raiz": "Las specs se escriben una por RF y cada una lista solo sus archivos",
+      "prevencion": "En una tanda con varias Edge Functions, la primera spec crea supabase/functions/_shared y las demás lo citan",
+      "firma": "api/cliente-postgrest-copiado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "supabase/functions/guardian/index.ts", "linea": 17, "extracto": "async function pedir(ruta: string, init: RequestInit): Promise<unknown>" },
+        { "ruta": "supabase/functions/detectar/index.ts", "linea": 42, "extracto": "async function pedir(direccion: string, init: RequestInit): Promise<unknown>" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
