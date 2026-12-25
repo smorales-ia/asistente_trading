@@ -53,7 +53,8 @@ export { e1, reglasE1 } from './estrategias/e1.ts'
 export { e2, reglasE2 } from './estrategias/e2.ts'
 export { e3, reglasE3 } from './estrategias/e3.ts'
 export { e4, reglasE4 } from './estrategias/e4.ts'
-export { e5, reglasE5 } from './estrategias/e5.ts'
+export { e5, nivelesE5, reglasE5 } from './estrategias/e5.ts'
+export type { EntradaNivelesE5, NivelesE5 } from './estrategias/e5.ts'
 export type {
   InstrumentoEstrategia,
   ParamsEstrategias,
@@ -63,6 +64,21 @@ export type {
   SeriesE3,
   Timeframe,
 } from './estrategias/tipos.ts'
+
+// Radar (RF-23): la decisión al llegar el aviso de cierre de vela, con el mismo código del backtest (Spec §1.5 regla 2).
+export { detectarSenal, venceEn } from './radar/detectar.ts'
+export type {
+  AvisoRadar,
+  EntradaDetectar,
+  EventoMacroRadar,
+  PosicionRadar,
+  ReglaValidacion,
+  ResultadoDetectar,
+  ResultadoValidacion,
+  SenalDetectada,
+  SenalPendienteRadar,
+  ValidacionDetectar,
+} from './radar/detectar.ts'
 
 // Estadística de una corrida (RF-08 · RN-27): métricas, Monte Carlo con semilla fija (RNF-02).
 export { crearAzar } from './estadistica/azar.ts'

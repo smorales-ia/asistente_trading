@@ -1,0 +1,134 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T04:20:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Contratos que fijan los tests · Avisos para el constructor", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "decidir · cartera", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/entrada.ts", "seccion": "armarInstrumento", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿De dónde saca detectar la clase y el tope de stop de un activo, si ni activos ni parametros los guardan?",
+        "donde_busco": ["supabase/migrations/0002_backtest.sql", "packages/backtest/config/params.yaml", ".fabrica/tareas/132/01-spec.md"],
+        "respuesta_hallada_en": "Spec §5.1 RN-07 (tope por clase) y RN-12/RN-14 (clase de cada activo); se dejó como tabla en procesar.ts y nota para INT-1 (P8)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "`deno check <archivo>` desde la raíz de un monorepo pnpm, sin --config, reescribe package.json: agrega «workspaces» copiado de pnpm-workspace.yaml.",
+      "sintoma": "Después de `pnpm exec deno check scripts/tv-sim.ts`, git status mostró package.json modificado con \"workspaces\": [\"packages/*\", \"apps/*\"].",
+      "causa_raiz": "Deno 2.9 no lee pnpm-workspace.yaml y migra su configuración a package.json al resolver tipos npm (aquí @types/node).",
+      "solucion": "Deshacer el cambio de package.json con Edit y no commitearlo; para las Edge Functions, `deno check --config <f>/deno.json` no lo hace.",
+      "prevencion": "Después de cualquier `deno check` o `deno run` en la raíz, revisar `git status --short package.json` antes de commitear.",
+      "firma": "deno/migra-workspace-package-json",
+      "evidencia": [
+        { "comando": "pnpm exec deno check scripts/tv-sim.ts", "extracto": "hint: Migrated its workspace configuration into /home/user/asistente_trading/package.json. Run the command again." },
+        { "comando": "git diff package.json", "extracto": "+  \"workspaces\": [\"packages/*\", \"apps/*\"]" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/reglas/comandos.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git status --short package.json vacío después de deno check",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:deno"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "`deno check` de una función con imports npm: crea un deno.lock junto a su deno.json; en una tarea con §4 cerrado eso rompe CE1. `\"lock\": false` en el deno.json lo evita.",
+      "sintoma": "git status mostró supabase/functions/ingest/deno.lock sin seguimiento tras `pnpm deno:check`.",
+      "causa_raiz": "Deno 2 escribe el lockfile por defecto al resolver `npm:` desde un deno.json.",
+      "solucion": "\"lock\": false en supabase/functions/ingest/deno.json y borrar el deno.lock generado; la versión queda fijada en el especificador npm:…@2.119.2.",
+      "prevencion": "Toda spec que cree un deno.json con imports npm decide en §4 si el deno.lock entra o no.",
+      "firma": "deno/lockfile-fuera-de-alcance",
+      "evidencia": [
+        { "ruta": "supabase/functions/ingest/deno.json", "extracto": "\"lock\": false" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git status --untracked-files=all | grep deno.lock vacío tras pnpm deno:check",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:deno"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: detectar no reescribe fórmulas; saca nivelesE5 de la señal de E5 y reutiliza escalera, tamaño y portafolio de radar-core en el orden de decidir.",
+      "firma": "metodo/reutilizar-radar-core",
+      "reglas_relacionadas": ["ADR-002", "RF-23"],
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/estrategias/e5.ts", "extracto": "const n5 = nivelesE5({ direccion, hi: largo ? v.high : piso, lo: largo ? techo : v.low, ... })" },
+        { "comando": "pnpm --filter radar-core exec vitest run", "extracto": "Tests 175 passed (175)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RNF-04: el mensaje de error de JSON.parse, fetch, PostgREST o net.http_post no va a un log, a jobs_runs ni a la respuesta: puede traer el secreto k.",
+      "firma": "secretos/no-copiar-mensaje-de-error",
+      "reglas_relacionadas": ["RF-21", "RF-38"],
+      "evidencia": [
+        { "ruta": "scripts/tv-sim.ts", "extracto": "// Sin el mensaje de JSON.parse: trae un trozo del archivo, que puede tener un k." },
+        { "comando": "node --test scripts/producto/tv-sim.check.mjs", "extracto": "ok 13 - C13 · el secreto nunca se escribe" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: todos los archivos con Write/Edit; package.json se restauró con Edit cuando el candado negó `git checkout`. Un permiso negado no se reintenta por otra vía (FA-141).",
+      "firma": "comandos/editar-con-edit",
+      "evidencia": [
+        { "comando": "git checkout -- package.json", "extracto": "Bloqueado por el candado del constructor: «git checkout» reescribe archivos en bloque" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-06",
+      "tipo": "leccion",
+      "resumen": "Sin Docker ni pg_net, Vault o pgTAP, una migración con trigger pg_net se mide en un Postgres desechable con vault y net simulados (tabla y función SQL).",
+      "sintoma": "El pgTAP de 0015 quedaba NO VERIFICABLE en la nube.",
+      "causa_raiz": "El Postgres 16 de la sesión no trae pgtap, pg_net ni supabase_vault.",
+      "solucion": "initdb en /var/lib/postgresql/<nombre>, stubs de vault y net por stdin, la migración sin su `create extension pg_net` y las consultas de C1–C6.",
+      "prevencion": "Cuando el pgTAP no corre, un humo con stubs antes de cerrar; se informa como humo, no como pgTAP verde.",
+      "firma": "nube/humo-pg-net-stub",
+      "evidencia": [
+        { "comando": "psql -p 5499 (stubs + 0015 + consultas)", "extracto": "C2 | POST | http://host.docker.internal:54321/functions/v1/detectar | Bearer clave-de-prueba-no-real" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    }
+  ]
+}
