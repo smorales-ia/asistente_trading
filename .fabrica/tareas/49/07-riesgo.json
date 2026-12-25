@@ -1,0 +1,28 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: .github/workflows/backtest-corrida.yml — alto — CI, workflows y auto-merge (.github/**)",
+    "juicio: sin subida — el script ya da alto; el diff de código son 2 líneas (required: true → false del input bloque, en packages/backtest/ci/ y en su copia de .github/, idénticas) y 49 de tests",
+    "juicio: packages/backtest/ci/backtest-corrida.yml — bajo — con modo manual y bloque vacío el job manual llega a correr en el environment dev con secretos en env:, pero la CLI sale en 1 antes de tocar la red (orquestar.ts, bandera() devuelve null) y lo cubre «#49 C4 · manual con bloque vacío no hace nada»; permisos, environments, if de jobs y secretos sin cambios (C23, C25 verdes)",
+    "juicio: sin migraciones, Edge Functions, n8n, config pre-registrada (packages/backtest/config/**) ni código .ts de producción en el diff; la secuencia y la firma de RN-25 no cambian",
+    "juicio: gate en d2299b4; entre ese commit y HEAD solo cambiaron informes de .fabrica/tareas/49/ (el gate probó el código tal cual); el aprobador no descartó hallazgos",
+    "juicio: el OK de Sergio para la copia a .github/ consta en estado.json y 03-construccion.md, no en un comentario de GitHub (hallazgo baja de revisor-seguridad): que lo confirme al mergear"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": ".github/workflows/backtest-corrida.yml",
+        "nivel": "alto",
+        "regla": "CI, workflows y auto-merge (.github/**)"
+      }
+    ],
+    "lineas": 4,
+    "lineas_fabrica": 861,
+    "lineas_tests": 49,
+    "archivos": 25,
+    "confirmacion": null
+  }
+}
