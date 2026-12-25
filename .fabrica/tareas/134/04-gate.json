@@ -1,16 +1,16 @@
 {
   "ok": true,
-  "sha": "69696638fadb87e8e374bdd72383bd01470c435b",
+  "sha": "f6350eea1e5766727b3406b1615826ca6214f1a1",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc sin errores en apps/dashboard, packages/radar-core y packages/backtest (3 de 4 proyectos del workspace)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en apps/dashboard, packages/radar-core y packages/backtest (3 de 4 proyectos del workspace)" },
     { "nombre": "lint", "ok": true, "resumen": "sin errores; exit 0 (3 de 4 proyectos del workspace)" },
     { "nombre": "test", "ok": true, "resumen": "radar-core 158/158 (27 archivos); dashboard 63/63 (20); backtest 419/419 (51); total 640/640" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1028 pass, 0 fail, 27 skipped de 1055; exit 0 (~299 s)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1028 pass, 0 fail, 27 skipped de 1055; exit 0 (~291 s)" },
     { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: Check sin errores" },
     { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0; AVISOS 38 (tamaño de agentes y enlaces del núcleo de la llave, exceptuados)" },
     { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 3abfde6d0dc8ee5b); 141 archivos, 0 errores, 1 aviso (README cita Spec v1.2.3)" },
     { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test: 2 pass, 0 fail" },
     { "nombre": "build", "ok": true, "resumen": "next build 16.2.12 compiló; rutas generadas sin error (apps/dashboard)" }
   ],
-  "fecha": "2026-12-25T00:08:22Z"
+  "fecha": "2026-12-25T00:20:55Z"
 }
