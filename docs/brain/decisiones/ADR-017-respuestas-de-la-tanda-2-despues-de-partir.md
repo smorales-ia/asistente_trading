@@ -60,3 +60,18 @@ Sergio. Se descartó porque la mayoría de las respuestas confirma lo que ya se 
   en sus pendientes.
 - Lección de operación: la señal «ya respondí» y las respuestas van en ese orden. Una sesión que ofrece preparar las
   respuestas debe decir, en el mismo mensaje, que la etiqueta se quita después de pegarlas, no antes.
+
+## Actualización (25-dic-2026, con la tanda cerrada)
+
+La tanda cerró con 8 bloques listos y los bloques 5 y 9 PARCIAL. Los puntos 3 y 4 de la decisión decían «se reabre» y
+la fábrica no lo permite: `estado.mjs reabrir` rechaza un bloque que quedó PARCIAL por una spec BLOQUEADA (skill
+`fabrica` §Desbloqueo), porque esa spec no tiene criterios que construir. Los dos bloques se resuelven fuera de la
+tanda y se **anotan** (`estado.mjs reparar`, FA-187):
+
+- **Bloque 9 (RF-39):** los dos workflows entraron con el PR 142. La prueba del contrato
+  (`scripts/producto/supabase-deploy.check.mjs`) y el paso 2 de `docs/brain/supabase.md` van en un PR aparte a `dev`.
+  Con ese PR en `dev` se anota «arreglado: <los dos PR>».
+- **Bloque 5 (RF-28):** se construye como tarea propia (una RF por tarea) sobre `dev`, con el PR de la tanda ya
+  fusionado, usando RN-46 y §4.6. Al entrar su PR se anota «arreglado: <PR>».
+
+Lección: un comando de la fábrica que se escribe en una decisión se ensaya antes en una copia de trabajo.
