@@ -1,0 +1,69 @@
+{
+  "revisor": "codigo",
+  "veredicto": "bloqueante",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
+      "linea": 192,
+      "detalle": "Regla D no funciona en «Ejecuté»/«Ignoré» (RF-32 · C8; skill reglas-proyecto §Regla D: una mutación que permita doble envío es bloqueante). `setUltima` se llama dentro de la acción del formulario (`<form action={alEjecutar}>`), que React 19 corre en una transición; queda en el mismo lane que la acción asíncrona de `useActionState` y no se pinta hasta que la acción termina. `pendiente` sí pasa a true al instante, pero `ultima` sigue con el valor anterior: en el primer envío `enVuelo` (línea 203) es null, así que no hay `disabled`, ni Loader2, ni «Guardando…», y un segundo clic encola otra llamada a `decidir_senal`. En envíos posteriores puede marcar el botón equivocado. C8 solo prueba la vista con `enVuelo` puesto a mano, no este cableado. Se arregla sin decisión de producto. Verificado leyendo react-dom 19.2.9 (startHostTransition, entangleAsyncAction, updateReducerImpl), no ejecutado.",
+      "sugerencia": "En `TarjetaSenal`, usar un `useActionState(decidirSenal, …)` por formulario: `const [estE, accE, pendE]` y `const [estI, accI, pendI]`; `enVuelo = pendE ? 'ejecutada' : pendI ? 'ignorada' : null`; pasar `alEjecutar={accE}` y `alIgnorar={accI}`; quitar `ultima`/`setUltima`. Para la prop `estado` de la vista, guardar cuál se envió último en el `onSubmit` de cada formulario (evento normal, fuera de la transición) o mostrar el error si cualquiera de los dos está en 'error'. No cambia la firma de `VistaTarjetaSenal`, así que los tests del candado siguen valiendo."
+    },
+    {
+      "severidad": "media",
+      "archivo": "apps/dashboard/components/radar/formulario-cierre.tsx",
+      "linea": 113,
+      "detalle": "El toast «Registramos el cierre de la posición.» no llega a salir (RF-33 §3: «si sale bien, revalida y avisa por toast»; Regla D). `cerrarPosicion` hace `revalidatePath`, la respuesta trae la tabla ya sin esa posición y `FormularioCierre` se desmonta en el mismo commit que recibe `estado: 'ok'`, así que este `useEffect` no corre. En `tarjeta-senal.tsx:188` pasa lo mismo si el UPDATE de Realtime saca la tarjeta antes de que responda la Server Action. Inferido del código, no ejecutado.",
+      "sugerencia": "Disparar el toast dentro de la función que recibe `useActionState`, no en un efecto, como ya hace `boton-reintentar.tsx`: `useActionState(async (previo, datos) => { const r = await cerrarPosicion(previo, datos); if (r.estado === 'ok') toast.success(EXITO); else if (r.estado === 'error') toast.error(r.mensaje); return r }, { estado: 'inicial' })` y borrar el `useEffect`. Aplicar igual en `TarjetaSenal`. C10 y C18 piden `useActionState`, `toast.success(` y `toast.error(`, que se mantienen."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/formulario-parametros.tsx",
+      "linea": 102,
+      "detalle": "React 19 resetea el `<form action>` al terminar la acción, también cuando falla. La casilla «Emergencia» controlada puede quedar desmarcada en pantalla mientras el estado sigue en true. En `formulario-cierre.tsx` y `tarjeta-senal.tsx` los campos no controlados se vacían tras un error y hay que volver a escribirlos. Inferido.",
+      "sugerencia": "Si se quiere conservar lo escrito tras un error, enviar con `onSubmit` + `preventDefault` + `startTransition(() => accion(new FormData(e.currentTarget)))`, leyendo el FormData antes de que los campos queden `disabled`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/lib/radar/posiciones.ts",
+      "linea": 56,
+      "detalle": "`TEXTO_REGLA` repite los rótulos de `REGLAS` de `scripts/n8n/plantillas.ts:168` con otra capitalización (FA-05, FA-55). La spec RF-33 S5 fija los textos; hoy coinciden.",
+      "sugerencia": "Dejarlo como pendiente para INT-1: exportar `REGLAS` de `plantillas.ts` y capitalizar en la pantalla, o dejar un comentario en los dos lados que nombre al otro."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/tabla-posiciones.tsx",
+      "linea": 27,
+      "detalle": "`formatoPrecio`/`precioLibre` es otro formateador de precios fuera de `lib/formato.ts`, que se declara la única implementación y ya tiene `precio()` y `decimalesDe()`.",
+      "sugerencia": "`const precioLibre = (n: number | null) => precio(n, typeof n === 'number' ? Math.min(5, decimalesDe(n)) : 0)` con los imports de `../../lib/formato`; C10 sigue dando «2.000» y «1.970»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/radar/posiciones/acciones.ts",
+      "linea": 13,
+      "detalle": "La constante `UUID` está copiada igual en tres Server Actions (`app/radar/acciones.ts:17`, `posiciones/acciones.ts:13`, `sistema/acciones.ts:12`) (FA-05).",
+      "sugerencia": "Moverla a `apps/dashboard/lib/utils.ts` (`export const UUID`) e importarla en las tres."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/lib/radar/senales.ts",
+      "linea": 23,
+      "detalle": "Los tipos de fila (`Senal`, `FilaRiesgoAbierto`, `FilaJournal`, etc.) están escritos a mano y se fuerzan con `as unknown as`. La skill plataforma-datos pide tipos generados del esquema; la spec RF-36 §3 NO los excluye. Gana la skill, pero el dashboard ya venía así desde IF-01 y no hay archivo de tipos generado.",
+      "sugerencia": "No cambiar en esta vuelta; anotarlo en los pendientes del PR para una tarea propia (`pnpm supabase gen types`)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/radar/journal/contador.csv/route.ts",
+      "linea": 25,
+      "detalle": "Sin paginar, PostgREST corta en `max_rows = 1000` (`supabase/config.toml:23`): al pasar de 1000 filas, el CSV del contador (y la tabla del journal) quedarían incompletos sin aviso. Hoy está lejos de ese volumen.",
+      "sugerencia": "Anotarlo como pendiente, o leer por tramos con `.range()` hasta recibir menos de 1000 filas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/lib/supabase/servidor.ts",
+      "linea": 55,
+      "detalle": "El comentario de `exigirSesion` dice que es para las páginas de `/backtest/**`; ahora también la usan las de `/radar/**`.",
+      "sugerencia": "Cambiarlo a «Exige sesión en cualquier página de `/backtest/**` y `/radar/**`»."
+    }
+  ]
+}
