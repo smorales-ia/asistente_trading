@@ -19,6 +19,16 @@ export { evaluarPortafolio, LIMITES_PORTAFOLIO, ORDEN_CLUSTERS, permiteDireccion
 export type { EntradaPortafolio, PosicionPortafolio, ResultadoPortafolio } from './motor/portafolio.ts'
 export { DIA_MAX, DIA_SIN_1R, gestionarPosicion, precioBreakEven, VARIANTES_GESTION } from './motor/gestion.ts'
 export type { EntradaGestion, MotivoGestion, SalidaGestion, VarianteGestion, VelaGestion } from './motor/gestion.ts'
+// Guardián en vivo (RF-24): las reglas duras de `gestionarPosicion`, evaluadas al cierre sobre una posición real.
+export { evaluarGuardian, mercadoAbierto } from './motor/guardian.ts'
+export type {
+  AccionGuardian,
+  EntradaGuardian,
+  HorarioMercado,
+  ReglaGuardian,
+  ResultadoGuardian,
+  VelaGuardian,
+} from './motor/guardian.ts'
 export { bloqueaViernes, cabeEnFinDeSemana, esCfd, riesgoAbiertoCfd, vetoMacro } from './motor/vetos.ts'
 export { simular } from './motor/simular.ts'
 // Cierre de una posición real (RF-26): la misma fórmula que `cerrar_posicion()` en Postgres.
