@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "sha": "9e0964147549012a91ac9117c59f21fc7ea7c577",
+  "sha": "e446dac5a744b4772ee6b8f7453c8b90b0386f73",
   "pasos": [
     { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día, 4 proyectos del workspace (exit 0)" },
     { "nombre": "typecheck", "ok": true, "resumen": "tsc sin errores en apps/dashboard, packages/radar-core y packages/backtest (exit 0)" },
@@ -13,5 +13,5 @@
     { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test scripts/producto/portabilidad.check.mjs: 2 pasan, 0 fallan (exit 0)" },
     { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard completo; rutas /backtest/* y /entrar generadas; sin errores (exit 0)" }
   ],
-  "fecha": "2026-12-25T03:22:35Z"
+  "fecha": "2026-12-25T03:43:05Z"
 }
