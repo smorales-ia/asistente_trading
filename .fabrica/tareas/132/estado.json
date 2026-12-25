@@ -2,8 +2,8 @@
   "id": "132",
   "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
   "rama": "fabrica/132-radar-oportunidades-en-vivo",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -97,6 +97,18 @@
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-25T03:48:11.926Z",
       "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T03:49:19.753Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 2/10 «ingesta y detección»: empieza",
+      "fecha": "2026-12-25T03:49:19.787Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
     }
   ],
   "tanda": {
@@ -124,7 +136,7 @@
       "RF-39",
       "INT-1"
     ],
-    "bloque_actual": 1,
+    "bloque_actual": 2,
     "bloques": [
       {
         "k": 1,
@@ -135,8 +147,8 @@
           "RF-26"
         ],
         "base": true,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -164,12 +176,34 @@
           "RF-38"
         ],
         "base": true,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "packages/backtest/src/equivalencia/detectar.test.ts",
+          "packages/radar-core/src/estrategias/e5.test.ts",
+          "packages/radar-core/src/estrategias/e5.ts",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/src/radar/detectar.test.ts",
+          "packages/radar-core/src/radar/detectar.ts",
+          "scripts/producto/gate-paso.check.mjs",
+          "scripts/producto/gate-paso.mjs",
+          "scripts/producto/tv-sim.check.mjs",
+          "scripts/tv-sim.ts",
+          "supabase/config.toml",
+          "supabase/functions/detectar/deno.json",
+          "supabase/functions/detectar/index.ts",
+          "supabase/functions/detectar/procesar.test.ts",
+          "supabase/functions/detectar/procesar.ts",
+          "supabase/functions/ingest/deno.json",
+          "supabase/functions/ingest/index.ts",
+          "supabase/functions/ingest/ingest.test.ts",
+          "supabase/functions/ingest/ingest.ts",
+          "supabase/migrations/0015_radar_lanzar_detectar.sql",
+          "supabase/tests/0015_radar_lanzar_detectar.test.sql"
+        ]
       },
       {
         "k": 3,
