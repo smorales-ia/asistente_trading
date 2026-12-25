@@ -1,9 +1,9 @@
 # ADR-016 · Después de la Puerta 1: Tanda 2 con E5 y tres mejoras con su regla escrita antes de correr
 
-- **Estado:** aceptada en lo que Sergio decidió el 24-dic-2026 («Todas»: vamos a la Tanda 2, medir el costo real,
-  ampliar el universo de E5 y autorizar una E6); **pendiente** en lo que cada una necesita de él (D-13 a D-16)
+- **Estado:** aceptada — decisiones de producto de Sergio del 24-dic-2026: «Todas» (las cuatro palancas) y, después,
+  «Sí» a la respuesta del equipo sobre las preguntas pendientes (D-12 a D-16 resueltos, RN-47)
 - **Contexto:** [ADR-012](ADR-012-e5-nuevo-maximo-de-52-semanas.md) · [ADR-015](ADR-015-puerta-abierta-e2-comparada-con-e5.md)
-  · corrida 51674129243 · issue 130 · RN-05 · RN-24 · RN-28 a RN-31 · RT-11 · §1.5 · §3.6 · §15 (Spec v1.2.10)
+  · corrida 51674129243 · issue 130 · RN-05 · RN-24 · RN-28 a RN-31 · RT-11 · §1.5 · §3.6 · §15 (Spec v1.2.11)
 
 ## Contexto
 
@@ -54,3 +54,21 @@ Sergio, como pendiente con propuesta.
   bloque `prueba`.
 - Lección para el equipo: una recomendación se contrasta contra los criterios firmados y §1.5 **antes** de ofrecerla,
   no al ejecutarla.
+
+## Resolución (24-dic-2026, Spec v1.2.11)
+
+Sergio pidió al equipo la respuesta a las preguntas pendientes y la aprobó entera. Queda en la Spec §15, §3.6 y RN-47:
+
+- **D-12:** IF-02 la construye la fábrica directo. **D-13:** BTC 4h, solo en papel hasta definir exchange y medir RN-05.
+- **D-14:** el costo se mide en demo; no se abre otro bróker (el ahorro posible en el oro es de unos 0,2R al año).
+- **D-15:** los cuatro activos no vistos, solo en papel y solo en diario, todos o ninguno, como tarea posterior a la
+  detección de la Tanda 2; el tope de posiciones no cambia.
+- **D-16: E6 no se corre ahora.** El equipo corrigió su propia propuesta del punto 4: sumar índices resolvía el choque
+  con RN-28 y RN-30, pero no el problema de fondo. Entre 2019 y 2026 los índices subieron, y una estrategia que solo
+  compra aprueba RN-29 con la subida del mercado, tenga o no ventaja. Por eso **RN-47**: todo intento posterior a E5
+  exige ≥ 250 operaciones y, si solo compra en activos que suben, ganarle a entrar en fechas al azar; ninguno antes de
+  la Puerta 2.
+- E1 a E4 quedan cerradas; el PF por activo que manda es el de la combinación sola (BTC 1d sigue descartada); el fuera
+  de muestra por activo informa y no juzga (EUR/USD 1d sigue activa, última en pasar a capital).
+- Issues 49 y 43: RF-18, RF-03 y §7.1 recogen SC-01, SC-02 y SC-24, ya construidos. Queda por hacer en código que el
+  modo `automatica` no exija elegir un bloque (issue 49).
