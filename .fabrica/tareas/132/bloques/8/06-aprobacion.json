@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo · rev-seguridad · rev-ux",
+      "hallazgo": "apps/dashboard/components/radar/formulario-parametros.tsx:134 — `useActionState(publicarVersion, …)` no atrapa en el navegador el rechazo de la Server Action por un fallo de transporte (red caída, respuesta no 2xx); sin `error.tsx` en `app/`, el usuario ve la pantalla de error de Next y no el mensaje canónico (media, los tres revisores, el mismo hallazgo)",
+      "razon": "Ya existía en dev: `app/entrar/formulario-entrar.tsx:40` en `origin/dev` usa el mismo `useActionState(enviarEnlace, …)` sin captura del lado del cliente, y `01-spec-RF-36.md:40-41` manda reutilizar justo ese patrón. El camino de error que pide RF-36 (la acción devuelve `estado: 'error'` con el canónico: C17, C18 y C20) se cumple y está en verde (gate b188868, dashboard 140/140). El hueco es de todo el proyecto, porque `git ls-files apps/dashboard/app | grep -E '(error|global-error)\\.tsx$'` sale vacío: un fallo de transporte en cualquier `useActionState` sin `try/catch` cae en la pantalla de Next. No es un defecto que este bloque haya traído. No hay doble envío ni se filtra ningún dato (rev-seguridad). Es la vuelta 3 y no queda una 4.ª: bloquear las 5 RF de IF-02 por esto no se justifica. Pasa a INT-1 como deuda nombrada: que los cuatro clientes de mutación del radar (tarjeta-senal, formulario-cierre, formulario-parametros, boton-reintentar) atrapen la excepción con `MENSAJE_ERROR`, con el envoltorio de `formulario-cierre.tsx:119-132`. Va también a «Pendientes» del PR: `formulario-entrar.tsx` y un `app/error.tsx` con el canónico, en una tarea propia."
+    }
+  ]
+}

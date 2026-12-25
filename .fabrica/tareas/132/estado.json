@@ -2,8 +2,8 @@
   "id": "132",
   "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
   "rama": "fabrica/132-radar-oportunidades-en-vivo",
-  "etapa": "aprobacion",
-  "vueltas": 3,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -493,6 +493,18 @@
       "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
       "fecha": "2026-12-25T09:43:05.890Z",
       "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T09:45:10.587Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 10/10 «integración»: empieza",
+      "fecha": "2026-12-25T09:45:10.628Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
     }
   ],
   "tanda": {
@@ -520,7 +532,7 @@
       "RF-39",
       "INT-1"
     ],
-    "bloque_actual": 8,
+    "bloque_actual": 10,
     "bloques": [
       {
         "k": 1,
@@ -763,12 +775,13 @@
           "RF-36"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 3,
         "causa": null,
         "commit": null,
         "archivos": [
+          "apps/dashboard/app/backtest/integracion.test.tsx",
           "apps/dashboard/app/radar/acciones.test.ts",
           "apps/dashboard/app/radar/acciones.ts",
           "apps/dashboard/app/radar/journal/contador.csv/route.test.ts",
@@ -830,9 +843,14 @@
           "apps/dashboard/lib/supabase/navegador.ts",
           "apps/dashboard/lib/supabase/servidor.test.ts",
           "apps/dashboard/lib/supabase/servidor.ts",
+          "scripts/n8n/plantillas.ts",
+          "supabase/functions/detectar/deno.lock",
+          "supabase/migrations/0020_radar_riesgo_abierto.sql",
           "supabase/migrations/0021_radar_riesgo_abierto.sql",
           "supabase/migrations/0021_radar_sistema.sql",
           "supabase/migrations/0022_radar_parametros.sql",
+          "supabase/tests/0013_radar_decidir_senal.test.sql",
+          "supabase/tests/0020_radar_riesgo_abierto.test.sql",
           "supabase/tests/0021_radar_riesgo_abierto.test.sql",
           "supabase/tests/0021_radar_sistema.test.sql",
           "supabase/tests/0022_radar_parametros.test.sql"
@@ -859,12 +877,20 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "apps/dashboard/app/radar/integracion.test.tsx",
+          "scripts/producto/gate-paso-n8n.check.mjs",
+          "scripts/producto/gate-paso.mjs",
+          "supabase/functions/_integracion/flujo-senal.test.ts",
+          "supabase/functions/detectar/procesar.ts",
+          "supabase/functions/redactar/index.ts",
+          "supabase/tests/integracion_radar.test.sql"
+        ]
       }
     ]
   },
