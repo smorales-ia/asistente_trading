@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 7/10 «Claude redactor y set de evaluación»
+- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 7/10 «Claude redactor y set de evaluación»
 - **Bloques:** 10 · listos 5 · parciales 2 · bloqueados 0 · por hacer 3
 
 ## Bloques
@@ -14,7 +14,7 @@
 | 4 | notificaciones y n8n: notificar, watchdog, error | RF-29, RF-31, RF-37 | no | cerrada | listo | 2 | — |
 | 5 | informe mensual y regla de pausa | RF-28 | no | bloqueada | PARCIAL | 0 | spec: RF-28 BLOQUEADA — decisión de producto — ¿Con menos de 8 operaciones en el mes se puede proponer pausa por caída (DD)? RN-43 (Spec §5.7) dice que sí y RF-28 (Spec §4.3) dice que no; y ¿contra qué caída del backtest se compara el «1,5 × DD»? |
 | 6 | Pine v6 y paridad | RF-30 | no | cerrada | listo | 1 | — |
-| 7 | Claude redactor y set de evaluación | RF-27 | no | revision | — | 1 | — |
+| 7 | Claude redactor y set de evaluación | RF-27 | no | aprobacion | — | 1 | — |
 | 8 | IF-02: señales, posiciones, journal, sistema, parámetros | RF-32, RF-33, RF-34, RF-35, RF-36 | no | spec | — | 0 | — |
 | 9 | despliegue a prd por Actions | RF-39 | no | bloqueada | PARCIAL | 0 | spec: RF-39 BLOQUEADA — candado — RF-39 ya está casi entero en `.github/workflows/supabase-deploy.yml`; lo que falta (`supabase db lint` en el PR y que el despliegue se niegue fuera de `dev` y `main`) solo se escribe en `.github/workflows/`, que ningún agente ni llave abre: ¿aplicas tú en la rama `fabrica/132-radar-oportunidades-en-vivo` los dos cambios de abajo (sí / no, RF-39 queda como está)? |
 | 10 | integración | INT-1 | no | spec | — | 0 | — |

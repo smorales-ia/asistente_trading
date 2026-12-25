@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "packages/radar-core/src/redactor/explicacion.ts",
+      "linea": 54,
+      "detalle": "El prompt v1 le pide a Claude marcar como incoherencia un riesgo real fuera de «0,7 %–1,1 % del capital». El rango de RN-38/RN-03 es relativo al escalón de la escalera (RN-02: 1, 0,75 o 0,5 %): motor/tamano.ts:48 compara contra min*riesgoPct y max*riesgoPct, y radar/detectar.ts:237 usa el escalón vigente. Con escalón 0,5 %, una señal correcta trae riesgo real de 0,35 a 0,55 % y Claude informaría una contradicción falsa (con 0,75 %, en parte de los casos). El set no lo detecta porque no mide falsos positivos. La misma frase está en supabase/migrations/0019_radar_redactar.sql:188.",
+      "sugerencia": "Claude no recibe el escalón: deja solo la cota superior, que vale en todos los escalones. Cambia «y que el riesgo real quede entre el 0,7 % y el 1,1 % del capital» por «y que el riesgo real no pase del 1,1 % del capital (puede ser menor cuando el sistema reduce el riesgo)». El caso sembrado riesgo_fuera (1,5) se sigue detectando. Copia el mismo texto en el bloque $sistema$ de la migración y recalcula el hash con canonicalHash(PROMPT_EXPLICACION_V1) (C17 lo comprueba). La migración aún no está en dev, así que se edita; no hace falta una versión 2."
+    },
+    {
+      "severidad": "media",
+      "archivo": "packages/radar-core/src/redactor/explicacion.ts",
+      "linea": 203,
+      "detalle": "`valores = Object.values(entrada)` incluye `direccion` (1 o -1), así que la cifra 1 siempre es válida: «Riesgo real de 1 % del capital» pasa aunque el riesgo real sea 0,96 o 0,5, y lo mismo un margen o un tamaño de «1». `direccion` es un código, no una cifra citable (el propio prompt prohíbe citarlo). Contradice el fin de RF-27 y RN-40 (rechazar una cifra que no está en los números de la señal). Aviso para el aprobador: la letra de S6 («un valor v del input») sí admite hoy este caso.",
+      "sugerencia": "En validarExplicacion usa `const { direccion: _codigo, ...citables } = entrada` y `const valores = Object.values(citables) as number[]`. Ningún test de C4 a C7 ni de C23/C24 depende de que el 1 sea válido. Anota el ajuste a S6 en 03-construccion.md."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/redactor/evaluar.ts",
+      "linea": 114,
+      "detalle": "Todos los casos del set van sin `margen_pct` (trades.csv no lo trae y C23 lo fija así), pero en vivo `detectar` siempre lo manda. La línea 5 con la cifra del margen no se mide nunca, aunque el comentario del contrato dice que la evaluación mide lo mismo que corre en vivo.",
+      "sugerencia": "No cambies los casos (C23). Di en el comentario de cabecera de evaluar.ts que el set no cubre margen_pct y anótalo en los pendientes del PR para Sergio."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/redactar/base.ts",
+      "linea": 28,
+      "detalle": "Es otra copia del cliente PostgREST (cabeceras, pedir, jobs_runs) que ya está en detectar/index.ts, guardian/index.ts y _shared/jobs.ts. La spec pide `crearBase` en este archivo, así que no bloquea.",
+      "sugerencia": "Sin cambio en este bloque. Candidato a mover `cabeceras` y `pedir` a supabase/functions/_shared/ en una tarea posterior."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/redactar/redactar.ts",
+      "linea": 115,
+      "detalle": "En el armado de `detalle`, las ramas `error` y `omitido` son idénticas.",
+      "sugerencia": "Une las dos: `r.estado === 'error' || r.estado === 'omitido' ? { senal_id: senalId, motivo: r.motivo } : ...`."
+    }
+  ]
+}
