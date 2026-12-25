@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T10:08:18Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-131 · FA-135 · FA-138 · FA-141", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos, alcance y estados", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Tests y gate", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

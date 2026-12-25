@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "36c84c55384113b551b3a52195f3889a9832f649",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día; package.json y pnpm-lock.yaml cambiaron frente a origin/dev, por eso corrió" },
+    { "nombre": "typecheck", "ok": true, "resumen": "apps/dashboard (next typegen + tsc), radar-core y backtest sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores (exit 0); solo avisos de deuda conocida" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 192/192; dashboard 144/144; backtest 444 ok y 1 omitida; supabase/functions 58/58; scripts/n8n 39/39" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1075 pruebas: 1048 ok, 27 omitidas, 0 fallos" },
+    { "nombre": "deno:check", "ok": true, "resumen": "radar-core y las 5 Edge Functions (detectar, guardian, ingest, ingest-pushover, redactar) sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 38 avisos de deuda conocida (enlaces y tamaños en .claude/hooks y agentes)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 149 archivos revisados, 0 errores, 1 aviso (README cita Spec v1.2.3, vigente 1.2.11)" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "2/2 pruebas ok; ningún archivo del producto nombra proyectos de origen" },
+    { "nombre": "build", "ok": true, "resumen": "next build compiló sin errores; 17 rutas de apps/dashboard generadas" }
+  ],
+  "fecha": "2026-12-25T10:08:18Z"
+}
