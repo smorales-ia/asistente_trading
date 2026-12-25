@@ -31,7 +31,7 @@ interface Trabajo {
 }
 interface Flujo {
   name: string
-  on: Record<string, { branches?: string[]; inputs?: Record<string, { type?: string; options?: string[]; required?: boolean }> }>
+  on: Record<string, { branches?: string[]; inputs?: Record<string, { type?: string; options?: string[]; required?: boolean; default?: string }> }>
   permissions: Record<string, string>
   concurrency: Record<string, unknown>
   jobs: Record<string, Trabajo>
@@ -53,10 +53,34 @@ describe('workflow backtest-corrida', () => {
     const entradas = flujo.on['workflow_dispatch']!.inputs!
     expect(entradas['bloque']!.type).toBe('choice')
     expect(entradas['bloque']!.options).toEqual(BLOQUES)
-    expect(entradas['bloque']!.required).toBe(true)
+    expect(entradas['bloque']!.required).toBe(false)
     expect(entradas['ambiente']!.type).toBe('choice')
     expect(entradas['ambiente']!.options).toEqual(['dev', 'prd'])
     expect(texto).not.toContain('pull_request_target')
+  })
+
+  it('#49 C1 · automatica no exige elegir bloque', () => {
+    const bloque = flujo.on['workflow_dispatch']!.inputs!['bloque']!
+    expect(bloque.type).toBe('choice')
+    expect(bloque.required).toBe(false)
+    expect(Object.keys(bloque)).not.toContain('default')
+    expect(bloque.options).toEqual(BLOQUES)
+  })
+
+  it('#49 C2 · ambiente y modo no cambian', () => {
+    const entradas = flujo.on['workflow_dispatch']!.inputs!
+    expect(entradas['ambiente']).toMatchObject({ type: 'choice', required: true, default: 'dev', options: ['dev', 'prd'] })
+    expect(entradas['modo']).toMatchObject({ type: 'choice', required: true, default: 'manual', options: ['manual', 'automatica'] })
+  })
+
+  it('#49 C3 · automatica ignora bloque y ambiente', () => {
+    const auto = JSON.stringify(flujo.jobs['automatica'])
+    expect(auto).toContain('pnpm backtest corrida automatica')
+    expect(auto).not.toContain('inputs.bloque')
+    expect(auto).not.toContain('inputs.ambiente')
+    const manual = corre('manual', 'pnpm backtest corrida manual --bloque "$BLOQUE"')
+    expect(manual).toBeDefined()
+    expect(manual!.env?.['BLOQUE']).toBe('${{ inputs.bloque }}')
   })
 
   it('C23 · jobs, environments y permisos', () => {
