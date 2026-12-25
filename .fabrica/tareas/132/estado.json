@@ -37,10 +37,22 @@
       "resultado": "reanudada",
       "fecha": "2026-12-25T02:23:17.147Z",
       "sesion": "cse_012gisQNPDoVuATtR3fXmnwt"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (10 bloques; PARCIAL desde la spec: 5, 9)",
+      "fecha": "2026-12-25T02:53:13.099Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/10 «esquema del radar, RLS, RPC, Realtime»: empieza",
+      "fecha": "2026-12-25T02:53:13.101Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
     }
   ],
   "tanda": {
-    "fase": "specs",
+    "fase": "construccion",
     "rfs": [
       "RF-20",
       "RF-25",
@@ -75,12 +87,24 @@
           "RF-26"
         ],
         "base": true,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "packages/backtest/src/cierre-fixture.test.ts",
+          "packages/radar-core/fixtures/cierre/casos.json",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/src/motor/cierre.test.ts",
+          "packages/radar-core/src/motor/cierre.ts",
+          "supabase/migrations/0012_radar_esquema.sql",
+          "supabase/migrations/0013_radar_decidir_senal.sql",
+          "supabase/migrations/0014_radar_cerrar_posicion.sql",
+          "supabase/tests/0012_radar_esquema.test.sql",
+          "supabase/tests/0013_radar_decidir_senal.test.sql",
+          "supabase/tests/0014_radar_cerrar_posicion.test.sql"
+        ]
       },
       {
         "k": 2,
@@ -136,10 +160,10 @@
           "RF-28"
         ],
         "base": false,
-        "etapa": "spec",
-        "resultado": null,
+        "etapa": "bloqueada",
+        "resultado": "parcial",
         "vueltas": 0,
-        "causa": null,
+        "causa": "spec: RF-28 BLOQUEADA — decisión de producto — ¿Con menos de 8 operaciones en el mes se puede proponer pausa por caída (DD)? RN-43 (Spec §5.7) dice que sí y RF-28 (Spec §4.3) dice que no; y ¿contra qué caída del backtest se compara el «1,5 × DD»?",
         "commit": null,
         "archivos": []
       },
@@ -196,10 +220,10 @@
           "RF-39"
         ],
         "base": false,
-        "etapa": "spec",
-        "resultado": null,
+        "etapa": "bloqueada",
+        "resultado": "parcial",
         "vueltas": 0,
-        "causa": null,
+        "causa": "spec: RF-39 BLOQUEADA — candado — RF-39 ya está casi entero en `.github/workflows/supabase-deploy.yml`; lo que falta (`supabase db lint` en el PR y que el despliegue se niegue fuera de `dev` y `main`) solo se escribe en `.github/workflows/`, que ningún agente ni llave abre: ¿aplicas tú en la rama `fabrica/132-radar-oportunidades-en-vivo` los dos cambios de abajo (sí / no, RF-39 queda como está)?",
         "commit": null,
         "archivos": []
       },
