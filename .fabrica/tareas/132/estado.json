@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 6/10 «Pine v6 y paridad»",
-    "desde": "2026-12-25T06:46:52.483Z",
-    "ultima": "2026-12-25T06:46:52.483Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -311,6 +307,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 6/10 «Pine v6 y paridad»",
       "fecha": "2026-12-25T06:46:52.483Z",
       "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T06:48:11.341Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
     }
   ],
   "tanda": {
