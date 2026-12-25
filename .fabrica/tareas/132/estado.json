@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 3/10 «guardián de reglas duras»",
-    "desde": "2026-12-25T04:50:51.433Z",
-    "ultima": "2026-12-25T04:50:51.433Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -191,6 +187,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 3/10 «guardián de reglas duras»",
       "fecha": "2026-12-25T04:50:51.433Z",
       "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T04:52:29.170Z",
+      "sesion": "cse_019NUuk945rL2Mkoo2dQyK7X"
     }
   ],
   "tanda": {
