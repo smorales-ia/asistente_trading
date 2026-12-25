@@ -1,0 +1,9 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-codigo] packages/backtest/ci/backtest-fixtures.yml:71 — agregar justo antes del `git add -- packages/backtest/fixtures packages/radar-core/fixtures` la línea `mkdir -p packages/backtest/fixtures packages/radar-core/fixtures`, para que el paso termine en 0 sin rama ni PR cuando `corrida fixtures` no escribió nada (cero combinaciones activas: fixtures.ts:172-173 sale en 0 sin crear carpetas; hoy `packages/backtest/fixtures/` no existe y `git add` sale en 128 bajo `set -euo pipefail`, contra spec §3 SÍ «si no hay cambios, termina en verde sin rama ni PR»). No cambiar la línea `git add -- …` (la exige C10) — verifica: `grep -n 'mkdir -p packages/backtest/fixtures packages/radar-core/fixtures' packages/backtest/ci/backtest-fixtures.yml` da una línea anterior a la del `git add --`; `git add --dry-run -- packages/backtest/fixtures packages/radar-core/fixtures` tras el mkdir sale en 0; `pnpm exec vitest run packages/backtest/src/corrida/` en verde (C7–C12 incluidos)",
+    "[rev-codigo] packages/backtest/src/corrida/orquestar.ts:226-229 y :8-9, packages/backtest/ci/backtest-fixtures.yml:8-9 — precisar los comentarios que dicen «No escribe nada en la base ni en el bucket»: no sube corridas ni guarda ni borra marcas de bloque; la única escritura posible es la heredada del paso de datos (`prepararDatos` sube las fuentes y el manifiesto a `datos-mercado` solo si el bucket no trae `data/manifest.json`, igual que RF-18; spec §6). Solo comentarios, sin cambiar código — verifica: `grep -n 'manifest' packages/backtest/src/corrida/orquestar.ts packages/backtest/ci/backtest-fixtures.yml` muestra la excepción en los tres comentarios; los 35 tests previos y C1–C6 de `orquestar.test.ts` siguen en verde"
+  ],
+  "descartes": []
+}
