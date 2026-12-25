@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T08:10:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "lista de criterios C1-C25 y C25", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": "packages/radar-core/src/redactor/explicacion.ts", "seccion": "diff vuelta 2 y líneas 195-215", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-02",
+      "tipo": "observacion",
+      "alcance": "factory",
+      "resumen": "Un arreglo de la vuelta 2 que endurece una validación (sacar direccion de las cifras citables) queda sin test porque el test está en el candado del constructor; el aprobador lo deja como deuda para INT-1.",
+      "sintoma": "rev-codigo marca baja en explicacion.ts:204: ningún caso de explicacion.test.ts falla si se vuelve a Object.values(entrada).",
+      "causa_raiz": "El pendiente del aprobador cambió el comportamiento más allá de lo que fijan los tests de la etapa 2, y la vuelta no relanza al probador-rojo salvo con el prefijo [probador-rojo].",
+      "solucion": "Listo en vuelta 2 y el caso queda anotado para el probador-rojo de INT-1.",
+      "prevencion": "Cuando un pendiente del aprobador agrega una regla que ningún test fija, sumar en la misma vuelta un pendiente [probador-rojo] con el caso exacto, para que el director relance la etapa 2 solo para ese test.",
+      "firma": "aprobador/pendiente-sin-test-por-candado"
+    }
+  ]
+}
