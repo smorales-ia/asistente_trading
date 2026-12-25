@@ -1,41 +1,41 @@
 {
   "revisor": "seguridad",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "supabase/functions/detectar/index.ts",
-      "linea": 71,
-      "detalle": "`detectar` escribe con el service role (`senales`, `notificaciones`, `alertas_tv`, `jobs_runs`, `eventos_webhook`) y no revisa quién la llama: el manejador de las líneas 71-83 solo mira el método (72), que haya `SUPABASE_URL` y clave en el entorno (73) y que `evento_id` sea un UUID (80); ninguna línea compara la cabecera `Authorization` del pedido con `SUPABASE_SERVICE_ROLE_KEY`. La única barrera es el `verify_jwt` de la plataforma (no hay `[functions.detectar]` en `supabase/config.toml`, así que queda el valor por defecto), y ese filtro acepta cualquier JWT del proyecto, también la clave anon, que es pública. Además, si la clave que Sergio cargue en Vault es del formato nuevo `sb_secret_…` (no es un JWT; lo advierte la spec de RF-22 §6 y 03-construccion.md §Notas), el gateway rechaza al propio trigger y la salida natural será `verify_jwt = false`, con lo que la función quedaría abierta a cualquiera. Efecto hoy: quien tenga la clave pública puede hacer que `detectar` inserte filas en `jobs_runs` sin tope (procesar.ts:129 inserta el job antes de comprobar que el evento exista, :142) y procesar eventos pendientes fuera del flujo del trigger. No hay fuga de secretos ni escritura a prd (no existe), por eso es `media` y no bloqueante.",
-      "sugerencia": "En `index.ts`, antes de leer el cuerpo: tomar `req.headers.get('authorization')`, quitar `Bearer ` y compararlo en tiempo constante con `SUPABASE_SERVICE_ROLE_KEY` (reutilizar `compararSecreto` de `ingest/ingest.ts`, moviéndola a `supabase/functions/_shared/` si la spec lo permite); si no calza → 401 `{\"ok\":false}` sin tocar la base. Agregar `[functions.detectar]` a `config.toml` con el `verify_jwt` que corresponda a la clave que vaya en Vault, y una prueba en `procesar.test.ts` o un test del manejador que mande un bearer distinto y espere 401 sin escrituras. Si el constructor lo considera fuera del alcance de RF-23, que el aprobador lo deje como pendiente explícito de INT-1 y del PR."
-    },
-    {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "supabase/functions/ingest/ingest.ts",
       "linea": 52,
-      "detalle": "El filtro de IP toma el **primer** valor de `x-forwarded-for` (`cabecera.split(',')[0]`, línea 52) y con él decide el 403 (línea 84). Ese primer valor lo controla quien llama cuando el proxy del gateway **agrega** la IP real al final en vez de reemplazar la cabecera (comportamiento habitual de un proxy inverso): un pedido desde cualquier IP con `x-forwarded-for: 52.89.214.238` pasa el filtro. La propia tanda lo da por posible: la spec de RF-21 (S2 y §6 «Seguridad») lo deja «por medir» y `scripts/tv-sim.ts:139,153` manda esa cabecera inventada hacia `dev` con `--ip` (C5 de RF-38) contando con que pase. Si pasa, el «IP fuera de lista → 403» del «Listo cuando» de RF-21 no protege nada y la única defensa real es el secreto `k` (que sí está bien: tiempo constante, 401, sin log). No es bloqueante porque el secreto sigue siendo obligatorio; es deuda que el próximo cambio paga.",
-      "sugerencia": "Dejarlo escrito en los pendientes del PR para Sergio con la medición exacta (un POST a `ingest` de `iapro-dev` desde una IP ajena con `x-forwarded-for: 52.89.214.238` y `k` correcto: debe dar 403). Si da 200, cambiar `ipDeOrigen` para leer la cabecera que el gateway documente para la IP real (o el último valor de `x-forwarded-for`, que es el que pone el proxy) en una tarea aparte, y que `tv-sim` deje de depender de `--ip` hacia `dev`. Mientras tanto, el informe del PR no debe presentar el filtro de IP como una protección verificada."
+      "detalle": "Sigue igual que en la vuelta 1 y el aprobador lo descartó con razón (la spec de RF-21 S2 fija el primer valor y C2 lo exige): el filtro de IP toma el **primer** valor de `x-forwarded-for` (`cabecera.split(',')[0]`), que quien llama puede inventar si el gateway agrega la IP real al final en vez de reemplazar la cabecera. La defensa probada es el secreto `k` (tiempo constante, 401, sin log). Queda registrado solo para que el PR no presente el filtro de IP como protección verificada.",
+      "sugerencia": "Mantenerlo en «Pendientes» del PR con la medición exacta (POST a `ingest` de `iapro-dev` desde una IP ajena con `x-forwarded-for: 52.89.214.238` y `k` correcto debe dar 403). Si da 200, cambiar `ipDeOrigen` en una tarea aparte."
     },
     {
       "severidad": "baja",
       "archivo": "supabase/functions/ingest/ingest.ts",
       "linea": 90,
-      "detalle": "`JSON.parse(await req.text())` lee el cuerpo completo sin límite de tamaño en una función pública sin JWT (`verify_jwt = false`). Antes del cuerpo se revisan método e IP (81-84), pero la IP es falsificable (hallazgo anterior). La spec de RF-21 §8 declara fuera de la Spec un límite de tamaño, así que no es un criterio incumplido; queda anotado como superficie abierta.",
-      "sugerencia": "Si Sergio lo quiere, en una RF nueva: rechazar con 413 cuando `content-length` supere unos pocos KB (el JSON del Pine de RF-30 pesa menos de 1 KB) antes de `req.text()`."
+      "detalle": "`JSON.parse(await req.text())` lee el cuerpo completo sin límite de tamaño en una función pública (`verify_jwt = false`). La spec de RF-21 §8 lo deja fuera de la Spec; no es un criterio incumplido. Sin cambios desde la vuelta 1.",
+      "sugerencia": "Si Sergio lo quiere, en una RF nueva: 413 cuando `content-length` supere unos pocos KB antes de `req.text()`."
     },
     {
       "severidad": "baja",
       "archivo": "supabase/functions/detectar/index.ts",
-      "linea": 25,
-      "detalle": "Los filtros de PostgREST se arman con `eq.${String(v)}` sin escapar (la rama `in.(…)` sí pasa por `literal`, línea 18). Hoy no hay inyección: `evento_id` llega validado por la expresión UUID (línea 80) y los demás valores (`estrategia_id`, `activo_id`, `timeframe`, `vigente`, `impacto`, los `id` de `jobs_runs`) salen de constantes o de filas de la base, nunca del aviso del Pine (`sym` se compara en memoria, procesar.ts:159). Es una nota preventiva: si un cambio futuro filtra por un campo del `payload`, un valor con `,` o `)` cambiaría la consulta.",
-      "sugerencia": "Pasar también la rama `eq.` por `literal` (PostgREST acepta `eq.\"valor\"`), o dejar un comentario que fije que ningún filtro recibe texto del aviso."
+      "linea": 37,
+      "detalle": "La rama `eq.${String(v)}` de los filtros de PostgREST no pasa por `literal` (la rama `in.(…)` sí, línea 19). Hoy no hay inyección: `evento_id` llega validado por la expresión UUID (96), `estrategia_id`/`timeframe` salen de la expresión `ALERTA` de procesar.ts:74 (`[a-z0-9]+` y `1d|4h`), `alert_name` del upsert de `alertas_tv` ya pasó por esa misma expresión (procesar.ts:164 antes de 176), y `activo_id`, `vigente`, `impacto` y los `id` de `jobs_runs` salen de constantes o de filas de la base. Los valores nuevos de `ORDEN` (26-27) son constantes. Nota preventiva, igual que en la vuelta 1.",
+      "sugerencia": "Pasar también la rama `eq.` por `literal` (PostgREST acepta `eq.\"valor\"`) o dejar un comentario que fije que ningún filtro recibe texto del aviso."
     },
     {
       "severidad": "baja",
       "archivo": "scripts/tv-sim.ts",
       "linea": 127,
-      "detalle": "El freno de prd depende solo de `DOPPLER_CONFIG` / `DOPPLER_ENVIRONMENT` (líneas 127-128); con `--destino dev` la URL sale de `SUPABASE_URL` tal cual (85-89). Un shell sin Doppler y con `SUPABASE_URL` exportado a mano hacia prd pasaría el freno y escribiría en `eventos_webhook` de producción (y el trigger lanzaría `detectar`). Hoy prd no existe (ADR-004), la spec de RF-38 lo asume como segunda capa (S4) y ningún test ni sesión corre el script contra un destino real (tv-sim.check.mjs: `fetch` simulado; C14 sin `TV_SECRET`), por eso es `baja` y no `bloqueante`.",
-      "sugerencia": "Cuando exista prd, sumar una segunda señal que no sea un ref fijo en el código: por ejemplo exigir `SUPABASE_PROJECT_REF` en el entorno y rechazar si no está contenido en `SUPABASE_URL`, o leer `plataformas.datos.base_produccion` de `factory.config.json` y negarse si la URL lo nombra."
+      "detalle": "El freno de prd depende solo de `DOPPLER_CONFIG` / `DOPPLER_ENVIRONMENT` (127-128); con `--destino dev` la URL sale de `SUPABASE_URL` tal cual (85-89). Un shell sin Doppler y con `SUPABASE_URL` exportado a mano hacia prd pasaría el freno. Hoy prd no existe (ADR-004), la spec de RF-38 lo asume como segunda capa (S4) y ningún test ni sesión corre el script contra un destino real (tv-sim.check.mjs: `fetch` simulado; C14 sin `TV_SECRET`). Sin cambios desde la vuelta 1.",
+      "sugerencia": "Cuando exista prd, sumar una segunda señal que no sea un ref fijo en el código: exigir `SUPABASE_PROJECT_REF` en el entorno y rechazar si no está contenido en `SUPABASE_URL`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/config.toml",
+      "linea": 402,
+      "detalle": "Solo `[functions.ingest]` tiene su `verify_jwt` escrito; `detectar` queda con el valor por defecto de la plataforma. Ya no es un riesgo: la protección real es la comparación del bearer con la clave del service role en `detectar/index.ts:88-89` (401 antes de leer el cuerpo y sin tocar la base), así que con cualquier valor de `verify_jwt` la función solo acepta al trigger de RF-22. El aprobador pidió no tocar `config.toml` en esta vuelta; es la nota de rev-código para INT-1 (si la clave de Vault es `sb_secret_…`, el gateway con `verify_jwt` por defecto rechaza al propio trigger antes de llegar a la función).",
+      "sugerencia": "En INT-1 o RF-37, dejar escrito `[functions.detectar]` con el `verify_jwt` que corresponda a la clave que vaya en Vault, y anotar en «Pendientes» del PR que la clave de Vault `service_role_key` debe ser la misma que `SUPABASE_SERVICE_ROLE_KEY` del runtime (03-construccion.md §Notas ya lo dice)."
     }
   ]
 }
