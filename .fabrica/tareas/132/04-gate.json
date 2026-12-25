@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "sha": "504d9306bd1547530de0b72ec195ada1a4779592",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ok" },
+    { "nombre": "typecheck", "ok": true, "resumen": "ok" },
+    { "nombre": "lint", "ok": true, "resumen": "ok (solo errores cuentan; avisos de deuda conocida)" },
+    { "nombre": "test", "ok": false, "resumen": "dashboard 139/140 (1 falla); radar-core 192/192. Falla C6 en apps/dashboard/app/backtest/integracion.test.tsx: AssertionError, apps/dashboard/app/radar/acciones.ts contiene .rpc( (linea 45)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "ok" },
+    { "nombre": "deno:check", "ok": true, "resumen": "ok" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ok" },
+    { "nombre": "spec:check", "ok": true, "resumen": "ok" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "ok" },
+    { "nombre": "build", "ok": true, "resumen": "ok (gate.entorno no define variables para build)" }
+  ],
+  "fecha": "2026-12-25T08:47:42Z"
+}
