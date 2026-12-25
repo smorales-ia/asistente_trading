@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "archivos reservados por #134: packages/backtest/src/cli.ts",
+    "desde": "2026-12-25T00:57:51.948Z",
+    "ultima": "2026-12-25T00:57:51.948Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -24,6 +28,12 @@
       "etapa": "spec",
       "resultado": "ok",
       "fecha": "2026-12-25T00:57:31.204Z",
+      "sesion": "cse_019NUuk7oheHvJVviCjzFYTv"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #134: packages/backtest/src/cli.ts",
+      "fecha": "2026-12-25T00:57:51.948Z",
       "sesion": "cse_019NUuk7oheHvJVviCjzFYTv"
     }
   ],
