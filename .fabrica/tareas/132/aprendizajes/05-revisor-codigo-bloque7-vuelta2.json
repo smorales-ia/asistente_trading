@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T08:00:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El arreglo de una vuelta de revisión (excluir un código interno de las cifras citables) quedó sin test que lo proteja: el candado impide al constructor agregarlo.",
+      "firma": "tests/arreglo-de-revision-sin-test",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/redactor/explicacion.ts", "linea": 204, "extracto": "const { direccion: _codigo, ...citables } = entrada" },
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "Para INT-1: hoy ningún test de Vitest prueba que una cifra igual a direccion (1) se rechace." }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "packages/radar-core/src/redactor/explicacion.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test en INT-1: «Riesgo real de 1 %» con riesgo_real_pct 0,96 se rechaza.",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

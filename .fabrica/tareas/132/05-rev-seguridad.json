@@ -2,30 +2,41 @@
   "revisor": "seguridad",
   "veredicto": "aprobado",
   "bloque": "7/10",
-  "vuelta": 1,
-  "sha_revisado": "4df42a1",
+  "vuelta": 2,
+  "sha_revisado": "90c5921",
   "hallazgos": [
     {
       "severidad": "baja",
       "archivo": "packages/backtest/src/redactor/evaluar.ts",
       "linea": 231,
-      "detalle": "La clave de Claude (`x-api-key`, cabeceras de la línea 192) se manda a `resultsUrl` tal como llega en la respuesta de la Batch API (líneas 223-225), sin comprobar que su origen sea `https://api.anthropic.com`. Hoy la API devuelve siempre una URL de su propio host, así que no hay fuga; es defensa en profundidad: una respuesta alterada o un cambio de la API podría hacer que la clave viaje a otro host.",
+      "detalle": "Sigue igual que en la vuelta 1 (no era pendiente del aprobador): la clave de Claude (cabecera `x-api-key`, línea 192) se manda a `resultsUrl` tal como llega en la respuesta de la Batch API (líneas 223-225) sin comprobar que su origen sea el de `API` (`https://api.anthropic.com`). Hoy la API devuelve siempre una URL de su propio host, así que no hay fuga; es defensa en profundidad ante una respuesta alterada o un cambio de la API.",
       "sugerencia": "Antes de `pedir(resultsUrl, …)`, exigir `new URL(resultsUrl).origin === new URL(API).origin` y, si no calza, devolver `fallo(1, 'results_url fuera de la API')` sin mandar la cabecera."
     },
     {
       "severidad": "baja",
       "archivo": "packages/backtest/src/redactor/evaluar.ts",
       "linea": 233,
-      "detalle": "`await (…).json()` en las líneas 208-214 y 220-222 se llama sobre una respuesta 2xx sin envolverlo: si el cuerpo no es JSON, Node 22 lanza un `SyntaxError` cuyo mensaje incluye un fragmento del cuerpo («Unexpected token …, \"<cuerpo>\" is not valid JSON»), y la línea 233 lo pasa a `stderr` con `fallo(1, (e as Error).message)`. Contradice el comentario de la línea 200 («sin el cuerpo de la respuesta»). No expone la clave (va en la cabecera, no en el cuerpo), por eso es baja.",
-      "sugerencia": "Envolver cada `.json()` en un `try/catch` propio y devolver un mensaje fijo («la Batch API no devolvió JSON al crear el lote / consultar el lote»), como ya hace `pedir` con el status."
+      "detalle": "Sigue igual que en la vuelta 1: `await (…).json()` en las líneas 208-214 y 220-222 se llama sobre una respuesta 2xx sin envolverlo; si el cuerpo no es JSON, Node 22 lanza un `SyntaxError` cuyo mensaje incluye un fragmento del cuerpo y la línea 233 lo pasa a `stderr` con `fallo(1, (e as Error).message)`, en contra del comentario de la línea 200 («sin el cuerpo de la respuesta»). No expone la clave (viaja en la cabecera), por eso es baja.",
+      "sugerencia": "Envolver cada `.json()` en su propio `try/catch` y devolver un mensaje fijo («la Batch API no devolvió JSON al crear / consultar el lote»), como ya hace `pedir` con el status."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/redactar/deno.json",
+      "linea": 5,
+      "detalle": "`\"lock\": false` deja la dependencia `npm:@anthropic-ai/sdk@1.8.0` fijada por versión pero sin hash de integridad en un lockfile: Deno no puede detectar un paquete alterado en el registro. Es el mismo patrón de `guardian`, `ingest` e `ingest-pushover` (sus `deno.json` también llevan `lock: false`), así que no es un retroceso de este bloque; queda anotado como deuda común.",
+      "sugerencia": "Decidirlo una vez para todas las Edge Functions en INT-1 o RF-39: o se versiona un `deno.lock` por función (con `lock: true` y el archivo en el repo) o se documenta en `docs/brain/supabase.md` por qué se omite."
     }
   ],
   "verificado_sin_hallazgo": [
-    "Secretos: `git diff 5ec56b7...HEAD -- . ':(exclude).fabrica'` (13 archivos, 2.158 líneas agregadas) sin `sk-ant-`, `sb_secret_`, JWT, `supabase.co`, refs de dev/qa ni hosts de n8n; solo nombres de variables y el valor de prueba obvio `clave-de-prueba-no-real`. `supabase/migrations/0019_radar_redactar.sql` sin URL ni ref: la URL y la clave salen de Vault (líneas 128-131), igual que `lanzar_detectar` (0015).",
-    "Capa de servidor: `redactar.ts:140-142` falla cerrado con clave vacía (500) y compara el Bearer con `compararSecreto` (resumen + XOR, tiempo constante; `ingest.ts:64-69`); `senal_id` validado con regex UUID (:49, :151) antes de ir a PostgREST; respuestas 401/400/405/500 con cuerpos fijos; `jobs_runs.detalle` solo lleva `senal_id`, `motivo` y `resultado` (:115-122); `base.ts:30` no mete el cuerpo de PostgREST en el error; Sentry recibe solo `http_500` tras `limpiarEvento`.",
-    "Datos: `guardar_explicacion` es `security definer` con `search_path = ''` (0019:29-30), `revoke` a `public, anon, authenticated` y `grant` solo a `service_role` (:89-90), escribe solo `explicacion`, `prompt_id` y `llm_rechazado` una vez por señal con `for update` (:64-82). `prompts` se escribe solo con `insert` (solo-agregar). El trigger `lanzar_redactar` se dispara en `UPDATE` de `notificaciones`: `authenticated` solo tiene `select` (0012:214, :227) y `marcar_notificacion`, `tomar_notificacion` y `confirmar_notificacion` están concedidas solo a `service_role` (0017:318-327), así que un lector no puede provocar llamadas a Claude.",
-    "Tests sin red ni proyecto remoto: pgTAP en base local con `rollback` (0019.test.sql:8, :321) y Vault inventado; Vitest con `vi.fn` para Claude, PostgREST y la Batch API; `evaluar.test.ts` usa `mkdtempSync`. La orden real `evaluar-redactor` solo corre con `ANTHROPIC_API_KEY` en el entorno y no escribe en Supabase.",
-    "radar-core: `explicacion.ts` leído entero: sin `node:`, `npm:`, `process.env`, `Date`, azar ni `fetch`; a Claude van solo los siete números de `entradaRedactor` (:100-113).",
-    "Factory: ningún archivo de `.claude/`, `.github/`, hooks, `*.check.mjs`, `package.json`, lockfile ni `.env*` en el bloque. Sin adjuntos (no existe `<T>/adjuntos/`); datos de prueba inventados (`@ejemplo.invalid`, UUIDs ficticios)."
+    "Diff de la vuelta 2 (`git diff 9688a93 90c5921 -- . ':(exclude).fabrica'`): solo `packages/radar-core/src/redactor/explicacion.ts` (texto del riesgo en `SISTEMA_V1`:54 y `validarExplicacion`:204-205) y `supabase/migrations/0019_radar_redactar.sql` (mismo texto en `$sistema$`:188 y hash :192). Ningún otro archivo cambió; `04-gate.json` tiene `sha` 90c5921 = el commit de código de esta vuelta.",
+    "Integridad del prompt sembrado (S7 · C17): recalculé `canonicalHash(PROMPT_EXPLICACION_V1)` con Node sobre el código de HEAD y da `710597f9…d63c27`, el literal que trae 0019:192; el bloque `$sistema$` es byte a byte igual a `PROMPT_EXPLICACION_V1.system` y «0,7 %» ya no aparece en ninguno de los dos archivos. La fila activa de `prompts` y lo que mide la evaluación siguen siendo el mismo prompt.",
+    "Sacar `direccion` de las cifras citables (explicacion.ts:204) solo endurece la validación de RN-40: un «1» o «-1» inventado ya no pasa por el código de dirección; la tolerancia, el patrón de cifras y las rutas de rechazo no cambian. No abre ninguna vía nueva: a Claude sigue yendo solo el JSON numérico de `entradaRedactor` (:100-113).",
+    "Secretos: líneas agregadas del bloque completo (`git diff 5ec56b7...HEAD -- . ':(exclude).fabrica'`, 13 archivos) sin `sk-ant-`, `sb_secret_`, `sb_publishable_`, JWT (`eyJ…`), `supabase.co`, refs `vhqszrayahmkgaeofhvr`/`dhlwmeqvybuzncdsmpxd`, hosts de n8n ni URLs de webhook; solo nombres de variables (`ANTHROPIC_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) y el valor de prueba obvio `clave-de-prueba-no-real`. Ningún `.env*`, `.claude/`, `.github/`, hook, `*.check.mjs`, `package.json` ni lockfile en el diff.",
+    "Migración 0019 editada y no duplicada: `origin/dev` llega hasta 0011, así que 0019 nunca se aplicó en `iapro-dev`; editarla antes de llegar a `dev` cumple la regla de `docs/brain/ambientes.md` («una migración que llegó a dev no se edita»). Sin URL, ref ni valor secreto en la migración: `supabase_url` y `service_role_key` salen de Vault (:128-131), igual que `lanzar_detectar` (0015:38).",
+    "Capa de servidor sin cambios respecto de la vuelta 1 (releída entera): `redactar.ts:140-142` falla cerrado con clave vacía (500) y compara el Bearer en tiempo constante (`compararSecreto`, ingest.ts:64-69); `senal_id` validado con regex UUID (:49, :151) antes de ir a PostgREST y además codificado por `URLSearchParams` (base.ts:44); respuestas 401/400/405/500 con cuerpos fijos; `jobs_runs.detalle` solo lleva `senal_id`, `motivo` y `resultado` (:115-122); `base.ts:30` no mete el cuerpo de PostgREST en el error; Sentry recibe solo `http_500` tras `limpiarEvento`.",
+    "Datos: `guardar_explicacion` es `security definer` con `search_path = ''` (0019:29-30), `revoke` a `public, anon, authenticated` y `grant` solo a `service_role` (:89-90), escribe solo `explicacion`, `prompt_id` y `llm_rechazado` una vez por señal con `for update` (:64-82) y valida la forma del jsonb (:37-62). `prompts` solo con `insert`. El trigger `lanzar_redactar` se dispara en `UPDATE` de `notificaciones`, tabla donde `authenticated` solo tiene `select` (0012:214, :227) y cuyas RPC de estado están concedidas solo a `service_role` (0017:320-327): un lector no puede provocar llamadas a Claude.",
+    "Tests sin red ni proyecto remoto: pgTAP con `begin … rollback` (0019.test.sql:8, :321), Vault inventado (`http://host.docker.internal:54321`, `clave-de-prueba-no-real`) y correos `@ejemplo.invalid`; Vitest con `vi.fn` para Claude, PostgREST y la Batch API; `evaluar.test.ts` escribe solo en `mkdtempSync`. La orden `evaluar-redactor` real solo corre con `ANTHROPIC_API_KEY` en el entorno y no escribe en Supabase.",
+    "radar-core: `explicacion.ts` sin `node:`, `npm:`, `jsr:`, `process.env`, `Date`, azar ni `fetch`; `deno:check` en verde según el gate.",
+    "Adjuntos y datos reales: no existe `<T>/adjuntos/` ni `00-adjuntos.md`; la cabecera de `issue.md` no trae «Llave de tanda»; los datos de prueba del bloque son UUIDs ficticios y números de la señal base de la spec."
   ]
 }
