@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "supabase/functions/guardian/index.ts:8 — el cliente PostgREST (BASE, CLAVE, cabeceras() y pedir()) copia el de supabase/functions/detectar/index.ts:9-50 (bloque 2)",
+      "razon": "Fuera del alcance SÍ de RF-24: el arreglo es un módulo compartido (supabase/functions/_shared/postgrest.ts) que no está en la tabla §4 de la spec (CE1 lo rechazaría) y obliga a tocar detectar/index.ts, que es del bloque 2 ya cerrado; detectar/index.ts no se puede importar porque ejecuta Deno.serve. Va como pendiente de INT-1 (o de RF-37, bloque 4, que ya crea supabase/functions/_shared/): mover cabeceras() y pedir() a _shared y usarlo desde detectar y guardian, con su test."
+    }
+  ]
+}
