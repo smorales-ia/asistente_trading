@@ -109,3 +109,26 @@ parece mal armado (mocks, orden de llamadas, forma del HTML), anótalo en `03-co
 - apps/dashboard/lib/supabase/navegador.test.ts
 - apps/dashboard/lib/supabase/servidor.test.ts
 - apps/dashboard/lib/formato.test.ts
+- apps/dashboard/app/backtest/integracion.test.tsx (tocado en la vuelta 2)
+
+## Vuelta 2 · pendiente del aprobador: el caso C6 de IF-01 alcanzaba a IF-02
+| Cn | Archivo de test | Nombre del caso | Fallaba con |
+|---|---|---|---|
+| INT-1 (IF-01, tarea #7) · C6 | apps/dashboard/app/backtest/integracion.test.tsx | `C6 · la consola entera es de solo lectura` | `04-gate.json`: `app/radar/acciones.ts` contiene `.rpc(` (línea 45) |
+
+- El recorrido salta solo `app/radar`, `components/radar` y `lib/radar`. La regex y las demás aserciones no cambian.
+- Se agrega una aserción de presencia: el recorrido sigue incluyendo `app/backtest/page.tsx`,
+  `components/backtest/navegacion-backtest.tsx` y `lib/supabase/servidor.ts`.
+- Es una corrección de un test que ya estaba en `dev`: queda en verde, no en rojo.
+
+```
+cd apps/dashboard && pnpm exec vitest run app/backtest/integracion.test.tsx
+  Test Files  1 passed (1) · Tests  5 passed (5)
+pnpm typecheck  → ok (dashboard, radar-core, backtest)
+pnpm lint       → sale 0
+```
+**Contraprueba** (copia de `app/`, `components/`, `lib/` en el scratchpad; el código de la app no se tocó): sin cambios
+`C6` pasa; con `// x.rpc(` agregado en `app/backtest/page.tsx`, en `components/backtest/navegacion-backtest.tsx` o en
+`lib/supabase/servidor.ts`, `C6` falla en los tres casos (`AssertionError … not to match /\.(rpc|insert|…)/`).
+
+El otro pendiente de la vuelta (`supabase/tests/0013_radar_decidir_senal.test.sql`) es pgTAP del constructor.
