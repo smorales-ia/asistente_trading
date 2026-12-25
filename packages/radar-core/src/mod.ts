@@ -21,6 +21,9 @@ export { DIA_MAX, DIA_SIN_1R, gestionarPosicion, precioBreakEven, VARIANTES_GEST
 export type { EntradaGestion, MotivoGestion, SalidaGestion, VarianteGestion, VelaGestion } from './motor/gestion.ts'
 export { bloqueaViernes, cabeEnFinDeSemana, esCfd, riesgoAbiertoCfd, vetoMacro } from './motor/vetos.ts'
 export { simular } from './motor/simular.ts'
+// Cierre de una posición real (RF-26): la misma fórmula que `cerrar_posicion()` en Postgres.
+export { calcularCierre, MOTIVOS_CIERRE } from './motor/cierre.ts'
+export type { DatosCierre, MotivoCierre, ResultadoCierre } from './motor/cierre.ts'
 export type {
   Abierta,
   ActivoSimulado,
