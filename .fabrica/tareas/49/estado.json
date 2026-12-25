@@ -2,10 +2,14 @@
   "id": "49",
   "titulo": "[decisión] La Spec no dice cómo se relanza la corrida automática del backtest (SC-01 y SC-02)",
   "rama": "fabrica/49-relanzar-corrida-automatica-backtest",
-  "etapa": "construccion",
+  "etapa": "bloqueada",
   "vueltas": 1,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "construccion",
+    "motivo": "construccion: falta copiar packages/backtest/ci/backtest-corrida.yml a .github/workflows/backtest-corrida.yml (candado de .github; lo hace una sesión con el OK de Sergio, S1 de la spec)",
+    "fecha": "2026-12-25T02:19:45.573Z"
+  },
   "espera": null,
   "historial": [
     {
@@ -30,6 +34,12 @@
       "etapa": "pruebas",
       "resultado": "rojo",
       "fecha": "2026-12-25T02:15:54.667Z",
+      "sesion": "cse_019NUuk7tNRWM2LfasF7gGPV"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "BLOQUEADO: construccion: falta copiar packages/backtest/ci/backtest-corrida.yml a .github/workflows/backtest-corrida.yml (candado de .github; lo hace una sesión con el OK de Sergio, S1 de la spec)",
+      "fecha": "2026-12-25T02:19:45.573Z",
       "sesion": "cse_019NUuk7tNRWM2LfasF7gGPV"
     }
   ],

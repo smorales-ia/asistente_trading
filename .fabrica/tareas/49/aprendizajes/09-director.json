@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 49,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk7tNRWM2LfasF7gGPV",
+  "fecha": "2026-12-25T02:20:00Z",
+  "paso": "bloqueo",
+  "operacion": {
+    "minutos": 13,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Cambiar ci/backtest-corrida.yml bloquea la construcción: la copia en .github/workflows/ (C26) está bajo candado y la hace una persona.",
+      "firma": "candado/workflow-copia-github",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "constructor · Edit .github/workflows/backtest-corrida.yml",
+          "extracto": "está bajo candado (CI, workflows y auto-merge)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
