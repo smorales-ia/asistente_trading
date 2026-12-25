@@ -2,8 +2,8 @@
   "id": "132",
   "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
   "rama": "fabrica/132-radar-oportunidades-en-vivo",
-  "etapa": "aprobacion",
-  "vueltas": 1,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -337,6 +337,18 @@
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-25T07:11:01.726Z",
       "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T07:12:25.058Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 7/10 «Claude redactor y set de evaluación»: empieza",
+      "fecha": "2026-12-25T07:12:25.093Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
     }
   ],
   "tanda": {
@@ -364,7 +376,7 @@
       "RF-39",
       "INT-1"
     ],
-    "bloque_actual": 6,
+    "bloque_actual": 7,
     "bloques": [
       {
         "k": 1,
@@ -551,8 +563,8 @@
           "RF-30"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 1,
         "causa": null,
         "commit": null,
@@ -573,12 +585,26 @@
           "RF-27"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/redactor/evaluar.test.ts",
+          "packages/backtest/src/redactor/evaluar.ts",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/src/redactor/explicacion.test.ts",
+          "packages/radar-core/src/redactor/explicacion.ts",
+          "supabase/functions/redactar/base.ts",
+          "supabase/functions/redactar/deno.json",
+          "supabase/functions/redactar/index.ts",
+          "supabase/functions/redactar/redactar.test.ts",
+          "supabase/functions/redactar/redactar.ts",
+          "supabase/migrations/0020_radar_redactar.sql",
+          "supabase/tests/0020_radar_redactar.test.sql"
+        ]
       },
       {
         "k": 8,
