@@ -2,7 +2,7 @@
   "id": "132",
   "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
   "rama": "fabrica/132-radar-oportunidades-en-vivo",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
@@ -535,6 +535,12 @@
       "resultado": "otra_vuelta 2",
       "fecha": "2026-12-25T10:14:53.217Z",
       "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T10:17:19.535Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
     }
   ],
   "tanda": {
@@ -907,7 +913,7 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "construccion",
+        "etapa": "gate",
         "resultado": null,
         "vueltas": 2,
         "causa": null,

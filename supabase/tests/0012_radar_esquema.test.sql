@@ -226,6 +226,7 @@ insert into public.notas_journal (senal_id, texto) values ('00000000-0000-4000-8
 
 -- ─────────────────────────────── C10 · el ajeno no lee nada, dueño y lector leen ───────────────────────────────
 -- En jobs_runs no cuentan las filas que dejan los triggers de 0015 (lanzar_detectar) y 0017 (avisar_notificacion).
+-- En prompts cuenta solo la fila del test: 0019 (redactar) siembra el prompt `explicacion` v1.
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub":"00000000-0000-4000-8000-000000001201","role":"authenticated"}';
 set local "request.jwt.claim.sub" to '00000000-0000-4000-8000-000000001201';
@@ -241,7 +242,7 @@ select is(n, 1, 'C10 · el ajeno no lee nada, dueño y lector leen · el dueño 
     ('notificaciones', (select count(*)::int from public.notificaciones)),
     ('jobs_runs', (select count(*)::int from public.jobs_runs where job not in ('lanzar_detectar', 'avisar_notificacion'))),
     ('alertas_tv', (select count(*)::int from public.alertas_tv)),
-    ('prompts', (select count(*)::int from public.prompts)),
+    ('prompts', (select count(*)::int from public.prompts where id = '00000000-0000-4000-8000-000000001212')),
     ('notas_journal', (select count(*)::int from public.notas_journal))
   ) as v (t, n);
 
@@ -259,7 +260,7 @@ select is(n, 1, 'C10 · el ajeno no lee nada, dueño y lector leen · el lector 
     ('notificaciones', (select count(*)::int from public.notificaciones)),
     ('jobs_runs', (select count(*)::int from public.jobs_runs where job not in ('lanzar_detectar', 'avisar_notificacion'))),
     ('alertas_tv', (select count(*)::int from public.alertas_tv)),
-    ('prompts', (select count(*)::int from public.prompts)),
+    ('prompts', (select count(*)::int from public.prompts where id = '00000000-0000-4000-8000-000000001212')),
     ('notas_journal', (select count(*)::int from public.notas_journal))
   ) as v (t, n);
 
@@ -340,7 +341,7 @@ select ok(
   (select count(*) = 1 and bool_and(estado = 'nueva') from public.senales)
   and (select count(*) = 1 and bool_and(estado = 'abierta') from public.posiciones)
   and (select count(*) = 1 and bool_and(vigente) from public.parametros)
-  and (select count(*) = 1 and bool_and(activo) from public.prompts),
+  and (select count(*) = 1 and bool_and(activo) from public.prompts where id = '00000000-0000-4000-8000-000000001212'),
   'C12 · solo-agregar también para el service role · senales, posiciones, parametros y prompts siguen igual'
 );
 
