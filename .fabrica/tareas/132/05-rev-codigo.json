@@ -1,0 +1,55 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 249,
+      "detalle": "Con datos reales ninguna señal se crea. `combinaciones.params` es una copia de `estrategias.params_base` (supabase/migrations/0006_combinaciones.sql:146), y `pnpm backtest subir` guarda ahí solo el bloque de la estrategia, `params_base: params[e]` (packages/backtest/src/subir.ts:212). Para E5 es `{ ventana_velas }` (packages/backtest/config/params.yaml, `e5:`), sin `entrada`, `stop` ni `objetivo`. `nivelesE5` lee `p.entrada.offset_atr`, lanza TypeError y el evento termina en `jobs_runs` `error_interno` con 500. Las pruebas no lo ven porque el mock pone el params.yaml entero en `combinaciones.params`. El supuesto S4 de la spec de RF-23 («los parámetros de E5 salen de `combinaciones.params`») parte de una premisa falsa: reportarlo.",
+      "sugerencia": "Armar los parámetros con la base de `parametros` vigente (forma de params.yaml) y encima lo de la combinación: `const params = { entrada: contenido['entrada'], stop: contenido['stop'], objetivo: contenido['objetivo'], ...objeto(combo['params']) }`. Comprobar que `entrada.offset_atr`, `stop.atr_mult` y `objetivo.r` sean finitos y, si no, `Fallo('parametros_incompletos')`. Los tests del candado siguen en verde. Anotar en 03-construccion el desvío de S4."
+    },
+    {
+      "severidad": "media",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 297,
+      "detalle": "La señal y sus avisos no se escriben juntos. Si falla el insert de una `notificaciones` (o el primero de los dos), la señal `nueva` ya quedó guardada. Un reintento sale por `ya_procesado` (línea 146) y nunca encola el aviso que falta: Sergio no se entera de la señal. La spec de RF-23 pide «ninguna señal a medias» ante una falla de la base, y el `detalle` del job tampoco dice qué señal quedó sin aviso (solo `error_interno`).",
+      "sugerencia": "Sin borrar la señal (service_role no puede) y sin tocar C14 ni C19: reintentar cada insert de `notificaciones` hasta 3 veces, probar el segundo canal aunque falle el primero y, si alguno sigue fallando, cerrar `jobs_runs` en `error` con `{ motivo: 'aviso_no_encolado', senal_id }` y responder 500."
+    },
+    {
+      "severidad": "media",
+      "archivo": "supabase/functions/detectar/index.ts",
+      "linea": 40,
+      "detalle": "`select` no pagina ni ordena y PostgREST corta en 1.000 filas (`max_rows = 1000`, supabase/config.toml:23). `procesar.ts:239` pide todos los `eventos_macro` de impacto alto de toda la historia. Al pasar de 1.000 filas se pueden quedar fuera justo los de esta semana y el veto macro (RN-34) deja de aplicarse sin ningún error.",
+      "sugerencia": "En `url()` (o en `select`) de index.ts, ordenar `eventos_macro` por `fecha_utc.desc` para que el corte deje los más recientes y los próximos. Ordenar también `posiciones` por `abierta_en.desc`."
+    },
+    {
+      "severidad": "media",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 103,
+      "detalle": "Los límites fallan abiertos si faltan datos. Sin `parametros.contenido.portafolio`, `clusters` y `anti_usd` quedan vacíos y RN-04 (clúster y riesgo en USD) se apaga sin aviso. Con `margen_pct` o `valor_por_paso` nulos, `num()` da NaN y las comparaciones de margen y riesgo abierto dan `false`, así que la señal pasa como `nueva`. Hoy se validan capital, veto y fin de semana, pero no estos.",
+      "sugerencia": "En `instrumentoDe`, exigir `valor_por_paso` finito y mayor que 0 y `margen_pct` finito, y si no `Fallo('activo_incompleto')`. Antes de armar instrumentos, exigir `portafolio.clusters` (objeto) y `portafolio.anti_usd_largos` (lista), y si no `Fallo('parametros_incompletos')`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 67,
+      "detalle": "`CLASE_POR_ACTIVO`, `TOPE_STOP_PCT` y `UNIDAD_COSTO` son una segunda fuente de instruments.yaml (FA-05), y `instrumentoDe` repite `armarInstrumento`. Ya difieren en un caso: `usdjpy` es `pt` en instruments.yaml y aquí `forex` da `pips`. El costo no entra en la detección, así que hoy no cambia ningún resultado. La causa es que `activos` no guarda clase ni tope (supuesto S8).",
+      "sugerencia": "Corregir la unidad de `usdjpy` (excepción por activo a `pt`) y dejar en los pendientes para INT-1 la comparación de clase y tope contra instruments.yaml, o su paso a una sola fuente."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 159,
+      "detalle": "Para INT-1, no lo cierra este bloque: la cadena real todavía no une. `ingest` guarda `alert_name` = `s` (spec RF-21 S1) y `detectar` espera `e5_<activo>_<tf>` (RF-23 S2). Además, `activos.instrumento_vivo` no lo escribe nadie (ni seed, ni migración, ni `subir`), así que todo aviso real da `activo_desconocido`. La spec INT-1 ya prevé unir por activo y los símbolos los da Sergio.",
+      "sugerencia": "Sin cambio en este bloque salvo anotar en 03-construccion que `instrumento_vivo` no tiene quién lo escriba, para que vaya a los pendientes del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/config.toml",
+      "linea": 402,
+      "detalle": "No hay `[functions.detectar]`, así que la plataforma le exige JWT. Si la clave de `iapro-dev` es `sb_secret_…`, el pedido del trigger se rechaza y `detectar` no corre. La spec de RF-22 §6 lo delega a RF-23 y la de RF-23 no lo resuelve. Está anotado en 03-construccion.",
+      "sugerencia": "Dejarlo en los pendientes del PR (medir en `iapro-dev` qué clave se carga en Vault) y que lo cierre INT-1 o RF-37. No poner `verify_jwt = false` sin validar la clave dentro de la función."
+    }
+  ]
+}
