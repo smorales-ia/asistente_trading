@@ -3,7 +3,7 @@
 -- final. Datos inventados, insertados como postgres; correos @ejemplo.invalid. Cada criterio parte sin posiciones salvo
 -- las que nombra su «Dado» (las de antes se borran como postgres, dueño de la tabla).
 begin;
-select plan(60);
+select plan(65);
 
 -- ─────────────────────────────── Datos de partida ───────────────────────────────
 insert into auth.users (id, email) values
@@ -123,6 +123,10 @@ select throws_ok($$select public.decidir_senal('00000000-0000-4000-8000-00000000
                  '22023', null, 'C6 · decisión o precio inválidos se rechazan · ejecutada sin precio');
 select throws_ok($$select public.decidir_senal('00000000-0000-4000-8000-000000001361', 'ejecutada', 0, null)$$,
                  '22023', null, 'C6 · decisión o precio inválidos se rechazan · ejecutada con precio 0');
+select throws_ok($$select public.decidir_senal('00000000-0000-4000-8000-000000001361', 'ejecutada', 'NaN'::numeric, null)$$,
+                 '22023', null, 'C6 · decisión o precio inválidos se rechazan · ejecutada con precio NaN');
+select throws_ok($$select public.decidir_senal('00000000-0000-4000-8000-000000001361', 'ejecutada', 'Infinity'::numeric, null)$$,
+                 '22023', null, 'C6 · decisión o precio inválidos se rechazan · ejecutada con precio Infinity');
 select throws_ok($$select public.decidir_senal('00000000-0000-4000-8000-000000001361', 'cerrada', 2001.5, null)$$,
                  '22023', null, 'C6 · decisión o precio inválidos se rechazan · decisión cerrada');
 reset role;
@@ -250,6 +254,22 @@ select ok(
   'C12 · un clúster por dirección se rechaza · las dos señales siguen nuevas'
 );
 delete from public.posiciones;
+
+-- Parámetros vigentes sin `portafolio`: el límite por clúster no se apaga; ejecutar se rechaza (RN-04 · S5).
+insert into public.parametros (contenido, motivo, vigente, creado_por)
+  values ('{"riesgo": {"pct": 1}}', 'prueba sin portafolio', true, 'pgtap');
+insert into public.senales (id, activo_id, lado, estado, entrada, stop, objetivo, pasos, vence_en)
+  values ('00000000-0000-4000-8000-000000001324', 'xauusd', 'largo', 'nueva', 2000, 1970, 2060, 10, now() + interval '1 day');
+set local role authenticated;
+select throws_like($$select public.decidir_senal('00000000-0000-4000-8000-000000001324', 'ejecutada', 2001, null)$$,
+                   '%limite_posiciones%', 'C12 · un clúster por dirección se rechaza · parámetros vigentes sin portafolio se rechazan');
+reset role;
+select is((select estado from public.senales where id = '00000000-0000-4000-8000-000000001324'), 'nueva',
+          'C12 · un clúster por dirección se rechaza · sin portafolio la señal sigue nueva');
+select is((select count(*)::int from public.posiciones where senal_id = '00000000-0000-4000-8000-000000001324'), 0,
+          'C12 · un clúster por dirección se rechaza · sin portafolio no se crea posición');
+-- Se quita (como postgres) para que los criterios siguientes usen la fila con clústeres.
+delete from public.parametros where motivo = 'prueba sin portafolio';
 
 -- ─────────────────────────────── C13 · clúster en dirección contraria se acepta ───────────────────────────────
 -- Escenario A: spx largo abierta; ndx corto (risk_on, dirección contraria).

@@ -5,7 +5,7 @@
 -- packages/backtest/src/cierre-fixture.test.ts comprueba que aquí está el id de cada caso). Cada posición se cierra
 -- antes de abrir la siguiente, para no tocar el límite de 3 de limite_posiciones().
 begin;
-select plan(84);
+select plan(90);
 
 -- ─────────────────────────────── Datos de partida ───────────────────────────────
 insert into auth.users (id, email) values
@@ -223,6 +223,12 @@ select throws_ok(q, null::char(5), null, 'C11 · datos inválidos o posición ce
     ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014b4', 1970, 'perdida', 0, null, null)$$, 'motivo perdida'),
     ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014b4', 1970, 'stop', null, null, null)$$, 'swap_usd nulo'),
     ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014b4', 1970, 'stop', 0, null, 0)$$, 'dolar_observado = 0'),
+    ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014b4', 'NaN'::numeric, 'stop', 0, null, null)$$, 'precio NaN'),
+    ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014b4', 'Infinity'::numeric, 'stop', 0, null, null)$$, 'precio Infinity'),
+    ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014b4', 1970, 'stop', 'NaN'::numeric, null, null)$$, 'swap_usd NaN'),
+    ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014b4', 1970, 'stop', '-Infinity'::numeric, null, null)$$, 'swap_usd -Infinity'),
+    ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014b4', 1970, 'stop', 0, null, 'NaN'::numeric)$$, 'dolar_observado NaN'),
+    ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014b4', 1970, 'stop', 0, null, 'Infinity'::numeric)$$, 'dolar_observado Infinity'),
     ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014ff', 1970, 'stop', 0, null, null)$$, 'una posición que no existe'),
     ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014b5', 1970, 'stop', 0, null, null)$$, 'una posición ya cerrada'),
     ($$select public.cerrar_posicion('00000000-0000-4000-8000-0000000014b6', 1970, 'stop', 0, null, null)$$, 'un activo sin valor_por_paso')

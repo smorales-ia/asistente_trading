@@ -54,7 +54,10 @@ begin
     raise exception 'cerrar_posicion: la posición ya está %', v_pos.estado using errcode = 'P0001';
   end if;
 
-  if cerrar_posicion.precio is null or cerrar_posicion.precio <= 0 then
+  -- Números finitos (RF-26 S7): 'NaN' e 'Infinity' son datos imposibles, igual que en calcularCierre (Number.isFinite).
+  -- NaN se ordena sobre todo número, así que `<= 0` no lo frena; `< 'Infinity'` sí.
+  if cerrar_posicion.precio is null
+     or not (cerrar_posicion.precio > 0 and cerrar_posicion.precio < 'Infinity'::numeric) then
     raise exception 'cerrar_posicion: el precio debe ser mayor que 0' using errcode = '22023';
   end if;
   if cerrar_posicion.motivo is null
@@ -64,7 +67,11 @@ begin
   if cerrar_posicion.swap_usd is null then
     raise exception 'cerrar_posicion: falta el swap (0 si no hubo)' using errcode = '22023';
   end if;
-  if cerrar_posicion.dolar_observado is not null and cerrar_posicion.dolar_observado <= 0 then
+  if not (cerrar_posicion.swap_usd > '-Infinity'::numeric and cerrar_posicion.swap_usd < 'Infinity'::numeric) then
+    raise exception 'cerrar_posicion: el swap debe ser un número finito' using errcode = '22023';
+  end if;
+  if cerrar_posicion.dolar_observado is not null
+     and not (cerrar_posicion.dolar_observado > 0 and cerrar_posicion.dolar_observado < 'Infinity'::numeric) then
     raise exception 'cerrar_posicion: el dólar observado debe ser mayor que 0' using errcode = '22023';
   end if;
 

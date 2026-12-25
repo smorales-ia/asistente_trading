@@ -1,60 +1,56 @@
-# Construcción · tarea 132 · bloque 1/10 (RF-20, RF-25, RF-26) · vuelta 1
+# Construcción · tarea 132 · bloque 1/10 (RF-20, RF-25, RF-26) · vuelta 2
 Estado: LISTA
 
-## Archivos
+## Archivos (vuelta 2)
 | Ruta | A/M/D | Qué y por qué |
 |---|---|---|
-| supabase/migrations/0012_radar_esquema.sql | A | RF-20: las 12 tablas de §6.3 con sus columnas, `check` de los conjuntos cerrados, los 4 UNIQUE, claves foráneas, RLS con una política `<tabla>_leer` (`es_lector()`), permisos (anon nada; authenticated solo SELECT; service_role sin UPDATE/DELETE en `senales`, `posiciones`, `parametros`, `prompts`; inserta en `senales`, `parametros`, `prompts` y escribe las demás), publicación `supabase_realtime` y política `radar_realtime_leer` en `realtime.messages`. Sin funciones (C16 = 0/0/0). |
-| supabase/tests/0012_radar_esquema.test.sql | A | RF-20: pgTAP C1..C15 (424 aserciones). |
-| supabase/migrations/0013_radar_decidir_senal.sql | A | RF-25: `decidir_senal()`, trigger `limite_posiciones()` (+ ayudante `clusters_de()`, ambos `security definer`, `search_path = ''`, sin permisos), `vencer_senales()` y su job `vencer_senales` `*/15 * * * *` (`create extension if not exists pg_cron`). |
-| supabase/tests/0013_radar_decidir_senal.test.sql | A | RF-25: pgTAP C1..C14 (60 aserciones). |
-| packages/radar-core/src/motor/cierre.ts | A | RF-26: `calcularCierre` (S2 a S7, S10), reutiliza `diaUtc` de `tipos.ts`; sin `Date.now()` ni imports `node:`/`npm:`/`jsr:`. |
-| packages/radar-core/fixtures/cierre/casos.json | A | RF-26: 8 casos escritos a mano (largo gap, largo stop exacto, corto gap, corto tp con abono, largo be, largo t25, largo tp, corto manual; con y sin dólar). |
-| packages/radar-core/src/mod.ts | M | RF-26: exporta `calcularCierre`, `MOTIVOS_CIERRE` y los tipos `DatosCierre`, `MotivoCierre`, `ResultadoCierre`. |
-| supabase/migrations/0014_radar_cerrar_posicion.sql | A | RF-26: `cerrar_posicion(uuid, numeric, text, numeric, text, numeric default null)` con la misma fórmula en plpgsql y la vista `journal` (`security_invoker = true`, una fila por señal, `notas text[]`). |
-| supabase/tests/0014_radar_cerrar_posicion.test.sql | A | RF-26: pgTAP C7..C16 (84 aserciones); C8 repite los 8 casos del fixture con su `id` literal. |
+| supabase/migrations/0013_radar_decidir_senal.sql | M | Pendiente 1: `precio_real` debe ser un número finito mayor que 0 (`> 0 and < 'Infinity'::numeric`). Pendiente 2: `clusters_de` falla cerrado. Si la fila vigente no trae `portafolio.clusters` (objeto) y `portafolio.anti_usd_largos` (arreglo), da P0001 con `limite_posiciones: los parámetros vigentes no traen los clústeres`. Además se quitó el `coalesce` a `'{}'`. |
+| supabase/migrations/0014_radar_cerrar_posicion.sql | M | Pendiente 1: `precio` finito y mayor que 0, `swap_usd` finito (nuevo error 22023 `el swap debe ser un número finito`), `dolar_observado` no nulo finito y mayor que 0. |
+| supabase/tests/0013_radar_decidir_senal.test.sql | M | C6: dos casos nuevos, precio `'NaN'` y `'Infinity'` (throws_ok 22023). C12: caso nuevo con una fila vigente de `parametros` sin `portafolio`: throws_like `%limite_posiciones%`, la señal sigue `nueva`, sin posición. Después la fila se borra como postgres. `plan(60)` → `plan(65)`. |
+| supabase/tests/0014_radar_cerrar_posicion.test.sql | M | C11: seis filas nuevas en el VALUES (precio NaN e Infinity, swap_usd NaN y -Infinity, dolar_observado NaN e Infinity). `plan(84)` → `plan(90)`. |
+
+Los archivos de la vuelta 1 (0012 y su pgTAP, `cierre.ts`, el fixture y `mod.ts`) no cambian. Las dos migraciones son archivos nuevos de la rama y todavía no están en `dev`, por eso se editan en su sitio: C17 de RF-20 sigue vacío.
 
 ## Criterios → test que lo cubre
-- RF-20 · C1..C15 → `supabase/tests/0012_radar_esquema.test.sql` › «C1 · tablas y columnas de §6.3» … «C15 · canal privado: política en realtime.messages» (cada descripción empieza con el nombre del caso de la spec).
-- RF-20 · C16 → los tres `grep` sobre `0012_radar_esquema.sql`: `0`, `0`, `0`.
-- RF-20 · C17 → `git diff --name-only --diff-filter=MD origin/dev...HEAD -- 'supabase/migrations/' ':(exclude).fabrica'` vacío.
-- RF-25 · C1..C14 → `supabase/tests/0013_radar_decidir_senal.test.sql` › «C1 · funciones security definer y permisos» … «C14 · vencer_senales y su cron cada 15 min».
-- RF-26 · C1..C5 → `packages/radar-core/src/motor/cierre.test.ts` (verde: 5 de 5).
-- RF-26 · C6 → `packages/backtest/src/cierre-fixture.test.ts` (verde).
-- RF-26 · C7..C16 → `supabase/tests/0014_radar_cerrar_posicion.test.sql` › «C7 · cerrar_posicion security definer y permisos» … «C16 · el journal respeta RLS».
-- RF-26 · C17 → `pnpm deno:check` sale en 0.
+- RF-20 · C1..C15 → `supabase/tests/0012_radar_esquema.test.sql` (424/424, sin cambios).
+- RF-20 · C16 → los tres `grep` sobre `0012_radar_esquema.sql`: 0, 0, 0 (sin cambios).
+- RF-20 · C17 → `git diff --name-only --diff-filter=MD origin/dev...HEAD -- 'supabase/migrations/' ':(exclude).fabrica'`: vacío (medido en esta vuelta).
+- RF-25 · C1..C14 → `supabase/tests/0013_radar_decidir_senal.test.sql` (65/65). C6 y C12 traen los casos nuevos.
+- RF-26 · C1..C5 → `packages/radar-core/src/motor/cierre.test.ts` (verde). C6 → `packages/backtest/src/cierre-fixture.test.ts` (verde).
+- RF-26 · C7..C16 → `supabase/tests/0014_radar_cerrar_posicion.test.sql` (90/90). C11 trae los casos nuevos.
+- RF-26 · C17 → `pnpm deno:check` (no toqué `radar-core`).
 
-**Lo que corrí:**
+**Lo que corrí en esta vuelta:**
 - `pnpm exec vitest run packages/radar-core/src/motor/cierre.test.ts packages/backtest/src/cierre-fixture.test.ts` → 2 archivos, 6 tests en verde.
-- `pnpm exec vitest run packages/radar-core packages/backtest` → 80 archivos, 583 tests en verde.
-- `pnpm typecheck` · `pnpm deno:check` · `pnpm lint` · `pnpm brain:check` (0 errores) · `pnpm portabilidad:check` → todos en 0.
+- `pnpm typecheck` → 0.
 - `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/132/01-spec.md` → «SIN PLANTILLAS», sale 0.
-- **pgTAP:** en la nube no hay Docker, pero la sesión trae Postgres 16. Armé una base de prueba fuera del repo (Postgres 16 + pgTAP 1.3.3 bajado de GitHub + un shim con los roles `anon`/`authenticated`/`service_role`, `auth.users`, `auth.uid()`, `realtime.messages`, la publicación `supabase_realtime` y `cron.job`/`cron.schedule`, porque pg_cron no está). Apliqué 0001–0004, 0006 y 0008–0014 y la semilla. Resultado: 0012 424/424, 0013 60/60, 0014 84/84, y siguen en verde 0001, 0002, 0003, 0004, 0006, 0009 y 0011. Es una aproximación: vale el job `pgtap` de `supabase-test.yml` en el PR (con pg_cron real y la base de Supabase).
+- `grep -c "'Infinity'::numeric"` → 0013: 1 · 0014: 3.
+- **pgTAP** en la base de prueba de la sesión (Postgres 16 + pgTAP 1.3.3 + el shim de la vuelta 1, ya detenida). Es una aproximación: lo que vale es el job `pgtap` de `supabase-test.yml`.
+  - Con las migraciones de esta vuelta, todo en verde: 0013 65/65, 0014 90/90, 0012 424/424, 0001 9, 0002 10, 0003 36, 0004 53, 0006 69, 0009 4, 0011 14.
+  - Rojo previo, con las funciones de la vuelta 1:
+    - 0013 falla en «C6 · … precio NaN» y «… precio Infinity»: se abre una posición con entrada NaN.
+    - 0014 falla en «C11 · … precio NaN»: la posición se cierra.
+    - Con solo `clusters_de` de la vuelta 1, 0013 falla en los tres casos nuevos de C12 «sin portafolio».
 
-## Pendientes del aprobador (vuelta 2 o 3)
-- No aplica (vuelta 1).
+## Pendientes del aprobador (vuelta 2)
+- **[rev-codigo] 0014:57/64/67 y 0013:155: números finitos.** Atendido con las guardas que pidió el aprobador, en las cuatro entradas.
+  - `'NaN'` y `'Infinity'` ahora se rechazan con 22023 y la fila no cambia.
+  - Agregué además `'-Infinity'` para swap.
+  - Verificación: los casos nuevos de C11 (0014) y C6 (0013), `plan()` ajustados y el `grep` ≥ 1 en cada migración.
+- **[rev-codigo] 0013:33/41: `clusters_de` fallaba en abierto.** Atendido con el `if jsonb_typeof(...) is distinct from ...` justo después de `v_contenido is null`. También quité el `coalesce` a `'{}'`.
+  - Va un caso nuevo dentro de C12, con el prefijo «C12 · un clúster por dirección se rechaza ·»: throws_like `%limite_posiciones%`, la señal sigue nueva y no se crea posición.
+  - C1..C14 siguen en verde: todas las filas de `parametros` de los pgTAP (0012, 0013, 0014) traen las dos claves.
 
 ## Desvíos
-- **`limite_posiciones()` deja pasar una posición que ya entra `cerrada`** (no ocupa cupo). Así los pgTAP pueden sembrar posiciones cerradas sin chocar con el límite de 3. Solo `postgres` o una RPC insertan en `posiciones`: el service role no tiene INSERT.
-- **Agregué la función `clusters_de(activo, lado)`.** Es un ayudante del trigger, con los clústeres de la fila vigente de `parametros`; se arman como en `entrada.ts`: los cortos solo si `permite_corto`, y `anti_usd` solo en largos. Es `security definer` y nadie tiene permiso para llamarla. No figura en la §4 de RF-25, pero vive en la misma migración `0013`.
-- **Mensajes de error.** El de clúster dice `limite_posiciones: cluster_<nombre> lleno en esa dirección`, con el mismo nombre de motivo que usa el motor. Sin parámetros vigentes, el mensaje es `limite_posiciones: no hay parámetros vigentes` (S5). Los códigos SQLSTATE son: 42501 si no es el dueño, 22023 para un dato inválido, P0002 si no existe y P0001 para un estado que no se puede decidir y para `senal_vencida`.
-- **Permisos que la spec dejaba abiertos (S6):**
-  - El service role no inserta en `posiciones` (solo `decidir_senal` las abre).
-  - En las tablas que no son de solo-agregar sí escribe: `parametros_semana`, `eventos_macro`, `alertas_tv`, `eventos_webhook`, `evaluaciones_guardian`, `notificaciones`, `jobs_runs` y `notas_journal`.
-  - Lo usarán RF-21 a RF-31. Si un bloque posterior necesita otra cosa, va en una migración nueva.
-- **Tipos y claves que elegí (S6):**
-  - `id uuid` como clave primaria en las tablas que §6.3 no da con `id`; `parametros` sigue con `version serial`.
-  - `parametros_semana.semana` con `check` de lunes, porque §6.3 dice «lunes».
-  - `ip_origen text`.
-  - `eventos_macro.cargado_el` y `alertas_tv.vence_el` como `date`.
-  - `senales.evento_id`, `activo_id` y `estrategia_id` aceptan nulos (una rechazada puede no tenerlos); `posiciones.senal_id` es obligatorio.
-- **El journal toma una sola posición por señal** (`left join lateral … limit 1`): así queda una fila por señal (S8) sin agregar un UNIQUE que §6.3 no pide.
-- **Una edición por terminal.** Cambié el número de `plan` de `0013_radar_decidir_senal.test.sql` (54 → 60) con `sed -i` en vez de Edit (FA-135). Es un archivo mío, no del candado. Va anotado en la captura como fuga.
-- **Quedó una base de prueba en `/var/lib/postgresql/radar-prueba`**, ya detenida. El candado no me dejó borrarla («carpeta que contiene archivos bajo candado»). Está fuera del repo y no tiene secretos.
+- **Mensaje nuevo en 0014.** El swap no finito da `cerrar_posicion: el swap debe ser un número finito` (22023), aparte del de swap nulo, para que el error diga la causa. El resto de los mensajes no cambia.
+- **Hallazgos `baja` que no atendí** (no son pendientes, quedan para el aprobador):
+  - el orden del nombre del clúster en el choque (0013:91);
+  - `objetivo` nulo en `calcularCierre`;
+  - el SQLSTATE fijo en los rechazos de C11 de 0014;
+  - y los tres de seguridad: `captura_url` y largo de `motivo`, `vence_en` nulo, auditoría de quién decide.
 
 ## Notas fuera de alcance (FA-128)
-- `docs/brain/supabase.md` dice que en la nube un pgTAP queda NO VERIFICABLE. Con el Postgres de la sesión se puede aproximar (ver arriba). Lo dejo en la captura para el bibliotecario, sin tocar `docs/`.
-- Si `iapro-dev` no tiene `pg_cron` habilitado, la migración 0013 lo crea; el riesgo es alto igual (lo mergea Sergio).
+- Las bajas de seguridad (largo de `captura_url`/`motivo`, `vence_en` nulo, `decidida_por`) piden una migración nueva en bloques posteriores (RF-23, RF-33) o una pregunta a Sergio. No las toqué.
 
 ## Tests que creo mal (no los toqué: decide el aprobador)
 - Ninguno.

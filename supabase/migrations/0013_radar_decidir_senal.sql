@@ -33,12 +33,17 @@ begin
   if v_contenido is null then
     raise exception 'limite_posiciones: no hay parámetros vigentes' using errcode = 'P0001';
   end if;
+  -- Sin clústeres en los parámetros vigentes el límite de 1 por clúster quedaría apagado: error, nunca se abre en abierto.
+  if jsonb_typeof(v_contenido -> 'portafolio' -> 'clusters') is distinct from 'object'
+     or jsonb_typeof(v_contenido -> 'portafolio' -> 'anti_usd_largos') is distinct from 'array' then
+    raise exception 'limite_posiciones: los parámetros vigentes no traen los clústeres' using errcode = 'P0001';
+  end if;
 
   select coalesce(a.permite_corto, true) into v_permite_corto from public.activos a where a.id = clusters_de.activo;
 
   select coalesce(array_agg(c.nombre order by c.nombre), '{}')
     into v_clusters
-    from jsonb_each(coalesce(v_contenido -> 'portafolio' -> 'clusters', '{}'::jsonb)) as c (nombre, miembros)
+    from jsonb_each(v_contenido -> 'portafolio' -> 'clusters') as c (nombre, miembros)
    where jsonb_typeof(c.miembros) = 'array'
      and c.miembros ? clusters_de.activo
      and (clusters_de.lado = 'largo' or coalesce(v_permite_corto, true));
@@ -152,7 +157,9 @@ begin
     return null;
   end if;
 
-  if decidir_senal.precio_real is null or decidir_senal.precio_real <= 0 then
+  -- Número finito y mayor que 0: 'NaN' e 'Infinity' son datos imposibles (NaN se ordena sobre todo número).
+  if decidir_senal.precio_real is null
+     or not (decidir_senal.precio_real > 0 and decidir_senal.precio_real < 'Infinity'::numeric) then
     raise exception 'decidir_senal: el precio real debe ser mayor que 0' using errcode = '22023';
   end if;
 

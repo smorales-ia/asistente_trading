@@ -2,13 +2,13 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 1/10 «esquema del radar, RLS, RPC, Realtime»
+- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 1/10 «esquema del radar, RLS, RPC, Realtime»
 - **Bloques:** 10 · listos 0 · parciales 2 · bloqueados 0 · por hacer 8
 
 ## Bloques
 | k | Bloque | RF | Base | Etapa | Resultado | Vueltas | Causa |
 |---|---|---|---|---|---|---|---|
-| 1 | esquema del radar, RLS, RPC, Realtime | RF-20, RF-25, RF-26 | sí | construccion | — | 2 | — |
+| 1 | esquema del radar, RLS, RPC, Realtime | RF-20, RF-25, RF-26 | sí | gate | — | 2 | — |
 | 2 | ingesta y detección | RF-21, RF-22, RF-23, RF-38 | sí | spec | — | 0 | — |
 | 3 | guardián de reglas duras | RF-24 | no | spec | — | 0 | — |
 | 4 | notificaciones y n8n: notificar, watchdog, error | RF-29, RF-31, RF-37 | no | spec | — | 0 | — |
