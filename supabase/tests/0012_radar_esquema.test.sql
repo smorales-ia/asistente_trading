@@ -225,6 +225,7 @@ insert into public.jobs_runs (job, estado, detalle) values ('prueba', 'ok', '{}'
 insert into public.notas_journal (senal_id, texto) values ('00000000-0000-4000-8000-000000001213', 'Nota de prueba');
 
 -- ─────────────────────────────── C10 · el ajeno no lee nada, dueño y lector leen ───────────────────────────────
+-- En jobs_runs no cuentan las filas que dejan los triggers de 0015 (lanzar_detectar) y 0017 (avisar_notificacion).
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub":"00000000-0000-4000-8000-000000001201","role":"authenticated"}';
 set local "request.jwt.claim.sub" to '00000000-0000-4000-8000-000000001201';
@@ -238,7 +239,7 @@ select is(n, 1, 'C10 · el ajeno no lee nada, dueño y lector leen · el dueño 
     ('parametros_semana', (select count(*)::int from public.parametros_semana)),
     ('eventos_macro', (select count(*)::int from public.eventos_macro)),
     ('notificaciones', (select count(*)::int from public.notificaciones)),
-    ('jobs_runs', (select count(*)::int from public.jobs_runs)),
+    ('jobs_runs', (select count(*)::int from public.jobs_runs where job not in ('lanzar_detectar', 'avisar_notificacion'))),
     ('alertas_tv', (select count(*)::int from public.alertas_tv)),
     ('prompts', (select count(*)::int from public.prompts)),
     ('notas_journal', (select count(*)::int from public.notas_journal))
@@ -256,7 +257,7 @@ select is(n, 1, 'C10 · el ajeno no lee nada, dueño y lector leen · el lector 
     ('parametros_semana', (select count(*)::int from public.parametros_semana)),
     ('eventos_macro', (select count(*)::int from public.eventos_macro)),
     ('notificaciones', (select count(*)::int from public.notificaciones)),
-    ('jobs_runs', (select count(*)::int from public.jobs_runs)),
+    ('jobs_runs', (select count(*)::int from public.jobs_runs where job not in ('lanzar_detectar', 'avisar_notificacion'))),
     ('alertas_tv', (select count(*)::int from public.alertas_tv)),
     ('prompts', (select count(*)::int from public.prompts)),
     ('notas_journal', (select count(*)::int from public.notas_journal))
