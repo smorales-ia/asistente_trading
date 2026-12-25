@@ -185,10 +185,10 @@ linea_3: el tamaño en pasos.
 linea_4: el riesgo real en porcentaje del capital.
 linea_5: el margen usado en porcentaje del capital; si no viene, recuerda sin cifras que el stop y el objetivo se dejan en el broker desde el primer momento.
 Reglas de las cifras: cita solo cifras que estén en el JSON, copiadas tal cual, con punto de miles y coma decimal. No calcules ni agregues otras cifras: ni distancias, ni múltiplos de R, ni fechas, ni horas, ni el valor de direccion, ni números de línea.
-incoherencias: una frase corta y sin cifras por cada contradicción entre los números. Revisa que el stop quede bajo la entrada en una compra y sobre la entrada en una venta, que el objetivo quede al otro lado de la entrada a dos veces la distancia entre la entrada y el stop, y que el riesgo real quede entre el 0,7 % y el 1,1 % del capital. Si no hay ninguna, deja la lista vacía.$sistema$,
+incoherencias: una frase corta y sin cifras por cada contradicción entre los números. Revisa que el stop quede bajo la entrada en una compra y sobre la entrada en una venta, que el objetivo quede al otro lado de la entrada a dos veces la distancia entre la entrada y el stop, y que el riesgo real no pase del 1,1 % del capital (puede ser menor cuando el sistema reduce el riesgo). Si no hay ninguna, deja la lista vacía.$sistema$,
   $esquema${"type":"object","properties":{"linea_1":{"type":"string"},"linea_2":{"type":"string"},"linea_3":{"type":"string"},"linea_4":{"type":"string"},"linea_5":{"type":"string"},"incoherencias":{"type":"array","items":{"type":"string"}}},"required":["linea_1","linea_2","linea_3","linea_4","linea_5","incoherencias"],"additionalProperties":false}$esquema$::jsonb,
   'claude-haiku-5-5',
   'low',
-  '4b14ddf0133e61adb4d75b90713268d23df3842fb1962ff4a6c26345d1aa04d6',
+  '710597f9c43ae76b3c74de33876fcfef9c8b25dec69edda0ab82a0d867d63c27',
   true
 );

@@ -51,7 +51,7 @@ const SISTEMA_V1 = [
   'linea_4: el riesgo real en porcentaje del capital.',
   'linea_5: el margen usado en porcentaje del capital; si no viene, recuerda sin cifras que el stop y el objetivo se dejan en el broker desde el primer momento.',
   'Reglas de las cifras: cita solo cifras que estén en el JSON, copiadas tal cual, con punto de miles y coma decimal. No calcules ni agregues otras cifras: ni distancias, ni múltiplos de R, ni fechas, ni horas, ni el valor de direccion, ni números de línea.',
-  'incoherencias: una frase corta y sin cifras por cada contradicción entre los números. Revisa que el stop quede bajo la entrada en una compra y sobre la entrada en una venta, que el objetivo quede al otro lado de la entrada a dos veces la distancia entre la entrada y el stop, y que el riesgo real quede entre el 0,7 % y el 1,1 % del capital. Si no hay ninguna, deja la lista vacía.',
+  'incoherencias: una frase corta y sin cifras por cada contradicción entre los números. Revisa que el stop quede bajo la entrada en una compra y sobre la entrada en una venta, que el objetivo quede al otro lado de la entrada a dos veces la distancia entre la entrada y el stop, y que el riesgo real no pase del 1,1 % del capital (puede ser menor cuando el sistema reduce el riesgo). Si no hay ninguna, deja la lista vacía.',
 ].join('\n')
 
 /** Versión 1 del prompt `explicacion` (spec RF-27 S7). Una versión nueva es una fila nueva en una migración nueva. */
@@ -196,11 +196,13 @@ function formaValida(salida: unknown): salida is ExplicacionV1 {
 
 /**
  * Revisa la salida de Claude: la forma exacta de `explicacion_v1` y que cada cifra de las cinco líneas y de cada
- * incoherencia esté en el input (spec RF-27 S6). Devuelve la primera cifra que no calza.
+ * incoherencia esté en el input (spec RF-27 S6). `direccion` es un código (1 o -1), no una cifra citable: si contara,
+ * un «1 %» inventado pasaría siempre. Devuelve la primera cifra que no calza.
  */
 export function validarExplicacion(salida: unknown, entrada: EntradaRedactor): ResultadoValidacionExplicacion {
   if (!formaValida(salida)) return { ok: false, motivo: 'formato_invalido' }
-  const valores = Object.values(entrada) as number[]
+  const { direccion: _codigo, ...citables } = entrada
+  const valores = Object.values(citables) as number[]
   for (const texto of [...LINEAS.map((l) => salida[l]), ...salida.incoherencias]) {
     for (const cifra of cifras(texto)) {
       if (!enElInput(cifra, valores)) return { ok: false, motivo: 'cifra_fuera_del_input', cifra }
