@@ -677,3 +677,120 @@ describe('enrutado de corrida', () => {
     expect(ejecutadas).toContainEqual(['correr', '--bloque', 'base'])
   })
 })
+
+// #134 · RF-14: `corrida fixtures` rehace gestion y veto en el runner y corre `fixtures`, sin escribir en la base ni en
+// el bucket.
+describe('corrida fixtures', () => {
+  const FIXTURES = ['fixtures']
+  const ORDENES = [['verificar-datos'], ['velas'], ['correr', '--bloque', 'gestion'], ['correr', '--bloque', 'veto'], ['fixtures']]
+  const TRAMOS = [empiezaBloque('gestion'), empiezaBloque('veto'), empieza('fixtures')]
+  const limpiar = (): void => {
+    llamadas = []
+    ejecutadas = []
+  }
+
+  it('#134 · C1 · fixtures no corre sin pre-registro firmado', async () => {
+    for (const filas of [[FILA_SIN_FIRMAR], []]) {
+      limpiar()
+      const { r, ejecutar } = await correr(FIXTURES, { responder: (url, metodo) => (esPreVigente(url, metodo) ? json(200, filas) : undefined) })
+      expect(r.codigo, JSON.stringify(filas)).toBe(1)
+      expect(r.stderr).toContain('pre-registro firmado')
+      expect(ejecutar).not.toHaveBeenCalled()
+      // gemelo de presencia: sí consultó el pre-registro vigente
+      expect(llamadas.some((l) => esPreVigente(l.url, l.metodo))).toBe(true)
+    }
+  })
+
+  it('#134 · C2 · datos, gestion, veto y fixtures en orden', async () => {
+    const { r } = await correr(FIXTURES)
+    expect(r.stderr).toBe('')
+    expect(r.codigo).toBe(0)
+    expect(ejecutadas).toEqual(ORDENES)
+    const posiciones = TRAMOS.map((t) => r.stdout.indexOf(t))
+    for (const p of posiciones) expect(p).toBeGreaterThanOrEqual(0)
+    expect([...posiciones].sort((a, b) => a - b)).toEqual(posiciones)
+
+    // cada anuncio sale ANTES de que corra su orden: log y órdenes intercalados en una sola lista
+    limpiar()
+    const eventos: string[] = []
+    const { r: enVivo } = await correr(FIXTURES, {
+      registrar: (t) => void eventos.push(t),
+      ejecutar: (a) => {
+        eventos.push(`orden:${a.join(' ')}`)
+        return undefined
+      },
+    })
+    expect(enVivo.codigo).toBe(0)
+    const pares: [string, string][] = [
+      [TRAMOS[0]!, 'orden:correr --bloque gestion'],
+      [TRAMOS[1]!, 'orden:correr --bloque veto'],
+      [TRAMOS[2]!, 'orden:fixtures'],
+    ]
+    let anterior = -1
+    for (const [anuncio, orden] of pares) {
+      expect(eventos.indexOf(anuncio), anuncio).toBeGreaterThan(anterior)
+      expect(eventos.indexOf(orden), orden).toBeGreaterThan(eventos.indexOf(anuncio))
+      anterior = eventos.indexOf(orden)
+    }
+  })
+
+  it('#134 · C3 · fixtures no escribe en la base ni en el bucket', async () => {
+    const { r } = await correr(FIXTURES)
+    expect(r.codigo).toBe(0)
+    // gemelo de presencia: corrió entero y sí habló con la base y con el bucket
+    expect(ejecutadas).toEqual(ORDENES)
+    expect(llamadas.some((l) => esPreVigente(l.url, l.metodo))).toBe(true)
+    expect(llamadas.some((l) => l.url === `${OBJETOS}/data/manifest.json`)).toBe(true)
+    for (const l of llamadas) {
+      expect(l.metodo, l.url).toBe('GET')
+      expect(l.url).not.toContain('/storage/v1/object/datos-mercado/corridas/')
+      expect(l.url).not.toContain('/rest/v1/rpc/')
+    }
+    for (const a of ejecutadas) {
+      expect(['subir', 'informe', 'decidir', 'prueba'], a.join(' ')).not.toContain(a[0])
+      expect(a).not.toEqual(['correr', '--bloque', 'prueba'])
+    }
+    expect(globalFetch).not.toHaveBeenCalled()
+  })
+
+  it('#134 · C4 · fixtures se corta en el primer paso que falla', async () => {
+    const { r } = await correr(FIXTURES, { ejecutar: (a) => (a[0] === 'correr' && a[2] === 'veto' ? 1 : undefined) })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('«correr --bloque veto» terminó con código 1')
+    expect(ejecutadas).toEqual(ORDENES.slice(0, 4))
+    expect(r.stdout).toContain(empiezaBloque('gestion'))
+
+    limpiar()
+    const { r: ultima } = await correr(FIXTURES, { ejecutar: (a) => (a[0] === 'fixtures' ? 1 : undefined) })
+    expect(ultima.codigo).toBe(1)
+    expect(ultima.stderr).toContain('«fixtures» terminó con código 1')
+    expect(ejecutadas).toEqual(ORDENES)
+  })
+
+  it('#134 · C5 · fixtures sin secretos ni cuerpos en los errores', async () => {
+    const { r, fetchDoble, ejecutar } = await correr(FIXTURES, {}, { SUPABASE_URL: URL_BASE })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain('SUPABASE_SECRET_KEY')
+    expect(fetchDoble).not.toHaveBeenCalled()
+    expect(ejecutar).not.toHaveBeenCalled()
+
+    limpiar()
+    const { r: caida } = await correr(FIXTURES, {
+      responder: (url, metodo) => (esPreVigente(url, metodo) ? json(500, { message: 'detalle-interno' }) : undefined),
+    })
+    expect(caida.codigo).toBe(1)
+    expect(caida.stderr).not.toBe('')
+    // gemelo de presencia: la consulta que falla sí se hizo
+    expect(llamadas.some((l) => esPreVigente(l.url, l.metodo))).toBe(true)
+    for (const t of [caida.stdout, caida.stderr]) {
+      expect(t).not.toContain(CLAVE)
+      expect(t).not.toContain('detalle-interno')
+    }
+  })
+
+  it('#134 · C6 · el uso de corrida nombra fixtures', async () => {
+    const { r } = await correr(['otra'])
+    expect(r.codigo).toBe(1)
+    for (const orden of ['firmar', 'automatica', 'manual', 'fixtures']) expect(r.stderr).toContain(orden)
+  })
+})
