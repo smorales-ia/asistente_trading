@@ -5,7 +5,7 @@
 // se captura. En vuelo: botón y campos deshabilitados con Loader2 y «Publicando…»; resultado por toast y, si falla,
 // también por Alert destructive con el mensaje canónico. `VistaFormularioParametros` es la vista sin estado.
 import { Loader2 } from 'lucide-react'
-import { useActionState, useEffect, useState } from 'react'
+import { startTransition, useActionState, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { publicarVersion, type EstadoPublicar } from '../../app/radar/parametros/acciones'
 import { SIN_DATO } from '../../lib/formato'
@@ -45,7 +45,13 @@ export function VistaFormularioParametros({
   const leido = leerBorrador(borrador)
   const cambios = leido.ok ? diffParametros(vigente, leido.contenido) : []
   return (
-    <form action={accion} className="flex flex-col gap-4">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        accion?.(new FormData(e.currentTarget))
+      }}
+      className="flex flex-col gap-4"
+    >
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-neutral-700">Borrador (JSON)</span>
         <Textarea
@@ -125,7 +131,10 @@ export function VistaFormularioParametros({
 }
 
 export function FormularioParametros({ vigente }: { vigente: Record<string, unknown> | null }) {
-  const [estado, accion, pendiente] = useActionState(publicarVersion, { estado: 'inicial' })
+  const [estado, despachar, pendiente] = useActionState(publicarVersion, { estado: 'inicial' })
+  // El FormData se lee en el evento de envío y, sin `<form action>`, React no reinicia el formulario al terminar: tras un
+  // error, la casilla «Emergencia» sigue marcada y el reintento la envía.
+  const accion = (datos: FormData): void => startTransition(() => despachar(datos))
   const [borrador, setBorrador] = useState(() => JSON.stringify(vigente ?? {}, null, 2))
   const [motivo, setMotivo] = useState('')
   const [emergencia, setEmergencia] = useState(false)

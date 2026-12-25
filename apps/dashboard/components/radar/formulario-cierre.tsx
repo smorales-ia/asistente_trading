@@ -5,10 +5,10 @@
 // decide y calcula. Regla D: en vuelo, botón y campos deshabilitados con Loader2 y «Guardando…»; resultado por toast y,
 // si falla, también por Alert destructive. `VistaFormularioCierre` es la vista sin estado.
 import { Loader2 } from 'lucide-react'
-import { useActionState, useEffect, type ReactNode } from 'react'
+import { startTransition, useActionState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { cerrarPosicion, type EstadoCierre } from '../../app/radar/posiciones/acciones'
-import { cn } from '../../lib/utils'
+import { cn, MENSAJE_ERROR } from '../../lib/utils'
 import { Alert } from '../ui/alert'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
@@ -50,7 +50,13 @@ export function VistaFormularioCierre({
   accion?: (datos: FormData) => void
 }) {
   return (
-    <form action={accion} className="grid gap-3 sm:grid-cols-2">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        accion?.(new FormData(e.currentTarget))
+      }}
+      className="grid gap-3 sm:grid-cols-2"
+    >
       <input type="hidden" name="posicion_id" value={posicionId} disabled={pendiente} />
       <Campo rotulo="Precio de cierre">
         <Input type="number" name="precio" step="any" min="0" inputMode="decimal" required disabled={pendiente} className="h-11" />
@@ -108,10 +114,24 @@ export function VistaFormularioCierre({
 }
 
 export function FormularioCierre({ posicionId }: { posicionId: string }) {
-  const [estado, accion, pendiente] = useActionState(cerrarPosicion, { estado: 'inicial' })
-  useEffect(() => {
-    if (estado.estado === 'ok') toast.success(EXITO)
-    else if (estado.estado === 'error') toast.error(estado.mensaje)
-  }, [estado])
+  // El toast sale dentro de la acción, no en un efecto: al salir bien, `revalidatePath` saca la fila y desmonta el
+  // formulario en el mismo commit que trae el estado, y un efecto ya no correría.
+  const [estado, despachar, pendiente] = useActionState(
+    async (previo: EstadoCierre, datos: FormData): Promise<EstadoCierre> => {
+      try {
+        const r = await cerrarPosicion(previo, datos)
+        if (r.estado === 'ok') toast.success(EXITO)
+        else if (r.estado === 'error') toast.error(r.mensaje)
+        return r
+      } catch {
+        toast.error(MENSAJE_ERROR)
+        return { estado: 'error', mensaje: MENSAJE_ERROR }
+      }
+    },
+    { estado: 'inicial' },
+  )
+  // El FormData se lee en el evento de envío (antes de que los campos queden `disabled`) y, sin `<form action>`, React no
+  // reinicia el formulario: tras un error, precio, motivo y swap se conservan.
+  const accion = (datos: FormData): void => startTransition(() => despachar(datos))
   return <VistaFormularioCierre posicionId={posicionId} pendiente={pendiente} estado={estado} accion={accion} />
 }

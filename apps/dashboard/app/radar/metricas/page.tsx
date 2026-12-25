@@ -151,8 +151,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
         ) : (
           <ul className="flex flex-col gap-2 text-sm">
             {pausas.map((f) => (
-              <li key={f.combinacion_id} className="flex items-start gap-2 text-semaforo-ambar">
-                <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <li key={f.combinacion_id} className="flex items-start gap-2 border-l-4 border-semaforo-ambar pl-2 text-neutral-900">
+                <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-semaforo-ambar" />
                 <span>
                   <span className="font-medium">Propuesta de pausa</span> · {etiqueta(f.combinacion_id)}
                   {f.motivo_pausa ? ` · ${f.motivo_pausa}` : ''}

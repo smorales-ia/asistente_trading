@@ -63,7 +63,7 @@ export function GraficoTradingView({ simbolo, timeframe }: { simbolo: string; ti
     <div className="tradingview-widget-container flex flex-col gap-1">
       <div ref={contenedor} className="tradingview-widget-container__widget h-80 w-full" />
       <div className="tradingview-widget-copyright text-xs text-neutral-600">
-        <a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank" className="hover:underline">
+        <a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank" className="inline-flex min-h-11 items-center hover:underline">
           Gráfico de TradingView
         </a>
       </div>

@@ -6,12 +6,13 @@
 // solo captura (Spec §1.5 regla 10). Regla D: en vuelo, botones y campos deshabilitados con Loader2 y «Guardando…».
 // La vista sin estado (`VistaTarjetaSenal`) se separa para probarla pintando HTML.
 import { Loader2 } from 'lucide-react'
-import { useActionState, useEffect, useState } from 'react'
+import { startTransition, useActionState, useState } from 'react'
 import { toast } from 'sonner'
 import { plantillaSenal, type SenalPlantilla } from '../../../../scripts/n8n/plantillas'
 import { decidirSenal, type DecisionSenal, type EstadoDecision } from '../../app/radar/acciones'
 import { decimalesDe, decimalesPrecio, horaDeChile, horaDeNuevaYork, precio, SIN_DATO } from '../../lib/formato'
 import { resumenValidaciones, type ActivoSenal, type Senal } from '../../lib/radar/senales'
+import { MENSAJE_ERROR } from '../../lib/utils'
 import { Alert } from '../ui/alert'
 import { Button } from '../ui/button'
 import { Card } from '../ui/card'
@@ -128,7 +129,13 @@ export function VistaTarjetaSenal({
 
       {decidible ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <form action={alEjecutar} className="flex flex-col gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              alEjecutar?.(new FormData(e.currentTarget))
+            }}
+            className="flex flex-col gap-2"
+          >
             <input type="hidden" name="senal_id" value={senal.id} />
             <input type="hidden" name="decision" value="ejecutada" />
             <label className="flex flex-col gap-1 text-sm">
@@ -155,7 +162,13 @@ export function VistaTarjetaSenal({
               )}
             </Button>
           </form>
-          <form action={alIgnorar} className="flex flex-col gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              alIgnorar?.(new FormData(e.currentTarget))
+            }}
+            className="flex flex-col gap-2"
+          >
             <input type="hidden" name="senal_id" value={senal.id} />
             <input type="hidden" name="decision" value="ignorada" />
             <label className="flex flex-col gap-1 text-sm">
@@ -182,19 +195,32 @@ export function VistaTarjetaSenal({
 }
 
 export function TarjetaSenal({ senal, activo }: { senal: Senal; activo: ActivoSenal | undefined }) {
-  const [estado, accion, pendiente] = useActionState(decidirSenal, { estado: 'inicial' })
+  // El toast sale dentro de la acción, no en un efecto: si Realtime pasa la señal al historial antes de la respuesta, la
+  // tarjeta se desmonta y un efecto ya no correría.
+  const [estado, accion, pendiente] = useActionState(
+    async (previo: EstadoDecision, datos: FormData): Promise<EstadoDecision> => {
+      try {
+        const r = await decidirSenal(previo, datos)
+        if (r.estado === 'ok') toast.success(EXITO[r.decision])
+        else if (r.estado === 'error') toast.error(r.mensaje)
+        return r
+      } catch {
+        toast.error(MENSAJE_ERROR)
+        return { estado: 'error', mensaje: MENSAJE_ERROR }
+      }
+    },
+    { estado: 'inicial' },
+  )
   const [ultima, setUltima] = useState<DecisionSenal | null>(null)
-  useEffect(() => {
-    if (estado.estado === 'ok') toast.success(EXITO[estado.decision])
-    else if (estado.estado === 'error') toast.error(estado.mensaje)
-  }, [estado])
+  // `setUltima` corre en el evento de envío, fuera de la transición: se pinta junto con `pendiente` y el primer clic ya
+  // deja los dos botones deshabilitados (Regla D, sin doble envío).
   const alEjecutar = (datos: FormData): void => {
     setUltima('ejecutada')
-    accion(datos)
+    startTransition(() => accion(datos))
   }
   const alIgnorar = (datos: FormData): void => {
     setUltima('ignorada')
-    accion(datos)
+    startTransition(() => accion(datos))
   }
   return (
     <VistaTarjetaSenal
