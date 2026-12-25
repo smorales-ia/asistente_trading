@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T08:45:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Para el constructor · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "parcial" },
+      { "ruta": "apps/dashboard/app/entrar/formulario-entrar.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/app/backtest/summary.csv/route.ts", "util": "si" },
+      { "ruta": "apps/dashboard/lib/supabase/servidor.ts", "util": "si" },
+      { "ruta": "scripts/n8n/plantillas.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0017_radar_notificaciones.sql", "util": "si" },
+      { "ruta": "supabase/tests/0014_radar_cerrar_posicion.test.sql", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/horario.ts", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "Vitest con renderToStaticMarkup no ve el límite servidor/cliente de Next: un componente 'use client' que importa una lib que a su vez importa `next/headers` pasa todos los tests y rompe `next build`. Correr `pnpm build` del dashboard antes de cerrar cuando un componente de cliente importa algo de `lib/`.",
+      "firma": "pruebas/build-detecta-import-de-servidor-en-cliente",
+      "reglas_relacionadas": ["RF-33"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "con el import, `next build` fallaba" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:nextjs"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Una restricción nueva (índice único parcial de `parametros.vigente`) puede romper el pgTAP de un bloque anterior que insertaba dos filas vigentes: antes de agregar un UNIQUE o un CHECK, buscar con grep en `supabase/tests/` los inserts a esa tabla.",
+      "firma": "datos/restriccion-nueva-rompe-pgtap-anterior",
+      "reglas_relacionadas": ["RF-36", "RF-25"],
+      "evidencia": [
+        { "ruta": "supabase/tests/0013_radar_decidir_senal.test.sql", "extracto": "values ('{\"riesgo\": {\"pct\": 1}}', 'prueba sin portafolio', true, 'pgtap')" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_contradictoria",
+      "resumen": "Las specs hermanas de un bloque chocan cuando una se redacta antes que las demás: RF-34 C17 pide que `lib/formato.ts` y `servidor.ts` no cambien, y RF-32 y RF-35 piden cambiarlos; el test de solo lectura de IF-01 prohíbe `.rpc(` en todo el dashboard y IF-02 lo necesita. Se construyó lo que piden las RF con mutación y se reportó.",
+      "firma": "spec/criterio-de-diff-viejo-frente-a-hermanas",
+      "reglas_relacionadas": ["RF-32", "RF-34", "RF-35"],
+      "evidencia": [
+        { "ruta": "apps/dashboard/app/backtest/integracion.test.tsx", "extracto": "const escritura = /\\.(rpc|insert|update|upsert|delete|upload|remove)\\(/" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el dashboard importa `plantillaSenal` de scripts/n8n/plantillas.ts (no la copia) y reutiliza `MENSAJE_ERROR`, `exigirSesion`, el patrón de `formulario-entrar.tsx` y el Route Handler de `summary.csv`; las tres migraciones se probaron con un Postgres desechable con stubs y un pgTAP mínimo antes del CI (42/42, 42/42, 34/34).",
+      "firma": "metodo/reutilizar-y-medir-antes-del-ci",
+      "reglas_relacionadas": ["FA-125", "FA-48"],
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "extracto": "import { plantillaSenal, type SenalPlantilla } from '../../../../scripts/n8n/plantillas'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135 y FA-141: todo archivo con Write o Edit; el candado negó `chmod` y `rm -rf` de carpetas temporales (las nombra como carpeta con archivos bajo candado) y no se rodeó: el Postgres desechable quedó detenido en su carpeta temporal.",
+      "firma": "comandos/candado-niega-carpetas-temporales",
+      "reglas_relacionadas": ["FA-135", "FA-141"],
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "extracto": "es una carpeta que contiene archivos bajo candado: nombra los archivos exactos" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

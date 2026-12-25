@@ -18,6 +18,12 @@ function configuracion(): { url: string; clave: string } {
   return { url, clave }
 }
 
+/** URL y clave `publishable` para el cliente del navegador (Realtime de Señales, RF-32 S6): las mismas del servidor,
+ *  pasadas por props, sin variables públicas nuevas. Lanza si falta una. */
+export function configuracionPublica(): { url: string; clave: string } {
+  return configuracion()
+}
+
 /** Cliente con la sesión del usuario. Lanza si falta la configuración (sin llamar a Supabase). */
 export async function crearClienteServidor(): Promise<ClienteServidor> {
   const { url, clave } = configuracion()

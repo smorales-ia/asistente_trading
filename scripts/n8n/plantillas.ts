@@ -46,7 +46,7 @@ export interface EntradaCerrar {
   regla: string
   accion: string
   dias: number
-  evaluacion?: { r_flotante?: number | null; financiacion_r?: number | null } | null
+  evaluacion?: { r_flotante?: number | null; financiacion_r?: number | null } | null | undefined
 }
 
 export interface EntradaSistema {
