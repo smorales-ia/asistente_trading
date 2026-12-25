@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "supabase/migrations/0014_radar_cerrar_posicion.sql",
+      "linea": 57,
+      "detalle": "Las guardas numéricas de cerrar_posicion (líneas 57, 64 y 67) dejan pasar 'NaN' e 'Infinity'. En Postgres NaN se ordena por encima de todo número, así que `precio <= 0` es falso, y swap_usd solo se compara con null. Por PostgREST basta mandar el texto \"NaN\". La posición queda cerrada con r_real y resultado_usd en NaN, sin RPC que la reabra. calcularCierre sí los rechaza (Number.isFinite), o sea que las dos copias no dicen lo mismo (RF-26 S7: datos imposibles son error, nunca un número). Lo mismo pasa con precio_real en decidir_senal (0013, línea 155), que abriría una posición con entrada_real NaN.",
+      "sugerencia": "Exigir número finito. En 0014: `if precio is null or not (precio > 0 and precio < 'Infinity'::numeric)`; `if swap_usd is null or not (swap_usd > '-Infinity'::numeric and swap_usd < 'Infinity'::numeric)`; `if dolar_observado is not null and not (dolar_observado > 0 and dolar_observado < 'Infinity'::numeric)`. En 0013, la misma forma para precio_real. (NaN < Infinity es falso, así que queda rechazado.) Agregar los casos 'NaN' a los pgTAP C11 (0014) y C6 (0013) y ajustar sus plan(). Las migraciones aún no llegan a dev, así que se editan en su sitio."
+    },
+    {
+      "severidad": "media",
+      "archivo": "supabase/migrations/0013_radar_decidir_senal.sql",
+      "linea": 41,
+      "detalle": "clusters_de falla en abierto. Solo da error si no hay fila vigente. Si la fila vigente no trae `portafolio.clusters` (coalesce a '{}') o `portafolio.anti_usd_largos` (el `if` de la línea 47 se salta), el límite de 1 por clúster (RN-04, Spec §1.5 regla 5) queda apagado sin aviso y decidir_senal abre dos posiciones del mismo clúster. La spec de RF-36 (C3) admite publicar un contenido sin `portafolio`. La pregunta P3 de RF-25 sobre el formato sigue abierta.",
+      "sugerencia": "Después de la comprobación de la línea 33, agregar: `if jsonb_typeof(v_contenido -> 'portafolio' -> 'clusters') is distinct from 'object' or jsonb_typeof(v_contenido -> 'portafolio' -> 'anti_usd_largos') is distinct from 'array' then raise exception 'limite_posiciones: los parámetros vigentes no traen los clústeres' using errcode = 'P0001'; end if;` y quitar el coalesce de la línea 41. Sumar en 0013.test.sql un caso con fila vigente sin `portafolio` que se rechace (ajustar plan()). Las filas de parametros de los pgTAP actuales ya traen las dos claves."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0013_radar_decidir_senal.sql",
+      "linea": 91,
+      "detalle": "Con dos clústeres en choque, `order by c.nombre` nombra anti_usd antes que risk_on. El motor (portafolio.ts, ORDEN_CLUSTERS) nombra risk_on primero. 03-construccion.md dice que el nombre del motivo es el mismo que usa el motor, y en ese caso no lo es (ndx largo con spx largo abierta).",
+      "sugerencia": "Ordenar igual que el motor: `order by case c.nombre when 'risk_on' then 0 when 'anti_usd' then 1 else 2 end, c.nombre`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/motor/cierre.ts",
+      "linea": 80,
+      "detalle": "calcularCierre exige `objetivo` finito para cualquier motivo. posiciones.objetivo admite null y cerrar_posicion solo lo exige con motivo 'tp'. Con objetivo nulo, SQL cierra y TS lanza error.",
+      "sugerencia": "Tipar `objetivo: number | null` y validar que sea finito solo cuando no es null; con motivo 'tp' y objetivo null, lanzar error."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/tests/0014_radar_cerrar_posicion.test.sql",
+      "linea": 219,
+      "detalle": "Los rechazos de C11 aceptan cualquier error (`throws_ok(q, null, null, …)`). Un rechazo por otra causa también pasa. 0013 sí fija el SQLSTATE.",
+      "sugerencia": "Agregar una columna de código en el VALUES, como en 0013 C9: 22023 para datos inválidos, P0002 para la posición que no existe y P0001 para la ya cerrada."
+    }
+  ]
+}
