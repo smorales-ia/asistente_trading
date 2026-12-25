@@ -2,7 +2,7 @@
   "id": "132",
   "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
   "rama": "fabrica/132-radar-oportunidades-en-vivo",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 2,
   "riesgo": "alto",
   "bloqueo": null,
@@ -589,10 +589,16 @@
       "resultado": "FALLA",
       "fecha": "2026-12-25T10:57:34.376Z",
       "sesion": "cse_019NUuk7WdUof3GEdULZDSmk"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/141",
+      "fecha": "2026-12-25T11:00:38.127Z",
+      "sesion": "cse_019NUuk7WdUof3GEdULZDSmk"
     }
   ],
   "tanda": {
-    "fase": "integracion",
+    "fase": "cerrada",
     "rfs": [
       "RF-20",
       "RF-25",
