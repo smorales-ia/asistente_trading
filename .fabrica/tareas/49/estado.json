@@ -2,7 +2,7 @@
   "id": "49",
   "titulo": "[decisión] La Spec no dice cómo se relanza la corrida automática del backtest (SC-01 y SC-02)",
   "rama": "fabrica/49-relanzar-corrida-automatica-backtest",
-  "etapa": "auditoria",
+  "etapa": "pr",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -78,6 +78,12 @@
       "etapa": "riesgo",
       "resultado": "alto",
       "fecha": "2026-12-25T02:56:36.375Z",
+      "sesion": "cse_019NUuk92StDKsFfkT1tNgRJ"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-25T03:00:07.328Z",
       "sesion": "cse_019NUuk92StDKsFfkT1tNgRJ"
     }
   ],
