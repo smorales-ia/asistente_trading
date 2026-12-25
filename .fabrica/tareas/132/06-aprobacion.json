@@ -1,0 +1,25 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-codigo] supabase/tests/0012_radar_esquema.test.sql:241 y :259 — el trigger nuevo `notificaciones_avisar_n8n` (0017:114) corre con la notificación `pendiente` de la línea 223 (estado por defecto `pendiente`, 0012:173) y `avisar_n8n` siempre deja una fila `avisar_notificacion` en jobs_runs (0017:52, :73, :80 o :102): el dueño y el lector ven 2 filas y C10 (RF-20) pide 1. En la fila `jobs_runs` de las dos listas (dueño, línea 241; lector, línea 259) contar `(select count(*)::int from public.jobs_runs where job <> 'avisar_notificacion')`; la línea 277 (ajeno, 0) queda igual; no tocar el trigger (RF-29 C3 pide esa fila). El archivo es del bloque 1 y está en §4 de RF-20 (CE1 no cambia): anótalo en Desvíos de 03-construccion.md — verifica: el humo de Postgres con las 18 migraciones y TODOS los pgTAP de 0012 a 0018 en la misma base, como `pnpm supabase test db` (0012 424/424, 0013 a 0016 sin fallas, 0017 74/74, 0018 26/26), con los conteos en 03-construccion.md; en el PR, el job `pgtap` en verde",
+    "[probador-rojo] scripts/n8n/workflows.test.mjs — sumar el caso «RF-31 · C18 · el tramo rd-plantillas del JSON es la transpilación de plantillas.ts»: transpilar scripts/n8n/plantillas.ts con `ts.transpileModule` (sin `export `) y compararlo con el tramo entre `// <rd-plantillas>` y `// </rd-plantillas>` del nodo «Armar envío» de n8n/workflows/pruebas/RD-notificar.json:114 (la skill plataforma-automatizacion pide que un test verifique que la copia del nodo Code es idéntica a su fuente; prd/ ya lo cubre C27). Las opciones del transpile son las que dan la copia vigente (rev-codigo midió 224 líneas iguales); si ninguna calza, el pendiente pasa al constructor para regenerar el nodo y correr `node scripts/n8n/derivar-prd.mjs` — verifica: `pnpm exec vitest run scripts/n8n/workflows.test.mjs` en verde, y en rojo al cambiar un literal de plantillas.ts sin regenerar el JSON"
+  ],
+  "descartes": [
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "n8n/workflows/pruebas/RD-notificar.json:27 — el secreto HMAC se lee con `$env.N8N_HMAC_SECRET` y no con la credencial `RD-firma-HMAC`; `$env` en nodos Code exige `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`, que abre todo el entorno de la instancia a cualquier nodo Code",
+      "razon": "La regla no aplica como defecto de construcción: la spec RF-31 S3 admite «una expresión o la credencial `RD-firma-HMAC`, nunca literal», el valor no está en el JSON (CE2 OK) y un nodo Code no lee credenciales. Elegir entre (a) aceptar `$env` con ese permiso o (b) mover la verificación a un nodo con credencial es una decisión de infraestructura de Sergio (P7 de RF-31, Spec §9.5): va a «Pendientes» del PR con las dos opciones, y si elige (a), sacar `RD-firma-HMAC` de la lista cerrada (derivar-prd.mjs:23) en INT-1"
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "supabase/functions/ingest-pushover/index.ts:30 — `conObservabilidad` con `crearRegistroJobs` escribe jobs_runs (POST y PATCH) antes de revisar método y firma: un pedido anónimo deja una fila `omitido` en una ruta predecible",
+      "razon": "Es el diseño de la spec, no un error del constructor: RF-37 C9 pide `crearRegistroJobs` en ingest-pushover, S4 define 4xx → `omitido` y §Riesgos «Ruido» acepta esas filas; cambiarlo es cambiar un criterio. ingest-pushover no tiene check de healthchecks (infra/healthchecks/checks.json), así que una fila `omitido` anónima no hace ping a nada. Va a «Pendientes» del PR para Sergio (registrar solo tras la firma, en una tarea aparte o en RF-35 si molesta en la pantalla Sistema)"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "supabase/functions/guardian/deno.json:1 — archivo fuera de §4 (CE1 de `alcance.mjs verificar 132` FALLA solo por él)",
+      "razon": "Desvío aceptado: sin él `pnpm deno:check` de guardian/index.ts no resuelve `npm:@sentry/deno` y RF-37 C10 no se cumple; el arreglo alternativo toca gate-paso.mjs o package.json, que están en el NO. El constructor no puede abrir §4: lo cierra la spec de INT-1 (el director o el redactor suman `supabase/functions/guardian/deno.json` y `supabase/functions/detectar/deno.json` con `\"lock\": false` a su §4) antes de la auditoría de la tanda, o el auditor marcará CE1"
+    }
+  ]
+}

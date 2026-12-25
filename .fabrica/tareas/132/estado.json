@@ -2,8 +2,8 @@
   "id": "132",
   "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
   "rama": "fabrica/132-radar-oportunidades-en-vivo",
-  "etapa": "aprobacion",
-  "vueltas": 1,
+  "etapa": "construccion",
+  "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -265,6 +265,12 @@
       "resultado": "aprobado 0 · cambios 2 · bloqueante 0",
       "fecha": "2026-12-25T06:22:16.740Z",
       "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-25T06:26:37.868Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
     }
   ],
   "tanda": {
@@ -397,9 +403,9 @@
           "RF-37"
         ],
         "base": false,
-        "etapa": "aprobacion",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 1,
+        "vueltas": 2,
         "causa": null,
         "commit": null,
         "archivos": [
