@@ -1,0 +1,17 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T00:22:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-01, RO-02", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

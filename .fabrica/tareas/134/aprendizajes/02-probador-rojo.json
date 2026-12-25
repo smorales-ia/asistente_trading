@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-24T23:59:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/orquestar.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Para probar un archivo que aún no existe, leerlo dentro de cada caso con una aserción: cada Cn falla por su nombre y no cae la suite entera.",
+      "firma": "tests/archivo-aun-inexistente",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run packages/backtest/src/corrida/orquestar.test.ts packages/backtest/src/corrida/workflow-fixtures.test.ts",
+          "extracto": "AssertionError: falta packages/backtest/ci/backtest-fixtures.yml: expected false to be true (C7 a C12) · Tests 12 failed | 35 passed (47)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Reglas de `docs/`
 
-- **Una sola especificación:** `_md/Radar_Especificacion_Proyecto_v1_2_9.md`. Toda decisión de producto (RF, RN,
+- **Una sola especificación:** `_md/Radar_Especificacion_Proyecto_v1_2_11.md`. Toda decisión de producto (RF, RN,
   DE, RT, RNF) se integra ahí, en su sección. Se lee por el mapa (skill `leer-spec`), nunca entera.
   - Al bumpear la versión: versión en la cabecera y en el historial, `git mv` al nuevo número, `pnpm spec:mapa` y
     todas las referencias en el mismo commit. Nombre y versión interna coinciden (`spec:check` lo exige).

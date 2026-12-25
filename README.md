@@ -3,7 +3,7 @@
 Sistema personal de swing trading en gráfico diario: primero un **backtest** honesto (Tanda 1) y, solo si una
 estrategia aprueba fuera de muestra, un **radar** que vigila, avisa y registra (Tanda 2). El sistema nunca opera solo.
 
-- **Especificación única y normativa:** [`docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md`](docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md).
+- **Especificación única y normativa:** [`docs/_md/Radar_Especificacion_Proyecto_v1_2_11.md`](docs/_md/Radar_Especificacion_Proyecto_v1_2_11.md).
   Se lee por el mapa (`docs/brain/spec-mapa.md`), nunca entera.
 - **Stack:** TypeScript · Node 22 · pnpm · Supabase (datos, auth, Edge Functions, pg_cron) · n8n (solo transporta y
   avisa) · Next.js (IF-01 la construye la fábrica; IF-02 según D-12) · TradingView (Pine v6) · OANDA · Resend ·
