@@ -59,6 +59,8 @@ export type {
 
 // Estrategias E1, E2 y E3 (RF-09 · RN-20 a RN-23): la señal la decide este código determinista (Spec §1.5 regla 3).
 export { alinearDiario } from './estrategias/comun.ts'
+// Tramo de E5 (RN-43): los usa la paridad del Pine (RF-30) para comparar `hi` y `lo` con la misma función del backtest.
+export { maximoPrevio, minimoPrevio } from './estrategias/comun.ts'
 export { e1, reglasE1 } from './estrategias/e1.ts'
 export { e2, reglasE2 } from './estrategias/e2.ts'
 export { e3, reglasE3 } from './estrategias/e3.ts'
