@@ -2,7 +2,7 @@
   "id": "134",
   "titulo": "Fixtures de E5 en el repositorio (RF-14)",
   "rama": "fabrica/134-fixtures-e5-repositorio",
-  "etapa": "gate",
+  "etapa": "revision",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -36,6 +36,12 @@
       "etapa": "construccion",
       "resultado": "ok",
       "fecha": "2026-12-25T00:02:46.984Z",
+      "sesion": "cse_019NUukAbF8CwViASsRC7TtZ"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T00:08:42.107Z",
       "sesion": "cse_019NUukAbF8CwViASsRC7TtZ"
     }
   ],
