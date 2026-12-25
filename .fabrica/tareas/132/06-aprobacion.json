@@ -1,0 +1,9 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] apps/dashboard/app/backtest/integracion.test.tsx:197-199 — el caso «C6 · la consola entera es de solo lectura» (IF-01, tarea #7) recorre todo app/, components/ y lib/ del dashboard y prohíbe .rpc( y 'dueno'; IF-02 los necesita por Spec (RF-32 C17, RF-33 C14, RF-35 C1/C13, RF-36 C19: app/radar/acciones.ts:45, app/radar/posiciones/acciones.ts:41, app/radar/sistema/acciones.ts:19, app/radar/parametros/acciones.ts:24, lib/radar/sistema.ts:63). Acotar el recorrido a la consola IF-01 saltando las subcarpetas radar (app/radar, components/radar, lib/radar), sin aflojar la regex ni las demás aserciones del caso (layout y menú de /backtest sin «use client», conteo de <button>) — verifica: cd apps/dashboard && pnpm exec vitest run app/backtest/integracion.test.tsx en verde, y al agregar a propósito un .rpc( en un archivo de app/backtest el caso vuelve a fallar",
+    "[RF-36 · C2] supabase/tests/0013_radar_decidir_senal.test.sql:258-270 — con el índice único parcial parametros_una_vigente (supabase/migrations/0022_radar_parametros.sql:13) el insert de la línea 259 (segunda fila vigente mientras la de la línea 19 sigue vigente) falla con 23505 y corta el archivo en el job pgtap. Ajustar solo el dato del escenario: «update public.parametros set vigente = false where vigente;» antes del insert de la línea 259 y, después del delete de la línea 270, «update public.parametros set vigente = true where motivo = 'prueba';» (no cambiar ninguna aserción; es pgTAP que escribe el constructor, el candado no lo cubre) — verifica: grep -n \"set vigente\" supabase/tests/0013_radar_decidir_senal.test.sql muestra las dos líneas, y la corrida pgTAP con stubs que hiciste en la vuelta 1 da ok en 0013 junto con 0022 (o el job pgtap del CI en verde); anótalo en «Desvíos» de 03-construccion.md"
+  ],
+  "descartes": []
+}
