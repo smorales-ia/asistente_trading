@@ -1,16 +1,16 @@
 {
   "ok": true,
-  "sha": "3879e35fcc406bed11cbb629be6a24852b7f33d6",
+  "sha": "bc13b9c72c08b62ea74b792444f3a60602c22b41",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc sin errores en packages/radar-core, packages/backtest y apps/dashboard (route types generados)" },
-    { "nombre": "lint", "ok": true, "resumen": "sin errores de lint (solo cuentan errores; 3 de 4 proyectos del workspace con script lint)" },
-    { "nombre": "test", "ok": true, "resumen": "678 pasan, 1 omitido: dashboard 63, radar-core 175, backtest 421 (+1 omitido: C13 sin fixtures E5), supabase/functions 19; 0 fallan" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1045 pasan, 0 fallan, 27 omitidos (node --test de hooks, fabrica y producto)" },
-    { "nombre": "deno:check", "ok": true, "resumen": "3 chequeos sin errores: packages/radar-core/src/mod.ts, supabase/functions/detectar/index.ts, supabase/functions/ingest/index.ts" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (38): 11 de tamano de agentes (.claude/agents, 61-62 lineas, max 60); 142 archivos revisados" },
-    { "nombre": "spec:check", "ok": true, "resumen": "0 errores, 1 aviso: README.md:21 cita Spec v1.2.3 (vigente 1.2.11); mapa al dia" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en packages/radar-core, packages/backtest y apps/dashboard (route types generados); exit 0" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0, sin errores de lint (solo cuentan errores; 3 de 4 proyectos del workspace con script lint)" },
+    { "nombre": "test", "ok": true, "resumen": "678 pasan, 0 fallan, 1 omitido: dashboard 63, radar-core 175, backtest 421 (+1 omitido: C13 sin fixtures E5), supabase/functions 19" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1045 pasan, 0 fallan, 27 omitidos de 1072 (node --test de hooks, fabrica y producto)" },
+    { "nombre": "deno:check", "ok": true, "resumen": "3 chequeos sin errores: packages/radar-core/src/mod.ts, supabase/functions/detectar/index.ts (deno.json), supabase/functions/ingest/index.ts (deno.json); exit 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (38): 11 de tamano de agentes (.claude/agents, 61-62 lineas, max 60) y otros; 142 archivos revisados" },
+    { "nombre": "spec:check", "ok": true, "resumen": "0 errores, 1 aviso: README.md:21 cita Spec v1.2.3 (vigente 1.2.11); mapa al dia (sha a69125f8561ee19a)" },
     { "nombre": "portabilidad:check", "ok": true, "resumen": "2 pasan, 0 fallan" },
-    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard termino sin errores (sin variables de gate.entorno: la config no las trae)" }
+    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard termino sin errores (Next 16.2.12, Turbopack); gate.entorno no existe en la config, sin variables" }
   ],
-  "fecha": "2026-12-25T04:25:05Z"
+  "fecha": "2026-12-25T04:45:02Z"
 }
