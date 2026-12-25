@@ -1,0 +1,89 @@
+# backtest-fixtures · los fixtures de equivalencia de las combinaciones activas en el repo (Spec RF-14 · §3.5 · §7.5 · RT-12).
+#
+# Es del PRODUCTO (Spec §2.5). Este archivo vive en packages/backtest/ci/ porque la fábrica no escribe .github/: una
+# sesión con el OK de Sergio lo copia tal cual a .github/workflows/backtest-fixtures.yml (el test
+# packages/backtest/src/corrida/workflow-fixtures.test.ts exige que la copia sea idéntica).
+#   - Solo a mano (workflow_dispatch), sobre dev: lo lanza Sergio en Actions → «backtest-fixtures» → «Run workflow» (RO-02).
+#   - `pnpm backtest corrida fixtures`: exige el pre-registro firmado; datos (bucket datos-mercado) → velas → rehace en el
+#     runner los bloques gestion y veto → `fixtures` (RF-14). No escribe nada en la base ni en el bucket: no sube
+#     corridas ni toca las marcas de bloque (RO-01).
+#   - Si quedaron archivos nuevos o cambiados en packages/backtest/fixtures o packages/radar-core/fixtures, los sube en
+#     una rama propia backtest-fixtures/<id de la corrida>, abre un PR a dev y lanza gate.yml sobre esa rama (un PR
+#     abierto con el token del workflow no dispara el gate solo; gate.yml publica sus checks en el commit, DF-113). Sin
+#     cambios, termina en verde sin rama ni PR. Nunca empuja a dev ni a main: el PR lo mergea Sergio.
+# Requisito del repo: «Allow GitHub Actions to create and approve pull requests» (Settings → Actions → General).
+# Los secretos de Supabase (SUPABASE_PROJECT_REF y SUPABASE_SECRET_KEY, del environment dev) llegan SOLO al paso que
+# corre la subórden; el paso del PR solo recibe el token del workflow. Nada se interpola dentro de `run:`.
+# Las acciones van por SHA (las mismas de supabase-deploy.yml).
+
+name: backtest-fixtures
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # El mismo grupo que backtest-corrida: nunca corre a la vez que una corrida del backtest.
+  group: backtest-corrida
+  cancel-in-progress: false
+
+jobs:
+  fixtures:
+    name: fixtures
+    runs-on: ubuntu-24.04
+    # El paso de datos baja el bucket (o, si faltara el manifiesto, descarga las fuentes) más gestion, veto y fixtures.
+    timeout-minutes: 240
+    environment: dev
+    permissions:
+      contents: write # subir la rama backtest-fixtures/<id de la corrida>
+      pull-requests: write # abrir el PR a dev
+      actions: write # lanzar gate.yml sobre la rama
+    steps:
+      - name: Traer el código
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (por SHA)
+        with:
+          persist-credentials: false
+
+      - name: Instalar pnpm (versión de packageManager)
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4 (por SHA)
+
+      - name: Instalar Node (versión de .nvmrc)
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (por SHA)
+        with:
+          node-version-file: .nvmrc
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Datos, gestion, veto y fixtures (sin escribir en la base ni en el bucket)
+        env:
+          SUPABASE_URL: https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: pnpm backtest corrida fixtures
+
+      - name: Subir los fixtures en una rama propia, abrir el PR a dev y lanzar el gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -- packages/backtest/fixtures packages/radar-core/fixtures
+          if git diff --cached --quiet; then
+            echo "fixtures: sin archivos nuevos ni cambiados; no se abre ningún PR"
+            exit 0
+          fi
+          RAMA="backtest-fixtures/$GITHUB_RUN_ID"
+          TITULO="feat(backtest): fixtures de equivalencia de las combinaciones activas (RF-14)"
+          git switch -c "$RAMA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "$TITULO" -m "Generados por la corrida $GITHUB_RUN_ID de backtest-fixtures sobre $GITHUB_SHA." -m "Refs: RF-14"
+          AUTORIZACION="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$AUTORIZACION"
+          # La credencial vale solo para este push (el checkout no la guarda en .git/config).
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTORIZACION"
+          git push origin "HEAD:refs/heads/$RAMA"
+          CUERPO="Fixtures de equivalencia de las combinaciones activas (RF-14): los CSV de packages/backtest/fixtures y su espejo JSON en packages/radar-core/fixtures. Los generó la corrida $GITHUB_RUN_ID de backtest-fixtures sobre el commit $GITHUB_SHA, con gestion y veto rehechos en el runner. Revisa que el gate esté en verde y haz el merge a dev."
+          gh pr create --base dev --head "$RAMA" --title "$TITULO" --body "$CUERPO" --repo "$GITHUB_REPOSITORY"
+          gh workflow run gate.yml --ref "$RAMA" --repo "$GITHUB_REPOSITORY"
