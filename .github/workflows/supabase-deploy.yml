@@ -52,7 +52,8 @@ jobs:
 
   desplegar:
     name: desplegar
-    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+    # Solo desde dev y main: un «Run workflow» lanzado a mano desde otra rama no entra al job (Spec RF-39).
+    if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref_name == 'dev' || github.ref_name == 'main') }}
     needs: validar
     runs-on: ubuntu-24.04
     timeout-minutes: 15
