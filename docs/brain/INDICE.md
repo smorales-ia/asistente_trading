@@ -1,7 +1,7 @@
 # Índice del brain · «si tocas X, lee Y»
 
 Punto de entrada para cualquier sesión, local o en la nube. `CLAUDE.md` tiene las reglas que aplican siempre; aquí
-está **qué leer antes de tocar cada cosa**. Si algo choca, manda la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_2_11.md`).
+está **qué leer antes de tocar cada cosa**. Si algo choca, manda la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_2_12.md`).
 
 ## Antes de empezar cualquier tarea
 

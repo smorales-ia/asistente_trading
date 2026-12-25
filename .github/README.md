@@ -27,15 +27,16 @@ proyecto de origen (`docs/brain/fabrica.md` §Desvíos).
   SQL legible, numerada y única; `config.toml` presente.
 - **Push a `dev`** → job `desplegar` con el environment **`dev`**: `supabase db push` a `iapro-dev` (y
   `functions deploy` cuando existan funciones). **Push a `main`** → environment **`produccion`**: hoy avisa y no hace
-  nada, porque prd no existe (se crea al pasar a producción). Sin `qa` (ADR-004).
+  nada, porque prd no existe (se crea al pasar a producción). Sin `qa` (ADR-004). Un «Run workflow» a mano solo
+  despliega desde `dev` o `main`: desde otra rama el job no arranca.
 - Secretos **por environment** (Settings → Environments → `dev` / `produccion` → Environment secrets), copias
   de Doppler `iapro` config del mismo nombre, nunca del repo: `SUPABASE_ACCESS_TOKEN` (token `fabrica-iapro-dev-qa`,
   en `dev`), `SUPABASE_DB_PASSWORD` y `SUPABASE_PROJECT_REF` del ambiente. Sin ellos el job avisa y
   termina en verde. Nombres y refs en `docs/brain/ambientes.md`; cómo pegarlos, `docs/brain/supabase.md` §Lo que hace Sergio.
 - Nunca `pull_request_target`; datos del evento y secretos solo por `env:`.
 - **`workflows/supabase-test.yml`** (job `pgtap`): en el mismo PR levanta la base local de Supabase en el runner
-  (Docker, CLI de `package.json`), aplica migraciones y semilla y corre los pgTAP de `supabase/tests/` con
-  `supabase test db`. Sin secretos ni proyecto remoto; con `supabase/tests/` vacío avisa y queda en verde.
+  (Docker, CLI de `package.json`), aplica migraciones y semilla, revisa las funciones SQL con `supabase db lint`
+  (rojo solo con un error) y corre los pgTAP de `supabase/tests/` con `supabase test db`. Sin secretos ni proyecto remoto; con `supabase/tests/` vacío avisa y queda en verde.
 
 ## Auto-merge, disparo, cierre, adjuntos, parte diario, motor de respaldo
 
