@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 2/10 «ingesta y detección»",
-    "desde": "2026-12-25T03:49:34.355Z",
-    "ultima": "2026-12-25T03:49:34.355Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -119,6 +115,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 2/10 «ingesta y detección»",
       "fecha": "2026-12-25T03:49:34.355Z",
       "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T03:51:10.481Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
     }
   ],
   "tanda": {
