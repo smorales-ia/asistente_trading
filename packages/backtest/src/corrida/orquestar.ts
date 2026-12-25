@@ -5,8 +5,10 @@
 //   - `automatica --mencion <cuenta>`: exige pre-registro firmado; datos; los 8 bloques en el orden de RN-26; `subir`
 //     de cada corrida de `results/`; `informe` (RF-13); `decidir` (RF-16); y `results/puerta1.md` para el issue.
 //   - `manual --bloque <bloque>`: exige pre-registro firmado; datos; ese bloque; `subir` de cada corrida de `results/`.
-//   - `fixtures` (RF-14): exige pre-registro firmado; datos; `gestion` y `veto` en el runner; `fixtures`. No escribe nada
-//     en la base ni en el bucket (sin `subir` ni marcas de bloque): los CSV y su espejo JSON los sube el workflow en un PR.
+//   - `fixtures` (RF-14): exige pre-registro firmado; datos; `gestion` y `veto` en el runner; `fixtures`. No sube
+//     corridas ni guarda ni borra marcas de bloque; la única escritura posible es la heredada del paso de datos
+//     (`prepararDatos` sube las fuentes y el manifiesto a `datos-mercado` solo si el bucket no trae `data/manifest.json`,
+//     igual que RF-18). Los CSV y su espejo JSON los sube el workflow en un PR.
 // Se corta en el primer paso que falla. Las órdenes se invocan con `ejecutar`, no se reescriben.
 // **El runner llega con `results/` vacío**: `manual` baja del bucket los bloques ANTERIORES al que se pide (sus
 // requisitos: veto ← gestion, robustez ← veto, no_vistos ← robustez, portafolio y prueba ← no_vistos; todos vienen
@@ -223,9 +225,11 @@ async function manual(o: OpcionesCorrida): Promise<Resultado> {
 const BLOQUES_FIXTURES = ['gestion', 'veto'] as const
 
 /**
- * `corrida fixtures` (RF-14 · RT-12): rehace en el runner los bloques que `fixtures` lee y corre `fixtures`. No escribe
- * nada en la base ni en el bucket: no sube corridas, no guarda ni borra marcas de bloque (RO-01: con el código de esta
- * corrida ninguna marca calzaría la huella, y borrarlas dejaría la corrida automática sin forma de terminar).
+ * `corrida fixtures` (RF-14 · RT-12): rehace en el runner los bloques que `fixtures` lee y corre `fixtures`. No sube
+ * corridas, no guarda ni borra marcas de bloque (RO-01: con el código de esta corrida ninguna marca calzaría la huella,
+ * y borrarlas dejaría la corrida automática sin forma de terminar). La única escritura posible es la heredada del paso
+ * de datos: `prepararDatos` sube las fuentes y el manifiesto a `datos-mercado` solo si el bucket no trae
+ * `data/manifest.json`, igual que RF-18.
  */
 async function fixtures(o: OpcionesCorrida): Promise<Resultado> {
   let out = ''

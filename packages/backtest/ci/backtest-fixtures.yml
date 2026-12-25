@@ -5,8 +5,9 @@
 # packages/backtest/src/corrida/workflow-fixtures.test.ts exige que la copia sea idéntica).
 #   - Solo a mano (workflow_dispatch), sobre dev: lo lanza Sergio en Actions → «backtest-fixtures» → «Run workflow» (RO-02).
 #   - `pnpm backtest corrida fixtures`: exige el pre-registro firmado; datos (bucket datos-mercado) → velas → rehace en el
-#     runner los bloques gestion y veto → `fixtures` (RF-14). No escribe nada en la base ni en el bucket: no sube
-#     corridas ni toca las marcas de bloque (RO-01).
+#     runner los bloques gestion y veto → `fixtures` (RF-14). No sube corridas ni guarda ni borra marcas de bloque
+#     (RO-01). La única escritura posible es la heredada del paso de datos: si el bucket no trae data/manifest.json,
+#     sube las fuentes y el manifiesto a datos-mercado, igual que RF-18.
 #   - Si quedaron archivos nuevos o cambiados en packages/backtest/fixtures o packages/radar-core/fixtures, los sube en
 #     una rama propia backtest-fixtures/<id de la corrida>, abre un PR a dev y lanza gate.yml sobre esa rama (un PR
 #     abierto con el token del workflow no dispara el gate solo; gate.yml publica sus checks en el commit, DF-113). Sin
@@ -57,7 +58,7 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Datos, gestion, veto y fixtures (sin escribir en la base ni en el bucket)
+      - name: Datos, gestion, veto y fixtures (sin subir corridas ni tocar marcas de bloque)
         env:
           SUPABASE_URL: https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
@@ -68,6 +69,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # Si `fixtures` no escribió nada (cero combinaciones activas), las carpetas pueden no existir y `git add`
+          # saldría en 128; vacías, `git add` sale en 0 y el paso termina en verde sin rama ni PR.
+          mkdir -p packages/backtest/fixtures packages/radar-core/fixtures
           git add -- packages/backtest/fixtures packages/radar-core/fixtures
           if git diff --cached --quiet; then
             echo "fixtures: sin archivos nuevos ni cambiados; no se abre ningún PR"
