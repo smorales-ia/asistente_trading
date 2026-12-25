@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "9e0964147549012a91ac9117c59f21fc7ea7c577",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día, 4 proyectos del workspace (exit 0)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc sin errores en apps/dashboard, packages/radar-core y packages/backtest (exit 0)" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores; alcance 3 de 4 proyectos del workspace (exit 0)" },
+    { "nombre": "test", "ok": true, "resumen": "Vitest: radar-core 163/163 (28 archivos), dashboard 63/63 (20), backtest 420/420 (52); 0 fallos (exit 0)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1028 pasan, 0 fallan, 27 omitidas (exit 0)" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check packages/radar-core/src/mod.ts: Check OK (exit 0)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (38, deuda conocida, no cuentan) (exit 0)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 141 archivos revisados · 0 errores · 1 aviso (exit 0)" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test scripts/producto/portabilidad.check.mjs: 2 pasan, 0 fallan (exit 0)" },
+    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard completo; rutas /backtest/* y /entrar generadas; sin errores (exit 0)" }
+  ],
+  "fecha": "2026-12-25T03:22:35Z"
+}
