@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 4/10 «notificaciones y n8n: notificar, watchdog, error»
+- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 4/10 «notificaciones y n8n: notificar, watchdog, error»
 - **Bloques:** 10 · listos 3 · parciales 2 · bloqueados 0 · por hacer 5
 
 ## Bloques
@@ -11,7 +11,7 @@
 | 1 | esquema del radar, RLS, RPC, Realtime | RF-20, RF-25, RF-26 | sí | cerrada | listo | 2 | — |
 | 2 | ingesta y detección | RF-21, RF-22, RF-23, RF-38 | sí | cerrada | listo | 2 | — |
 | 3 | guardián de reglas duras | RF-24 | no | cerrada | listo | 1 | — |
-| 4 | notificaciones y n8n: notificar, watchdog, error | RF-29, RF-31, RF-37 | no | revision | — | 1 | — |
+| 4 | notificaciones y n8n: notificar, watchdog, error | RF-29, RF-31, RF-37 | no | aprobacion | — | 1 | — |
 | 5 | informe mensual y regla de pausa | RF-28 | no | bloqueada | PARCIAL | 0 | spec: RF-28 BLOQUEADA — decisión de producto — ¿Con menos de 8 operaciones en el mes se puede proponer pausa por caída (DD)? RN-43 (Spec §5.7) dice que sí y RF-28 (Spec §4.3) dice que no; y ¿contra qué caída del backtest se compara el «1,5 × DD»? |
 | 6 | Pine v6 y paridad | RF-30 | no | spec | — | 0 | — |
 | 7 | Claude redactor y set de evaluación | RF-27 | no | spec | — | 0 | — |

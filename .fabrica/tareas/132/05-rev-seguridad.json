@@ -1,0 +1,69 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "cambios",
+  "bloque": 4,
+  "vuelta": 1,
+  "sha_revisado": "7b6dcb1",
+  "diff": "git diff origin/dev...HEAD, acotado al bloque 4 con git diff 426b853...HEAD (51 archivos fuera de .fabrica); cada archivo tocado leído entero",
+  "verificado_sin_hallazgo": [
+    "Secretos: barrido de formas conocidas (sb_secret_, sb_publishable_, eyJ…, sk-ant-, re_…, ghp_, AKIA, Bearer con valor, x-api-key con valor, hooks de webhook) sobre las líneas agregadas del bloque sin .fabrica ni lockfile: solo valores inventados de tests ('token-prueba', 'secreto-hmac-de-prueba', 'clave-de-prueba-no-real'). Sin .env*, sin adjuntos, sin cambios en .claude/ ni .github/.",
+    "Hosts y refs: ninguna URL de proyecto, ref (vhqszrayahmkgaeofhvr / dhlwmeqvybuzncdsmpxd), supabase.co, railway.app ni radar-n8n-prd en las dos migraciones, las Edge Functions, scripts/n8n ni los 10 JSON de n8n; las únicas URL literales de los JSON son api.resend.com, api.pushover.net y api.anthropic.com; Supabase y pings van por $env. RD-despertador.json (host de dev literal) no cambia en la rama.",
+    "Migraciones 0017 y 0018: las ocho funciones son security definer con set search_path = ''; Vault (vault.decrypted_secrets) para n8n_notificar_url, n8n_webhook_secret y healthchecks_<job>; revoke all a public/anon/authenticated/service_role y grant solo a service_role en tomar/marcar/confirmar; los catch no copian el texto del error (podría traer URL o firma); jobs_runs.detalle solo con claves fijas; la firma X-Radar-Signature es HMAC-SHA256 hex del mismo texto que envía pg_net.",
+    "RLS de las tablas tocadas (0012): notificaciones y jobs_runs solo con política de SELECT para authenticated; nadie salvo service_role o una RPC security definer puede insertar, así que un lector no puede disparar el POST saliente del trigger ni el ping.",
+    "ingest-pushover: verify_jwt = false declarado en config.toml con su motivo; orden 405 → 500 (secreto vacío) → 401 (id/firma) → 400 → RPC; firma comparada en tiempo constante con compararSecreto (SHA-256 de ambos); sin console.*; respuestas fijas {\"ok\":true|false}; index.ts lee solo N8N_HMAC_SECRET, SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY y lanza sin el texto del error de la base.",
+    "Sentry (RF-37): sendDefaultPii: false, tracesSampleRate: 0, beforeBreadcrumb: () => null, beforeSend = limpiarEvento (lista blanca de claves, request/extra/user/breadcrumbs/contexts fuera, value/message solo si son códigos ^[a-z][a-z0-9_]{0,63}$, frames sin vars, tags solo funcion/runtime) en Deno y en Next; sin NEXT_PUBLIC_SENTRY_*, sin instrumentation-client.ts ni sentry.client.config.ts, sin withSentryConfig; DSN solo por SENTRY_DSN de servidor.",
+    "jobs.ts: service role solo en cabeceras hacia SUPABASE_URL; nunca lanza ni loguea la clave ni el cuerpo (test C7 lo mide con espías de console).",
+    "n8n: RD-notificar verifica la firma con timingSafeEqual sobre el cuerpo crudo (rawBody) y responde 401 antes de tocar la base; credenciales solo por name y de la lista cerrada; el nodo «Estado del lote» solo baja resultados de https://api.anthropic.com/ (la credencial RD-claude no viaja a otro host); RD-error no copia el mensaje del error; resultadoEnvio descarta el cuerpo de Resend/Pushover; ningún nodo llama a detectar, guardian, ingest ni TradingView; senales/posiciones solo por GET.",
+    "prd/: node scripts/n8n/derivar-prd.mjs --check → OK (5 iguales); comparación propia: cada prd/RD-*.json es idéntico a su pruebas/ salvo el path del webhook (pruebas/notificar → prd/notificar).",
+    "Tests: pgTAP 0017 y 0018 dentro de begin … rollback con Vault y pg_net inventados (host.docker.internal), sin commit; Vitest con mocks (confirmar, fetch, @sentry/nextjs) y dominios .invalid / localhost; ningún test llama a n8n, Resend, Pushover, Claude ni a un proyecto remoto. Sin datos de clientes ni de casos reales. El constructor no tocó los 14 archivos del Candado de 02-pruebas.md (están en el commit de pruebas 33c3ede, no en 67d02c4)."
+  ],
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "n8n/workflows/pruebas/RD-notificar.json",
+      "linea": 27,
+      "detalle": "El secreto HMAC se lee en dos nodos Code con `$env.N8N_HMAC_SECRET` (líneas 27 «Verificar firma» y 114 «Armar envío»; igual en prd/RD-notificar.json). Spec §9.1 y la spec RF-29 §6 lo ponen en la credencial `RD-firma-HMAC`, y la skill plataforma-automatizacion dice que los secretos de n8n viven «solo en Doppler, Vault o las credenciales de n8n»; aquí pasa a ser una variable de entorno de la instancia de Railway y la credencial `RD-firma-HMAC` queda en la lista cerrada (derivar-prd.mjs:23, workflows.test.mjs:15) sin ningún uso. Además, para que `$env` funcione en un nodo Code hay que dejar `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`, y eso abre a todo nodo Code de la instancia la lectura de TODAS sus variables (N8N_ENCRYPTION_KEY, la base de n8n, N8N_API_KEY_*), no solo las ocho que usan estos workflows. El constructor lo declaró en 03-construccion.md §Desvíos («Un nodo Code de n8n no puede leer credenciales») y la spec RF-31 S3 admite «una expresión o la credencial», así que no es un secreto expuesto: es una decisión de dónde vive el secreto y de qué permisos abre.",
+      "sugerencia": "Que Sergio decida y quede escrito (Spec §9.1 y §9.5 o el README de infra/n8n cuando exista, P7 de RF-31): (a) se acepta `$env.N8N_HMAC_SECRET` y `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`, dejando constancia de que todo nodo Code puede leer el entorno y que solo Sergio edita workflows en n8n-prd; o (b) se mantiene `$env` solo para lo no secreto (SUPABASE_URL, correos, pings, CSV) y la verificación de firma se mueve a un paso que sí use la credencial `RD-firma-HMAC` (por ejemplo, un nodo HTTP Request a una RPC `verificar_firma_n8n` con el secreto de Vault, o un nodo Crypto con el secreto en credencial). Si se elige (a), sacar `RD-firma-HMAC` de la lista cerrada o anotar por qué sigue."
+    },
+    {
+      "severidad": "media",
+      "archivo": "supabase/functions/ingest-pushover/index.ts",
+      "linea": 30,
+      "detalle": "`ingest-pushover` es pública (verify_jwt = false) y `conObservabilidad` con `registrar: crearRegistroJobs(...)` escribe `jobs_runs` (POST al empezar y PATCH al terminar, con el service role) ANTES de que `crearConfirmar` revise método, secreto y firma (observabilidad.ts:117 arranca `empezar` antes de `manejar`). Cualquier pedido anónimo, incluso un GET que termina en 405 o un POST sin `firma` que termina en 401, deja dos escrituras en la base (fila `omitido`). A diferencia de `ingest`, cuya URL lleva un segmento aleatorio (Spec §7.2) y filtra por IP de TradingView, la ruta `/functions/v1/ingest-pushover` es predecible para quien conozca el host del proyecto: una amplificación de escritura sin autenticar (ruido en la pantalla Sistema y crecimiento de `jobs_runs`). La spec RF-37 pidió `crearRegistroJobs` también en `ingest-pushover` (C9) y S4 define 4xx → omitido, así que es un diseño de la spec, no un error del constructor; lo anoto porque el argumento de S6 («la URL lleva un segmento aleatorio, así que deberían ser pocas») no vale para esta función.",
+      "sugerencia": "Una de dos, a criterio del aprobador: (1) en `ingest-pushover` registrar `jobs_runs` solo cuando el pedido pasó la firma (por ejemplo, que `crearConfirmar` reciba `registrar` y lo llame tras el 401, o que `conObservabilidad` acepte `registrarSolo: (status) => status !== 401 && status !== 405`), manteniendo C9 (`crearRegistroJobs(` sigue en index.ts); o (2) dejarlo como ruido conocido, igual que `ingest`, y anotarlo en «Pendientes» del PR para que Sergio lo vea en la pantalla Sistema (RF-35) y, si molesta, se cambie en una tarea aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/package.json",
+      "linea": 14,
+      "detalle": "`@sentry/nextjs` 10.78.2 arrastra `@sentry/cli@2.58.6` (pnpm-lock.yaml:802), cuyo `postinstall` (`node ./scripts/install.js`) descarga un binario desde `downloads.sentry-cdn.com` en cada `pnpm install` de la nube y del CI. No se usa: no hay `withSentryConfig` en next.config ni subida de mapas (la spec RF-37 lo deja fuera). Es un paso de red y un binario externo en la instalación que no aporta nada al producto (cadena de suministro). El constructor lo anotó en 03-construccion.md §Notas.",
+      "sugerencia": "En una tarea aparte o INT-1 (toca `package.json` raíz, fuera de §4): `pnpm.neverBuiltDependencies: [\"@sentry/cli\"]` en el `package.json` raíz, o `SENTRY_CLI_SKIP_DOWNLOAD=1` en el entorno donde se instala (gate.yml, Vercel, nube). Mientras tanto, dejarlo en «Pendientes» del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0017_radar_notificaciones.sql",
+      "linea": 225,
+      "detalle": "`marcar_notificacion` guarda `p_error` tal cual (hasta 500 caracteres, líneas 225 y 230) en `notificaciones.error`, columna que `authenticated` lee por RLS (0012:227) y que la pantalla Sistema (RF-35) mostrará. Hoy el único caller es RD-notificar, que manda solo `http_<código>` o `sin_respuesta` (notificar.mjs:104-110, C6 lo mide), así que no viaja ningún cuerpo de Resend/Pushover. La RPC, en cambio, acepta cualquier texto del service role: si otro caller futuro pasa el cuerpo de la respuesta de un servicio, llegaría al dashboard (RNF-06).",
+      "sugerencia": "Acotar en la RPC lo que se acepta como error, por ejemplo `p_error ~ '^[a-z][a-z0-9_]{0,99}$'` (y si no calza, guardar `'error_no_normalizado'`), con su caso pgTAP. Puede ir en la vuelta siguiente o quedar como deuda anotada para RF-35."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/ingest-pushover/confirmar.ts",
+      "linea": 64,
+      "detalle": "La firma del callback cubre solo el `id` (S7), no el formulario: quien tenga la URL firmada (Pushover, un proxy o un log intermedio) puede fijar `confirmada_en` con cualquier `acknowledged_at` de hasta 12 dígitos (línea 60 acepta `^\\d{1,12}$`, o sea hasta el año 33658). El daño está acotado por la RPC (una sola vez, solo un emergency `enviada`, C10) y la spec lo acepta. Lo anoto como límite conocido, no como defecto.",
+      "sugerencia": "Opcional: acotar `acknowledged_at` a una ventana razonable (por ejemplo entre `now() - 3 días` y `now() + 1 hora`) en la RPC `confirmar_notificacion` o en `crearConfirmar`, con su caso de prueba; si se hace, es un cambio de criterio que debe quedar en la spec."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/deno.json",
+      "linea": 1,
+      "detalle": "`git status` muestra `supabase/functions/detectar/deno.lock` sin seguimiento en el árbol de trabajo: lo genera `pnpm deno:check` desde que `detectar/index.ts` importa `npm:@sentry/deno`, porque `detectar/deno.json` no trae `\"lock\": false` (ingest, ingest-pushover y guardian sí lo traen). No está en el diff (el constructor lo borró antes de commitear, 03-construccion.md §Notas), pero vuelve a aparecer en cada gate y un commit descuidado lo arrastraría (un lockfile con hashes de npm, sin secretos: bajo).",
+      "sugerencia": "Sumar `\"lock\": false` a `supabase/functions/detectar/deno.json` (está fuera de §4 de este bloque: INT-1 o la próxima RF que toque detectar) o agregar `supabase/functions/**/deno.lock` al .gitignore (riesgo alto, decisión de Sergio)."
+    }
+  ],
+  "notas": [
+    "El bloque trae tres cosas que Sergio tiene que cargar fuera del repo antes de que funcione (y que el PR debe listar como pendientes, sin valores): Vault `n8n_notificar_url`, `n8n_webhook_secret`, `healthchecks_*`; `supabase secrets` `N8N_HMAC_SECRET`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`; n8n `N8N_HMAC_SECRET`, `SUPABASE_URL`, `RADAR_EMAIL_DE`, `RADAR_EMAIL_PARA`, `EVENTOS_MACRO_CSV_URL`, `HEALTHCHECKS_PING_*` y las credenciales RD-*. Ninguno aparece con valor en el diff.",
+    "Escrituras irreversibles al mergear a dev: 0017 y 0018 se aplican en iapro-dev (trigger saliente por pg_net, cron cada minuto, cron vencer_senales reprogramado) y se despliega ingest-pushover. Ningún test ni sesión escribió en iapro-dev ni en prd durante la revisión (solo git, grep, node de lectura y derivar-prd --check, que no escribe).",
+    "RF-37 S3 y la skill stack-app piden «nunca precios de una señal en el evento» de Sentry: `limpiarEvento` lo cumple filtrando message/value y quitando request/extra; el test C6/C21 lo mide con '2650.5' y 'XAUUSD'."
+  ]
+}
