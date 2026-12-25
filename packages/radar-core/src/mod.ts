@@ -92,6 +92,25 @@ export type {
   ValidacionDetectar,
 } from './radar/detectar.ts'
 
+// Redactor (RF-27 · RN-40): Claude recibe solo los números de la señal y cada cifra que cita se revisa contra ellos.
+export {
+  entradaRedactor,
+  ESQUEMA_EXPLICACION_V1,
+  leerSalidaClaude,
+  MAX_TOKENS_EXPLICACION,
+  peticionClaude,
+  PROMPT_EXPLICACION_V1,
+  validarExplicacion,
+} from './redactor/explicacion.ts'
+export type {
+  EntradaRedactor,
+  ExplicacionV1,
+  PeticionClaude,
+  PromptRedactor,
+  ResultadoValidacionExplicacion,
+  SenalRedactor,
+} from './redactor/explicacion.ts'
+
 // Estadística de una corrida (RF-08 · RN-27): métricas, Monte Carlo con semilla fija (RNF-02).
 export { crearAzar } from './estadistica/azar.ts'
 export { calcularMetricas } from './estadistica/metricas.ts'
