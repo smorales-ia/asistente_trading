@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T06:50:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "seccion": "diff 7b6dcb1...HEAD", "util": "si" },
+      { "ruta": "scripts/n8n/workflows.test.mjs", "seccion": "líneas 70-100", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 4 de #132 listo en la vuelta 2: los dos pendientes de la vuelta 1 están en el diff (173fe17 y 31676ff), gate verde sobre 173fe17 sin código después, rev-codigo aprobado con solo bajas y rev-seguridad con dos medias ya descartadas con razón en la vuelta 1 (archivos sin cambios).",
+      "sintoma": "El pendiente pedía excluir solo `avisar_notificacion` del conteo C10 de 0012; el constructor midió 422/424 con eso y excluyó también `lanzar_detectar` (trigger de 0015, bloque 2). Su informe dice «bloque 3» (rev-codigo lo marca baja).",
+      "causa_raiz": "El pendiente de la vuelta 1 salió de leer el código, no de correr la suite pgTAP entera en la misma base: se vio un trigger que escribe jobs_runs y no el otro.",
+      "solucion": "Acepté el desvío: misma causa, medida (424/424 y Files=19 Tests=1018 PASS) y no debilita ninguna aserción de seguridad (rev-seguridad lo confirmó). Corrí workflows.test.mjs (10/10) y derivar-prd --check (OK).",
+      "prevencion": "Aprobador: un pendiente sobre conteos de una tabla lista todos los triggers que la escriben (grep de `insert into public.<tabla>` en supabase/migrations/), no solo el del bloque actual.",
+      "firma": "aprobador/pendiente-de-conteo-sin-todos-los-triggers",
+      "alcance": "plataforma:supabase",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "linea": 242 },
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "linea": 54 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"insert into public.jobs_runs\" supabase/migrations/*.sql antes de redactar un pendiente sobre conteos de jobs_runs.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -2,8 +2,8 @@
   "id": "132",
   "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
   "rama": "fabrica/132-radar-oportunidades-en-vivo",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -289,6 +289,18 @@
       "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
       "fecha": "2026-12-25T06:45:30.663Z",
       "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T06:46:38.756Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 6/10 «Pine v6 y paridad»: empieza",
+      "fecha": "2026-12-25T06:46:38.784Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
     }
   ],
   "tanda": {
@@ -316,7 +328,7 @@
       "RF-39",
       "INT-1"
     ],
-    "bloque_actual": 4,
+    "bloque_actual": 6,
     "bloques": [
       {
         "k": 1,
@@ -421,8 +433,8 @@
           "RF-37"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -466,7 +478,9 @@
           "supabase/functions/_shared/observabilidad.test.ts",
           "supabase/functions/_shared/observabilidad.ts",
           "supabase/functions/_shared/sentry.ts",
+          "supabase/functions/detectar/deno.lock",
           "supabase/functions/detectar/index.ts",
+          "supabase/functions/guardian/deno.json",
           "supabase/functions/guardian/index.ts",
           "supabase/functions/ingest-pushover/confirmar.test.ts",
           "supabase/functions/ingest-pushover/confirmar.ts",
@@ -475,6 +489,7 @@
           "supabase/functions/ingest/index.ts",
           "supabase/migrations/0017_radar_notificaciones.sql",
           "supabase/migrations/0018_radar_observabilidad.sql",
+          "supabase/tests/0012_radar_esquema.test.sql",
           "supabase/tests/0017_radar_notificaciones.test.sql",
           "supabase/tests/0018_radar_observabilidad.test.sql"
         ]
@@ -500,12 +515,20 @@
           "RF-30"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "package.json",
+          "packages/backtest/src/paridad/pine-archivo.test.ts",
+          "packages/backtest/src/paridad/pine.test.ts",
+          "packages/backtest/src/paridad/pine.ts",
+          "packages/backtest/src/radar.ts",
+          "packages/radar-core/src/mod.ts",
+          "pine/e5_radar.pine"
+        ]
       },
       {
         "k": 7,
