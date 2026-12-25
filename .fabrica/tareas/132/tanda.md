@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** pruebas · **Bloque en curso:** 10/10 «integración»
+- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 10/10 «integración»
 - **Bloques:** 10 · listos 7 · parciales 2 · bloqueados 0 · por hacer 1
 
 ## Bloques
@@ -17,7 +17,7 @@
 | 7 | Claude redactor y set de evaluación | RF-27 | no | cerrada | listo | 2 | — |
 | 8 | IF-02: señales, posiciones, journal, sistema, parámetros | RF-32, RF-33, RF-34, RF-35, RF-36 | no | cerrada | listo | 3 | — |
 | 9 | despliegue a prd por Actions | RF-39 | no | bloqueada | PARCIAL | 0 | spec: RF-39 BLOQUEADA — candado — RF-39 ya está casi entero en `.github/workflows/supabase-deploy.yml`; lo que falta (`supabase db lint` en el PR y que el despliegue se niegue fuera de `dev` y `main`) solo se escribe en `.github/workflows/`, que ningún agente ni llave abre: ¿aplicas tú en la rama `fabrica/132-radar-oportunidades-en-vivo` los dos cambios de abajo (sí / no, RF-39 queda como está)? |
-| 10 | integración | INT-1 | no | pruebas | — | 0 | — |
+| 10 | integración | INT-1 | no | construccion | — | 1 | — |
 
 ## Specs de la fase «solo specs»
 | RF | Bloque | Spec | Causa |
