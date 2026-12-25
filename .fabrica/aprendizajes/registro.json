@@ -4808,7 +4808,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "propuesta para el carril reglas (BC-08, BC-11 y BC-15 de docs/brain/pruebas/bateria-ciega.json), pendiente: la rama fabrica/aprendizajes sigue chocando con dev por el commit efe8cfd del PR #95 cerrado (docs/brain/reglas/comandos.md)",
+      "destino_actual": "propuesta 3 de «Aprendizajes · reglas» (PR #119): BC-02, BC-08 y BC-11 suman las fuentes del brain que las responden",
       "nota": "BC-08 falló en las 14 baterías de .fabrica/metricas/ (13 por «no cita una fuente esperada», la del 16-dic por la clave «deno check»), aunque la del 22-dic responde bien y cita fuentes de más autoridad (Spec RT-01 y ADR-002); fuente_esperada solo acepta la skill stack-app. 23-dic: BC-08 falla otra vez por fuente; BC-11 y BC-15 fallan por fuente («no cita una fuente esperada»). BC-11 espera docs/brain/reglas/fabrica.md, que no existe ni en dev ni en main (docs/brain/INDICE.md:33 manda FA-150 a .fabrica/brain/reglas.md); BC-15 falló igual el 18 y el 19-dic."
     },
     "producto/recomendacion-sin-contrastar-criterios": {
@@ -5090,7 +5090,7 @@
       ],
       "nota": "#134: el auditor no encontró en corrida.md qué bloque necesita a cuál; está en matriz/correr.ts:132-136 y corrida/orquestar.ts:62-71.",
       "escalon": "captura",
-      "destino_actual": "captura · propuesta de índice en «Aprendizajes · reglas»"
+      "destino_actual": "propuestas 2 y 4 de «Aprendizajes · reglas» (PR #119): dato en docs/brain/reglas/corrida.md y BC-31"
     },
     "backtest/fixtures-corrida-actions": {
       "alcance": "proyecto",
