@@ -1,6 +1,6 @@
 # `docs/_fuentes/` · documentos de origen (historia, no norma)
 
-Reemplazados por la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md`) desde que Sergio la aprobó el
+Reemplazados por la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_2_10.md`) desde que Sergio la aprobó el
 25-nov-2026 (D-00). Explican el **por qué** de cada regla; no se editan ni se citan como norma. Si algo de aquí choca
 con la Spec, manda la Spec.
 

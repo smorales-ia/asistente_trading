@@ -2,7 +2,7 @@
 
 - **Estado:** aceptada — decisión de producto de Sergio, 24-dic-2026 («Corregir el juicio»)
 - **Contexto:** [ADR-013](ADR-013-puerta-abierta-e5-y-refirma-declarada.md) · corrida 51614496930 · issue 122 · RN-29 ·
-  RN-25 · RN-30 (Spec v1.2.9)
+  RN-25 · RN-30 (Spec v1.2.10)
 
 ## Contexto
 

@@ -3,7 +3,7 @@
 - **Estado:** aceptada en lo que Sergio decidió el 24-dic-2026 («Todas»: vamos a la Tanda 2, medir el costo real,
   ampliar el universo de E5 y autorizar una E6); **pendiente** en lo que cada una necesita de él (D-13 a D-16)
 - **Contexto:** [ADR-012](ADR-012-e5-nuevo-maximo-de-52-semanas.md) · [ADR-015](ADR-015-puerta-abierta-e2-comparada-con-e5.md)
-  · corrida 51674129243 · issue 130 · RN-05 · RN-24 · RN-28 a RN-31 · RT-11 · §1.5 · §3.6 · §15 (Spec v1.2.9)
+  · corrida 51674129243 · issue 130 · RN-05 · RN-24 · RN-28 a RN-31 · RT-11 · §1.5 · §3.6 · §15 (Spec v1.2.10)
 
 ## Contexto
 
