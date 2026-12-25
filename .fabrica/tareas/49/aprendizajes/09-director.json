@@ -3,11 +3,11 @@
   "issue": 49,
   "agente": "director",
   "modelo": "claude-opus-5-5",
-  "sesion": "cse_019NUuk7tNRWM2LfasF7gGPV",
-  "fecha": "2026-12-25T02:20:00Z",
-  "paso": "bloqueo",
+  "sesion": "cse_019NUuk92StDKsFfkT1tNgRJ",
+  "fecha": "2026-12-25T03:10:00Z",
+  "paso": "pr",
   "operacion": {
-    "minutos": 13,
+    "minutos": 63,
     "relanzados": [],
     "bloqueos_guardia": []
   },
@@ -19,20 +19,20 @@
     {
       "id": "director-01",
       "tipo": "leccion",
-      "resumen": "Cambiar ci/backtest-corrida.yml bloquea la construcción: la copia en .github/workflows/ (C26) está bajo candado y la hace una persona.",
-      "firma": "candado/workflow-copia-github",
-      "alcance": "proyecto",
+      "resumen": "Una tarea desbloqueada reusa su PR borrador: al cerrar se reemplaza el cuerpo por PATCH y se etiqueta; no se abre otro PR. SKILL.md §5.2 no lo dice para tareas sueltas.",
+      "firma": "pr/desbloqueada-reusa-borrador",
+      "alcance": "factory",
       "reglas_relacionadas": [],
       "fuga": false,
       "evidencia": [
         {
-          "comando": "constructor · Edit .github/workflows/backtest-corrida.yml",
-          "extracto": "está bajo candado (CI, workflows y auto-merge)"
+          "comando": "gh api pulls?head=…:fabrica/49-relanzar-corrida-automatica-backtest",
+          "extracto": "140 open true [BLOQUEADO] …"
         }
       ],
       "destino_sugerido": "ninguno",
       "verificable_con_codigo": false,
-      "severidad": "media",
+      "severidad": "baja",
       "confianza": "medida"
     }
   ]
