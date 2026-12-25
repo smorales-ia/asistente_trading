@@ -2,7 +2,7 @@
   "id": "134",
   "titulo": "Fixtures de E5 en el repositorio (RF-14)",
   "rama": "fabrica/134-fixtures-e5-repositorio",
-  "etapa": "auditoria",
+  "etapa": "pr",
   "vueltas": 2,
   "riesgo": "medio",
   "bloqueo": null,
@@ -84,6 +84,12 @@
       "etapa": "riesgo",
       "resultado": "medio",
       "fecha": "2026-12-25T00:25:58.431Z",
+      "sesion": "cse_019NUukAbF8CwViASsRC7TtZ"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-25T00:35:57.374Z",
       "sesion": "cse_019NUukAbF8CwViASsRC7TtZ"
     }
   ],
