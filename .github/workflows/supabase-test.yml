@@ -3,7 +3,8 @@
 #
 # Por qué existe: la nube de la fábrica no tiene Docker, así que los pgTAP que acompañan a cada migración nunca
 # corrían. Aquí el runner levanta la base local de Supabase (`supabase/config.toml`, CLI 3.2.0 fijada en package.json),
-# aplica las migraciones y la semilla, y corre `supabase test db` (pg_prove dentro de Docker).
+# aplica las migraciones y la semilla, revisa las funciones SQL (`supabase db lint`, RF-39) y corre `supabase test db`
+# (pg_prove dentro de Docker).
 #   - PR hacia dev o main que toca supabase/** o este archivo → job `pgtap`.
 #   - workflow_dispatch → lo mismo, a mano.
 # Nunca toca un proyecto remoto: sin `--remote`, sin `link`, sin `db push`, sin secretos (`secrets.*` no aparece).
@@ -70,6 +71,12 @@ jobs:
       - name: Aplicar migraciones y semilla desde cero (db reset, local)
         if: ${{ steps.tests.outputs.hay == '1' }}
         run: pnpm supabase db reset
+
+      # Revisa las funciones SQL de la base local recién creada (sin `--linked`, sin `--db-url`, sin secretos).
+      # Muestra avisos y errores; el PR queda rojo solo con un error (Spec RF-39).
+      - name: Revisar las funciones SQL (supabase db lint, local)
+        if: ${{ steps.tests.outputs.hay == '1' }}
+        run: pnpm supabase db lint --level warning --fail-on error
 
       - name: Correr los pgTAP (supabase test db, local)
         if: ${{ steps.tests.outputs.hay == '1' }}
