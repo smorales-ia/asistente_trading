@@ -1,0 +1,139 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T06:58:00Z",
+  "paso": "revision-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda · §Vueltas (05-rev igual al anterior vale con captura nueva) · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "Vuelta 2 · archivos · Pendientes atendidos · Desvíos de la vuelta 2 (excluye también lanzar_detectar)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "seccion": "sha 173fe17 · 10 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 y descartes con razón de los dos hallazgos media de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "seccion": "informe de la vuelta 1 (para no repetir desde cero lo que no cambió)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "§Vuelta 2 (caso RF-31 · C18 nace en verde) · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/issue.md", "seccion": "cabecera: sin llave de tanda; sin adjuntos", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "C10 y §4 (0012_radar_esquema.test.sql es del bloque 1)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Mapa · §Variables · §Reglas · §Nube", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "plataformas (hosts_api, base_pruebas) · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "seccion": "entero (462 líneas): C8, C9, C10 con el filtro nuevo, C11, C12, begin/rollback", "util": "si" },
+      { "ruta": "scripts/n8n/workflows.test.mjs", "seccion": "entero (168 líneas): caso nuevo RF-31 · C18 con ts.transpileModule", "util": "si" },
+      { "ruta": "supabase/migrations/0015_radar_lanzar_detectar.sql · 0017_radar_notificaciones.sql · 0018_radar_observabilidad.sql", "seccion": "grep de inserts en jobs_runs y triggers, para confirmar los dos nombres de job excluidos (FA-111)", "util": "si" },
+      { "ruta": "package.json", "seccion": "devDependencies: typescript 5.7.3 ya fijada", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque4-vuelta1.json", "seccion": "formato y lecciones de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance · resumen ≤ 200", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo informa un revisor, en una vuelta K>1, los hallazgos de la vuelta anterior que siguen en el código pero que el aprobador ya descartó con razón? ¿Se repiten con el mismo veredicto o se omiten?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Vueltas y §Escala de severidad", ".claude/agents/revisor-seguridad.md"],
+        "respuesta_hallada_en": "La referencia dice que un 05-rev igual al anterior vale con captura nueva y que una media se deja pasar solo con razón en descartes; no dice si el revisor la repite. Lo resolví repitiéndolos con la marca «sin cambios desde la vuelta 1; descartado por el aprobador con razón» y veredicto `cambios` por la escala, para que el aprobador reutilice su descarte sin perder la trazabilidad."
+      },
+      {
+        "pregunta": "El agente pide leer «el archivo de docs/brain/reglas/ de la capa de servidor si el diff la toca»: ¿cuál es cuando la capa de servidor son Edge Functions, RPC, triggers y pg_cron?",
+        "donde_busco": ["docs/brain/reglas/", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "Sigue sin existir (misma falta que en los bloques 1 a 4 vuelta 1). En esta vuelta el diff no toca la capa de servidor (solo pruebas), así que no hizo falta suplirlo."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "Un pgTAP que cuenta filas de una tabla de auditoría (jobs_runs) se rompe cuando un bloque posterior suma un trigger que escribe ahí; el arreglo seguro es excluir por nombre de job sin tocar RLS.",
+      "sintoma": "C10 de 0012 (bloque 1) esperaba 1 fila en jobs_runs para dueño y lector; al juntar las 18 migraciones en la misma base, los triggers de 0015 (`lanzar_detectar`) y 0017 (`avisar_notificacion`) dejan filas al insertar en eventos_webhook y notificaciones: 422/424. El aprobador pidió excluir solo `avisar_notificacion`; el constructor midió y excluyó también `lanzar_detectar`.",
+      "causa_raiz": "El humo de la vuelta 1 no corría 0012 en la misma base que 0015 a 0018; cada bloque probó su pgTAP aislado y nadie verificó el efecto de los triggers nuevos sobre los conteos de los bloques anteriores.",
+      "solucion": "`where job not in ('lanzar_detectar', 'avisar_notificacion')` solo en las listas del dueño y del lector (0012:242 y :260) con comentario (0012:228); la lista del ajeno sigue sin filtro (0) y anon sigue con 42501 en las 12 tablas. Confirmé con grep en las migraciones que esos son los únicos jobs que escriben triggers after insert sobre tablas de la prueba.",
+      "prevencion": "En una tanda, la spec de INT-1 (y el humo de cada bloque desde el segundo) corre TODA la carpeta supabase/tests/ en la misma base; un pgTAP que cuente filas de jobs_runs nombra los jobs que espera en vez de contar todo.",
+      "firma": "tests/pgtap-conteo-roto-por-trigger-de-bloque-posterior",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-20", "RF-29", "RF-21"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "linea": 242, "extracto": "('jobs_runs', (select count(*)::int from public.jobs_runs where job not in ('lanzar_detectar', 'avisar_notificacion'))),"  },
+        { "comando": "grep -nE \"values \\('(lanzar_detectar|avisar_notificacion)'\" supabase/migrations/0015_*.sql supabase/migrations/0017_*.sql", "extracto": "0015:31, 0015:47, 0015:53 lanzar_detectar · 0017:53, 0017:74, 0017:81, 0017:103 avisar_notificacion" },
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "linea": 277, "extracto": "('jobs_runs', (select count(*)::int from public.jobs_runs)),  -- el ajeno, sin filtro, espera 0" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Paso del humo o del job pgtap: `pg_prove` sobre toda la carpeta supabase/tests/ tras aplicar todas las migraciones, no archivo por archivo.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El test que compara la copia transpilada de plantillas.ts en el nodo Code de n8n usa el typescript ya fijado del repo, en memoria, sin red ni dependencia nueva: cumple RT-08 y la skill n8n.",
+      "sintoma": "`workflows.test.mjs:4` `import ts from 'typescript'` (package.json:26 `\"typescript\": \"5.7.3\"`, sin cambio en pnpm-lock.yaml); `ts.transpileModule` sobre `scripts/n8n/plantillas.ts` y comparación con el tramo `<rd-plantillas>` de RD-notificar.json. Lo escribió el probador-rojo (31676ff); el constructor (173fe17) no tocó archivos del Candado.",
+      "causa_raiz": "El aprobador pidió el caso porque la skill plataforma-automatizacion exige que un test verifique que la copia del nodo Code es idéntica a su fuente; el probador-rojo encontró las opciones de transpile que dan la copia vigente.",
+      "prevencion": "Cuando un JSON de n8n lleve código transpilado desde TypeScript, el test de identidad usa el compilador del repo (no `tsc` global ni una versión nueva) y fija target/module/removeComments en el propio test.",
+      "firma": "make/copia-transpilada-nodo-code-test-identidad",
+      "alcance": "plataforma:n8n",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-31"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "scripts/n8n/workflows.test.mjs", "linea": 81, "extracto": "const { outputText } = ts.transpileModule(fuente, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, removeComments: true } })" },
+        { "comando": "git show --name-only --format='' 173fe17 | grep -E 'test\\.(mjs|ts)$|check\\.mjs$'", "extracto": "(vacío: el constructor no tocó ningún test del Candado)" },
+        { "comando": "git diff 7b6dcb1...HEAD --stat -- . ':(exclude).fabrica'", "extracto": "scripts/n8n/workflows.test.mjs | 20 +  ·  supabase/tests/0012_radar_esquema.test.sql | 5 ±" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`pnpm exec vitest run scripts/n8n/workflows.test.mjs` en el gate (hoy el gate no corre scripts/n8n/*.test.*: P3 de RF-31).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "En una vuelta K>1 sin cambios en el código que originó un hallazgo, el revisor lo repite marcado «sin cambios · descartado por el aprobador» para que el descarte se reutilice sin perder trazabilidad.",
+      "sintoma": "Los dos hallazgos media de la vuelta 1 (HMAC por `$env` en RD-notificar.json:27; jobs_runs antes de la firma en ingest-pushover/index.ts:30) siguen en el código; la vuelta 2 solo tocó dos tests. El aprobador ya los descartó con razón (pendientes del PR para Sergio).",
+      "causa_raiz": "La referencia §Vueltas dice que un 05-rev igual al anterior vale con captura nueva, pero no dice si un hallazgo descartado se repite o se omite; omitirlo haría parecer que se arregló.",
+      "prevencion": "El revisor repite los hallazgos vigentes con la marca del descarte y una nota de que la vuelta no suma hallazgos nuevos; el aprobador copia sus descartes de la vuelta anterior si la razón sigue valiendo.",
+      "firma": "factory/hallazgo-descartado-en-vuelta-siguiente",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "linea": 9, "extracto": "\"descartes\": [ { \"origen\": \"rev-seguridad\", \"hallazgo\": \"n8n/workflows/pruebas/RD-notificar.json:27 — el secreto HMAC se lee con `$env.N8N_HMAC_SECRET`…\", \"razon\": \"…decisión de infraestructura de Sergio (P7 de RF-31, Spec §9.5): va a «Pendientes» del PR…\" }" },
+        { "comando": "git diff 7b6dcb1...HEAD --name-only -- n8n supabase/functions", "extracto": "(vacío: ni los JSON de n8n ni las Edge Functions cambiaron en la vuelta 2)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin secretos, refs, .env, adjuntos ni cambios en .claude/.github en todo el bloque 4 tras la vuelta 2; derivar-prd --check sigue OK; la revisión no escribió en ninguna base.",
+      "sintoma": "Barrido sobre `git diff 426b853...HEAD` sin .fabrica ni lockfile (6.817 líneas agregadas): única coincidencia, el patrón negativo de workflows.test.mjs:118. `git diff 426b853...HEAD --name-only | grep -E '^\\.env|^\\.claude/|^\\.github/|hooks/'` vacío. Sin carpeta adjuntos. `node scripts/n8n/derivar-prd.mjs --check` → OK (5 iguales).",
+      "causa_raiz": "Los criterios C12, C15, C20, C23 y C25 de las specs traen los grep exactos; DF-005 y las skills plataforma-datos y plataforma-automatizacion se aplicaron en la vuelta 1 y la vuelta 2 no tocó código de producto.",
+      "prevencion": "Repetir el barrido sobre las líneas agregadas del bloque entero en cada vuelta, aunque el diff de la vuelta sea chico: la vuelta se mide contra la integración, no contra la vuelta anterior.",
+      "firma": "secretos/barrido-lineas-agregadas-sin-secretos",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-29", "RF-31", "RF-37"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 426b853...HEAD -- . ':(exclude).fabrica' ':(exclude)pnpm-lock.yaml' | grep -E '^\\+[^+]' | grep -nEi 'sb_secret_|sb_publishable_|eyJ[A-Za-z0-9_-]{20,}|sk-ant-|ghp_|AKIA[0-9A-Z]{16}|Bearer [A-Za-z0-9._-]{16,}|vhqszrayahmkgaeofhvr|dhlwmeqvybuzncdsmpxd|railway\\.app'", "extracto": "5098:+ expect(t, nombre).not.toMatch(/sk-ant-|\\bre_[A-Za-z0-9]{8,}|sb_secret_|eyJ…/) (patrón negativo del test; 6817 líneas revisadas)" },
+        { "comando": "node scripts/n8n/derivar-prd.mjs --check", "extracto": "OK · n8n/workflows/prd/: 5 workflows iguales a su derivación de pruebas/ (rc=0)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El mismo barrido como paso `secretos` del gate sobre `git diff origin/<integración>...HEAD`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

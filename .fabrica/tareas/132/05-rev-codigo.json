@@ -1,41 +1,41 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "alta",
-      "archivo": "supabase/tests/0012_radar_esquema.test.sql",
-      "linea": 241,
-      "detalle": "El trigger nuevo de 0017 rompe el pgTAP de 0012. La línea 223 inserta una notificación `pendiente`, y avisar_n8n agrega otra fila a jobs_runs (`avisar_notificacion`, `error`, `vault_incompleto`). Con la fila de la línea 224 quedan 2, y C10 pide 1 para el dueño (línea 241) y para el lector (línea 259). El job `pgtap` del PR va a quedar en rojo. El humo del constructor solo corrió 0017 y 0018; verificado aquí por lectura, sin Docker.",
-      "sugerencia": "En las líneas 241 y 259 contar `(select count(*)::int from public.jobs_runs where job <> 'avisar_notificacion')`. La línea 277 (ajeno, 0 filas) no cambia. No tocar el trigger: C3 de RF-29 pide esa fila. El archivo está fuera de §4: anotarlo en Desvíos de 03-construccion.md. Antes de cerrar, correr el humo de Postgres con todos los pgTAP que insertan en notificaciones o jobs_runs (0012 a 0018)."
+      "severidad": "baja",
+      "archivo": "scripts/n8n/workflows.test.mjs",
+      "linea": 79,
+      "detalle": "El caso nuevo (C18 de rd-plantillas) cierra la media de la vuelta 1: comparado aquí con transpileModule, la copia de pruebas/ y la de prd/ son iguales a plantillas.ts. Pero el paso `test` del gate todavía no corre scripts/n8n, así que la guardia solo protege cuando alguien lo ejecuta a mano (RF-29 §6 lo deja declarado).",
+      "sugerencia": "Sin cambio en este bloque: ya está en 01-spec-INT-1.md §4 (gate-paso.mjs suma `vitest run --dir scripts/n8n`, C14). Que INT-1 no lo deje fuera."
     },
     {
-      "severidad": "media",
-      "archivo": "n8n/workflows/pruebas/RD-notificar.json",
-      "linea": 114,
-      "detalle": "El nodo «Armar envío» lleva una copia transpilada de scripts/n8n/plantillas.ts (entre <rd-plantillas>) y nada verifica que sigan iguales (FA-05, FA-55: dos fuentes para los mismos rótulos). Hoy son idénticas (comparadas con transpileModule: 224 líneas sin diferencias). Si alguien cambia un texto de P1 en plantillas.ts, los tests quedan verdes y Sergio recibe el texto viejo.",
-      "sugerencia": "Sumar un caso que transpile plantillas.ts (`ts.transpileModule`, sin `export`) y lo compare con el tramo <rd-plantillas> del JSON de pruebas/; prd/ ya queda cubierto por C27. Como workflows.test.mjs está en el candado, lo agrega el probador-rojo en un commit test(radar); si el aprobador no abre otra pasada del probador, que quede como criterio de INT-1."
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/132/03-construccion.md",
+      "linea": 13,
+      "detalle": "Dice que el trigger de 0015 (`lanzar_detectar`) es del bloque 3, y en la línea 56 que el job `pgtap` habría fallado desde el bloque 3. 0015 es RF-22, del bloque 2 (ingesta y detección). El código y el comentario de 0012:228 están bien.",
+      "sugerencia": "Si el resumen del PR copia esa frase, escribir «bloque 2»."
     },
     {
       "severidad": "baja",
       "archivo": "supabase/functions/guardian/deno.json",
       "linea": 1,
-      "detalle": "Archivo fuera de §4. El motivo está en Desvíos (sin él `deno check` de guardian no resuelve npm:@sentry/deno) y es necesario para RF-37 C10. Aparte, `pnpm deno:check` deja sin seguimiento supabase/functions/detectar/deno.lock, que hoy está en la carpeta de trabajo.",
-      "sugerencia": "Aceptar el archivo como desvío. No commitear detectar/deno.lock; en INT-1 sumar \"lock\": false a supabase/functions/detectar/deno.json."
+      "detalle": "Sigue fuera de §4 (descarte del aprobador en la vuelta 1). `supabase/functions/detectar/deno.lock` sigue sin seguimiento en la carpeta de trabajo.",
+      "sugerencia": "No commitear detectar/deno.lock. En INT-1, sumar guardian/deno.json a §4 y `\"lock\": false` a detectar/deno.json."
     },
     {
       "severidad": "baja",
       "archivo": "n8n/workflows/pruebas/RD-watchdog.json",
       "linea": 16,
-      "detalle": "`45 19 * * 1-5` ya está dentro de `*/15 19-21 * * 1-5`: a las 19:45 salen dos ejecuciones y, si hay un problema, dos 🔴 emergency iguales. Las dos expresiones las piden Spec §9.2 y RF-31 C21, así que no es un error de construcción.",
-      "sugerencia": "No cambiar en este bloque (C21 está en el candado). Anotarlo en Pendientes del PR para que Sergio decida si §9.2 deja una sola expresión."
+      "detalle": "`45 19 * * 1-5` cae dentro de `*/15 19-21 * * 1-5`: a las 19:45 salen dos ejecuciones y, con un problema, dos 🔴 iguales. Las dos expresiones las piden Spec §9.2 y RF-31 C21.",
+      "sugerencia": "Sin cambio en este bloque. Anotarlo en Pendientes del PR para que Sergio decida."
     },
     {
       "severidad": "baja",
       "archivo": "scripts/n8n/semana.mjs",
       "linea": 114,
-      "detalle": "`alertas_por_expirar` guarda solo `alert_name` (lo pide RF-31 C10), así que el email semanal real nunca muestra «vence el <día>», que RF-29 C16 sí muestra. Además la semana ISO se calcula en dos lugares (lunesYSemana aquí y semanaIso en plantillas.ts:130).",
-      "sugerencia": "Sin cambio en este bloque (C10 está en el candado). Llevarlo a INT-1: encolar {alert_name, vence_el}, que plantillaSemana ya acepta."
+      "detalle": "`alertas_por_expirar` guarda solo `alert_name` (RF-31 C10), así que el email semanal real no muestra «vence el <día>», que RF-29 C16 sí muestra.",
+      "sugerencia": "Sin cambio en este bloque (C10 está en el candado). En INT-1, encolar {alert_name, vence_el}, que plantillaSemana ya acepta."
     }
   ]
 }
