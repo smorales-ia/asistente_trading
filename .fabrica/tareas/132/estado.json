@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 2/10 «ingesta y detección»",
+    "desde": "2026-12-25T03:49:34.355Z",
+    "ultima": "2026-12-25T03:49:34.355Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -109,6 +113,12 @@
       "resultado": "bloque 2/10 «ingesta y detección»: empieza",
       "fecha": "2026-12-25T03:49:19.787Z",
       "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 2/10 «ingesta y detección»",
+      "fecha": "2026-12-25T03:49:34.355Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
     }
   ],
   "tanda": {
@@ -151,7 +161,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "7cb7a66c560376d6bb3f75f38bb99762e14827a4",
         "archivos": [
           "packages/backtest/src/cierre-fixture.test.ts",
           "packages/radar-core/fixtures/cierre/casos.json",
