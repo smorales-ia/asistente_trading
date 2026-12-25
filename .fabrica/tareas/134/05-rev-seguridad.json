@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/corrida/orquestar.ts",
+      "linea": 226,
+      "detalle": "El comentario de `fixtures` (y el de `backtest-fixtures.yml` líneas 8-9) afirma «No escribe nada en la base ni en el bucket», pero `firmaYDatos` llama a `prepararDatos` (datos-mercado.ts:175-180), que si el bucket no tiene `data/manifest.json` descarga las 5 fuentes y las SUBE con x-upsert al bucket `datos-mercado` de iapro-dev. Es el comportamiento heredado de RF-18 y la spec lo declara en §6 (riesgo heredado), pero el código no lo dice. Solo dev: no hay camino a prd (SUPABASE_URL sale del environment `dev`, que solo admite la rama dev). Verificado además que lo que corre de verdad es de solo lectura: `correr --bloque gestion|veto` no consulta la base (correr.ts:8 y 176-187, solo `prueba` abre conexión) y `fixtures.ts` hace un único GET a `combinaciones` (fixtures.ts:160-170).",
+      "sugerencia": "Nombrar la excepción en los dos comentarios («salvo el paso de datos heredado, que sube las fuentes si el bucket no trae el manifiesto») o, si Sergio quiere la garantía dura, que `fixtures` corte con error cuando `prepararDatos` entre en la rama de descarga. Es decisión del aprobador; no bloquea."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/ci/backtest-fixtures.yml",
+      "linea": 71,
+      "detalle": "`git add -- packages/backtest/fixtures packages/radar-core/fixtures` falla con «pathspec did not match any files» si una de las carpetas no existe, y bajo `set -euo pipefail` el job termina en rojo en vez de «en verde sin rama ni PR» (spec §3 SÍ). Hoy `packages/backtest/fixtures/` no existe en el repo, y `fixtures.ts` termina en 0 sin escribir ningún archivo cuando no hay combinaciones activas (fixtures.ts:172-173). No es un problema de seguridad (no empuja nada ni expone nada; falla cerrado), por eso va como baja.",
+      "sugerencia": "Agregar solo las carpetas que existan: `for d in packages/backtest/fixtures packages/radar-core/fixtures; do [ -d \"$d\" ] && git add -- \"$d\"; done`, o un `mkdir -p` de las dos antes del `git add`. C10 seguiría pasando (el texto `git add -- ` se conserva si se ajusta la cadena del test)."
+    }
+  ]
+}
