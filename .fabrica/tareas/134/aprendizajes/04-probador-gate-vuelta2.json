@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T00:20:55Z",
+  "paso": "gate",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-131 · comandos", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "datos del entorno y comandos", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "carril, escala y contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar y Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos desde gate.completo, alcance y entorno", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.liviano y gate.entorno (no hay entorno)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

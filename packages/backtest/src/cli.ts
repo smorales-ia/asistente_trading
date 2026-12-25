@@ -2,7 +2,8 @@
 // `descargar <fuente>` y `verificar-datos` (RF-03), `velas` (RF-04), `correr --bloque <bloque>` (RF-10),
 // `eventos [--evento fomc|cpi|nfp]` (RF-04 S4: solo el respaldo de `events/*.csv`, sin construir velas),
 // `subir <run_id>` (RF-12), `informe [--solo-archivo]` (RF-13), `fixtures` (RF-14), `decidir` (RF-16) y
-// `corrida <firmar|automatica|manual>` (RF-18, la que corre `backtest-corrida.yml` y llama a las demás). `descargar`,
+// `corrida <firmar|automatica|manual|fixtures>` (RF-18 y RF-14, la que corren `backtest-corrida.yml` y
+// `backtest-fixtures.yml` y llama a las demás). `descargar`,
 // `velas` y `eventos` salen a la red y `subir`, `informe`, `fixtures`, `decidir` y `corrida` hablan con Supabase: solo en Actions o
 // en el PC, nunca en la nube de la fábrica (DE-12, RT-12, RT-08).
 import { dirname, join } from 'node:path'
