@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 3/10 «guardián de reglas duras»",
+    "desde": "2026-12-25T04:50:51.433Z",
+    "ultima": "2026-12-25T04:50:51.433Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -181,6 +185,12 @@
       "resultado": "bloque 3/10 «guardián de reglas duras»: empieza",
       "fecha": "2026-12-25T04:50:36.382Z",
       "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 3/10 «guardián de reglas duras»",
+      "fecha": "2026-12-25T04:50:51.433Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
     }
   ],
   "tanda": {
@@ -252,7 +262,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "6c680b040af2d810f574195a11137660f92367f0",
         "archivos": [
           "packages/backtest/src/equivalencia/detectar.test.ts",
           "packages/radar-core/src/estrategias/e5.test.ts",
