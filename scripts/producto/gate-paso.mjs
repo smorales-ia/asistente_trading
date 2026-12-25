@@ -7,7 +7,8 @@
 // verde con un AVISO claro en vez de fallar por «no hay nada que compilar»; así el gate de la fábrica ya corre
 // completo desde el primer PR. En cuanto aparece un paquete con package.json, el paso corre de verdad:
 //   typecheck · lint · test · build → `pnpm -r --if-present run <paso>` (cada paquete define el suyo);
-//   test → además `pnpm exec vitest run --dir supabase/functions` si hay pruebas de las Edge Functions (RF-21);
+//   test → además `pnpm exec vitest run --dir supabase/functions` si hay pruebas de las Edge Functions (RF-21) y
+//     `pnpm exec vitest run --dir scripts/n8n` si hay pruebas de los bloques puros de n8n (INT-1 · C14);
 //   deno:check → `deno check packages/radar-core/src/mod.ts` (RT-01), solo cuando ese archivo existe, y
 //     `deno check [--config <f>/deno.json] supabase/functions/<f>/index.ts` por cada Edge Function (RT-02, RF-21);
 //   backtest → la CLI de packages/backtest (`pnpm backtest <orden>`, Spec §2.2), solo cuando ese paquete existe.
@@ -22,6 +23,7 @@ const PASOS = ['typecheck', 'lint', 'test', 'build', 'deno:check', 'backtest']
 const MOD_RADAR_CORE = 'packages/radar-core/src/mod.ts'
 const CLI_BACKTEST = 'packages/backtest/package.json'
 const FUNCIONES = 'supabase/functions'
+const N8N = 'scripts/n8n'
 
 export function paquetes(raiz = RAIZ) {
   const out = []
@@ -57,6 +59,13 @@ export function hayPruebasFunciones(raiz = RAIZ) {
   return buscar(join(raiz, FUNCIONES))
 }
 
+/** ¿Hay alguna prueba `*.test.ts` o `*.test.mjs` directamente en `scripts/n8n/` (bloques puros de n8n, Spec §9.3)? */
+export function hayPruebasN8n(raiz = RAIZ) {
+  const dir = join(raiz, N8N)
+  if (!existsSync(dir)) return false
+  return readdirSync(dir, { withFileTypes: true }).some((e) => e.isFile() && /\.test\.(ts|mjs)$/.test(e.name))
+}
+
 /** Qué hacer con un paso: { comandos: [[...], …] } o { aviso: '…' }. */
 export function decidir(paso, { raiz = RAIZ } = {}) {
   if (!PASOS.includes(paso)) throw new Error(`paso desconocido «${paso}»; válidos: ${PASOS.join(', ')}`)
@@ -81,6 +90,7 @@ export function decidir(paso, { raiz = RAIZ } = {}) {
   const comandos = []
   if (paquetes(raiz).length) comandos.push(['pnpm', '-r', '--if-present', 'run', paso])
   if (paso === 'test' && hayPruebasFunciones(raiz)) comandos.push(['pnpm', 'exec', 'vitest', 'run', '--dir', FUNCIONES])
+  if (paso === 'test' && hayPruebasN8n(raiz)) comandos.push(['pnpm', 'exec', 'vitest', 'run', '--dir', N8N])
   return comandos.length
     ? { comandos }
     : { aviso: `aún no hay paquetes en packages/* ni apps/* (Fase 0): ${paso} sale en verde sin hacer nada` }

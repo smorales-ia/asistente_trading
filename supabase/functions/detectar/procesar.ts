@@ -159,11 +159,6 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
 
     const payload = objeto(evento['payload'])
     const aviso = leerAviso(payload)
-    const alertName = String(evento['alert_name'] ?? '')
-    const alerta = ALERTA.exec(alertName)
-    if (alerta === null) throw new Fallo('payload_invalido')
-    const estrategiaId = (alerta[1] as string).toUpperCase()
-    const timeframe = alerta[3] as Timeframe
 
     // El activo sale de `activos.instrumento_vivo` = `sym` (spec RF-23 S2).
     const activos = await db.select('activos')
@@ -171,6 +166,23 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
     const filaActivo = activos.find((a) => typeof sym === 'string' && a['instrumento_vivo'] === sym)
     if (filaActivo === undefined) throw new Fallo('activo_desconocido')
     const activoId = String(filaActivo['id'])
+
+    // La combinación sale del activo (INT-1 S2): el JSON del Pine no trae estrategia ni timeframe e `ingest` guarda
+    // `alert_name = s`, pero hay «una alerta de estrategia por activo aprobado» (Spec §7.2) y `combinaciones` es la única
+    // tabla que dice qué vigilar (Spec §3.5 · §6.2). De ella salen la estrategia, el timeframe y el `alert_name` del latido.
+    const activas = await db.select('combinaciones', { activo_id: activoId, decision: 'activa' })
+    if (activas.length === 0) {
+      await marcarProcesado()
+      throw new Fallo('combinacion_inactiva', 'omitido')
+    }
+    // Dos combinaciones activas del mismo activo: no se adivina cuál toma la alerta (pregunta abierta P1 b de INT-1).
+    if (activas.length > 1) throw new Fallo('combinacion_ambigua')
+    const combo = activas[0] as Fila
+    const alertName = `${String(combo['estrategia_id'])}_${activoId}_${String(combo['timeframe'])}`.toLowerCase()
+    const alerta = ALERTA.exec(alertName)
+    if (alerta === null) throw new Fallo('combinacion_invalida')
+    const estrategiaId = (alerta[1] as string).toUpperCase()
+    const timeframe = alerta[3] as Timeframe
 
     if (aviso.s === 'ninguna') {
       await db.upsert('alertas_tv', { activo_id: activoId, alert_name: alertName, ultimo_latido: aviso.t, estado: 'sana' }, [
@@ -182,12 +194,6 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
       return { status: 200 }
     }
 
-    // `combinaciones` es la única tabla que dice qué vigilar (Spec §3.5).
-    const [combo] = await db.select('combinaciones', { estrategia_id: estrategiaId, activo_id: activoId, timeframe })
-    if (combo === undefined || combo['decision'] !== 'activa') {
-      await marcarProcesado()
-      throw new Fallo('combinacion_inactiva', 'omitido')
-    }
     if (estrategiaId !== 'E5') throw new Fallo('estrategia_sin_detector', 'omitido')
 
     const [vigente] = await db.select('parametros', { vigente: true })
@@ -310,6 +316,8 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
       margen_pct: r.margen_pct,
       input_snapshot: {
         aviso: sinSecreto(payload),
+        // `decidir_senal` lee `input_snapshot ->> 'atr14'` en el primer nivel para `posiciones.atr_entrada` (RF-25 S2).
+        atr14: aviso.atr14,
         alert_name: alertName,
         timeframe,
         capital_usd: r.capital_usd,

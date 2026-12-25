@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T10:05:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Para el constructor", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.test.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "seccion": "decidir_senal", "util": "si" },
+      { "ruta": "supabase/migrations/0016_radar_guardian.sql", "seccion": "posiciones_guardian", "util": "si" },
+      { "ruta": "supabase/tests/0020_radar_riesgo_abierto.test.sql", "seccion": "roles y claims", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/4/03-construccion.md", "seccion": "Humo de Postgres", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: medí la premisa antes de tocar código. S1 y la Observabilidad de redactar ya estaban hechas; solo faltaba S2 más el atr14 que nadie nombraba.",
+      "firma": "datos/premisa-medida-antes-de-construir",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "Sin tocar: `supabase/functions/redactar/index.ts`" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un pgTAP de integración que corre solo pasa, pero la carpeta entera puede fallar por una semilla de otra migración: el humo debe correr todos los archivos en la misma base.",
+      "sintoma": "0012_radar_esquema falla 3/424 (prompts: have 2, want 1) solo cuando están las 22 migraciones.",
+      "causa_raiz": "0019 siembra la fila del prompt v1 y el test de 0012 cuenta todas las filas de prompts.",
+      "solucion": "Correr pg_prove sobre toda supabase/tests/ en la base con todas las migraciones y reportar lo que falla fuera del bloque como test mal hecho.",
+      "prevencion": "Un test de tabla cuenta las filas que él inserta (por id), no la tabla entera, si una migración posterior puede sembrar datos.",
+      "firma": "pgtap/conteo-tabla-entera-rompe-con-semilla",
+      "evidencia": [
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "extracto": "('prompts', (select count(*)::int from public.prompts))" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "En pgTAP con begin … rollback, now() es igual para toda la transacción: una vela insertada antes de abrir la posición igual cumple recibido_en >= abierta_en.",
+      "sintoma": "posiciones_guardian() devuelve dos velas, no una.",
+      "causa_raiz": "now() es la hora de inicio de la transacción, no la del statement.",
+      "solucion": "Comprobar con @> (contiene) o fijar recibido_en explícito cuando el orden temporal importa.",
+      "firma": "pgtap/now-constante-en-transaccion",
+      "evidencia": [
+        { "ruta": "supabase/tests/integracion_radar.test.sql", "extracto": "g.velas @> '[{\"close\": 2010" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:postgres"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-128 y FA-130: no toqué el test de 0012 (es de otro bloque y está en §3 NO). Lo dejé en «Tests que creo mal» con su causa y una propuesta.",
+      "firma": "factory/fuera-de-alcance-se-avisa",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "Tests que creo mal" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}
