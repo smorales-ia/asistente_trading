@@ -2,7 +2,7 @@
   "id": "132",
   "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
   "rama": "fabrica/132-radar-oportunidades-en-vivo",
-  "etapa": "aprobacion",
+  "etapa": "riesgo",
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
@@ -553,10 +553,22 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-25T10:33:49.994Z",
       "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T10:35:10.780Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "tanda: bloques terminados, empieza la integración",
+      "fecha": "2026-12-25T10:35:10.818Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
     }
   ],
   "tanda": {
-    "fase": "construccion",
+    "fase": "integracion",
     "rfs": [
       "RF-20",
       "RF-25",
@@ -925,8 +937,8 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -935,8 +947,10 @@
           "scripts/producto/gate-paso-n8n.check.mjs",
           "scripts/producto/gate-paso.mjs",
           "supabase/functions/_integracion/flujo-senal.test.ts",
+          "supabase/functions/detectar/deno.lock",
           "supabase/functions/detectar/procesar.ts",
           "supabase/functions/redactar/index.ts",
+          "supabase/tests/0012_radar_esquema.test.sql",
           "supabase/tests/integracion_radar.test.sql"
         ]
       }

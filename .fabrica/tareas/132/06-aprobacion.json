@@ -1,8 +1,0 @@
-{
-  "decision": "otra_vuelta",
-  "vuelta": 1,
-  "pendientes": [
-    "[rev-codigo] supabase/tests/0012_radar_esquema.test.sql:244, :262 y :343 — la migración 0019_radar_redactar.sql:174 (bloque 7) siembra la fila del prompt `explicacion` v1, y estos tres casos de RF-20 C10/C12 cuentan todas las filas de `prompts` (el dueño y el lector ven 2, C12 da falso). Cambia solo la fila `prompts` de las dos listas: en :244 y :262 `('prompts', (select count(*)::int from public.prompts where id = '00000000-0000-4000-8000-000000001212'))`. En :343 `(select count(*) = 1 and bool_and(activo) from public.prompts where id = '00000000-0000-4000-8000-000000001212')`. La línea :280 (usuario sin fila, 0) queda igual y no se toca ninguna otra aserción ni 0019. El archivo es del bloque 1 y está en la §4 de RF-20, así que CE1 no cambia. Es el mismo arreglo que hizo el bloque 4 en este archivo (commit 173fe17): anótalo en Desvíos de 03-construccion.md — verifica: tu humo de Postgres con las 22 migraciones y los 24 pgTAP en la misma base, como `pnpm supabase test db`, con 0 fallos (antes `Files=24, Tests=1241` con 3 fallos en 0012; integracion_radar sigue en 64/64), con los conteos en 03-construccion.md; en el PR, el job `pgtap` en verde"
-  ],
-  "descartes": []
-}
