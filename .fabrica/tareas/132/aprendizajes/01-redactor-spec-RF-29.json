@@ -1,0 +1,159 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T12:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Bloques, Dudas y Pendiente para el redactor", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.2, §4.3 RF-29/RF-31, §6.1, §6.3, §6.4, §7.4, §8.3, §9.1–§9.5, §10, §12.2, RN-06, RN-32", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "SÍ/NO de notificaciones y jobs_runs", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-21.md", "seccion": "patrón de ingest, config.toml, gate-paso, S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-22.md", "seccion": "patrón Vault + pg_net + jobs_runs", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "seccion": "C14 (payload 🟢), forma de validaciones", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "seccion": "C9, C15 (payload 🟠 y datos), S1", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "Qué vive dónde (Vault)", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Variables", "util": "parcial" },
+      { "ruta": "supabase/seed.sql", "seccion": "nombres de activos", "util": "si" },
+      { "ruta": "packages/backtest/config/instruments.yaml", "seccion": "paso_unidad", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "seccion": "pasos test y deno:check", "util": "si" },
+      { "ruta": "n8n/workflows/pruebas/RD-despertador.json", "seccion": "forma de un workflow exportado", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde vive la URL del webhook de RD-notificar que llama el trigger de notificaciones?",
+        "donde_busco": ["Spec §6.1 (Vault)", "Spec §9.1–§9.3", "docs/brain/supabase.md", "docs/brain/ambientes.md"],
+        "respuesta_hallada_en": "No está escrito; la spec la pone en Vault como n8n_notificar_url (S2)"
+      },
+      {
+        "pregunta": "¿Qué texto llevan los avisos 🟠 de las reglas t25, ema50 y be, el 🔴 de una notificación fallida, el email semanal y el informe?",
+        "donde_busco": ["Spec §8.3", "Spec §4.2 Flujo A", "Spec §5.6 RN-32", "Spec §4.3 RF-28"]
+      },
+      {
+        "pregunta": "¿Quién calcula la «financiación acumulada en R» del aviso 🟠?",
+        "donde_busco": ["Spec §8.3", "Spec §6.3 posiciones y evaluaciones_guardian", ".fabrica/tareas/132/01-spec-RF-24.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-29 pide 5 plantillas «con el formato de §8.3», pero §8.3 solo trae 3 literales. Los demás textos salen de RN-32, Flujo A y RF-28 (S10, P1).",
+      "firma": "spec/plantillas-sin-literal",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 368, "extracto": "plantillas de email en TypeScript (🟢 señal, 🟠 cerrar, 🔴 sistema, semana, informe) con el formato de §8.3" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 847, "extracto": "Formato de los mensajes (email y push), literal en las plantillas (RF-29):" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-29", "RN-32", "RF-28"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El 🟠 de §8.3 muestra «financiación 0,17R», pero ninguna RF la calcula (RF-24 no la pone en datos). La plantilla omite ese tramo si no viene.",
+      "firma": "spec/financiacion-r-sin-calculo",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 857, "extracto": "Flotante +0,4R · financiación 0,17R · Acción: cerrar a mercado en tu ventana" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 841, "extracto": "R flotante, financiación acumulada en R, última regla del guardián" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RF-29", "RF-33"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El 🟢 de §8.3 muestra «0,6 oz» y «ORO», pero activos (§6.2) no tiene paso_unidad y su nombre es «Oro (XAU/USD)».",
+      "firma": "spec/unidad-y-rotulo-de-activo",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 691, "extracto": "`paso`, `valor_por_paso`, `minimo_nocional`" },
+        { "ruta": "packages/backtest/config/instruments.yaml", "linea": 65, "extracto": "paso_unidad: \"oz\"" },
+        { "ruta": "supabase/seed.sql", "linea": 15, "extracto": "('xauusd',  'Oro (XAU/USD)', true, false)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-29"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "La lista de Vault (Spec §6.1 y brain/supabase.md) no trae la URL del webhook de n8n que llama el trigger de notificaciones. La spec suma n8n_notificar_url.",
+      "firma": "spec/vault-sin-url-n8n",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 684, "extracto": "`supabase_url`, `service_role_key`, `n8n_webhook_secret`: los leen las funciones SQL que llaman a `pg_net`" },
+        { "ruta": "docs/brain/supabase.md", "linea": 28, "extracto": "`supabase_url`, `service_role_key`, `n8n_webhook_secret` para las funciones SQL que llaman `pg_net`" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-29"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La pantalla Sistema (§8.3) tiene «Reintentar notificación», pero §6.4 no nombra la RPC que vuelve una fallida a pendiente. Queda para RF-35 (P5).",
+      "firma": "spec/reintentar-notificacion-sin-rpc",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 843, "extracto": "| Reintentar notificación |" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "RF-29"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "Ningún paso del gate corre scripts/n8n/*.test.*, que RF-31 pide en Vitest: gate-paso.mjs solo ve packages/*, apps/* y (desde RF-21) supabase/functions.",
+      "firma": "tests/scripts-n8n-fuera-del-gate",
+      "evidencia": [
+        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 49, "extracto": "{ comando: ['pnpm', '-r', '--if-present', 'run', paso] }" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31", "RF-29"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "leccion",
+      "resumen": "El redactor tiene Write y no Edit: para corregir la spec hay que reescribirla entera en una llamada. Un Write de prueba borra el borrador.",
+      "firma": "factory/redactor-sin-edit-reescribe-entero",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-29.md", "linea": 1, "extracto": "# Spec · tarea 132 · RF-29" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": false
+    }
+  ]
+}

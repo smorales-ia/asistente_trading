@@ -1,0 +1,122 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T02:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carril · §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-27, RN-40, RT-07, §6.x, §7.8, §10", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§2.2, §2.4, §2.5, §4.1–§4.5, §5.7, §6.1–§6.4, §7.5, §7.8, §8.3, §10, §11, §12.2", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "S3 y P1 (redactar escribe senales por RPC)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-22.md", "seccion": "patrón lanzar_detectar con Vault y pg_net", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "seccion": "C14 payload.senal_id, S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "seccion": "S1 numeración, C12–C13 401/500", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/salida.ts", "seccion": "COLUMNAS_TRADES y filaTrade", "util": "si" },
+      { "ruta": "packages/backtest/src/cli.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/http.ts", "util": "no" },
+      { "ruta": "packages/radar-core/src/mod.ts", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Quién lanza la Edge Function redactar y en qué momento?",
+        "donde_busco": ["Spec §4.2 Flujo B", "Spec §4.3 RF-27 y RF-29", "Spec §6.3 notificaciones", "Spec §6.4"],
+        "respuesta_hallada_en": "Ningún lado lo dice; la spec lo resuelve con un trigger en notificaciones al pasar a enviada (S1)"
+      },
+      {
+        "pregunta": "¿Qué dicen las 5 líneas de explicacion_v1 y qué es «plantilla» cuando se rechaza?",
+        "donde_busco": ["Spec §4.3 RF-27", "Spec §8.3", "Spec §7.8"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-27 pide «5 líneas» en explicacion_v1 sin decir qué dice cada una; el texto del prompt v1 queda a cargo del constructor hasta que Sergio lo fije.",
+      "firma": "spec/explicacion-v1-contenido-lineas",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 366, "extracto": "salida estructurada (esquema explicacion_v1: 5 líneas + incoherencias[], additionalProperties: false)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-27", "RN-40"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-27 dice «→ llm_rechazado y plantilla» sin decir si la plantilla se guarda en senales.explicacion o solo la muestra la pantalla; la spec deja explicacion nula.",
+      "firma": "spec/redactar-plantilla-al-rechazar",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 366, "extracto": "validación posterior rechaza cualquier cifra que no esté en el input (tolerancia 0,5 %) → llm_rechazado y plantilla" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 840, "extracto": "explicación (plantilla o Claude)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-27", "RF-32"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El «Listo cuando» de RF-27 mide incoherencias detectadas ≥ 95 % sin decir qué incoherencias ni cuántas trae el set; la spec siembra 3 tipos tomados de RN-07, RN-08 y RN-38.",
+      "firma": "spec/set-evaluacion-incoherencias",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 366, "extracto": "Set de evaluación ≥ 300 casos del backtest vía Batch: citas válidas 100 %, incoherencias detectadas ≥ 95 %" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Listar en RF-27 los tipos de incoherencia del set y su cantidad",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-27"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "Spec §2.2 fija el SDK TypeScript de Claude en «1.8.x»; no se pudo comprobar que npm publique esa serie (la sesión no tiene Bash). Si no existe, el bloque 7 queda parcial.",
+      "firma": "spec/sdk-claude-1-8-x",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 155, "extracto": "IA | Claude API: claude-haiku-5-5 (redactor) · claude-sonnet-5-5 vía Batch (informe mensual) | SDK TS 1.8.x" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm view @anthropic-ai/sdk versions --json y buscar 1.8.",
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-27", "RT-07"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Ni RF-27 ni el Flujo B dicen quién lanza redactar; la spec lo engancha a la primera notificación de señal que pasa a enviada, lo que ata RF-27 al cambio de estado de RF-29.",
+      "firma": "spec/quien-lanza-redactar",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 350, "extracto": "n8n RD-notificar envía email 🟢 y Pushover prioridad normal con plantilla (sin esperar a Claude) → Edge Function redactar (RF-27) actualiza senales.explicacion" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 647, "extracto": "recibe solo el JSON numérico de una señal ya persistida y notificada" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Agregar a §6.4 una fila lanzar_redactar() (trigger en notificaciones → pg_net a redactar)",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-27", "RF-29", "RN-40"],
+      "fuga": false
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T12:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo, CE4", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Requisitos, Bloques, Dudas 6 y 9", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-22.md", "seccion": "forma y NO con → #132", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "SÍ/NO (qué deja a RF-28 y RF-29)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "seccion": "§6 y §7", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-28, RF-29, RF-31, RF-37, §9.x, RN-39, RN-42", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.2–§4.5 · §5.7 · §6.1–§6.4 · §7.4–§7.6 · §8.3 · §9 · §15", "util": "si" },
+      { "ruta": "n8n/workflows/pruebas/RD-despertador.json", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "seccion": "test corre solo por paquete", "util": "si" },
+      { "ruta": "scripts/producto/portabilidad.check.mjs", "seccion": "PROHIBIDAS", "util": "si" },
+      { "ruta": "scripts/fabrica/base-vigente.mjs", "seccion": "plantilla nueva sin versión anterior", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "variables de la Tanda 2", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué RF construye la RPC estado_sistema(), la Edge Function semana, el bucket de Storage del informe y el CSV trimestral de eventos?",
+        "donde_busco": ["Spec §4.3", "Spec §4.2 Flujos A y E", "Spec §6.4", "Spec §9.2", "Spec §7.6", "specs RF-20..RF-25 de la tanda"],
+        "respuesta_hallada_en": "No está: ninguna RF de §4.3 los nombra (P1 de la spec)"
+      },
+      {
+        "pregunta": "¿Cómo se llama la RPC con que RD-notificar marca enviada/fallida y qué formato tiene la firma X-Radar-Signature?",
+        "donde_busco": ["Spec §9.1", "Spec §9.2", "Spec §6.4", "Spec §4.3 RF-29"],
+        "respuesta_hallada_en": "No está; la spec fija un contrato (S3, S7) para que lo adopte RF-29"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "estado_sistema(), la Edge Function semana, el bucket de Storage del informe y el CSV trimestral de eventos aparecen en §9.2 y en los Flujos A y E, pero ninguna RF de §4.3 los nombra: alcance sin dueño en la tanda.",
+      "firma": "spec/tanda2-objetos-sin-rf",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 902, "extracto": "RD-watchdog | ... | Llama a RPC estado_sistema()" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 903, "extracto": "RD-semana | ... | llama a la Edge Function semana" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 370, "extracto": "RF-31 | n8n RD-semana, RD-watchdog, RD-error, RD-notificar, RD-informe en n8n/workflows/pruebas/*.json" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de estado_sistema y de 'Edge Function `semana`' en Spec §4.3: hoy 0 coincidencias",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31", "RF-35", "RF-37", "RN-39"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El cron de RD-watchdog en §9.2 (*/15 19-21, hasta las 21:45) no calza con el Flujo E (entre 19:30 y 21:00).",
+      "firma": "spec/watchdog-cron-vs-flujo-e",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 902, "extracto": "Schedule */15 19-21 * * 1-5 (America/Santiago) + 45 19 * * 1-5" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 353, "extracto": "n8n RD-watchdog cada 15 min entre 19:30 y 21:00 Chile y a las 19:45 fijo" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice dónde se arman los textos de los avisos: §9.2 pone el HTML semanal en el nodo Code de RD-semana y el Flujo B pone la plantilla en RD-notificar; RF-29 solo dice 'plantillas en TypeScript'.",
+      "firma": "spec/donde-se-renderizan-plantillas",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 903, "extracto": "arma el email semanal (plantilla TS compilada a HTML en el nodo Code) y lo encola" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 350, "extracto": "n8n RD-notificar envía email 🟢 y Pushover prioridad normal con plantilla" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-29", "RF-31"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "La Spec §2.5 lista docs/brain/n8n.md, pero ese archivo no existe.",
+      "firma": "brain/n8n-md-inexistente",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 232, "extracto": "brain/ (INDICE.md · spec-mapa.md · reglas/ · decisiones/ · supabase.md · n8n.md · ambientes.md)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test -f docs/brain/n8n.md",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El gate del producto (pnpm test → pnpm -r run test) no corre pruebas sueltas fuera de packages/* y apps/*; las de scripts/n8n/*.test.mjs que pide RF-31 quedan fuera del gate si nadie lo cambia.",
+      "firma": "gate/pruebas-fuera-de-paquetes",
+      "evidencia": [
+        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 49, "extracto": "{ comando: ['pnpm', '-r', '--if-present', 'run', paso] }" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 913, "extracto": "El bloque puro de cada nodo Code vive en scripts/n8n/<flujo>.mjs con su *.test.mjs (Vitest)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Que pnpm test liste scripts/n8n/*.test.mjs en su salida",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31", "RF-39"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene Edit ni Bash: un ajuste de un criterio obliga a reescribir la spec entera con Write, y los comandos de Verifica (C28) no se pueden correr antes de escribirlos (FA-16).",
+      "firma": "factory/redactor-sin-edit-ni-shell",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo: un criterio es código y tiene bugs (FA-16)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/redactor-spec.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": false
+    }
+  ]
+}

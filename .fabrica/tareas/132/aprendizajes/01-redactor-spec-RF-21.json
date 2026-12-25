@@ -1,0 +1,132 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T23:59:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo, §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.2, §4.3, §4.5, §6.3, §6.4, §7.2, §7.5, §10, §11, §2.5, línea 999", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "§3, C3, C6, C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-22.md", "seccion": "§3 NO, §6 S3", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
+      { "ruta": "supabase/config.toml", "util": "si" },
+      { "ruta": ".github/workflows/supabase-deploy.yml", "seccion": "líneas 100-115", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "util": "parcial" },
+      { "ruta": "docs/_fuentes/stack-radar.md", "seccion": "líneas 115 y 193 (historia)", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿De qué campo del webhook sale eventos_webhook.alert_name?",
+        "donde_busco": ["Spec §4.3 RF-21 y RF-30", "Spec §6.3 eventos_webhook y alertas_tv", "Spec §7.2", "01-spec-RF-22.md"]
+      },
+      {
+        "pregunta": "¿Qué cabecera trae la IP real de origen detrás del gateway de Supabase y si se puede falsificar?",
+        "donde_busco": ["Spec §4.3 RF-21", "Spec §7.2", "docs/brain/supabase.md", "docs/_fuentes/stack-radar.md:193"]
+      },
+      {
+        "pregunta": "¿Cómo pasa tv-sim (RF-38, local o dev) el filtro de IP de ingest?",
+        "donde_busco": ["Spec §4.3 RF-21 y RF-38"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El JSON del Pine (RF-30) no trae nombre de alerta ni estrategia, pero eventos_webhook y alertas_tv usan alert_name. La spec de RF-21 toma alert_name = s como supuesto.",
+      "causa_raiz": "RF-30 fija los campos v, s, sym, t, ..., k y §6.3 exige UNIQUE(alert_name, symbol, bar_time); TradingView no manda el nombre de la alerta en el cuerpo.",
+      "solucion": "S1 de 01-spec-RF-21.md: alert_name = s, aislado en una función de ingest.ts; P1 para RF-23 e INT-1.",
+      "firma": "spec/webhook-alert-name-sin-origen",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 369, "extracto": "JSON con str.format() (v, s, sym, t, c, ema20, ema50, ema200, rsi14, atr14, hi, lo, k)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 705, "extracto": "eventos_webhook | id, alert_name, symbol, bar_time, payload jsonb, ip_origen, recibido_en, procesado_en | UNIQUE (alert_name, symbol, bar_time)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 704, "extracto": "alertas_tv | activo_id, alert_name, ultimo_latido, vence_el" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-23", "RF-30"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "supabase/functions/ingest/ingest.test.ts › C2 (alert_name = 'ninguna')",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-21 pide guardar el payload crudo, que trae el secreto k; la skill plataforma-datos prohíbe secretos en una tabla. La spec guarda el payload sin k (gana la skill).",
+      "causa_raiz": "Spec §7.2 pone el secreto dentro del JSON y RF-21 dice «inserta el payload crudo»; eventos_webhook la leen dueño y lector.",
+      "solucion": "S5 de 01-spec-RF-21.md y su C2; la Spec debería decir «payload sin k».",
+      "firma": "spec/ingest-payload-crudo-con-secreto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 360, "extracto": "inserta el payload crudo en eventos_webhook" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 755, "extracto": "El secreto va dentro del JSON (k)" },
+        { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "extracto": "viven en Vault y los leen las funciones que llaman pg_net; nunca en una tabla ni en el código SQL" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "supabase/functions/ingest/ingest.test.ts › C2 (payload sin la clave k)",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-21 filtra por IP de TradingView y RF-38 manda fixtures al webhook en local o dev: desde un PC o Actions la IP no calza (403). La Spec no dice cómo se concilian.",
+      "causa_raiz": "RF-21 deja la cabecera de la IP «verificada en local» sin decir cuál, y RF-38 no menciona el filtro de IP.",
+      "solucion": "P2 de 01-spec-RF-21.md para la spec de RF-38 e INT-1; S2 deja la medición del gateway como pendiente del PR.",
+      "firma": "spec/ingest-ip-vs-tv-sim",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 360, "extracto": "IP de origen en la lista de TradingView (§7.2; cabecera verificada en local)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 377, "extracto": "Simulador scripts/tv-sim.ts: envía fixtures al webhook (local o dev) con el secreto" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-38"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Ningún paso del gate corre las pruebas de supabase/functions/: pnpm -r solo ve packages/* y apps/*, y deno:check solo revisa radar-core.",
+      "causa_raiz": "gate-paso.mjs nació en la Fase 0, antes de que existieran Edge Functions; pnpm-workspace.yaml no incluye supabase/.",
+      "solucion": "La spec de RF-21 amplía scripts/producto/gate-paso.mjs (C15, C16) para que RF-23 y las demás funciones lo reusen.",
+      "firma": "tests/gate-sin-edge-functions",
+      "evidencia": [
+        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 42, "extracto": "if (paso === 'deno:check') { return existsSync(join(raiz, MOD_RADAR_CORE))" },
+        { "ruta": "pnpm-workspace.yaml", "linea": 2, "extracto": "- 'packages/*'" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/supabase.md",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-23", "RF-39"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "scripts/producto/gate-paso.check.mjs › C15 y C16",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "En una tanda, lo que se deja a una RF hermana sin spec va al NO sin flecha y con su pregunta, para que INT-1 compruebe que alguna spec lo tomó.",
+      "causa_raiz": "Las specs de RF-23, RF-37 y RF-38 no existían al escribir RF-21; la skill prohíbe la flecha hacia una spec que aún no existe.",
+      "firma": "factory/tanda-no-hacia-hermana-sin-spec",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si #B no tiene spec aún, o lo excluye, o no existe el número, no lo mandas al NO" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
