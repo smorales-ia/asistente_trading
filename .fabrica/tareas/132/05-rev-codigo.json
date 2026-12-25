@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "supabase/tests/0012_radar_esquema.test.sql",
+      "linea": 244,
+      "detalle": "El job pgtap del PR quedará en rojo: 0019_radar_redactar.sql (bloque 7) siembra la fila 'explicacion' v1 en prompts y este test del bloque 1 cuenta todas las filas (línea 244, dueño ve 1; línea 262, lector ve 1; línea 343, C12). No lo causa el diff del bloque 10 y el constructor no puede tocarlo (test de otro bloque); él midió 3 fallos de 424.",
+      "sugerencia": "No es tarea del constructor. El director encarga a la etapa 2 un commit test(radar) que cuente solo la fila propia: en las líneas 244, 262 y en el bloque del usuario sin fila, (select count(*)::int from public.prompts where id = '00000000-0000-4000-8000-000000001212'); en la 343, agregar el mismo where."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 56,
+      "detalle": "El comentario dice que INT-1 comprueba que CLASE_POR_ACTIVO, TOPE_STOP_PCT y UNIDAD_COSTO calcen con instruments.yaml (P8). La spec de INT-1 no lo pide y ningún test del bloque lo comprueba.",
+      "sugerencia": "Cambiar la frase final a: 'Supuesto S8 de la spec de RF-23: ningún test comprueba todavía que calcen con instruments.yaml (P8).'"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 181,
+      "detalle": "Se arma alertName desde la combinación y se vuelve a parsear con ALERTA para sacar estrategia y timeframe que ya están en la fila. La rama 'combinacion_invalida' no se alcanza con los check y claves de 0006 y no tiene test.",
+      "sugerencia": "const estrategiaId = String(combo['estrategia_id']); const timeframe = combo['timeframe'] as Timeframe; const alertName = `${estrategiaId}_${activoId}_${timeframe}`.toLowerCase(); y borrar la constante ALERTA (línea 74) y la rama 'combinacion_invalida'."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 179,
+      "detalle": "La rama 'combinacion_ambigua' (dos combinaciones activas del mismo activo, no se crea señal) no tiene test: ni procesar.test.ts ni flujo-senal.test.ts la recorren.",
+      "sugerencia": "En una vuelta de pruebas, un caso con dos combinaciones activas de xauusd: cero inserts en senales y notificaciones y jobs_runs con estado error y motivo combinacion_ambigua."
+    }
+  ]
+}

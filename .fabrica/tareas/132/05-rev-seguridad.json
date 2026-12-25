@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 166,
+      "detalle": "El activo del aviso se resuelve con `activos.find(a => a['instrumento_vivo'] === sym)`: si dos filas de `activos` compartieran el mismo `instrumento_vivo` (la columna no tiene UNIQUE: `supabase/migrations/0002_backtest.sql:22`), se tomaría la primera en silencio y la señal saldría con el `valor_por_paso`, `margen_pct` y la combinación de otro activo. Para las combinaciones el mismo bloque sí falla en cerrado (`combinacion_ambigua`, línea 179); para los activos no. Hoy ninguna fila trae `instrumento_vivo` (los carga Sergio, P1 de la spec), así que no hay exposición actual.",
+      "sugerencia": "Filtrar con `activos.filter(...)` y, con más de uno, `throw new Fallo('activo_ambiguo')` como ya se hace con las combinaciones. A futuro (no en INT-1, que no agrega migraciones), un índice único parcial sobre `activos.instrumento_vivo where instrumento_vivo is not null`."
+    }
+  ]
+}
