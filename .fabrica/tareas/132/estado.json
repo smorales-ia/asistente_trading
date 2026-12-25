@@ -2,7 +2,7 @@
   "id": "132",
   "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
   "rama": "fabrica/132-radar-oportunidades-en-vivo",
-  "etapa": "auditoria",
+  "etapa": "pr",
   "vueltas": 2,
   "riesgo": "alto",
   "bloqueo": null,
@@ -582,6 +582,12 @@
       "etapa": "riesgo",
       "resultado": "alto",
       "fecha": "2026-12-25T10:40:36.667Z",
+      "sesion": "cse_019NUuk7WdUof3GEdULZDSmk"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "FALLA",
+      "fecha": "2026-12-25T10:57:34.376Z",
       "sesion": "cse_019NUuk7WdUof3GEdULZDSmk"
     }
   ],
