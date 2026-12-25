@@ -3,6 +3,8 @@
 // spec RF-24 S9) y le pasa todo a `manejarPeticion` (guardian.ts).
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los inyecta el runtime de Edge Functions; nunca van fijos en el código.
 // Las respuestas no traen el texto de un error de la base (RNF-04).
+import { conObservabilidad } from '../_shared/observabilidad.ts'
+import { esperarFondo, iniciarSentry } from '../_shared/sentry.ts'
 import { type DbGuardian, type Fila, manejarPeticion } from './guardian.ts'
 
 const BASE = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/+$/, '')
@@ -55,7 +57,10 @@ const db: DbGuardian = {
   },
 }
 
-Deno.serve(async (req: Request): Promise<Response> => {
+async function manejar(req: Request): Promise<Response> {
   if (BASE === '') return new Response('{"error":"guardian_fallo"}', { status: 500, headers: { 'content-type': 'application/json' } })
   return await manejarPeticion(req, { clave: CLAVE, db, ahora: new Date() })
-})
+}
+
+// RF-37: Sentry sin payloads (un error o un 5xx); `jobs_runs` ya lo escribe correrGuardian (RF-24), no se duplica.
+Deno.serve(conObservabilidad(manejar, { funcion: 'guardian', capturar: iniciarSentry('guardian'), esperarFondo }))

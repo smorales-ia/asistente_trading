@@ -402,6 +402,11 @@ deno_version = 2
 [functions.ingest]
 verify_jwt = false
 
+# Callback de Pushover de un aviso emergency (Spec §4.3 RF-29, §7.4): Pushover no manda JWT; la función valida la
+# `firma` HMAC-SHA256 del `id` que lleva la URL del callback.
+[functions.ingest-pushover]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

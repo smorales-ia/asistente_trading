@@ -3,6 +3,8 @@
 // dependencias, spec RF-23 §3 NO) y le pasa todo a `procesarEvento` (procesar.ts).
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los inyecta el runtime de Edge Functions; nunca van fijos en el código.
 // Las respuestas no traen el texto de un error de la base ni el payload (RNF-04).
+import { conObservabilidad } from '../_shared/observabilidad.ts'
+import { esperarFondo, iniciarSentry } from '../_shared/sentry.ts'
 import { compararSecreto } from '../ingest/ingest.ts'
 import { type Db, type Fila, procesarEvento } from './procesar.ts'
 
@@ -80,7 +82,7 @@ const db: Db = {
 const responder = (status: number): Response =>
   new Response(status === 200 ? '{"ok":true}' : '{"ok":false}', { status, headers: { 'content-type': 'application/json' } })
 
-Deno.serve(async (req: Request): Promise<Response> => {
+async function manejar(req: Request): Promise<Response> {
   if (req.method !== 'POST') return responder(405)
   if (BASE === '' || CLAVE === '') return responder(500)
   // Solo la llama el trigger de RF-22 con la clave del service role (Vault): cualquier otra clave, también la
@@ -96,4 +98,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (typeof eventoId !== 'string' || !UUID.test(eventoId)) return responder(400)
   const { status } = await procesarEvento(eventoId, db)
   return responder(status)
-})
+}
+
+// RF-37: Sentry sin payloads (un error o un 5xx); `jobs_runs` ya lo escribe procesarEvento (RF-23), no se duplica.
+Deno.serve(conObservabilidad(manejar, { funcion: 'detectar', capturar: iniciarSentry('detectar'), esperarFondo }))
