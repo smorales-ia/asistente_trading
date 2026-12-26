@@ -530,3 +530,16 @@ y en primer plano se corta sin el conteo.
 de la tanda); RF-39 entró por PR aparte; `test:hooks` se relanzó en segundo plano.
 **Prevención futura:** (1), (2) y (3) van a la fábrica por el buzón; (4) espera que alguien mire la causa (va a tus
 dudas); (5) suma una ocurrencia a `gate/tiempo-test-hooks`.
+
+### 2026-12-26 — El primer despliegue de la Tanda 2 aplicó las migraciones y no pudo publicar las Edge Functions
+**Contexto:** sesión `2026-12-25-token-sin-permiso-de-funciones` (captura en `dev`). Al fusionar la Tanda 2 a dev,
+`supabase-deploy` aplicó las migraciones 0012 a 0022 en iapro-dev y falló en el paso de las Edge Functions, que hasta
+ese día no existían.
+**Inconveniente:** «Aplicar las migraciones» quedó en verde y «Desplegar Edge Functions» en rojo con un 403 por falta
+del permiso `edge_functions_write`; las tareas de pg_cron ya creadas llaman a funciones que no están publicadas.
+**Causa raíz:** el token del environment `dev` se creó cuando el repo solo tenía migraciones, con permisos acotados a la
+base; el paso de las funciones nunca había corrido de verdad porque la carpeta estaba vacía.
+**Solución aplicada:** la arregla Sergio (es un secreto): token nuevo con permiso de escritura de Edge Functions, en
+el gestor de secretos y en el environment `dev`, y «Re-run failed jobs».
+**Prevención futura:** `docs/brain/supabase.md` (§environments, paso 1) dice ahora qué permiso necesita el token; la
+lección va a la fábrica por el buzón (`supabase/token-sin-permiso-de-edge-functions`).
