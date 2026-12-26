@@ -24,10 +24,10 @@ sin excepción: avisos, recaps, preguntas, PR y botones, aunque lo leído venga 
 
 1. **Al empezar:** `docs/brain/INDICE.md` → la fila de lo que vas a tocar → su archivo en `docs/brain/reglas/`.
    **Antes de proponer cualquier comando de terminal, lee `docs/brain/reglas/comandos.md`.**
-2. **La Spec** (`docs/_md/Radar_Especificacion_Proyecto_v1_2_12.md`, única y normativa) se lee por el mapa
+2. **La Spec** (`docs/_md/Radar_Especificacion_Proyecto_v1_2_13.md`, única y normativa) se lee por el mapa
    (`docs/brain/spec-mapa.md`, skill `leer-spec`), nunca entera. Lo que no está en la Spec no se construye.
-3. **Una RF por tarea.** Excepciones: las dos tandas de la Spec §16.4 (Backtest y Radar), cada una en un PR con
-   fase «solo specs» y bloques (§3.4 · §4.5).
+3. **Una RF por tarea.** Excepciones: las tres tandas de la Spec §16.4 (Backtest, Radar y Ajustes del Radar), cada
+   una en un PR con fase «solo specs» y bloques (§3.4 · §4.5 · §4.7).
 4. Trabaja en una rama propia (`fabrica/<N>-<slug>` o `claude/<slug>`) desde `dev` y abre PR a `dev`; nunca push
    directo ni forzado a `dev` o `main`; el merge lo pide Sergio o el auto-merge con gate verde.
 5. Gate limpio antes del merge (`factory.config.json` → `gate.completo`), en la nube o en el CI; en el PC de Sergio

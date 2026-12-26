@@ -18,8 +18,9 @@ agentes de la fábrica no nombran. Si choca con la spec de la tarea, **gana esta
   `BLOQUEADO: decisión de producto — <pregunta>`; nunca la toma un agente (Spec §16.6).
 - **Scope de commits:** `backtest` para IF-01 (Spec §3), `radar` para IF-02 (Spec §4) y para todo lo demás (núcleo,
   fábrica, brain, CI). Es `interfaces[].scope` de `factory.config.json`.
-- **Una RF por tarea.** Excepciones: las dos tandas de la Spec §16.4 («Tanda: Backtest» = RF-01…RF-18; «Tanda: Radar»
-  = RF-20…RF-39, solo tras la Puerta 1), cada una en un solo PR con fase «solo specs» y bloques (§3.4 y §4.5).
+- **Una RF por tarea.** Excepciones: las tres tandas de la Spec §16.4 («Tanda: Backtest» = RF-01…RF-18; «Tanda: Radar»
+  = RF-20…RF-39, solo tras la Puerta 1; «Tanda: Ajustes del Radar» = RF-28 y lo que §4.6 cambia, §4.7), cada una en un
+  solo PR con fase «solo specs» y bloques (§3.4, §4.5 y §4.7).
 
 ## La Spec
 - Única y normativa: `docs/_md/Radar_Especificacion_Proyecto_v*.md` (~1.200 líneas); el nombre exacto, con la

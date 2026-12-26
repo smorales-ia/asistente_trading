@@ -3,7 +3,7 @@
 - **Estado:** aceptada — decisión de Sergio del 25-dic-2026: «Sí» a escribir las respuestas del equipo en la Spec y a
   abrir el PR con los dos cambios de workflows, sin frenar la tanda
 - **Contexto:** issue 132 · PR 141 (borrador de la tanda) · PR 142 (workflows de RF-39) · §4.6 · RN-34 · RN-46 · D-13
-  (Spec v1.2.12) · skill `fabrica` §Tanda, §Desbloqueo y §Autoreparación
+  (Spec v1.2.13) · skill `fabrica` §Tanda, §Desbloqueo y §Autoreparación
 
 ## Contexto
 
@@ -71,7 +71,10 @@ tanda y se **anotan** (`estado.mjs reparar`, FA-187):
 - **Bloque 9 (RF-39):** los dos workflows entraron con el PR 142. La prueba del contrato
   (`scripts/producto/supabase-deploy.check.mjs`) y el paso 2 de `docs/brain/supabase.md` van en un PR aparte a `dev`.
   Con ese PR en `dev` se anota «arreglado: <los dos PR>».
-- **Bloque 5 (RF-28):** se construye como tarea propia (una RF por tarea) sobre `dev`, con el PR de la tanda ya
-  fusionado, usando RN-46 y §4.6. Al entrar su PR se anota «arreglado: <PR>».
+- **Bloque 5 (RF-28):** se construye sobre `dev`, con el PR de la tanda ya fusionado, usando RN-46 y §4.6.
+
+**Decisión de Sergio (25-dic-2026, Spec v1.2.13):** RF-28 y los ajustes de la lista de arriba no entran como tareas
+sueltas sino en una tercera tanda de la fábrica («Tanda: Ajustes del Radar», Spec §4.7 y §16.4), en un solo PR. En el
+estado de la tanda 132 el bloque 9 queda anotado «arreglado» (PR 142 y PR 146) y el bloque 5, «pasa a la Tanda 3».
 
 Lección: un comando de la fábrica que se escribe en una decisión se ensaya antes en una copia de trabajo.
