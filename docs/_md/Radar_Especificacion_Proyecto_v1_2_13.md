@@ -1,4 +1,4 @@
-> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.12** · 25-dic-2026
+> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.13** · 25-dic-2026
 >
 > **Fuente única.** Este es el único documento normativo del producto. Lo que aquí no está, no se construye; lo que
 > aquí choca con otro archivo de la carpeta, manda este documento. Se escribió a partir de `chat_inicio.txt`,
@@ -32,6 +32,7 @@
 | 1.2.10 | 24-dic-2026 | **Dos números de regla estaban repetidos.** RN-42 y RN-43 nombraban a la vez una estrategia (E4 desde la v1.2.3, E5 desde la v1.2.5) y una validación del radar de §5.7 (sesgo macro como etiqueta y pausa determinista mensual); lo marcó la recepción de la Tanda 2 (issue 132). Las estrategias conservan su número, porque ya está en el pre-registro firmado, en el código y en las migraciones; las dos validaciones del radar, que todavía no tienen código, pasan a **RN-45** (sesgo macro) y **RN-46** (pausa mensual). No cambia el contenido de ninguna regla ni el pre-registro. |
 | 1.2.11 | 24-dic-2026 | Decisiones de Sergio del 24-dic-2026 sobre las preguntas pendientes, con la respuesta del equipo: **D-12 a D-16 resueltos** (§15): IF-02 la construye la fábrica directo; BTC 4h se construye y se vigila solo en papel; el costo se mide en demo y no se abre otro bróker; los cuatro activos no vistos entran solo en papel y solo en diario, como tarea posterior a la detección de la Tanda 2 y sin tocar el tope de posiciones; **E6 no se corre ahora**. **RN-47 nueva** (§5.5): todo intento posterior a E5 exige ≥ 250 operaciones fuera de muestra y, si solo compra en activos que suben, ganarle a entrar en fechas al azar; ninguno antes de la Puerta 2. §3.6 deja escrito que E1 a E4 quedan cerradas, que el PF por activo que manda es el de la combinación sola y que el fuera de muestra por activo informa y no juzga. RF-18, RF-03 y §7.1 recogen SC-01, SC-02 y SC-24 (issues 49 y 43), que ya estaban construidos. No toca `packages/backtest/config/**`: no hay re-firma ni corrida ([ADR-016](../brain/decisiones/ADR-016-despues-de-la-puerta-1.md)). |
 | 1.2.12 | 25-dic-2026 | Decisiones de Sergio del 25-dic-2026 sobre la fase «solo specs» de la Tanda 2 (issue 132), con la respuesta del equipo: **§4.6 nueva**, con las dos specs bloqueadas (RF-28 y RF-39) y las 96 preguntas respondidas una por una. Cambia la letra de: **RN-46** (la pausa es por combinación; la caída se mide desde el máximo de la combinación contra 1,5 veces la de su corrida de diseño y propone pausa sin mínimo de operaciones; la propuesta solo informa) y RF-28; **RN-34** (todo evento de alto impacto veta todos los activos; solo FOMC, CPI y NFP son «alto»); §6.3 (errata: el stop solo sube en largo y baja en corto; motivo de cierre `no_llenada`; latido con todo aviso; `emergencia` en `parametros`; cómo se guarda el aviso en `eventos_webhook`); §6.2 (`clase`, `stop_tope_pct` y `paso_unidad` en `activos`); §6.4 (`mover_stop` sin tabla `violaciones`; sexto dato de `cerrar_posicion`); RF-23, RF-26, RF-30, RF-33, RF-34 y RF-36; §7.6; §8.3; §9.2 (horario del watchdog); §12.3; y **D-13** (gráfico y vigencia de la señal de BTC 4h). La referencia de `parametros` a la pausa pasa de RN-43 a RN-46 (quedó sin corregir en la v1.2.10). **La construcción de la tanda partió antes, con los supuestos de sus specs**: lo que estas respuestas cambian entra por la reparación de los bloques 5 y 9 y por ajustes posteriores ([ADR-017](../brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md)). No toca ninguna regla del backtest ni `packages/backtest/config/**`: no hay re-firma ni corrida. |
+| 1.2.13 | 25-dic-2026 | Decisión de Sergio del 25-dic-2026, con la Tanda 2 ya en `dev`: lo que §4.6 cambia y RF-28 entran en **una tercera tanda de la fábrica** («Tanda: Ajustes del Radar»), no como tareas sueltas. **§4.7 nueva** (alcance, reglas y bloques de la Tanda 3) y su texto de issue en §16.4. La regla «una RF por tarea» suma esta tanda a sus excepciones (§16.2). No cambia ninguna regla de trading, parámetro ni criterio |
 
 ## Qué cambió frente a los archivos de origen
 
@@ -415,8 +416,8 @@ La fase «solo specs» del issue 132 dejó dos specs bloqueadas (RF-28 y RF-39) 
 aprobó el 25-dic-2026 las respuestas del equipo, que quedan aquí, una por pregunta (`RF · Pn` es el número que la
 pregunta tiene en `tanda.md` de la tarea 132). **Cada respuesta manda sobre el supuesto de la spec de la tarea.** Donde
 una respuesta cambia la letra de otra sección de esta Spec, esa sección ya está corregida en la v1.2.12. La construcción
-de la tanda partió antes de que llegaran, con los supuestos de sus specs: lo que una respuesta cambia entra por la
-reparación de los bloques 5 y 9 y por ajustes posteriores
+de la tanda partió antes de que llegaran, con los supuestos de sus specs: lo que una respuesta cambia entra con la
+Tanda 3 (§4.7), junto con RF-28; RF-39 se completó fuera de la tanda (PR 142 y PR 146)
 ([ADR-017](../brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md)).
 
 **Para todas las RF.**
@@ -616,6 +617,59 @@ reparación de los bloques 5 y 9 y por ajustes posteriores
   RF-33 crean `grafico-tradingview.tsx` con firmas distintas; RF-32 y RF-35 agregan la misma función a
   `lib/formato.ts`.
 - INT-1 · P7: van en esta tanda: el paso a `notificada` en RF-29, `estado_sistema()` en RF-35 y `semana` en RF-31.
+
+## 4.7 Tanda 3 · Ajustes del radar
+
+La Tanda 2 entró a `dev` el 25-dic-2026 con 8 de sus 10 bloques listos. Quedaron fuera RF-28 (su spec estaba bloqueada)
+y lo que las respuestas de §4.6 cambian respecto de los supuestos con que se construyó. Sergio decidió el 25-dic-2026
+que todo eso entra en **una tercera tanda de la fábrica**, en un solo PR, y no como tareas sueltas.
+
+**Alcance.**
+- **RF-28 completa** (informe mensual y regla de pausa), con RN-46 y las respuestas del bloque 5 de §4.6.
+- **De las demás RF de la lista, solo la diferencia** entre el código que está en `dev` y lo que dicen §4.6 y las
+  secciones corregidas en la v1.2.12 (§5.7, §6.2 a §6.4, §7.6, §8.3, §9.2, §12.3). La spec de cada RF compara primero
+  el código con esas respuestas: lo que ya cumple no se toca ni se reescribe, y sus pruebas siguen pasando.
+- **Fuera:** RF-22, RF-25, RF-35, RF-38 y RF-39, que no tienen cambios pedidos. Si al escribir una spec aparece una
+  diferencia con §4.6 en una de ellas, se anota en los pendientes del PR y no se construye.
+
+**Reglas de esta tanda.**
+- Las migraciones 0001 a 0022 ya están aplicadas en `iapro-dev` y no se editan: todo cambio de esquema va en una
+  migración nueva, desde la 0023, con su pgTAP.
+- No cambia ninguna regla de trading, parámetro pre-registrado ni criterio de aprobación. `pine/e5_radar.pine` solo se
+  toca si una respuesta de §4.6 lo pide para esa RF.
+- Las preguntas ya están respondidas en §4.6. Una spec solo abre una pregunta nueva si §4.6 no la cubre.
+
+**Guía de lo que cambia** (para ubicar; manda §4.6):
+
+| RF | Qué revisar contra §4.6 |
+|---|---|
+| RF-20 | `check` de `notas_journal`; columnas `clase`, `stop_tope_pct`, `paso_unidad` y la unidad del costo en `activos`, que `pnpm backtest subir` copia; `instrumento_vivo` y `broker` por migración; versión 1 de `parametros` por migración con prueba de igualdad; `emergencia` en `parametros` |
+| RF-26 | `mover_stop()` (solo a favor, con marca de desviación); motivo de cierre `no_llenada`; sexto dato opcional de `cerrar_posicion`; signo del swap |
+| RF-21, RF-23 | contrato del aviso (`t` en milisegundos UTC, `sym` sin prefijo, el nombre de la alerta no viaja y lo arma `detectar`); latido con todo aviso; vigencia de la señal de BTC 4h; la rechazada no avisa; veto macro de RN-34 |
+| RF-24 | precio exacto de BE y financiación estimada guardada; aviso según la variante de gestión aprobada; regla de la EMA50 en BTC 4h |
+| RF-29 | paso a `notificada` dentro de `marcar_notificacion`; textos de RF-29 P1; financiación «estimada» en el 🟠; unidad del paso en el 🟢 |
+| RF-31, RF-37 | horario del watchdog (§9.2) y un problema una sola vez al día; pruebas de `scripts/n8n` en el gate; gracias de healthchecks de RF-37 P5; cron `refrescar_metricas` |
+| RF-28 | toda la RF: vista `metricas_mensuales`, propuesta de pausa por combinación (RN-46), bucket `informes`, `RD-informe` y el informe sin narrativa si Claude falla |
+| RF-30 | paridad en dos partes (indicadores a 1e-6 sobre las velas de TradingView; señal contra los fixtures) |
+| RF-27, RF-32 | incoherencias del redactor en ámbar bajo la explicación; gráfico según `activos.broker`; un solo formato de precios |
+| RF-33 | botón «Mover stop»; «Cerré» con «No se llenó»; textos de RF-33 P4; financiación estimada |
+| RF-34 | una fila por combinación y mes con su propuesta de pausa; columnas del CSV |
+| RF-36 | «el mismo mes» en hora de Chile; versión de emergencia con su motivo; textos de RF-36 P3; motivo obligatorio |
+
+**Bloques.**
+
+| k | Bloque | RF | Base |
+|---|---|---|---|
+| 1 | esquema y RPC | RF-20, RF-26 | sí |
+| 2 | ingesta y detección | RF-21, RF-23 | sí |
+| 3 | guardián, notificaciones y n8n | RF-24, RF-29, RF-31, RF-37 | no |
+| 4 | informe mensual y regla de pausa | RF-28 | no |
+| 5 | Pine y paridad | RF-30 | no |
+| 6 | redactor y pantallas | RF-27, RF-32, RF-33, RF-34, RF-36 | no |
+| 7 | integración | INT-1 | no |
+
+La integración (INT-1) repite la punta a punta de la Tanda 2 con los ajustes dentro y arregla los choques entre specs
+de INT-1 P6 que sigan vivos.
 
 ---
 
@@ -1491,7 +1545,7 @@ un valor y lo usa para bloquear comandos que nombren producción. `tope_pr` 3 y 
 
 | Skill | Contenido para este proyecto |
 |---|---|
-| `reglas-proyecto` | Producto (IF-01, IF-02), Sergio decide, scopes `backtest`/`radar`, una RF por tarea salvo las dos tandas, Regla D, mensaje canónico, idioma, decisiones que ninguna tarea cambia (§1.5), zonas de la Spec (§3 IF-01, §4 IF-02, §5 reglas, §6 datos, §13 índice RN, §15 pendientes), trampas de IDs (los `D-xx` son pendientes de §15; `RN-xx` son reglas de trading, no de UI) |
+| `reglas-proyecto` | Producto (IF-01, IF-02), Sergio decide, scopes `backtest`/`radar`, una RF por tarea salvo las tres tandas de §16.4, Regla D, mensaje canónico, idioma, decisiones que ninguna tarea cambia (§1.5), zonas de la Spec (§3 IF-01, §4 IF-02, §5 reglas, §6 datos, §13 índice RN, §15 pendientes), trampas de IDs (los `D-xx` son pendientes de §15; `RN-xx` son reglas de trading, no de UI) |
 | `plataforma-datos` | Supabase es el cerebro: RLS, RPC `security definer`, triggers, pg_cron, Vault; nunca `UPDATE` directo a `senales`, `posiciones`, `parametros`; tests con mocks del cliente y pgTAP; nunca el proyecto prd desde tests; `supabase/migrations/**` riesgo alto; qué mira cada agente |
 | `plataforma-automatizacion` | n8n solo transporta y avisa (§9); firma HMAC en todo webhook; dos instancias; `pruebas/` bajo, `prd/` alto; nunca el webhook de TradingView en n8n; Resend y Pushover solo desde n8n; secretos nunca en JSON |
 | `stack-app` | §2.2 y §8.1: Next 16 App Router, Tailwind v4 `@theme`, base-ui sin Radix, paleta del Radar, Regla D, pantalla vs servidor (Server Components + RPC), Supabase Auth, Vercel, Sentry, vitest co-ubicado, `deno check` para `radar-core`, gate |
@@ -1540,6 +1594,21 @@ Notas: usa packages/radar-core y la tabla combinaciones de la Tanda 1; no reescr
 E5 (RN-43; Puerta 1 del 24-dic-2026, Spec §3.6): activas oro 1d, EUR/USD 1d (condicionada por D-02) y BTC 4h (solo en papel, D-13).
 Los fixtures van en packages/radar-core/fixtures/e5/ (RF-14: se generan en Actions o en el PC, nunca en la nube de la fábrica, RT-12).
 Interfaz IF-02: la construye la fábrica directo desde la Spec §8.1 y §8.3, sin v0 (D-12).
+
+## Respuestas
+```
+
+**Tanda 3** (ajustes del radar; solo con la Tanda 2 ya en `dev`)
+
+```
+Título: Tanda: Ajustes del Radar tras las respuestas de la fase specs (IF-02)
+
+Requisitos: RF-20, RF-21, RF-23, RF-24, RF-26, RF-27, RF-28, RF-29, RF-30, RF-31, RF-32, RF-33, RF-34, RF-36, RF-37
+Orden sugerido: la tabla de bloques de la Spec §4.7.
+Notas: la Tanda 2 ya está en dev. RF-28 se construye completa (RN-46 y Spec §4.6, bloque 5). De las demás RF se construye solo la
+diferencia entre el código de dev y lo que dicen la Spec §4.6 y las secciones corregidas en la v1.2.12: la spec de cada RF compara
+primero el código con esas respuestas y lo que ya cumple no se toca. Las preguntas ya están respondidas en §4.6. Las migraciones
+0001 a 0022 no se editan: los cambios de esquema van desde la 0023. No cambia reglas de trading, parámetros ni criterios.
 
 ## Respuestas
 ```
