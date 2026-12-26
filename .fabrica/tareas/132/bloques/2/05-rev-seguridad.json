@@ -1,0 +1,41 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/ingest/ingest.ts",
+      "linea": 52,
+      "detalle": "Sigue igual que en la vuelta 1 y el aprobador lo descartó con razón (la spec de RF-21 S2 fija el primer valor y C2 lo exige): el filtro de IP toma el **primer** valor de `x-forwarded-for` (`cabecera.split(',')[0]`), que quien llama puede inventar si el gateway agrega la IP real al final en vez de reemplazar la cabecera. La defensa probada es el secreto `k` (tiempo constante, 401, sin log). Queda registrado solo para que el PR no presente el filtro de IP como protección verificada.",
+      "sugerencia": "Mantenerlo en «Pendientes» del PR con la medición exacta (POST a `ingest` de `iapro-dev` desde una IP ajena con `x-forwarded-for: 52.89.214.238` y `k` correcto debe dar 403). Si da 200, cambiar `ipDeOrigen` en una tarea aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/ingest/ingest.ts",
+      "linea": 90,
+      "detalle": "`JSON.parse(await req.text())` lee el cuerpo completo sin límite de tamaño en una función pública (`verify_jwt = false`). La spec de RF-21 §8 lo deja fuera de la Spec; no es un criterio incumplido. Sin cambios desde la vuelta 1.",
+      "sugerencia": "Si Sergio lo quiere, en una RF nueva: 413 cuando `content-length` supere unos pocos KB antes de `req.text()`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/index.ts",
+      "linea": 37,
+      "detalle": "La rama `eq.${String(v)}` de los filtros de PostgREST no pasa por `literal` (la rama `in.(…)` sí, línea 19). Hoy no hay inyección: `evento_id` llega validado por la expresión UUID (96), `estrategia_id`/`timeframe` salen de la expresión `ALERTA` de procesar.ts:74 (`[a-z0-9]+` y `1d|4h`), `alert_name` del upsert de `alertas_tv` ya pasó por esa misma expresión (procesar.ts:164 antes de 176), y `activo_id`, `vigente`, `impacto` y los `id` de `jobs_runs` salen de constantes o de filas de la base. Los valores nuevos de `ORDEN` (26-27) son constantes. Nota preventiva, igual que en la vuelta 1.",
+      "sugerencia": "Pasar también la rama `eq.` por `literal` (PostgREST acepta `eq.\"valor\"`) o dejar un comentario que fije que ningún filtro recibe texto del aviso."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "scripts/tv-sim.ts",
+      "linea": 127,
+      "detalle": "El freno de prd depende solo de `DOPPLER_CONFIG` / `DOPPLER_ENVIRONMENT` (127-128); con `--destino dev` la URL sale de `SUPABASE_URL` tal cual (85-89). Un shell sin Doppler y con `SUPABASE_URL` exportado a mano hacia prd pasaría el freno. Hoy prd no existe (ADR-004), la spec de RF-38 lo asume como segunda capa (S4) y ningún test ni sesión corre el script contra un destino real (tv-sim.check.mjs: `fetch` simulado; C14 sin `TV_SECRET`). Sin cambios desde la vuelta 1.",
+      "sugerencia": "Cuando exista prd, sumar una segunda señal que no sea un ref fijo en el código: exigir `SUPABASE_PROJECT_REF` en el entorno y rechazar si no está contenido en `SUPABASE_URL`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/config.toml",
+      "linea": 402,
+      "detalle": "Solo `[functions.ingest]` tiene su `verify_jwt` escrito; `detectar` queda con el valor por defecto de la plataforma. Ya no es un riesgo: la protección real es la comparación del bearer con la clave del service role en `detectar/index.ts:88-89` (401 antes de leer el cuerpo y sin tocar la base), así que con cualquier valor de `verify_jwt` la función solo acepta al trigger de RF-22. El aprobador pidió no tocar `config.toml` en esta vuelta; es la nota de rev-código para INT-1 (si la clave de Vault es `sb_secret_…`, el gateway con `verify_jwt` por defecto rechaza al propio trigger antes de llegar a la función).",
+      "sugerencia": "En INT-1 o RF-37, dejar escrito `[functions.detectar]` con el `verify_jwt` que corresponda a la clave que vaya en Vault, y anotar en «Pendientes» del PR que la clave de Vault `service_role_key` debe ser la misma que `SUPABASE_SERVICE_ROLE_KEY` del runtime (03-construccion.md §Notas ya lo dice)."
+    }
+  ]
+}

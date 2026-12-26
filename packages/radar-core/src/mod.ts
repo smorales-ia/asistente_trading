@@ -19,8 +19,21 @@ export { evaluarPortafolio, LIMITES_PORTAFOLIO, ORDEN_CLUSTERS, permiteDireccion
 export type { EntradaPortafolio, PosicionPortafolio, ResultadoPortafolio } from './motor/portafolio.ts'
 export { DIA_MAX, DIA_SIN_1R, gestionarPosicion, precioBreakEven, VARIANTES_GESTION } from './motor/gestion.ts'
 export type { EntradaGestion, MotivoGestion, SalidaGestion, VarianteGestion, VelaGestion } from './motor/gestion.ts'
+// Guardián en vivo (RF-24): las reglas duras de `gestionarPosicion`, evaluadas al cierre sobre una posición real.
+export { evaluarGuardian, mercadoAbierto } from './motor/guardian.ts'
+export type {
+  AccionGuardian,
+  EntradaGuardian,
+  HorarioMercado,
+  ReglaGuardian,
+  ResultadoGuardian,
+  VelaGuardian,
+} from './motor/guardian.ts'
 export { bloqueaViernes, cabeEnFinDeSemana, esCfd, riesgoAbiertoCfd, vetoMacro } from './motor/vetos.ts'
 export { simular } from './motor/simular.ts'
+// Cierre de una posición real (RF-26): la misma fórmula que `cerrar_posicion()` en Postgres.
+export { calcularCierre, MOTIVOS_CIERRE } from './motor/cierre.ts'
+export type { DatosCierre, MotivoCierre, ResultadoCierre } from './motor/cierre.ts'
 export type {
   Abierta,
   ActivoSimulado,
@@ -46,11 +59,14 @@ export type {
 
 // Estrategias E1, E2 y E3 (RF-09 · RN-20 a RN-23): la señal la decide este código determinista (Spec §1.5 regla 3).
 export { alinearDiario } from './estrategias/comun.ts'
+// Tramo de E5 (RN-43): los usa la paridad del Pine (RF-30) para comparar `hi` y `lo` con la misma función del backtest.
+export { maximoPrevio, minimoPrevio } from './estrategias/comun.ts'
 export { e1, reglasE1 } from './estrategias/e1.ts'
 export { e2, reglasE2 } from './estrategias/e2.ts'
 export { e3, reglasE3 } from './estrategias/e3.ts'
 export { e4, reglasE4 } from './estrategias/e4.ts'
-export { e5, reglasE5 } from './estrategias/e5.ts'
+export { e5, nivelesE5, reglasE5 } from './estrategias/e5.ts'
+export type { EntradaNivelesE5, NivelesE5 } from './estrategias/e5.ts'
 export type {
   InstrumentoEstrategia,
   ParamsEstrategias,
@@ -60,6 +76,40 @@ export type {
   SeriesE3,
   Timeframe,
 } from './estrategias/tipos.ts'
+
+// Radar (RF-23): la decisión al llegar el aviso de cierre de vela, con el mismo código del backtest (Spec §1.5 regla 2).
+export { detectarSenal, venceEn } from './radar/detectar.ts'
+export type {
+  AvisoRadar,
+  EntradaDetectar,
+  EventoMacroRadar,
+  PosicionRadar,
+  ReglaValidacion,
+  ResultadoDetectar,
+  ResultadoValidacion,
+  SenalDetectada,
+  SenalPendienteRadar,
+  ValidacionDetectar,
+} from './radar/detectar.ts'
+
+// Redactor (RF-27 · RN-40): Claude recibe solo los números de la señal y cada cifra que cita se revisa contra ellos.
+export {
+  entradaRedactor,
+  ESQUEMA_EXPLICACION_V1,
+  leerSalidaClaude,
+  MAX_TOKENS_EXPLICACION,
+  peticionClaude,
+  PROMPT_EXPLICACION_V1,
+  validarExplicacion,
+} from './redactor/explicacion.ts'
+export type {
+  EntradaRedactor,
+  ExplicacionV1,
+  PeticionClaude,
+  PromptRedactor,
+  ResultadoValidacionExplicacion,
+  SenalRedactor,
+} from './redactor/explicacion.ts'
 
 // Estadística de una corrida (RF-08 · RN-27): métricas, Monte Carlo con semilla fija (RNF-02).
 export { crearAzar } from './estadistica/azar.ts'

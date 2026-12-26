@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T05:30:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/3/02-pruebas.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Dos specs de un mismo bloque escritas por separado fijaron contratos incompatibles del mismo módulo (firma, callback y RPC de notificar.mjs); el probador tuvo que resolverlo.",
+      "firma": "tanda/specs-hermanas-con-contratos-incompatibles",
+      "evidencia": [
+        {
+          "comando": "sed -n 200,900p .fabrica/tareas/132/01-spec.md",
+          "extracto": "RF-31 C4: callback '…/ingest-pushover?id=n-1' · RF-29 C19: '…?id=33333333-…&firma=<firmarId(id)>'; RF-31 P8: 'La spec de RF-29 tiene que adoptarlo o avisar'"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Los tests rojos del bloque 4 pasan contra una implementación desechable en el scratchpad; fallan en el repo solo por módulos y JSON que crean las specs.",
+      "firma": "tests/control-con-implementacion-desechable",
+      "evidencia": [
+        {
+          "comando": "vitest run scripts/n8n supabase/functions (copia en el scratchpad)",
+          "extracto": "Test Files 11 passed (11) · Tests 51 passed (51)"
+        },
+        {
+          "comando": "pnpm exec vitest run scripts/n8n supabase/functions/ingest-pushover supabase/functions/_shared",
+          "extracto": "Test Files 11 failed (11) · Tests 9 failed (9) · Cannot find module './plantillas.ts'"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

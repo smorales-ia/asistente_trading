@@ -1,0 +1,118 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T12:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Bloques, Dudas y Pendiente para el redactor", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.2–§4.5, §6.2–§6.4, §7.2, §8.1, §8.3, §9.2, §10", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-29.md", "seccion": "avisar_n8n, estados de notificaciones, NO y P5", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "tablas, RLS, numeración 0012", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "seccion": "C16 (latido) y P9", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "seccion": "S4 (formato de horario_mercado)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-31.md", "seccion": "S5 y P1 (estado_sistema sin dueño)", "util": "si" },
+      { "ruta": "apps/dashboard/lib/supabase/servidor.ts", "seccion": "crearClienteServidor, exigirSesion", "util": "si" },
+      { "ruta": "apps/dashboard/lib/formato.ts", "seccion": "horaDeChile", "util": "si" },
+      { "ruta": "apps/dashboard/app/entrar/formulario-entrar.tsx", "seccion": "patrón de Regla D", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/horario.ts", "seccion": "cierreSesionUtc", "util": "si" },
+      { "ruta": "packages/backtest/config/instruments.yaml", "seccion": "session_close_utc", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué RPC vuelve una notificación fallida a pendiente para «Reintentar notificación»?",
+        "donde_busco": ["Spec §6.4", "Spec §8.3", "Spec §9.2", ".fabrica/tareas/132/01-spec-RF-29.md"],
+        "respuesta_hallada_en": "No está en la Spec; la spec de RF-35 la define como reintentar_notificacion(uuid) (S3)"
+      },
+      {
+        "pregunta": "¿Quién escribe alertas_tv.estado distinto de «sana» y alertas_tv.vence_el?",
+        "donde_busco": ["Spec §6.3 alertas_tv", "Spec §7.2", "Spec §4.2 Flujo E", ".fabrica/tareas/132/01-spec-RF-23.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-35 pide «sin latido hoy en rojo», pero la Spec no define «hoy» ni nadie escribe alertas_tv.estado distinto de «sana». La spec calcula el estado en SQL desde el cierre de sesión del activo (S2, P1).",
+      "firma": "spec/semaforo-latido-sin-regla",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 374, "extracto": "Un activo sin latido hoy sale en rojo con texto, no solo color" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 704, "extracto": "La actualiza `detectar` con señales «ninguna»; la lee el watchdog" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "RF-23", "RF-31"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«Reintentar notificación» (§8.3) no tiene RPC en §6.4; la spec la crea con una nueva ronda de 3 intentos y solo para el dueño (S3, S4, P6).",
+      "firma": "spec/reintentar-notificacion-sin-rpc",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 843, "extracto": "| Reintentar notificación |" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "RF-29"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Nadie carga alertas_tv.vence_el: §7.2 dice que las alertas expiran a los 2 meses, pero ninguna RF lo escribe. Sin ese dato el semáforo nunca muestra «Por expirar» (P5).",
+      "firma": "spec/vence-el-sin-escritor",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 758, "extracto": "Essential: alertas expiran a los 2 meses → `alertas_tv.vence_el` y aviso a 7 días (RF-35, Flujo E)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "RF-23"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§12.4 dice que la versión y el hash del Pine quedan en alertas_tv.pine_hash, pero §6.3 no tiene esa columna. Queda fuera de la pantalla Sistema.",
+      "firma": "spec/pine-hash-sin-columna",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 1025, "extracto": "la versión y el hash del archivo quedan en `alertas_tv.pine_hash`" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 704, "extracto": "`alertas_tv` | `activo_id`, `alert_name`, `ultimo_latido`, `vence_el`, `estado" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-35", "RF-30"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "En una tanda, un criterio con git diff contra la rama de integración no puede exigir «sin cambios» en archivos que crean otros bloques de la misma rama: se limita a lo que ya está en la integración.",
+      "firma": "spec/tanda-diff-de-bloques-hermanos",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-35.md", "linea": 1, "extracto": "# Spec · tarea 132 · RF-35" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": false
+    }
+  ]
+}

@@ -12,8 +12,47 @@
 // semanas bursátiles; 1.512 en 4h, el ×6 que ya usa E2) es de la literatura, no de probar cuál rinde mejor.
 import { atr } from '../indicadores/indicadores.ts'
 import type { Direccion, Senal, Vela } from '../motor/tipos.ts'
-import { armarSenal, en, hayValores, maximoPrevio, minimoPrevio, objetivoEnR } from './comun.ts'
+import { armarSenal, en, hayValores, maximoPrevio, minimoPrevio, objetivoEnR, superaTope } from './comun.ts'
 import type { InstrumentoEstrategia, ParamsEstrategias, SeriesE5, Timeframe } from './tipos.ts'
+
+/** Lo que `nivelesE5` necesita: el tramo de la ruptura, el ATR de la vela y los parámetros de entrada, stop y objetivo. */
+export interface EntradaNivelesE5 {
+  direccion: Direccion
+  /** Extremo superior del tramo: largo = máximo de la vela de ruptura; corto = mínimo de las N velas anteriores. */
+  hi: number
+  /** Extremo inferior del tramo: largo = máximo de las N velas anteriores; corto = mínimo de la vela de ruptura. */
+  lo: number
+  atr: number
+  params: Pick<ParamsEstrategias, 'entrada' | 'stop' | 'objetivo'>
+  instrumento: InstrumentoEstrategia
+}
+
+export interface NivelesE5 {
+  nivel: number
+  stop: number
+  objetivo: number
+}
+
+/**
+ * Entrada, stop y objetivo de E5 a partir del tramo de la ruptura (RN-06 · RN-07 · RN-08), o `null` si falta un valor,
+ * R no es positivo o el stop pasa el tope de RN-07. Es el mismo cálculo de la señal de E5: lo usan el backtest
+ * (`senalEn`) y el radar (`detectarSenal`, RF-23), para que no haya dos copias (Spec §1.5 regla 2).
+ */
+export function nivelesE5(e: EntradaNivelesE5): NivelesE5 | null {
+  const { direccion, hi, lo, atr: a, params: p, instrumento } = e
+  if (!hayValores(hi, lo, a)) return null
+  // Entrada en el extremo de la vela de ruptura ± offset (RN-06); stop el más amplio entre el nivel roto y 1,5 ATR
+  // (RN-07), igual que E2: un cierre muy alejado del máximo anual da un stop amplio, menos tamaño (RN-03) y, pasado el
+  // tope del activo, descarte. Esa es toda la protección anti-persecución, sin filtro de extensión.
+  const off = p.entrada.offset_atr * a
+  const dist = p.stop.atr_mult * a
+  const nivel = direccion === 'largo' ? hi + off : lo - off
+  const stop = direccion === 'largo' ? Math.min(lo, nivel - dist) : Math.max(hi, nivel + dist)
+  const objetivo = objetivoEnR(direccion, nivel, stop, p.objetivo.r)
+  if (!hayValores(nivel, stop, objetivo) || !(Math.abs(nivel - stop) > 0)) return null
+  if (superaTope(instrumento, nivel, stop)) return null
+  return { nivel, stop, objetivo }
+}
 
 function senalEn(
   velas: readonly Vela[],
@@ -36,15 +75,18 @@ function senalEn(
   else if (v.close < piso) direccion = 'corto'
   else return null
 
-  // Entrada en el extremo de la vela de ruptura ± offset (RN-06); stop el más amplio entre el nivel roto y 1,5 ATR
-  // (RN-07), igual que E2: un cierre muy alejado del máximo anual da un stop amplio, menos tamaño (RN-03) y, pasado el
-  // tope del activo, descarte. Esa es toda la protección anti-persecución, sin filtro de extensión.
-  const off = p.entrada.offset_atr * a
-  const dist = p.stop.atr_mult * a
-  const nivel = direccion === 'largo' ? v.high + off : v.low - off
-  const stop = direccion === 'largo' ? Math.min(techo, nivel - dist) : Math.max(piso, nivel + dist)
-  const objetivo = objetivoEnR(direccion, nivel, stop, p.objetivo.r)
-  return armarSenal(velas, i, 'E5', direccion, nivel, stop, objetivo, instrumento, null)
+  // El tramo va del nivel roto al extremo de la vela de ruptura (spec RF-23 S1).
+  const largo = direccion === 'largo'
+  const n5 = nivelesE5({
+    direccion,
+    hi: largo ? v.high : piso,
+    lo: largo ? techo : v.low,
+    atr: a,
+    params: p,
+    instrumento,
+  })
+  if (n5 === null) return null
+  return armarSenal(velas, i, 'E5', direccion, n5.nivel, n5.stop, n5.objetivo, instrumento, null)
 }
 
 /** Reglas de E5 sobre series ya calculadas. Devuelve las señales en orden de vela. */

@@ -19,6 +19,7 @@
     "portabilidad:check": "node --test scripts/producto/portabilidad.check.mjs",
     "build": "node scripts/producto/gate-paso.mjs build",
     "backtest": "node scripts/producto/gate-paso.mjs backtest",
+    "radar": "node packages/backtest/src/radar.ts",
     "supabase": "pnpm dlx supabase@3.2.0"
   },
   "devDependencies": {

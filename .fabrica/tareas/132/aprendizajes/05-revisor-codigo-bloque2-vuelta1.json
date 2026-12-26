@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T04:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "no" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué forma tiene combinaciones.params y quién la escribe",
+        "donde_busco": ["spec RF-23 S4", "Spec §6.2 por las specs"],
+        "respuesta_hallada_en": "supabase/migrations/0006_combinaciones.sql:146 y packages/backtest/src/subir.ts:212"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El mock daba a combinaciones.params el params.yaml entero; en la base solo trae el bloque e5 y detectar fallaría con todo aviso real",
+      "causa_raiz": "Ni la spec ni el test miraron quién escribe la columna antes de fijar su forma",
+      "prevencion": "Armar las filas de un mock desde el código que escribe la columna, no desde lo que el lector espera",
+      "firma": "tests/mock-con-forma-inventada",
+      "alcance": "factory",
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/subir.ts", "linea": 212, "extracto": "actualizar('estrategias', e.toUpperCase(), { params_base: params[e] })" },
+        { "ruta": "supabase/functions/detectar/procesar.test.ts", "extracto": "params: PARAMS, variante_gestion: 'sin_be'" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una lectura por PostgREST sin orden ni rango se corta en max_rows (1000) sin error",
+      "firma": "api/postgrest-corte-en-max-rows",
+      "alcance": "plataforma:supabase",
+      "evidencia": [{ "ruta": "supabase/config.toml", "linea": 23, "extracto": "max_rows = 1000" }],
+      "destino_sugerido": "regla_nueva",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

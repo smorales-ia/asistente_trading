@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T04:58:00Z",
+  "paso": "revision-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda · §Vueltas · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-21 §3-§6 · RF-22 §3-§6 · RF-23 §3, §4, §6 · RF-38 §3, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "Archivos vuelta 2 · Pendientes 1-5 · Notas para INT-1 (clave de Vault = clave del runtime)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "seccion": "sha bc13b9c · 9 pasos en verde · deno:check incluye detectar e ingest", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "seccion": "hallazgos de la vuelta 1 (media index.ts:71 cerrada; media ingest.ts:52 descartada por el aprobador)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "pendiente 5 (bearer en detectar) y descarte del x-forwarded-for con razón", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/issue.md", "seccion": "cabecera: sin adjuntos, sin llave de tanda", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Mapa · §Variables · §Reglas", "util": "si" },
+      { "ruta": "supabase/functions/detectar/index.ts", "seccion": "entero (99 líneas): 85-89 orden 500 → 401 → cuerpo", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.ts", "seccion": "entero (366 líneas): Fallo.extra, INTENTOS_AVISO, instrumentoDe", "util": "si" },
+      { "ruta": "supabase/functions/ingest/ingest.ts", "seccion": "entero: compararSecreto 64-69, ipDeOrigen 49-54", "util": "si" },
+      { "ruta": "supabase/migrations/0015_radar_lanzar_detectar.sql", "seccion": "entero: Vault, security definer, search_path, revoke", "util": "si" },
+      { "ruta": "scripts/tv-sim.ts", "seccion": "entero: freno prd 127-128, destinoUrl 83-91", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "El agente pide leer «el archivo de docs/brain/reglas/ de la capa de servidor si el diff la toca»: ¿cuál es cuando la capa de servidor son Edge Functions y un trigger?",
+        "donde_busco": ["docs/brain/reglas/", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "Sigue sin existir (misma falta que en el bloque 1 y la vuelta 1). Lo suplí con la skill plataforma-datos §Qué mira cada agente y con la lectura entera de las funciones."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El pendiente de seguridad de la vuelta 1 se cerró como se pidió: detectar compara el bearer en tiempo constante con la clave del service role y responde 401 antes de leer el cuerpo y sin tocar la base.",
+      "sintoma": "`detectar/index.ts:85` devuelve 500 si falta `BASE` o `CLAVE` (así una clave vacía nunca calza con una cabecera vacía); `:88-89` quita `Bearer ` sin distinguir mayúsculas y llama `compararSecreto` (import de `../ingest/ingest.ts`, sin archivo nuevo); el cuerpo se lee recién en `:92` y `procesarEvento` en `:97`. El humo del constructor con valores inventados dio 401/401/400 y ninguna escritura.",
+      "causa_raiz": "El aprobador llevó el hallazgo media al pendiente 5 con el comando de verificación exacto (`grep -n compararSecreto` con import y uso, `grep -n 'responder(401)'`), y el constructor lo aplicó en el orden que evita el falso positivo de la clave vacía.",
+      "prevencion": "Mantener la regla: toda Edge Function que reciba un pedido de la base (pg_net con bearer de Vault) valida el bearer en tiempo constante contra la clave del entorno después de comprobar que la clave no está vacía y antes de leer el cuerpo; el revisor verifica el orden 500 → 401 → cuerpo leyendo la función entera.",
+      "firma": "api/edge-function-bearer-service-role",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-23", "RF-22"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/index.ts", "linea": 85, "extracto": "if (BASE === '' || CLAVE === '') return responder(500)" },
+        { "ruta": "supabase/functions/detectar/index.ts", "linea": 89, "extracto": "if (!(await compararSecreto(bearer, CLAVE))) return responder(401)" },
+        { "comando": "git show --stat bc13b9c -- supabase/functions", "extracto": "supabase/functions/detectar/index.ts | 16 ++++ · supabase/functions/detectar/procesar.ts | 61 +++++++++++++--" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Por cada `supabase/functions/<f>/index.ts` que llame pg_net desde un trigger: `grep -n -i 'authorization' supabase/functions/<f>/index.ts` ≥ 1 y la línea del 401 con número menor que la de `req.text()`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Cuando el constructor agrega un `extra` a los errores que van a `jobs_runs.detalle`, el revisor de seguridad lee cada `throw` con ese extra para confirmar que solo lleva ids y nombres de canal, nunca el payload ni el texto de un servicio.",
+      "sintoma": "La vuelta 2 sumó `Fallo.extra` (procesar.ts:45) y lo vuelca a `detalle` en `:360` (`{ ...fallo.extra, motivo }`). El único uso (`:350`) lleva `{ senal_id, canales }`; los `catch` de los inserts de `notificaciones` (`:338`) y del `marcarProcesado` (`:347`) descartan el error sin copiar su texto. C20 sigue comprobando que `detalle` no trae `k` ni `atr14`, pero no cubre el caso `aviso_no_encolado` (el constructor lo probó con un humo fuera del repo).",
+      "causa_raiz": "Un canal genérico de «extra» en un error es el lugar natural por donde un cambio futuro puede colar el cuerpo de un servicio o un dato del aviso a una tabla que lee el dashboard.",
+      "prevencion": "Cada vez que un `Fallo`/error con `extra` llegue a una tabla visible, el revisor lista sus `throw` con `grep -n 'new Fallo(' <archivo>` y confirma que los extras son ids o enumeraciones; el probador agrega al test de `jobs_runs` el caso nuevo con `not.toContain` del secreto inventado.",
+      "firma": "secretos/detalle-de-error-con-extra-controlado",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-23"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 350, "extracto": "throw new Fallo('aviso_no_encolado', 'error', { senal_id: senal['id'], canales: sinEncolar })" },
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 360, "extracto": "await cerrar(fallo.estado, { ...fallo.extra, motivo: fallo.motivo })" },
+        { "comando": "grep -n 'new Fallo(' supabase/functions/detectar/procesar.ts", "extracto": "13 lanzamientos; solo el de la línea 350 lleva extra, con senal_id y canales" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "supabase/functions/detectar/procesar.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en procesar.test.ts: `insert('notificaciones')` que rechaza siempre → `jobs_runs` termina `error` con `detalle` = `{ evento_id, senal_id, canales: ['email','pushover'], motivo: 'aviso_no_encolado' }` y `JSON.stringify(detalle)` sin la clave inventada ni `atr14`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin secretos, refs ni URLs de proyecto en las 4.950 líneas agregadas de la tanda: los únicos correos y hosts son de prueba (ejemplo.invalid, example.test, host.docker.internal, loopback) y los refs aparecen solo dentro de la expresión de búsqueda de tv-sim.check.mjs C15.",
+      "sintoma": "El barrido con patrones de forma conocida (sb_secret_, sb_publishable_, eyJ…, ghp_, dp.st., re_, AKIA, x-api-key, hooks de webhook) no imprimió nada; el de refs y `supabase.co` solo la línea 241 de tv-sim.check.mjs (la propia regex). Ningún `.env*`, ningún archivo en `adjuntos/`, nada en `.claude/` ni `.github/`. `radar-core` sin `process.env`, `node:`, `Date.now` ni `Math.random`. Ningún `console.*` en las cuatro funciones.",
+      "causa_raiz": "Las specs de RF-21, RF-22 y RF-38 traen criterios con grep de refs y secretos (C13, C8, C15) y el constructor los cumplió; DF-005 y la skill plataforma-datos se aplicaron.",
+      "prevencion": "Mantener en cada spec de Edge Function o script un criterio con `grep -nE 'vhqszrayahmkgaeofhvr|dhlwmeqvybuzncdsmpxd|supabase\\.co'` sobre sus archivos, y en el revisor el barrido de formas conocidas sobre las líneas agregadas del diff completo, no solo del bloque.",
+      "firma": "secretos/barrido-lineas-agregadas-sin-secretos",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-21", "RF-22", "RF-38"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -nEi 'sb_secret_[A-Za-z0-9]{8,}|sb_publishable_[A-Za-z0-9]{8,}|eyJ[A-Za-z0-9_-]{20,}|x-api-key|ghp_|dp\\.st\\.'", "extracto": "ninguno" },
+        { "comando": "git diff --name-status origin/dev...HEAD | grep -Ei '\\.env|adjuntos|\\.pem|\\.key$'", "extracto": "ninguno" },
+        { "comando": "grep -nE 'process\\.env|from .node:|Date\\.now|Math\\.random' packages/radar-core/src/radar/detectar.ts packages/radar-core/src/estrategias/e5.ts packages/radar-core/src/mod.ts", "extracto": "ninguno" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El mismo barrido como paso `secretos` del gate sobre `git diff origin/<integración>...HEAD` (hoy lo hace el workflow de secretos; el revisor lo repite en la sesión).",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

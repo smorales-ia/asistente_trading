@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T08:15:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" },
+      { "ruta": "apps/dashboard/app/backtest/summary.csv/route.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Importar scripts/n8n/plantillas.ts desde el dashboard rompe el typecheck (exactOptionalPropertyTypes): ningún tsconfig revisaba scripts/n8n y la spec pedía solo importarlo.",
+      "firma": "tests/typecheck-archivo-sin-tsconfig",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "../../scripts/n8n/plantillas.ts(295,30): error TS2379: ... with 'exactOptionalPropertyTypes: true'" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Incluir scripts/n8n/*.ts en el typecheck del gate.",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Specs escritas en paralelo para un mismo bloque chocan: dos usan la migración 0021 y dos nombran distinto la función del mismo componente del gráfico.",
+      "firma": "tanda/specs-del-bloque-chocan",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec.md", "extracto": "RF-32 C12 configuracionGrafico(simbolo) · RF-33 C19 configGrafico(simbolo, timeframe) · 0021_radar_riesgo_abierto y 0021_radar_sistema" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-03",
+      "tipo": "leccion",
+      "resumen": "El candado del probador-rojo bloquea un sed sobre un test propio porque la expresión regular del patrón contiene ']*', que lee como comodín de archivos; con Edit pasa.",
+      "firma": "comandos/candado-lee-regex-como-comodin",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "sed -i 's#...<td\\b[^>]*>...#...#' apps/dashboard/app/radar/journal/page.test.tsx", "extracto": "Bloqueado por el candado de probador-rojo: el comodín «]*» alcanza archivos fuera de lo que probador-rojo puede escribir" }
+      ],
+      "fuga": true,
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

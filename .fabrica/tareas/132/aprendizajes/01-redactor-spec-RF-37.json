@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T12:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo, §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.2, §4.3, §4.5, §6.3, §6.4, §9.2, §10, §12.2, §16.1", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-003-despertador-supabase-n8n.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-21.md", "seccion": "§3 NO, C12, C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "seccion": "C14", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-29.md", "seccion": "§3, C1, C25, S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-31.md", "seccion": "§3 NO, C22, C28, S1, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-25.md", "seccion": "§3 SÍ", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-28.md", "seccion": "§4", "util": "parcial" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
+      { "ruta": "scripts/producto/test-hooks.mjs", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "util": "si" },
+      { "ruta": "apps/dashboard/package.json", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Quién hace el ping del keep-alive de healthchecks, si healthchecks.io solo recibe pings y RD-despertador queda congelado en esta tanda?",
+        "donde_busco": ["Spec §4.3 RF-37", "Spec §12.2", "Spec §11 RT-04", "ADR-003", "01-spec-RF-31.md C28"]
+      },
+      {
+        "pregunta": "¿Qué ventana (gracia) tiene cada check de healthchecks?",
+        "donde_busco": ["Spec §4.3 RF-37", "Spec §6.4", "Spec §9.2", "Spec §12.2"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-37 pide un check keep-alive en healthchecks, pero healthchecks.io no llama a nadie (ADR-003) y el único emisor posible, RD-despertador, queda sin cambios en la tanda (RF-31 C28).",
+      "causa_raiz": "RT-04 describe un check que hace GET a PostgREST; ADR-003 corrigió que el despertador es n8n y dejó el aviso al keep-alive de RF-37, sin decir quién hace el ping.",
+      "solucion": "P1 de 01-spec-RF-37.md: el inventario no trae el check keep-alive hasta que se agregue el nodo de ping a RD-despertador en una tarea aparte.",
+      "firma": "spec/keep-alive-sin-emisor",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 376, "extracto": "healthchecks.io (un check por cron + keep-alive)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 961, "extracto": "un check de healthchecks hace GET a PostgREST dos veces al día" },
+        { "ruta": "docs/brain/decisiones/ADR-003-despertador-supabase-n8n.md", "linea": 38, "extracto": "El aviso por falla llega con el keep-alive de healthchecks (RF-37)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-37", "RF-31", "RT-04"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §6.3 pide jobs_runs al empezar y al terminar en cada cron, pero la spec de RF-29 escribe jobs_runs del cron de cada minuto solo cuando tocó filas; así ese cron no puede tener check de healthchecks.",
+      "causa_raiz": "RF-29 S6 evita 1.440 filas al día en la pantalla Sistema; RF-37 pide un check por cron.",
+      "solucion": "P2 de 01-spec-RF-37.md; el cron reintentar_notificaciones queda como excepción con motivo en healthchecks.check.mjs.",
+      "firma": "spec/cron-por-minuto-sin-check",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 710, "extracto": "Cada cron, Edge Function y workflow escribe al empezar y al terminar" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-29.md", "linea": 86, "extracto": "Escribe jobs_runs (job = 'reintentar_notificaciones') solo cuando tocó alguna fila (S6)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-37", "RF-29", "RNF-06"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "scripts/producto/healthchecks.check.mjs › C20 (lista de excepciones)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no fija la ventana (gracia) de cada check de healthchecks; la spec usa valores iniciales (10, 30, 60 y 1.500 min) que Sergio puede cambiar sin tocar código.",
+      "causa_raiz": "RF-37 dice «un cron que no hace ping en su ventana genera aviso», sin dar la ventana.",
+      "solucion": "S7 y P5 de 01-spec-RF-37.md; C19 fija los valores en infra/healthchecks/checks.json.",
+      "firma": "spec/healthchecks-gracia-sin-valor",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 376, "extracto": "Un cron que no hace ping en su ventana genera aviso en healthchecks" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-37"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "scripts/producto/healthchecks.check.mjs › C19",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, una RF transversal (observabilidad) que llega en un bloque anterior a otras que crean crons o Edge Functions no puede tocarlas; se resuelve con un mecanismo genérico (trigger en jobs_runs) y una prueba que recorre la carpeta y obliga a los bloques siguientes.",
+      "causa_raiz": "RF-37 va en el bloque 4 y redactar (bloque 7) y refrescar_metricas (bloque 5) se construyen después; además RF-24 C14 y RF-29 C1 fijan los comandos de sus crons.",
+      "solucion": "01-spec-RF-37.md: ping desde jobs_runs (S2), C9 sobre supabase/functions/<f>/index.ts y C20 sobre cron.schedule de las migraciones; P3 y P4 avisan a RF-28, RF-27 e INT-1.",
+      "firma": "factory/tanda-rf-transversal-antes-que-sus-sujetos",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/00-recepcion.md", "linea": 48, "extracto": "| 4 | notificaciones y n8n: notificar, watchdog, error | RF-29, RF-31, RF-37 | no |" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "linea": 178, "extracto": "ambos ejecutan `select public.lanzar_guardian()`" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

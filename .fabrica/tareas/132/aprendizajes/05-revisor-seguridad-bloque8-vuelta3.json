@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T10:05:00Z",
+  "paso": "revision-bloque-8-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda · §Vueltas (no hay 4.ª) · §Escala de severidad · §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Interfaz (mensaje canónico) · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-32 §6 Riesgos y supuestos (S6, S10), encabezados de RF-33 a RF-36", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "las cinco filas de la vuelta 3, Pendientes del aprobador y Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "seccion": "sha b188868 · 10 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "los cinco pendientes de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json (vuelta 2) · aprendizajes/05-revisor-seguridad-bloque8-vuelta2.json", "seccion": "hallazgos previos a reverificar", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md · issue.md · estado.json (tanda.bloques[8])", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md · DF-004-ambientes-dev-qa-prd.md · DF-001-airtable-cerebro-make-transporte.md", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Variables · §Nube", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · plataformas · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx · formulario-cierre.tsx · formulario-parametros.tsx · grafico-tradingview.tsx · boton-reintentar.tsx", "seccion": "enteros (los cinco de la vuelta 3 y el patrón de referencia)", "util": "si" },
+      { "ruta": "apps/dashboard/app/radar/metricas/page.tsx · page.tsx · acciones.ts · posiciones/acciones.ts · parametros/acciones.ts · lib/utils.ts", "seccion": "enteros", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance · enum de confianza", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Exige el proyecto un `error.tsx` (Error Boundary) en `apps/dashboard/app/` con el mensaje canónico, para que una excepción de transporte de una Server Action no muestre la pantalla genérica de Next?",
+        "donde_busco": [".claude/skills/reglas-proyecto/SKILL.md §Mensajes", ".claude/skills/stack-app/SKILL.md §Pantalla y servidor", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "No está escrito; `git ls-files apps/dashboard/app | grep -E '(error|global-error)\\.tsx$'` sale vacío. Lo resolví como hallazgo media en el único cliente de mutación sin try/catch; un `error.tsx` con el canónico sería la red de seguridad para toda la app."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Cuando un pendiente arregla un patrón en N archivos hermanos, el revisor busca el mismo patrón en todos los hermanos: el que no estaba en el pendiente queda a la vista como la excepción.",
+      "sintoma": "La vuelta 3 llevó el `try/catch` con el canónico a `tarjeta-senal.tsx` y `formulario-cierre.tsx` (como ya tenía `boton-reintentar.tsx`), pero `formulario-parametros.tsx:134` siguió con `useActionState(publicarVersion, …)` directo: una falla de red en la llamada a la acción sube al Error Boundary, y la app no tiene `error.tsx`.",
+      "causa_raiz": "El pendiente 3 del aprobador nombró a `formulario-parametros.tsx` solo por el `onSubmit`; el pendiente 2 (toast dentro de la acción, con try/catch) nombró solo a cierre y tarjeta. El constructor siguió los pendientes al pie de la letra y lo anotó en Desvíos («si el aprobador quiere el mismo patrón que en cierre, es un cambio de pocas líneas»).",
+      "solucion": "Hallazgo `media` en 05-rev-seguridad.json con el mismo patrón de los hermanos como arreglo; preexistente desde la vuelta 1 (en la vuelta 2 ninguno de los tres lo cubría y no lo vi: entonces solo miré que la Server Action capturara lo suyo).",
+      "prevencion": "Al revisar una vuelta de arreglos, listar los archivos que comparten el patrón corregido (`grep -n 'useActionState(' components/**`) y comparar uno a uno; el que quedó fuera del pendiente es el candidato. Y para la app: un `error.tsx` con el mensaje canónico como red de seguridad.",
+      "firma": "ui/server-action-sin-catch-en-cliente",
+      "alcance": "plataforma:nextjs",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -n 'useActionState(' apps/dashboard/components/radar/tarjeta-senal.tsx apps/dashboard/components/radar/formulario-cierre.tsx apps/dashboard/components/radar/formulario-parametros.tsx", "extracto": "tarjeta-senal.tsx:200 (con try/catch) · formulario-cierre.tsx:119 (con try/catch) · formulario-parametros.tsx:134: useActionState(publicarVersion, { estado: 'inicial' })" },
+        { "comando": "git ls-files apps/dashboard/app | grep -E '(error|global-error)\\.tsx$'", "extracto": "(sin salida, exit=1)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test de INT-1: cada `'use client'` que importe una función de `app/**/acciones.ts` la llama dentro de un `try` (o existe `app/error.tsx` con MENSAJE_ERROR).",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "El candado del revisor bloquea un comodín de shell sobre rutas de la app aunque el comando solo lea (grep -l … components/radar/*.tsx): para buscar en varios archivos se usa la herramienta Grep, no Bash con glob.",
+      "sintoma": "`grep -ln \"'use client'\" apps/dashboard/components/radar/*.tsx … | while read f; do grep …; done` salió «Bloqueado por el candado de revisor-seguridad: el comodín alcanza archivos fuera de lo que revisor-seguridad puede escribir: nombra los archivos exactos».",
+      "causa_raiz": "El candado no distingue lectura de escritura en un comando con comodín: un `*` sobre rutas que el agente no puede escribir se bloquea por prevención (FA-135).",
+      "solucion": "Repetí la búsqueda con la herramienta Grep (path + glob) y, en Bash, con los cinco archivos nombrados uno a uno; no reintenté el comando bloqueado (FA-141).",
+      "prevencion": "Un revisor (solo lectura) busca en varios archivos con Grep/Glob; en Bash solo rutas exactas o `git diff`/`git log`, nunca `*` ni `**` sobre el código.",
+      "firma": "factory/candado-comodin-en-lectura",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -ln \"'use client'\" apps/dashboard/components/radar/*.tsx apps/dashboard/app/radar -r | while read f; do grep -nE \"process\\.env|fetch\\(|…\" \"$f\"; done", "extracto": "PreToolUse:Bash hook error: Bloqueado por el candado de revisor-seguridad (.claude/hooks/candado.mjs): el comodín «apps/dashboard/components/radar/*.tsx» alcanza archivos fuera de lo que revisor-seguridad puede escribir: nombra los archivos exactos." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".fabrica/brain/reglas.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta de arreglos, antes de releer el bloque entero: comprobar que el sha del gate es el último commit de código y que el diff desde la revisión anterior solo trae los archivos que el constructor declara; los hallazgos bajos previos se reverifican línea a línea.",
+      "sintoma": "La vuelta 3 declaraba cinco archivos; `git diff --stat 89c47ea...HEAD -- apps supabase scripts packages` mostró exactamente esos cinco y `git diff --stat b188868 HEAD -- . ':(exclude).fabrica'` salió vacío.",
+      "causa_raiz": "Sin esa comprobación el revisor relee 70 rutas o, peor, confía en el informe del constructor sin contrastarlo con el disco (FA-111).",
+      "solucion": "Leí enteros los cinco archivos de la vuelta 3 y las tres Server Actions que llaman; repetí el barrido de secretos sobre todo el bloque (es barato) y reverifiqué que los dos hallazgos bajos de la vuelta 2 siguen en las mismas líneas (grafico-tradingview.tsx:56, page.tsx:14).",
+      "prevencion": "Rutina fija de una vuelta K>1: (1) `git diff --stat <sha gate K-1>...HEAD` vs. la tabla del constructor; (2) `git diff --stat <sha gate K> HEAD` vacío fuera de `.fabrica`; (3) archivos tocados enteros; (4) barrido de secretos del bloque completo; (5) hallazgos previos uno a uno.",
+      "firma": "metodo/revision-vuelta-k-alcance",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat 89c47ea...HEAD -- apps supabase scripts packages", "extracto": "metricas/page.tsx | 4 · formulario-cierre.tsx | 36 · formulario-parametros.tsx | 15 · grafico-tradingview.tsx | 2 · tarjeta-senal.tsx | 46" },
+        { "comando": "git diff --stat b188868 HEAD -- . ':(exclude).fabrica'", "extracto": "(sin salida, exit=0)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

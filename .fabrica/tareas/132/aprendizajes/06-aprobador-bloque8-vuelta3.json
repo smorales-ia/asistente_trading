@@ -1,0 +1,79 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T09:50:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "seccion": "tanda.bloques[8] e historial", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "vuelta 3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-36.md", "seccion": "líneas 40-41 y 69 (patrón a reutilizar y camino de error)", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/formulario-parametros.tsx", "seccion": "líneas 120-170", "util": "si" },
+      { "ruta": "apps/dashboard/app/entrar/formulario-entrar.tsx", "seccion": "línea 40 (en origin/dev)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Un hallazgo media que aparece por primera vez en la vuelta 3, sobre código de la vuelta 1, se puede descartar porque el mismo patrón ya está en dev aunque el archivo sea nuevo?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Escala de severidad", "prompt del aprobador §Descartes"],
+        "respuesta_hallada_en": "No está escrito para este caso. Lo resolví así: «ya existía en dev» cubre el patrón que la spec manda reutilizar (formulario-entrar.tsx:40). Lo que falta es transversal (no hay error.tsx) y queda nombrado para INT-1."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 8 listo en la vuelta 3: la única media abierta (formulario-parametros sin captura de un fallo de transporte) se descarta porque el patrón ya estaba en dev y la spec mandó reutilizarlo; pasa a INT-1.",
+      "sintoma": "Tres revisores reportaron el mismo hallazgo media en la vuelta 3. El código venía de la vuelta 1 y nadie lo había reportado antes.",
+      "causa_raiz": "RF-36 mandó reutilizar app/entrar/formulario-entrar.tsx, que pasa la Server Action directo a useActionState sin try/catch, y el proyecto no tiene app/error.tsx.",
+      "solucion": "Se descarta con razón en 06-aprobacion.json. La deuda queda nombrada para INT-1 (los cuatro clientes de mutación atrapan la excepción) y para una tarea propia (formulario-entrar y app/error.tsx).",
+      "prevencion": "Redactor-spec: cuando una spec manda reutilizar un patrón de Server Action con useActionState, el criterio de error incluye el rechazo de la llamada en el navegador, no solo el estado de error que devuelve la acción.",
+      "firma": "spec/patron-reutilizado-sin-captura-de-transporte",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/formulario-parametros.tsx", "linea": 134 },
+        { "ruta": "apps/dashboard/app/entrar/formulario-entrar.tsx", "linea": 40 },
+        { "comando": "git ls-files apps/dashboard/app | grep -E '(error|global-error)\\.tsx$'", "extracto": "(sin salida)" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'useActionState(' apps/dashboard/components apps/dashboard/app -r: cada llamada recibe una función con try/catch o una acción ya envuelta.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "En React 19, si una Server Action pasada directo a useActionState se rechaza en el transporte, el error sube al límite de errores; el try/catch del servidor no lo ve.",
+      "sintoma": "Sin app/error.tsx, el usuario vería la pantalla genérica de Next en inglés en vez del mensaje canónico.",
+      "causa_raiz": "El try/catch de la Server Action corre en el servidor, y la promesa que rechaza en el cliente no pasa por él.",
+      "solucion": "Envolver la acción en el cliente: useActionState(async (previo, datos) => { try { return await accion(previo, datos) } catch { return { estado: 'error', mensaje: MENSAJE_ERROR } } }, inicial).",
+      "prevencion": "Constructor y revisores: todo useActionState que recibe una Server Action la envuelve con try/catch del lado del cliente. Hay que revisarlo desde la vuelta 1, no solo los hermanos que tocó la vuelta en curso.",
+      "firma": "ui/useactionstate-sin-captura-de-transporte",
+      "alcance": "plataforma:react",
+      "reglas_relacionadas": ["RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/formulario-cierre.tsx", "linea": 119 },
+        { "ruta": "apps/dashboard/components/radar/formulario-parametros.tsx", "linea": 134 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test del componente con la acción mockeada que rechaza: aparece role=alert con el mensaje canónico.",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

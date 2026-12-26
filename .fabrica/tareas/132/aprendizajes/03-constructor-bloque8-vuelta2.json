@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T09:00:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · Vueltas · Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": "supabase/migrations/0022_radar_parametros.sql", "seccion": "parametros_una_vigente", "util": "si" },
+      { "ruta": "supabase/tests/0020_radar_riesgo_abierto.test.sql", "seccion": "líneas 86 y 95", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque7-vuelta2.json", "seccion": "deno.lock", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo corro pgTAP en la nube sin Docker para verificar un pendiente?",
+        "donde_busco": [".fabrica/tareas/132/03-construccion.md", "docs/brain/supabase.md"],
+        "respuesta_hallada_en": "Postgres 16 del sistema (initdb como usuario postgres) + stubs de auth/storage/realtime/vault/net/cron y un pgTAP mínimo, armados en el scratchpad; la vuelta 1 no dejó el arnés"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el arreglo de 0013 copió el patrón que ya usaba 0020 (apagar la vigente antes del escenario y devolverla después), sin tocar ninguna aserción.",
+      "firma": "tests/pgtap-una-vigente-por-escenario",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "ruta": "supabase/tests/0013_radar_decidir_senal.test.sql", "extracto": "update public.parametros set vigente = false where vigente;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un índice único parcial nuevo (a lo sumo una fila vigente) rompe los pgTAP viejos que insertan una segunda fila vigente: al crearlo, buscar con grep todos los insert de esa tabla en supabase/tests/.",
+      "sintoma": "0013 se cortaba con 23505 parametros_una_vigente en la línea 260 y abortaba la transacción del archivo.",
+      "causa_raiz": "La restricción nueva de 0022 invalida un dato de escenario de un test de otro bloque.",
+      "solucion": "Apagar la vigente antes del escenario y devolverla después del delete.",
+      "prevencion": "Al agregar una restricción, grep de los insert de la tabla en supabase/tests/ y en supabase/seed.sql.",
+      "firma": "tests/restriccion-nueva-rompe-pgtap-viejo",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0022_radar_parametros.sql", "extracto": "create unique index parametros_una_vigente on public.parametros (vigente) where vigente;" }
+      ],
+      "destino_sugerido": "docs/brain/supabase.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "En el arnés pgTAP con stubs, un «grant execute on all functions in schema public to public» da falsos rojos en las pruebas de permisos: dar el grant solo a las funciones del pgTAP mínimo.",
+      "firma": "tests/arnes-pgtap-grants-acotados",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "0013 → 65/65 ok" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:postgres"
+    }
+  ]
+}

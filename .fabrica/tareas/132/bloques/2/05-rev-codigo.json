@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.test.ts",
+      "linea": 40,
+      "detalle": "Los arreglos de la vuelta 2 no tienen prueba de regresión. `COMBO.params` sigue siendo el params.yaml entero, así que si `paramsE5` volviera a leer solo `combinaciones.params` los tests seguirían en verde. Tampoco hay caso para `activo_incompleto` ni `aviso_no_encolado`. Es un test del candado y el constructor no lo puede tocar (lo dejó anotado y lo cubrió con un humo fuera del repo).",
+      "sugerencia": "No pide otra vuelta del constructor. En las pruebas de INT-1 (etapa 2), sumar un caso con `combinaciones.params = { ventana_velas: { '1d': 252, '4h': 1512 } }` que espere señal `nueva` con entrada 2002, uno con `margen_pct` nulo (`activo_incompleto`) y uno con fallo en `notificaciones` (`aviso_no_encolado`)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 193,
+      "detalle": "Para INT-1 y RF-36: hoy nada escribe `parametros` (ni migración, ni seed, ni `subir`), así que todo aviso real con señal termina en `sin_parametros`. Además `entrada`, `stop` y `objetivo` salen ahora de `parametros` vigente y la señal guarda el `params_hash` de la combinación, sin comprobar que sean los mismos valores que se backtestearon (Spec §1.5 regla 2).",
+      "sugerencia": "Sin cambio en este bloque. Llevar a «Pendientes» del PR: la primera versión de `parametros` debe tener la forma de params.yaml (la spec de RF-36 §8 ya pregunta de dónde sale), y en INT-1 decidir si se compara con lo pre-registrado."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 335,
+      "detalle": "`notificaciones` no tiene UNIQUE: si un insert se guarda en la base pero la respuesta se pierde, el reintento encola el mismo aviso otra vez y Sergio puede recibirlo repetido (como mucho 3 veces por canal).",
+      "sugerencia": "Aceptable en este bloque (es preferible repetido a perdido). Para RF-29, que `RD-notificar` descarte repetidos por `payload.senal_id` + `canal`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 61,
+      "detalle": "Sigue de la vuelta 1: `usdjpy` es `forex` y por eso su costo queda en `pips`, pero en instruments.yaml es `pt`. El costo no entra en la detección. La tabla de clase y tope es además una segunda fuente de instruments.yaml (FA-05).",
+      "sugerencia": "Que INT-1 corrija la unidad y compare clase y tope contra instruments.yaml (ya anotado en 03-construccion)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/config.toml",
+      "linea": 402,
+      "detalle": "Sigue de la vuelta 1: no hay `[functions.detectar]`, así que la plataforma le exige JWT. Con una clave `sb_secret_…` en Vault el pedido del trigger se rechazaría. Además, con la 401 nueva la clave de Vault tiene que ser la misma que `SUPABASE_SERVICE_ROLE_KEY` del runtime, y si no calza `detectar` no deja ninguna fila en `jobs_runs`.",
+      "sugerencia": "Dejarlo en «Pendientes» del PR con la medición en `iapro-dev` (una fila de prueba en `eventos_webhook` debe dejar `jobs_runs` con `job = 'detectar'`). Lo cierra INT-1 o RF-37."
+    }
+  ]
+}
