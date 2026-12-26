@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T12:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril y §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Bloques y Dudas 9", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "NO y §8 (parametros, emergencia)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-25.md", "seccion": "NO y S5", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-27.md", "seccion": "S10 numeración", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-36, §4.3, §6.3, §8.3, RN-43", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.2–§4.5, §5.7 RN-43, §6.3, §6.4, §8.1, §8.3", "util": "si" },
+      { "ruta": "supabase/migrations/0006_combinaciones.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0011_prueba_agrupada_y_rejuicio.sql", "seccion": "refirmar_preregistro (vigente = false)", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "seccion": "numeración correlativa", "util": "si" },
+      { "ruta": "apps/dashboard/app/entrar/formulario-entrar.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/app/entrar/acciones.ts", "util": "si" },
+      { "ruta": "apps/dashboard/lib/backtest/preregistro.ts", "util": "si" },
+      { "ruta": "apps/dashboard/lib/supabase/servidor.ts", "util": "si" },
+      { "ruta": "apps/dashboard/package.json", "seccion": "sin @base-ui/react", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde se guarda que una versión de parametros fue de emergencia?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md §6.3 y §6.4", ".fabrica/tareas/132/01-spec-RF-20.md"],
+        "respuesta_hallada_en": "En ningún lado: §6.3 no tiene la columna; §6.4 solo trae el argumento emergencia. La spec supone una columna nueva (S2, P2)."
+      },
+      {
+        "pregunta": "¿«Mismo mes» se mide en UTC o en hora de Chile?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md §4.3 RF-36, §6.3, §6.4, RNF-07"],
+        "respuesta_hallada_en": "No se dice; la spec supone mes UTC (S4, P1)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §6.3 exige «una por mes salvo emergencia con motivo» para parametros pero no lista una columna emergencia; §6.4 solo la trae como argumento de la RPC.",
+      "firma": "spec/parametros-emergencia-sin-columna",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 701, "extracto": "`version serial`, `contenido jsonb`, `motivo`, `vigente bool`, `creado_en`, `creado_por` | … una por mes salvo `emergencia` con motivo (RN-43)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 725, "extracto": "nueva_version_parametros(contenido, motivo, emergencia) | → parametros | Una por mes salvo emergencia" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-36", "RF-20"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-36 dice «dos cambios en el mismo mes» sin zona horaria (UTC o Chile) ni texto para Sergio cuando la base rechaza con una_vez_al_mes.",
+      "firma": "spec/una-vez-al-mes-zona-y-texto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 375, "extracto": "Dos cambios en el mismo mes → error `una_vez_al_mes` salvo bandera de emergencia con motivo" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-36", "RNF-07"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §1.5 regla 9 dice «nunca después de una pérdida» para cambiar parámetros, sin regla ejecutable ni criterio en RF-36; y no dice de dónde sale la primera versión de parametros que RF-23 y RF-25 necesitan vigente.",
+      "firma": "spec/parametros-perdida-y-primera-version",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 112, "extracto": "se cambian una vez al mes con el informe, nunca después de una pérdida." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-36", "RF-23", "RF-25"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, el número NNNN de una migración del bloque 8 depende de cuántas migraciones dejaron los bloques 1–7 (supabase-validar.mjs no admite huecos): se deja un supuesto con el precedente y el constructor usa el correlativo libre.",
+      "firma": "factory/tanda-numeracion-migraciones",
+      "evidencia": [
+        { "ruta": "scripts/producto/supabase-validar.mjs", "linea": 42, "extracto": "numeración no correlativa: se esperaba" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-27.md", "linea": 508, "extracto": "S10 · Número `0020`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": false
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "b188868876f7a94e00b6e91bf3ca1d9de512721e",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ok (FA-138, en la nube antes de medir)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en apps/dashboard y packages/backtest" },
+    { "nombre": "lint", "ok": true, "resumen": "ok: 0 errores ni avisos de lint en el log" },
+    { "nombre": "test", "ok": true, "resumen": "dashboard 140/140; backtest 444 pasan y 1 omitido de 445; scripts 52/52" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1074 pruebas: 1047 pasan, 0 fallan (1074 ok en el log), 27 omitidas" },
+    { "nombre": "deno:check", "ok": true, "resumen": "ok: sin errores de deno check" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (38), de tamaño de agentes y referencias: no cuentan" },
+    { "nombre": "spec:check", "ok": true, "resumen": "149 archivos revisados · 0 errores · 1 aviso" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "ok, sin errores" },
+    { "nombre": "build", "ok": true, "resumen": "apps/dashboard build: Compiled successfully; rutas generadas (app) sin error" }
+  ],
+  "fecha": "2026-12-25T09:38:28Z"
+}

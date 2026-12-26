@@ -1,0 +1,200 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T15:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo, §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/01-spec-INT-1.md", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.1-§4.5, §6.1-§6.4, §7.2, §8.3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "C1-C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-21.md", "seccion": "§3, §4, S1-S9, P1-P3, C15-C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-22.md", "seccion": "C1-C8", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "seccion": "C13-C21, S1-S10, P1-P10", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "seccion": "§4, C14-C18, S2, P5", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-25.md", "seccion": "C1-C14, S2-S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-26.md", "seccion": "C1-C16, S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-27.md", "seccion": "§4, C18-C22, S1-S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-29.md", "seccion": "§3, §4, C4-C17, P2-P6", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-30.md", "seccion": "§3 NO, §4, S1-S9, P1-P5", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-32.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-33.md", "seccion": "§3, §4, S9-S11, P1-P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-34.md", "seccion": "§3, §4, C1-C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-35.md", "seccion": "§4, C1-C16, S1, P2-P5", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-36.md", "seccion": "§3 NO, §4, C14-C20, P4", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-37.md", "seccion": "§4, C9-C10, P3-P4", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-38.md", "seccion": "§3, §4, P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-39.md", "seccion": "S2, P1", "util": "parcial" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
+      { "ruta": "apps/dashboard/lib/supabase/servidor.ts", "util": "si" },
+      { "ruta": "apps/dashboard/app/auth/confirmar/route.ts", "util": "si" },
+      { "ruta": "package.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿De dónde sale eventos_webhook.alert_name y cómo sabe detectar la estrategia y el timeframe de un aviso?",
+        "donde_busco": ["Spec §4.3 RF-21 y RF-30", "Spec §6.3", "Spec §7.2", "01-spec-RF-21.md S1", "01-spec-RF-23.md S2"]
+      },
+      {
+        "pregunta": "¿Quién carga activos.instrumento_vivo con el símbolo de TradingView?",
+        "donde_busco": ["Spec §6.2", "packages/backtest/config/instruments.yaml", "supabase/migrations/0002_backtest.sql", "specs RF-20 a RF-39"]
+      },
+      {
+        "pregunta": "¿Quién pasa una señal a notificada?",
+        "donde_busco": ["Spec §4.2 Flujo B", "Spec §6.3 senales", "01-spec-RF-27.md", "01-spec-RF-29.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-int1-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Ninguna fila de activos ni instruments.yaml trae instrumento_vivo y nadie lo carga: en vivo detectar no reconoce el aviso, el guardián no halla velas y el gráfico no se pinta.",
+      "causa_raiz": "La Spec §6.2 nombra la columna y dice que activos es espejo de instruments.yaml, que no la tiene; ninguna RF de §4.3 la llena.",
+      "solucion": "INT-1 P1 pregunta los símbolos a Sergio; los tests usan XAUUSD inventado.",
+      "firma": "spec/instrumento-vivo-sin-dueno",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 691, "extracto": "activos ... instrumento_vivo ... Espejo de instruments.yaml" },
+        { "ruta": "supabase/migrations/0002_backtest.sql", "linea": 22, "extracto": "instrumento_vivo text," }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-24", "RF-32", "RF-33"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "select id, instrumento_vivo from activos where instrumento_vivo is null",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-int1-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El JSON del Pine no trae estrategia ni timeframe y TradingView no manda el nombre de la alerta: ingest guarda alert_name = s y detectar espera e5_xauusd_1d. INT-1 supone que la combinación sale del activo (una alerta por activo, §7.2).",
+      "causa_raiz": "La Spec pone alert_name en el UNIQUE de eventos_webhook sin decir su origen.",
+      "solucion": "S2 y P2 de INT-1; cambio mínimo en procesar.ts sin tocar los tests de RF-23.",
+      "firma": "spec/alert-name-sin-origen",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 705, "extracto": "UNIQUE (alert_name, symbol, bar_time)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 756, "extracto": "Una alerta de estrategia por activo aprobado" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-23", "RF-30"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "INT-1 C1 y C3 en supabase/functions/_integracion/flujo-senal.test.ts",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-int1-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "hi y lo del aviso son el tramo de la ruptura en una vela con señal (RF-30 S1), pero el guardián los lee como máximo y mínimo de la vela (RF-24 S2).",
+      "causa_raiz": "RF-30 nombra hi y lo sin definirlos.",
+      "solucion": "INT-1 P3; no se construye nada.",
+      "firma": "spec/hi-lo-del-aviso-sin-definir",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 369, "extracto": "JSON con str.format() (v, s, sym, t, c, ema20, ema50, ema200, rsi14, atr14, hi, lo, k)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RF-30", "RN-32"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-int1-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El estado notificada de senales no lo asigna ninguna RF; el magic link lleva siempre a /backtest y no hay enlace a /radar.",
+      "causa_raiz": "Spec §6.3 nombra el estado sin dueño; §4.4 dice «entrada con magic link» para IF-02 sin destino.",
+      "solucion": "INT-1 P4 y P5.",
+      "firma": "spec/notificada-y-entrada-radar-sin-dueno",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 706, "extracto": "estado {nueva, notificada, ejecutada, ignorada, rechazada, vencida, cancelada}" },
+        { "ruta": "apps/dashboard/app/auth/confirmar/route.ts", "linea": 20, "extracto": "return NextResponse.redirect(new URL('/backtest', url.origin))" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "RF-32"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-int1-05",
+      "tipo": "leccion",
+      "resumen": "En una tanda, un criterio «el diff no toca X» de la spec de una RF falla en el diff de la tanda entera cuando otro bloque toca X (RF-32 C21 contra RF-37; RF-34 C17 contra RF-32, RF-35, RF-36 y RF-37).",
+      "causa_raiz": "Cada redactor de RF mira solo su §4; el auditor mide contra origin/dev con todos los bloques juntos.",
+      "solucion": "INT-1 lo deja en §6 y P6 para reescribir esas dos specs en la fase specs.",
+      "firma": "tanda/criterio-diff-negativo-choca-con-hermanas",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-32.md", "linea": 354, "extracto": "git diff --name-only origin/dev...HEAD -- 'apps/dashboard/package.json' 'pnpm-lock.yaml'" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-37.md", "linea": 141, "extracto": "apps/dashboard/package.json | modificar" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-041", "DF-043"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Cruzar las rutas de cada «git diff … no imprime nada» de las specs de una tanda con la unión de sus §4",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-int1-06",
+      "tipo": "leccion",
+      "resumen": "Specs hermanas del mismo bloque eligen el mismo número de migración (RF-33 y RF-35: 0021), crean el mismo archivo con APIs distintas (grafico-tradingview: configuracionGrafico y configGrafico) y la misma función (horaDeNuevaYork).",
+      "causa_raiz": "La fase «solo specs» no cruza las tablas «Archivos a tocar» entre RF.",
+      "solucion": "INT-1 C7 y C15 lo verifican; el estado podría avisar las rutas repetidas al componer el bloque.",
+      "firma": "tanda/archivos-repetidos-entre-specs-hermanas",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-33.md", "linea": 153, "extracto": "supabase/migrations/0021_radar_riesgo_abierto.sql" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-35.md", "linea": 107, "extracto": "supabase/migrations/0021_radar_sistema.sql" }
+      ],
+      "destino_sugerido": "check_ci",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-041"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de las rutas de §4 de todas las 01-spec-*.md de la tanda y uniq -d",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-int1-07",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene Bash: los grep y comandos de C7, C8, C15 y C16 no se corrieron antes de escribirlos.",
+      "causa_raiz": "El agente corre solo con Read, Grep, Glob y Write; la skill spec-factory pide correr cada comando de un criterio.",
+      "solucion": "S7 de la spec lo avisa al auditor.",
+      "firma": "factory/redactor-sin-bash-para-verificar-criterios",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-int1-08",
+      "tipo": "leccion",
+      "resumen": "El validador de la spec rechaza todo «grep -r» de un criterio sin --exclude-dir=.fabrica, aunque las carpetas que recorre estén fuera de .fabrica (C7 recorría solo apps/dashboard/...).",
+      "causa_raiz": "La regla FA-137 mira la forma del comando (recursivo sin exclusión) y no las rutas; la skill spec-factory solo pide ':(exclude).fabrica' para git diff y no nombra el caso grep -r.",
+      "solucion": "Se agregó --exclude-dir=.fabrica a los dos grep -r de C7 y C8 y una convención en §5 que lo exige para toda búsqueda recursiva.",
+      "firma": "factory/grep-recursivo-sin-exclude-fabrica",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec-INT-1.md", "extracto": "grep -rlE \"grafico-tradingview\" apps/dashboard/app/radar apps/dashboard/components/radar --exclude-dir=.fabrica" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-137"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "La skill spec-factory §Criterios nombra el caso grep -r junto al de git diff",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

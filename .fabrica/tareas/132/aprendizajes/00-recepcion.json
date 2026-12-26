@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-24T23:50:00Z",
+  "paso": "recepcion",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Reglas del proyecto y Cosas que no debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/issue.md", "seccion": "Cuerpo", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas §4, §4.3, §4.5, §8.3, RF-20…RF-39, RN-43, D-02, D-12, D-13", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§3.6 · §4.1–§4.5 · §8.3 · §15 D-12 y D-13", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Candado por agente", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Decisiones de producto y Regla D", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Cómo se escribe y Proyectos y ambientes", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "seccion": "Solo transporta y avisa", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Paquetes e Innegociables de interfaz", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-02", "util": "parcial" },
+      { "ruta": "docs/CLAUDE.md", "seccion": "completo", "util": "no" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "items y alcance", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde está el ADR o la regla que dice qué hace la tanda con las RF sin fixtures generados en la nube?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/README.md", "docs/brain/decisiones/README.md"],
+        "respuesta_hallada_en": "Spec §11 RT-12 y skill fabrica §Dónde se compila"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El pedido dice «sin v0 (D-12)» y la Spec §8.4 aún ordena v0 para IF-02; manda el supuesto de D-12.",
+      "firma": "spec/d-12-v0-vs-directo",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 1165, "extracto": "Supuesto vigente desde la v1.2.9: la fábrica la construye directo" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["D-12"],
+      "fuga": false
+    }
+  ]
+}

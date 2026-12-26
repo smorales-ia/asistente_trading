@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T10:30:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "seccion": "tanda.bloques e historial", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "INT-1 §3, §4, §5 C14-C16", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/4/06-aprobacion.json", "util": "si" },
+      { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "seccion": "líneas 213-280 y 336-345", "util": "si" },
+      { "ruta": "supabase/migrations/0019_radar_redactar.sql", "seccion": "línea 174", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "ZONAS, ES_TEST", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Por tercera vez en la tanda un pgTAP de un bloque cerrado (0012) se rompe con una migración posterior (0019 siembra una fila de prompts) y el gate de la nube no lo ve.",
+      "sintoma": "Gate ok: true, pero el humo local del constructor da 3 fallos de 1241 en 0012: el dueño y el lector ven 2 filas en prompts y C12 da falso. El job pgtap del PR saldría rojo.",
+      "causa_raiz": "El gate en la nube no corre pgTAP (sin Docker). El constructor del bloque 7 probó su archivo pgTAP, no la carpeta entera, así que una semilla nueva rompió los conteos absolutos de RF-20 C10/C12. Pasó igual en los bloques 4 (jobs_runs) y 8 (parametros vigente).",
+      "solucion": "El constructor acota los tres conteos de prompts a la fila del propio test (por id), sin tocar aserciones ni la migración.",
+      "prevencion": "Cuando un bloque agrega una migración con semilla, trigger o restricción, el constructor corre en su humo todos los pgTAP de supabase/tests juntos, no solo el suyo. Además, un pgTAP de conteo filtra por los ids que inserta, nunca count(*) de la tabla entera.",
+      "firma": "tests/pgtap-conteo-absoluto-roto-por-semilla-posterior",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-20", "RF-27"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "linea": 244 },
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "linea": 343 },
+        { "ruta": "supabase/migrations/0019_radar_redactar.sql", "linea": 174 },
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "Mi humo con las 22 migraciones y los 24 archivos da Files=24, Tests=1241: solo fallan esos 3." }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Humo de Postgres con todas las migraciones y todos los pgTAP (pnpm supabase test db) con 0 fallos; en el PR, el job pgtap en verde.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "hallazgo_auditor",
+      "resumen": "CE1 de la tanda falla por seis archivos de bloques anteriores que ninguna §4 nombra. No lo arregla el constructor: hay que ampliar la §4 de INT-1 antes de la auditoría.",
+      "sintoma": "alcance.mjs verificar 132 → CE1 FALLA: apps/dashboard/app/backtest/integracion.test.tsx, supabase/functions/guardian/deno.json, 0019/0020 migraciones y sus pgTAP.",
+      "causa_raiz": "Bloques 4, 7 y 8 aceptaron desvíos fuera de su §4 con la promesa de que INT-1 los sumaría a su §4. La spec de INT-1 no los sumó.",
+      "solucion": "El director o el redactor amplían la §4 de 01-spec-INT-1.md con esos seis archivos antes de la auditoría ciega.",
+      "prevencion": "Cuando un aprobador acepta un desvío fuera de §4 diciendo que lo cerrará INT-1, eso queda anotado en tanda.md y el redactor de INT-1 lo lee.",
+      "firma": "factory/tanda-desvio-fuera-de-alcance-sin-cerrar",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 132", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 22 specs de la tanda): apps/dashboard/app/backtest/integracion.test.tsx, supabase/functions/guardian/deno.json, supabase/migrations/0019_radar_redactar.sql, supabase/migrations/0020_radar_riesgo_abierto.sql, supabase/tests/0019_radar_redactar.test.sql, supabase/tests/0020_radar_riesgo_abierto.test.sql" },
+        { "ruta": ".fabrica/tareas/132/bloques/4/06-aprobacion.json" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 132 → CE1 OK antes de la etapa 8.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

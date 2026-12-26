@@ -1,0 +1,124 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T23:59:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Requisitos, Bloques y Riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-22, §2.3, §4.2, §4.3, §6.x, §10, §11", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§2.3 DE-04/DE-05 · §4.2–§4.5 · §6.1–§6.4 · §10 · §11", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "Qué vive dónde y Cómo llega una migración", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "seccion": "numeración correlativa y SECRETOS", "util": "si" },
+      { "ruta": "supabase/migrations/0001_base.sql", "util": "si" },
+      { "ruta": "supabase/tests/0011_prueba_agrupada_y_rejuicio.test.sql", "util": "si" },
+      { "ruta": "supabase/config.toml", "util": "parcial" },
+      { "ruta": "supabase/seed.sql", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "seccion": "S6 numeración de migraciones en tanda", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué pasa con la inserción en eventos_webhook si el trigger no puede lanzar detectar (Vault incompleto o error de pg_net)?",
+        "donde_busco": ["Spec §4.3 RF-22", "Spec §6.3", "Spec §6.4", "docs/brain/supabase.md"],
+        "respuesta_hallada_en": "No está; se dedujo de DE-05, RT-05 y Flujo E (supuesto S5 de la spec)"
+      },
+      {
+        "pregunta": "¿Qué número de migración le toca a una RF de un bloque posterior si los bloques anteriores aún no tienen spec?",
+        "donde_busco": [".claude/skills/spec-factory/SKILL.md", ".claude/skills/fabrica/referencia.md", "docs/brain/supabase.md"],
+        "respuesta_hallada_en": ".fabrica/tareas/7/01-spec-RF-18.md S6 (precedente: número esperado + correlativo al construir)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-22 no dice si un fallo al lanzar detectar revierte la inserción del webhook; la spec asume que no (S5) y deja error en jobs_runs.",
+      "firma": "spec/rf-22-fallo-al-encolar",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 361, "extracto": "Trigger after insert en eventos_webhook que llama a detectar por pg_net con URL y clave desde Vault" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 170, "extracto": "DE-05 · ingest valida secreto e IP, inserta en eventos_webhook, responde 200 en < 300 ms" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pgTAP C5 de 01-spec-RF-22.md: sin service_role_key en Vault la inserción vive y jobs_runs queda en error",
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-22"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda con varias migraciones, el número de cada una depende de bloques sin spec: se fija el esperado y el constructor usa el correlativo.",
+      "firma": "spec/numeracion-migraciones-tanda",
+      "evidencia": [
+        { "ruta": "scripts/producto/supabase-validar.mjs", "linea": 42, "extracto": "numeración no correlativa: se esperaba ..." },
+        { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "linea": 166, "extracto": "S6 · Numeración: ... si al construir el bloque 8 el siguiente libre es otro, el constructor usa el correlativo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "La recepción lista supabase-deploy.yml como «a crear» para RF-39, pero el workflow ya existe en .github/workflows/.",
+      "firma": "factory/recepcion-premisa-archivo-existente",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/00-recepcion.md", "linea": 77, "extracto": "`.github/workflows/supabase-deploy.yml` | a crear | RF-39" },
+        { "ruta": ".github/workflows/supabase-deploy.yml", "linea": 1, "extracto": "supabase-deploy · lleva el esquema de supabase/ a cada proyecto de Supabase (Spec RF-39 · §12.4 · ADR-004)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test -f .github/workflows/supabase-deploy.yml antes de marcar «a crear»",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": true,
+      "reglas_relacionadas": []
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "El comentario de supabase/seed.sql dice que la semilla corre en dev y qa; qa está retirado (ADR-004).",
+      "firma": "brain/seed-menciona-qa",
+      "evidencia": [
+        { "ruta": "supabase/seed.sql", "linea": 1, "extracto": "la corre `supabase db reset` en la base local y la misma CLI en dev y qa" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"dev y qa\" supabase/seed.sql",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-004"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene Bash: los grep y comandos de «Verifica» (C8) no se pudieron correr antes de escribirlos, como pide FA-16.",
+      "firma": "factory/redactor-sin-shell-fa-16",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo: un criterio es código y tiene bugs (FA-16)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/redactor-spec.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": false
+    }
+  ]
+}

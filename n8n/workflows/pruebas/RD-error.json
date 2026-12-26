@@ -1,0 +1,71 @@
+{
+  "name": "RD-error",
+  "id": "RDerror000000001",
+  "active": false,
+  "nodes": [
+    {
+      "id": "0a1f0005-0000-4000-8000-000000000001",
+      "name": "Error de un workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [240,0],
+      "parameters": {}
+    },
+    {
+      "id": "0a1f0005-0000-4000-8000-000000000002",
+      "name": "Armar error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480,0],
+      "parameters": {
+        "jsCode": "// <rd-puro>\n/** `{ job, push }` desde el ítem del Error Trigger de n8n (con `execution` o, si falló el disparador, con `trigger`). */\nfunction armarError(item) {\n  const ejecucion = (item && item.execution) || null\n  const workflow = (item && item.workflow && item.workflow.name) || 'workflow sin nombre'\n  const nodo = (ejecucion && typeof ejecucion.lastNodeExecuted === 'string' && ejecucion.lastNodeExecuted) || null\n  const ejecucionId = ejecucion && ejecucion.id !== undefined && ejecucion.id !== null ? String(ejecucion.id) : null\n  return {\n    job: { job: 'RD-error', estado: 'error', detalle: { workflow, nodo, ejecucion_id: ejecucionId } },\n    push: {\n      title: `🔴 SISTEMA · ${workflow} con error`,\n      message:\n        nodo === null\n          ? `El disparador de ${workflow} falló · Revisa n8n y el dashboard del radar`\n          : `${workflow} falló en el nodo «${nodo}» · Revisa n8n y el dashboard del radar`,\n      priority: 2,\n      retry: 60,\n      expire: 7200,\n    },\n  }\n}\n// </rd-puro>\n\nreturn [{ json: armarError($input.first().json) }]"
+      }
+    },
+    {
+      "id": "0a1f0005-0000-4000-8000-000000000003",
+      "name": "Pushover emergency",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720,0],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.pushover.net/1/messages.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.push) }}",
+        "options": {"timeout":30000}
+      },
+      "credentials": {"httpCustomAuth":{"name":"RD-pushover"}}
+    },
+    {
+      "id": "0a1f0005-0000-4000-8000-000000000004",
+      "name": "Jobs · error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960,0],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/jobs_runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {"parameters":[{"name":"Prefer","value":"return=minimal"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ...$('Armar error').first().json.job, inicio: $now.toUTC().toISO(), fin: $now.toUTC().toISO() }) }}",
+        "options": {"timeout":30000}
+      },
+      "credentials": {"httpCustomAuth":{"name":"RD-supabase-service"}}
+    }
+  ],
+  "connections": {
+    "Error de un workflow": {"main":[[{"node":"Armar error","type":"main","index":0}]]},
+    "Armar error": {"main":[[{"node":"Pushover emergency","type":"main","index":0}]]},
+    "Pushover emergency": {"main":[[{"node":"Jobs · error","type":"main","index":0}]]}
+  },
+  "settings": {"executionOrder":"v1","timezone":"America/Santiago"}
+}

@@ -1,0 +1,341 @@
+{
+  "name": "RD-informe",
+  "id": "RDinforme0000001",
+  "active": false,
+  "nodes": [
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000001",
+      "name": "Día 1 a las 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240,0],
+      "parameters": {"rule":{"interval":[{"field":"cronExpression","expression":"0 7 1 * *"}]}}
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000002",
+      "name": "Jobs · inicio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480,0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/jobs_runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {"parameters":[{"name":"Prefer","value":"return=representation"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ job: 'RD-informe', inicio: $now.toUTC().toISO() }) }}",
+        "options": {"timeout":30000}
+      },
+      "credentials": {"httpCustomAuth":{"name":"RD-supabase-service"}}
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000003",
+      "name": "Mes anterior",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720,0],
+      "parameters": {
+        "jsCode": "// <rd-puro>\nconst MODELO_INFORME = 'claude-sonnet-5-5'\nconst MAX_TOKENS_INFORME = 4096\n\n/** `AAAA-MM` del mes anterior al de `ahora` (UTC). */\nfunction mesAnterior(ahora) {\n  const f = new Date(ahora)\n  const previo = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() - 1, 1))\n  return `${previo.getUTCFullYear()}-${String(previo.getUTCMonth() + 1).padStart(2, '0')}`\n}\n\n/** Cuerpo de `POST /v1/messages/batches`: un pedido con las filas de `metricas_mensuales` como único mensaje. */\nfunction armarLote(filas, { system, mes }) {\n  return {\n    requests: [\n      {\n        custom_id: `informe-${mes}`,\n        params: {\n          model: MODELO_INFORME,\n          max_tokens: MAX_TOKENS_INFORME,\n          system,\n          messages: [{ role: 'user', content: JSON.stringify(filas) }],\n        },\n      },\n    ],\n  }\n}\n\n/** `esperar` mientras el lote corre, `listo` cuando terminó, `error` si la respuesta no se entiende. */\nfunction estadoLote(respuesta) {\n  const estado = respuesta && respuesta.processing_status\n  if (estado === 'ended') return 'listo'\n  if (estado === 'in_progress' || estado === 'canceling') return 'esperar'\n  return 'error'\n}\n\n/** Texto del resultado `succeeded` con ese `custom_id` en el JSONL del lote, o `null`. Nunca lanza. */\nfunction leerResultado(jsonl, customId) {\n  for (const linea of String(jsonl ?? '').split(/\\r?\\n/)) {\n    if (linea.trim() === '') continue\n    let r\n    try {\n      r = JSON.parse(linea)\n    } catch {\n      continue\n    }\n    if (!r || r.custom_id !== customId) continue\n    if (!r.result || r.result.type !== 'succeeded') return null\n    const contenido = (r.result.message && r.result.message.content) || []\n    const textos = contenido.filter((c) => c && c.type === 'text' && typeof c.text === 'string').map((c) => c.text)\n    return textos.length ? textos.join('\\n') : null\n  }\n  return null\n}\n\n/** Ruta del informe en Storage (bucket `informes`, spec RF-31 S6). */\nfunction rutaInforme(mes) {\n  return `informes/${mes}.md`\n}\n\n/** Fila `informe` de `notificaciones`, también sin narrativa. */\nfunction armarNotificacionInforme({ mes, filas, narrativa }) {\n  return {\n    tipo: 'informe',\n    prioridad: 'normal',\n    canal: 'email',\n    payload: { mes, narrativa: narrativa ?? null, metricas: filas, informe_ruta: rutaInforme(mes) },\n  }\n}\n// </rd-puro>\n\nreturn [{ json: { mes: mesAnterior($now.toUTC().toISO()) } }]"
+      }
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000004",
+      "name": "Leer métricas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960,0],
+      "alwaysOutputData": true,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/metricas_mensuales?select=*&mes=eq.{{ $json.mes }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {"timeout":30000}
+      },
+      "credentials": {"httpCustomAuth":{"name":"RD-supabase-service"}}
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000005",
+      "name": "Leer instrucciones",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200,0],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/prompts?select=system&nombre=eq.informe_mensual&activo=is.true&order=version.desc&limit=1",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {"timeout":30000}
+      },
+      "credentials": {"httpCustomAuth":{"name":"RD-supabase-service"}}
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000006",
+      "name": "Armar lote",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1440,0],
+      "parameters": {
+        "jsCode": "// <rd-puro>\nconst MODELO_INFORME = 'claude-sonnet-5-5'\nconst MAX_TOKENS_INFORME = 4096\n\n/** `AAAA-MM` del mes anterior al de `ahora` (UTC). */\nfunction mesAnterior(ahora) {\n  const f = new Date(ahora)\n  const previo = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() - 1, 1))\n  return `${previo.getUTCFullYear()}-${String(previo.getUTCMonth() + 1).padStart(2, '0')}`\n}\n\n/** Cuerpo de `POST /v1/messages/batches`: un pedido con las filas de `metricas_mensuales` como único mensaje. */\nfunction armarLote(filas, { system, mes }) {\n  return {\n    requests: [\n      {\n        custom_id: `informe-${mes}`,\n        params: {\n          model: MODELO_INFORME,\n          max_tokens: MAX_TOKENS_INFORME,\n          system,\n          messages: [{ role: 'user', content: JSON.stringify(filas) }],\n        },\n      },\n    ],\n  }\n}\n\n/** `esperar` mientras el lote corre, `listo` cuando terminó, `error` si la respuesta no se entiende. */\nfunction estadoLote(respuesta) {\n  const estado = respuesta && respuesta.processing_status\n  if (estado === 'ended') return 'listo'\n  if (estado === 'in_progress' || estado === 'canceling') return 'esperar'\n  return 'error'\n}\n\n/** Texto del resultado `succeeded` con ese `custom_id` en el JSONL del lote, o `null`. Nunca lanza. */\nfunction leerResultado(jsonl, customId) {\n  for (const linea of String(jsonl ?? '').split(/\\r?\\n/)) {\n    if (linea.trim() === '') continue\n    let r\n    try {\n      r = JSON.parse(linea)\n    } catch {\n      continue\n    }\n    if (!r || r.custom_id !== customId) continue\n    if (!r.result || r.result.type !== 'succeeded') return null\n    const contenido = (r.result.message && r.result.message.content) || []\n    const textos = contenido.filter((c) => c && c.type === 'text' && typeof c.text === 'string').map((c) => c.text)\n    return textos.length ? textos.join('\\n') : null\n  }\n  return null\n}\n\n/** Ruta del informe en Storage (bucket `informes`, spec RF-31 S6). */\nfunction rutaInforme(mes) {\n  return `informes/${mes}.md`\n}\n\n/** Fila `informe` de `notificaciones`, también sin narrativa. */\nfunction armarNotificacionInforme({ mes, filas, narrativa }) {\n  return {\n    tipo: 'informe',\n    prioridad: 'normal',\n    canal: 'email',\n    payload: { mes, narrativa: narrativa ?? null, metricas: filas, informe_ruta: rutaInforme(mes) },\n  }\n}\n// </rd-puro>\n\n// Al modelo solo llegan las métricas del mes (Spec §9.1); sin instrucciones o sin métricas no se llama a Claude.\nconst mes = $('Mes anterior').first().json.mes\nconst filas = $('Leer métricas').all().map((i) => i.json).filter((f) => f && Object.keys(f).length > 0)\nconst instrucciones = $('Leer instrucciones').first().json\nconst system = instrucciones && typeof instrucciones.system === 'string' ? instrucciones.system : null\nreturn [{ json: { mes, filas, lote: system && filas.length ? armarLote(filas, { system, mes }) : null } }]"
+      }
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000007",
+      "name": "¿Hay lote?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1680,0],
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive":true,"leftValue":"","typeValidation":"loose"},
+          "conditions": [
+            {
+              "id": "c0nd1c10-0000-4000-8000-000000000010",
+              "leftValue": "={{ $json.lote ? 'si' : 'no' }}",
+              "rightValue": "si",
+              "operator": {"type":"string","operation":"equals"}
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000008",
+      "name": "Crear lote en Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1920,0],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages/batches",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.lote) }}",
+        "options": {"timeout":30000}
+      },
+      "credentials": {"httpCustomAuth":{"name":"RD-claude"}}
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000009",
+      "name": "Esperar 30 min",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2160,0],
+      "webhookId": "0a1f0f0f-0000-4000-8000-000000000004",
+      "parameters": {"resume":"timeInterval","amount":30,"unit":"minutes"}
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000010",
+      "name": "Consultar lote",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2400,0],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.anthropic.com/v1/messages/batches/{{ $('Crear lote en Claude').first().json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {"timeout":30000}
+      },
+      "credentials": {"httpCustomAuth":{"name":"RD-claude"}}
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000011",
+      "name": "Estado del lote",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2640,0],
+      "parameters": {
+        "jsCode": "// <rd-puro>\nconst MODELO_INFORME = 'claude-sonnet-5-5'\nconst MAX_TOKENS_INFORME = 4096\n\n/** `AAAA-MM` del mes anterior al de `ahora` (UTC). */\nfunction mesAnterior(ahora) {\n  const f = new Date(ahora)\n  const previo = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() - 1, 1))\n  return `${previo.getUTCFullYear()}-${String(previo.getUTCMonth() + 1).padStart(2, '0')}`\n}\n\n/** Cuerpo de `POST /v1/messages/batches`: un pedido con las filas de `metricas_mensuales` como único mensaje. */\nfunction armarLote(filas, { system, mes }) {\n  return {\n    requests: [\n      {\n        custom_id: `informe-${mes}`,\n        params: {\n          model: MODELO_INFORME,\n          max_tokens: MAX_TOKENS_INFORME,\n          system,\n          messages: [{ role: 'user', content: JSON.stringify(filas) }],\n        },\n      },\n    ],\n  }\n}\n\n/** `esperar` mientras el lote corre, `listo` cuando terminó, `error` si la respuesta no se entiende. */\nfunction estadoLote(respuesta) {\n  const estado = respuesta && respuesta.processing_status\n  if (estado === 'ended') return 'listo'\n  if (estado === 'in_progress' || estado === 'canceling') return 'esperar'\n  return 'error'\n}\n\n/** Texto del resultado `succeeded` con ese `custom_id` en el JSONL del lote, o `null`. Nunca lanza. */\nfunction leerResultado(jsonl, customId) {\n  for (const linea of String(jsonl ?? '').split(/\\r?\\n/)) {\n    if (linea.trim() === '') continue\n    let r\n    try {\n      r = JSON.parse(linea)\n    } catch {\n      continue\n    }\n    if (!r || r.custom_id !== customId) continue\n    if (!r.result || r.result.type !== 'succeeded') return null\n    const contenido = (r.result.message && r.result.message.content) || []\n    const textos = contenido.filter((c) => c && c.type === 'text' && typeof c.text === 'string').map((c) => c.text)\n    return textos.length ? textos.join('\\n') : null\n  }\n  return null\n}\n\n/** Ruta del informe en Storage (bucket `informes`, spec RF-31 S6). */\nfunction rutaInforme(mes) {\n  return `informes/${mes}.md`\n}\n\n/** Fila `informe` de `notificaciones`, también sin narrativa. */\nfunction armarNotificacionInforme({ mes, filas, narrativa }) {\n  return {\n    tipo: 'informe',\n    prioridad: 'normal',\n    canal: 'email',\n    payload: { mes, narrativa: narrativa ?? null, metricas: filas, informe_ruta: rutaInforme(mes) },\n  }\n}\n// </rd-puro>\n\nconst lote = $input.first().json\nconst estado = estadoLote(lote)\nconst resultados = lote && typeof lote.results_url === 'string' ? lote.results_url : ''\nconst confiable = resultados.startsWith('https://api.anthropic.com/')\nreturn [{ json: { estado: estado === 'listo' && !confiable ? 'error' : estado, resultados } }]"
+      }
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000012",
+      "name": "¿Sigue corriendo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2880,0],
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive":true,"leftValue":"","typeValidation":"loose"},
+          "conditions": [
+            {
+              "id": "c0nd1c10-0000-4000-8000-000000000017",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "esperar",
+              "operator": {"type":"string","operation":"equals"}
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000013",
+      "name": "¿Terminó bien?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [3120,0],
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive":true,"leftValue":"","typeValidation":"loose"},
+          "conditions": [
+            {
+              "id": "c0nd1c10-0000-4000-8000-000000000014",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "listo",
+              "operator": {"type":"string","operation":"equals"}
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000014",
+      "name": "Bajar resultado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3360,0],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.resultados }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {"timeout":30000,"response":{"response":{"responseFormat":"text"}}}
+      },
+      "credentials": {"httpCustomAuth":{"name":"RD-claude"}}
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000015",
+      "name": "Armar informe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3600,0],
+      "parameters": {
+        "jsCode": "// <rd-puro>\nconst MODELO_INFORME = 'claude-sonnet-5-5'\nconst MAX_TOKENS_INFORME = 4096\n\n/** `AAAA-MM` del mes anterior al de `ahora` (UTC). */\nfunction mesAnterior(ahora) {\n  const f = new Date(ahora)\n  const previo = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() - 1, 1))\n  return `${previo.getUTCFullYear()}-${String(previo.getUTCMonth() + 1).padStart(2, '0')}`\n}\n\n/** Cuerpo de `POST /v1/messages/batches`: un pedido con las filas de `metricas_mensuales` como único mensaje. */\nfunction armarLote(filas, { system, mes }) {\n  return {\n    requests: [\n      {\n        custom_id: `informe-${mes}`,\n        params: {\n          model: MODELO_INFORME,\n          max_tokens: MAX_TOKENS_INFORME,\n          system,\n          messages: [{ role: 'user', content: JSON.stringify(filas) }],\n        },\n      },\n    ],\n  }\n}\n\n/** `esperar` mientras el lote corre, `listo` cuando terminó, `error` si la respuesta no se entiende. */\nfunction estadoLote(respuesta) {\n  const estado = respuesta && respuesta.processing_status\n  if (estado === 'ended') return 'listo'\n  if (estado === 'in_progress' || estado === 'canceling') return 'esperar'\n  return 'error'\n}\n\n/** Texto del resultado `succeeded` con ese `custom_id` en el JSONL del lote, o `null`. Nunca lanza. */\nfunction leerResultado(jsonl, customId) {\n  for (const linea of String(jsonl ?? '').split(/\\r?\\n/)) {\n    if (linea.trim() === '') continue\n    let r\n    try {\n      r = JSON.parse(linea)\n    } catch {\n      continue\n    }\n    if (!r || r.custom_id !== customId) continue\n    if (!r.result || r.result.type !== 'succeeded') return null\n    const contenido = (r.result.message && r.result.message.content) || []\n    const textos = contenido.filter((c) => c && c.type === 'text' && typeof c.text === 'string').map((c) => c.text)\n    return textos.length ? textos.join('\\n') : null\n  }\n  return null\n}\n\n/** Ruta del informe en Storage (bucket `informes`, spec RF-31 S6). */\nfunction rutaInforme(mes) {\n  return `informes/${mes}.md`\n}\n\n/** Fila `informe` de `notificaciones`, también sin narrativa. */\nfunction armarNotificacionInforme({ mes, filas, narrativa }) {\n  return {\n    tipo: 'informe',\n    prioridad: 'normal',\n    canal: 'email',\n    payload: { mes, narrativa: narrativa ?? null, metricas: filas, informe_ruta: rutaInforme(mes) },\n  }\n}\n// </rd-puro>\n\n// Si Claude falló o no hubo lote, el informe sale igual con las métricas y narrativa null (spec RF-31 S6).\nconst { mes, filas } = $('Armar lote').first().json\nlet narrativa = null\ntry {\n  const r = $('Bajar resultado').first().json\n  narrativa = leerResultado(typeof r.data === 'string' ? r.data : '', `informe-${mes}`)\n} catch {\n  narrativa = null\n}\nconst fila = armarNotificacionInforme({ mes, filas, narrativa })\nconst markdown = [\n  `# Informe mensual ${mes}`,\n  '',\n  narrativa ?? 'Sin narrativa: Claude no respondió o falta el texto de instrucciones.',\n  '',\n  '## Métricas',\n  '',\n  JSON.stringify(filas, null, 2),\n  '',\n].join('\\n')\nreturn [{ json: { fila, markdown } }]"
+      }
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000016",
+      "name": "Guardar en Storage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3840,0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/storage/v1/object/informes/{{ $json.fila.payload.mes }}.md",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {"parameters":[{"name":"x-upsert","value":"true"}]},
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/markdown",
+        "body": "={{ $json.markdown }}",
+        "options": {"timeout":30000}
+      },
+      "credentials": {"httpCustomAuth":{"name":"RD-supabase-service"}}
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000017",
+      "name": "Encolar email del informe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [4080,0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/notificaciones",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {"parameters":[{"name":"Prefer","value":"return=minimal"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Armar informe').first().json.fila) }}",
+        "options": {"timeout":30000}
+      },
+      "credentials": {"httpCustomAuth":{"name":"RD-supabase-service"}}
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000018",
+      "name": "Jobs · fin",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [4320,0],
+      "executeOnce": true,
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/jobs_runs?id=eq.{{ $('Jobs · inicio').first().json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {"parameters":[{"name":"Prefer","value":"return=minimal"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fin: $now.toUTC().toISO(), estado: 'ok', detalle: { mes: $('Armar informe').first().json.fila.payload.mes, narrativa: $('Armar informe').first().json.fila.payload.narrativa !== null } }) }}",
+        "options": {"timeout":30000}
+      },
+      "credentials": {"httpCustomAuth":{"name":"RD-supabase-service"}}
+    },
+    {
+      "id": "0a1f0004-0000-4000-8000-000000000019",
+      "name": "Ping a healthchecks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [4560,0],
+      "onError": "continueRegularOutput",
+      "parameters": {"method":"GET","url":"={{ $env.HEALTHCHECKS_PING_RD_INFORME }}","options":{"timeout":10000}}
+    }
+  ],
+  "connections": {
+    "Día 1 a las 07:00": {"main":[[{"node":"Jobs · inicio","type":"main","index":0}]]},
+    "Jobs · inicio": {"main":[[{"node":"Mes anterior","type":"main","index":0}]]},
+    "Mes anterior": {"main":[[{"node":"Leer métricas","type":"main","index":0}]]},
+    "Leer métricas": {"main":[[{"node":"Leer instrucciones","type":"main","index":0}]]},
+    "Leer instrucciones": {"main":[[{"node":"Armar lote","type":"main","index":0}]]},
+    "Armar lote": {"main":[[{"node":"¿Hay lote?","type":"main","index":0}]]},
+    "¿Hay lote?": {
+      "main": [
+        [{"node":"Crear lote en Claude","type":"main","index":0}],
+        [{"node":"Armar informe","type":"main","index":0}]
+      ]
+    },
+    "Crear lote en Claude": {"main":[[{"node":"Esperar 30 min","type":"main","index":0}]]},
+    "Esperar 30 min": {"main":[[{"node":"Consultar lote","type":"main","index":0}]]},
+    "Consultar lote": {"main":[[{"node":"Estado del lote","type":"main","index":0}]]},
+    "Estado del lote": {"main":[[{"node":"¿Sigue corriendo?","type":"main","index":0}]]},
+    "¿Sigue corriendo?": {
+      "main": [
+        [{"node":"Esperar 30 min","type":"main","index":0}],
+        [{"node":"¿Terminó bien?","type":"main","index":0}]
+      ]
+    },
+    "¿Terminó bien?": {
+      "main": [
+        [{"node":"Bajar resultado","type":"main","index":0}],
+        [{"node":"Armar informe","type":"main","index":0}]
+      ]
+    },
+    "Bajar resultado": {"main":[[{"node":"Armar informe","type":"main","index":0}]]},
+    "Armar informe": {"main":[[{"node":"Guardar en Storage","type":"main","index":0}]]},
+    "Guardar en Storage": {"main":[[{"node":"Encolar email del informe","type":"main","index":0}]]},
+    "Encolar email del informe": {"main":[[{"node":"Jobs · fin","type":"main","index":0}]]},
+    "Jobs · fin": {"main":[[{"node":"Ping a healthchecks","type":"main","index":0}]]}
+  },
+  "settings": {"executionOrder":"v1","timezone":"America/Santiago","errorWorkflow":"RDerror000000001"}
+}

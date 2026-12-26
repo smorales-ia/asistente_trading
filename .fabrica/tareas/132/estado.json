@@ -1,0 +1,990 @@
+{
+  "id": "132",
+  "titulo": "Tanda: Radar de Oportunidades en vivo (IF-02)",
+  "rama": "fabrica/132-radar-oportunidades-en-vivo",
+  "etapa": "cerrada",
+  "vueltas": 2,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-24T23:44:25.072Z",
+      "sesion": "cse_019NUuk7oheHvJVviCjzFYTv"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-24T23:46:51.743Z",
+      "sesion": "cse_019NUuk7oheHvJVviCjzFYTv"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-25T00:57:31.204Z",
+      "sesion": "cse_019NUuk7oheHvJVviCjzFYTv"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #134: packages/backtest/src/cli.ts",
+      "fecha": "2026-12-25T00:57:51.948Z",
+      "sesion": "cse_019NUuk7oheHvJVviCjzFYTv"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T02:23:17.147Z",
+      "sesion": "cse_012gisQNPDoVuATtR3fXmnwt"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (10 bloques; PARCIAL desde la spec: 5, 9)",
+      "fecha": "2026-12-25T02:53:13.099Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/10 «esquema del radar, RLS, RPC, Realtime»: empieza",
+      "fecha": "2026-12-25T02:53:13.101Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-25T02:55:51.139Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T03:15:07.431Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T03:23:02.500Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-25T03:29:19.540Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-25T03:31:09.443Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T03:35:49.568Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T03:43:34.560Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-25T03:48:11.926Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T03:49:19.753Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 2/10 «ingesta y detección»: empieza",
+      "fecha": "2026-12-25T03:49:19.787Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 2/10 «ingesta y detección»",
+      "fecha": "2026-12-25T03:49:34.355Z",
+      "sesion": "cse_019NUukAyETLBWx3KehE7r2c"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T03:51:10.481Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-25T03:56:52.577Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T04:17:47.072Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T04:25:29.846Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 0 · cambios 2 · bloqueante 0",
+      "fecha": "2026-12-25T04:30:35.106Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-25T04:33:24.982Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T04:37:42.420Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T04:45:30.121Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-25T04:49:26.151Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T04:50:36.355Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 3/10 «guardián de reglas duras»: empieza",
+      "fecha": "2026-12-25T04:50:36.382Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 3/10 «guardián de reglas duras»",
+      "fecha": "2026-12-25T04:50:51.433Z",
+      "sesion": "cse_019NUuk7joFLFr2y2mRSxZUs"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T04:52:29.170Z",
+      "sesion": "cse_019NUuk945rL2Mkoo2dQyK7X"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-25T04:54:59.163Z",
+      "sesion": "cse_019NUuk945rL2Mkoo2dQyK7X"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T05:04:42.106Z",
+      "sesion": "cse_019NUuk945rL2Mkoo2dQyK7X"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T05:12:32.927Z",
+      "sesion": "cse_019NUuk945rL2Mkoo2dQyK7X"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-25T05:16:53.751Z",
+      "sesion": "cse_019NUuk945rL2Mkoo2dQyK7X"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T05:19:03.539Z",
+      "sesion": "cse_019NUuk945rL2Mkoo2dQyK7X"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 4/10 «notificaciones y n8n: notificar, watchdog, error»: empieza",
+      "fecha": "2026-12-25T05:19:03.578Z",
+      "sesion": "cse_019NUuk945rL2Mkoo2dQyK7X"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 4/10 «notificaciones y n8n: notificar, watchdog, error»",
+      "fecha": "2026-12-25T05:19:17.952Z",
+      "sesion": "cse_019NUuk945rL2Mkoo2dQyK7X"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T05:20:44.769Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-25T05:28:08.562Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T06:05:20.900Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T06:12:50.521Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 0 · cambios 2 · bloqueante 0",
+      "fecha": "2026-12-25T06:22:16.740Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-25T06:26:37.868Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T06:33:26.286Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T06:41:00.296Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-25T06:45:30.663Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T06:46:38.756Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 6/10 «Pine v6 y paridad»: empieza",
+      "fecha": "2026-12-25T06:46:38.784Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 6/10 «Pine v6 y paridad»",
+      "fecha": "2026-12-25T06:46:52.483Z",
+      "sesion": "cse_019NUukAK7WoSjQSztXLoJqd"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T06:48:11.341Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-25T06:51:24.830Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T06:58:28.330Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T07:06:26.072Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-25T07:11:01.726Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T07:12:25.058Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 7/10 «Claude redactor y set de evaluación»: empieza",
+      "fecha": "2026-12-25T07:12:25.093Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-25T07:16:26.088Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T07:31:51.657Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T07:40:00.045Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-25T07:45:28.665Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-25T07:47:33.580Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T07:50:08.579Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T07:58:25.617Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-25T08:02:41.860Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T08:03:40.717Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 8/10 «IF-02: señales, posiciones, journal, sistema, parámetros»: empieza",
+      "fecha": "2026-12-25T08:03:40.760Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 8/10 «IF-02: señales, posiciones, journal, sistema, parámetros»",
+      "fecha": "2026-12-25T08:03:56.037Z",
+      "sesion": "cse_019NUuk7wzTjzrB4j9GBTaDe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T08:05:22.399Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-25T08:13:11.798Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T08:39:06.966Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2026-12-25T08:48:23.502Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2026-12-25T08:48:28.688Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-25T08:51:07.283Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T08:57:35.821Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T09:13:41.061Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 2",
+      "fecha": "2026-12-25T09:23:13.933Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-25T09:26:23.670Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T09:30:39.110Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T09:38:51.608Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
+      "fecha": "2026-12-25T09:43:05.890Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T09:45:10.587Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 10/10 «integración»: empieza",
+      "fecha": "2026-12-25T09:45:10.628Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-25T09:49:15.267Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T10:00:11.218Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T10:08:38.712Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-25T10:12:18.143Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-25T10:14:53.217Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-25T10:17:19.535Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-25T10:31:14.839Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-25T10:33:49.994Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-25T10:35:10.780Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "tanda: bloques terminados, empieza la integración",
+      "fecha": "2026-12-25T10:35:10.818Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "en espera: relevo de sesión: sigue la integración",
+      "fecha": "2026-12-25T10:35:25.355Z",
+      "sesion": "cse_019NUuk9cQZ9UPcwRH3exPQU"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "reanudada",
+      "fecha": "2026-12-25T10:36:40.793Z",
+      "sesion": "cse_019NUuk7WdUof3GEdULZDSmk"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-25T10:40:36.667Z",
+      "sesion": "cse_019NUuk7WdUof3GEdULZDSmk"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "FALLA",
+      "fecha": "2026-12-25T10:57:34.376Z",
+      "sesion": "cse_019NUuk7WdUof3GEdULZDSmk"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/141",
+      "fecha": "2026-12-25T11:00:38.127Z",
+      "sesion": "cse_019NUuk7WdUof3GEdULZDSmk"
+    }
+  ],
+  "tanda": {
+    "fase": "cerrada",
+    "rfs": [
+      "RF-20",
+      "RF-25",
+      "RF-26",
+      "RF-21",
+      "RF-22",
+      "RF-23",
+      "RF-38",
+      "RF-24",
+      "RF-29",
+      "RF-31",
+      "RF-37",
+      "RF-28",
+      "RF-30",
+      "RF-27",
+      "RF-32",
+      "RF-33",
+      "RF-34",
+      "RF-35",
+      "RF-36",
+      "RF-39",
+      "INT-1"
+    ],
+    "bloque_actual": 10,
+    "bloques": [
+      {
+        "k": 1,
+        "nombre": "esquema del radar, RLS, RPC, Realtime",
+        "rfs": [
+          "RF-20",
+          "RF-25",
+          "RF-26"
+        ],
+        "base": true,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "7cb7a66c560376d6bb3f75f38bb99762e14827a4",
+        "archivos": [
+          "packages/backtest/src/cierre-fixture.test.ts",
+          "packages/radar-core/fixtures/cierre/casos.json",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/src/motor/cierre.test.ts",
+          "packages/radar-core/src/motor/cierre.ts",
+          "supabase/migrations/0012_radar_esquema.sql",
+          "supabase/migrations/0013_radar_decidir_senal.sql",
+          "supabase/migrations/0014_radar_cerrar_posicion.sql",
+          "supabase/tests/0012_radar_esquema.test.sql",
+          "supabase/tests/0013_radar_decidir_senal.test.sql",
+          "supabase/tests/0014_radar_cerrar_posicion.test.sql"
+        ]
+      },
+      {
+        "k": 2,
+        "nombre": "ingesta y detección",
+        "rfs": [
+          "RF-21",
+          "RF-22",
+          "RF-23",
+          "RF-38"
+        ],
+        "base": true,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "6c680b040af2d810f574195a11137660f92367f0",
+        "archivos": [
+          "packages/backtest/src/equivalencia/detectar.test.ts",
+          "packages/radar-core/src/estrategias/e5.test.ts",
+          "packages/radar-core/src/estrategias/e5.ts",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/src/radar/detectar.test.ts",
+          "packages/radar-core/src/radar/detectar.ts",
+          "scripts/producto/gate-paso.check.mjs",
+          "scripts/producto/gate-paso.mjs",
+          "scripts/producto/tv-sim.check.mjs",
+          "scripts/tv-sim.ts",
+          "supabase/config.toml",
+          "supabase/functions/detectar/deno.json",
+          "supabase/functions/detectar/index.ts",
+          "supabase/functions/detectar/procesar.test.ts",
+          "supabase/functions/detectar/procesar.ts",
+          "supabase/functions/ingest/deno.json",
+          "supabase/functions/ingest/index.ts",
+          "supabase/functions/ingest/ingest.test.ts",
+          "supabase/functions/ingest/ingest.ts",
+          "supabase/migrations/0015_radar_lanzar_detectar.sql",
+          "supabase/tests/0015_radar_lanzar_detectar.test.sql"
+        ]
+      },
+      {
+        "k": 3,
+        "nombre": "guardián de reglas duras",
+        "rfs": [
+          "RF-24"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "426b8537bd36d25cf6461fe279d3cf947cad3f29",
+        "archivos": [
+          ".github/workflows/backtest-corrida.yml",
+          "packages/backtest/ci/backtest-corrida.yml",
+          "packages/backtest/src/corrida/orquestar.test.ts",
+          "packages/backtest/src/corrida/workflow.test.ts",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/src/motor/guardian.test.ts",
+          "packages/radar-core/src/motor/guardian.ts",
+          "supabase/functions/guardian/guardian.test.ts",
+          "supabase/functions/guardian/guardian.ts",
+          "supabase/functions/guardian/index.ts",
+          "supabase/migrations/0016_radar_guardian.sql",
+          "supabase/tests/0016_radar_guardian.test.sql"
+        ]
+      },
+      {
+        "k": 4,
+        "nombre": "notificaciones y n8n: notificar, watchdog, error",
+        "rfs": [
+          "RF-29",
+          "RF-31",
+          "RF-37"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "eb7ef8f62b1d2f65b54155c74d423d20991e1ce6",
+        "archivos": [
+          "apps/dashboard/instrumentation.test.ts",
+          "apps/dashboard/instrumentation.ts",
+          "apps/dashboard/lib/observabilidad.test.ts",
+          "apps/dashboard/lib/observabilidad.ts",
+          "apps/dashboard/package.json",
+          "infra/healthchecks/checks.json",
+          "n8n/workflows/prd/RD-error.json",
+          "n8n/workflows/prd/RD-informe.json",
+          "n8n/workflows/prd/RD-notificar.json",
+          "n8n/workflows/prd/RD-semana.json",
+          "n8n/workflows/prd/RD-watchdog.json",
+          "n8n/workflows/pruebas/RD-error.json",
+          "n8n/workflows/pruebas/RD-informe.json",
+          "n8n/workflows/pruebas/RD-notificar.json",
+          "n8n/workflows/pruebas/RD-semana.json",
+          "n8n/workflows/pruebas/RD-watchdog.json",
+          "pnpm-lock.yaml",
+          "scripts/n8n/derivar-prd.mjs",
+          "scripts/n8n/derivar-prd.test.mjs",
+          "scripts/n8n/error.mjs",
+          "scripts/n8n/error.test.mjs",
+          "scripts/n8n/informe.mjs",
+          "scripts/n8n/informe.test.mjs",
+          "scripts/n8n/notificar.mjs",
+          "scripts/n8n/notificar.test.mjs",
+          "scripts/n8n/plantillas.test.ts",
+          "scripts/n8n/plantillas.ts",
+          "scripts/n8n/semana.mjs",
+          "scripts/n8n/semana.test.mjs",
+          "scripts/n8n/watchdog.mjs",
+          "scripts/n8n/watchdog.test.mjs",
+          "scripts/n8n/workflows.test.mjs",
+          "scripts/producto/healthchecks.check.mjs",
+          "supabase/config.toml",
+          "supabase/functions/_shared/jobs.test.ts",
+          "supabase/functions/_shared/jobs.ts",
+          "supabase/functions/_shared/observabilidad.test.ts",
+          "supabase/functions/_shared/observabilidad.ts",
+          "supabase/functions/_shared/sentry.ts",
+          "supabase/functions/detectar/deno.lock",
+          "supabase/functions/detectar/index.ts",
+          "supabase/functions/guardian/deno.json",
+          "supabase/functions/guardian/index.ts",
+          "supabase/functions/ingest-pushover/confirmar.test.ts",
+          "supabase/functions/ingest-pushover/confirmar.ts",
+          "supabase/functions/ingest-pushover/deno.json",
+          "supabase/functions/ingest-pushover/index.ts",
+          "supabase/functions/ingest/index.ts",
+          "supabase/migrations/0017_radar_notificaciones.sql",
+          "supabase/migrations/0018_radar_observabilidad.sql",
+          "supabase/tests/0012_radar_esquema.test.sql",
+          "supabase/tests/0017_radar_notificaciones.test.sql",
+          "supabase/tests/0018_radar_observabilidad.test.sql"
+        ]
+      },
+      {
+        "k": 5,
+        "nombre": "informe mensual y regla de pausa",
+        "rfs": [
+          "RF-28"
+        ],
+        "base": false,
+        "etapa": "bloqueada",
+        "resultado": "parcial",
+        "vueltas": 0,
+        "causa": "spec: RF-28 BLOQUEADA — decisión de producto — ¿Con menos de 8 operaciones en el mes se puede proponer pausa por caída (DD)? RN-43 (Spec §5.7) dice que sí y RF-28 (Spec §4.3) dice que no; y ¿contra qué caída del backtest se compara el «1,5 × DD»?",
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 6,
+        "nombre": "Pine v6 y paridad",
+        "rfs": [
+          "RF-30"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 1,
+        "causa": null,
+        "commit": "5ec56b78dfbca57f7ef05699a4009fc9f3e471f3",
+        "archivos": [
+          "package.json",
+          "packages/backtest/src/paridad/pine-archivo.test.ts",
+          "packages/backtest/src/paridad/pine.test.ts",
+          "packages/backtest/src/paridad/pine.ts",
+          "packages/backtest/src/radar.ts",
+          "packages/radar-core/src/mod.ts",
+          "pine/e5_radar.pine"
+        ]
+      },
+      {
+        "k": 7,
+        "nombre": "Claude redactor y set de evaluación",
+        "rfs": [
+          "RF-27"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "ee4a81ccd6110453818b8e64f060aa52be4f7a0b",
+        "archivos": [
+          "packages/backtest/src/cli.ts",
+          "packages/backtest/src/redactor/evaluar.test.ts",
+          "packages/backtest/src/redactor/evaluar.ts",
+          "packages/radar-core/src/mod.ts",
+          "packages/radar-core/src/redactor/explicacion.test.ts",
+          "packages/radar-core/src/redactor/explicacion.ts",
+          "supabase/functions/redactar/base.ts",
+          "supabase/functions/redactar/deno.json",
+          "supabase/functions/redactar/index.ts",
+          "supabase/functions/redactar/redactar.test.ts",
+          "supabase/functions/redactar/redactar.ts",
+          "supabase/migrations/0019_radar_redactar.sql",
+          "supabase/migrations/0020_radar_redactar.sql",
+          "supabase/tests/0019_radar_redactar.test.sql",
+          "supabase/tests/0020_radar_redactar.test.sql"
+        ]
+      },
+      {
+        "k": 8,
+        "nombre": "IF-02: señales, posiciones, journal, sistema, parámetros",
+        "rfs": [
+          "RF-32",
+          "RF-33",
+          "RF-34",
+          "RF-35",
+          "RF-36"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 3,
+        "causa": null,
+        "commit": "14212815e51eb162f0690c564af0f16a64e6ee0d",
+        "archivos": [
+          "apps/dashboard/app/backtest/integracion.test.tsx",
+          "apps/dashboard/app/radar/acciones.test.ts",
+          "apps/dashboard/app/radar/acciones.ts",
+          "apps/dashboard/app/radar/journal/contador.csv/route.test.ts",
+          "apps/dashboard/app/radar/journal/contador.csv/route.ts",
+          "apps/dashboard/app/radar/journal/page.test.tsx",
+          "apps/dashboard/app/radar/journal/page.tsx",
+          "apps/dashboard/app/radar/layout.test.tsx",
+          "apps/dashboard/app/radar/layout.tsx",
+          "apps/dashboard/app/radar/metricas/page.test.tsx",
+          "apps/dashboard/app/radar/metricas/page.tsx",
+          "apps/dashboard/app/radar/page.test.tsx",
+          "apps/dashboard/app/radar/page.tsx",
+          "apps/dashboard/app/radar/parametros/acciones.test.ts",
+          "apps/dashboard/app/radar/parametros/acciones.ts",
+          "apps/dashboard/app/radar/parametros/page.test.tsx",
+          "apps/dashboard/app/radar/parametros/page.tsx",
+          "apps/dashboard/app/radar/posiciones/acciones.test.ts",
+          "apps/dashboard/app/radar/posiciones/acciones.ts",
+          "apps/dashboard/app/radar/posiciones/page.test.tsx",
+          "apps/dashboard/app/radar/posiciones/page.tsx",
+          "apps/dashboard/app/radar/sistema/acciones.test.ts",
+          "apps/dashboard/app/radar/sistema/acciones.ts",
+          "apps/dashboard/app/radar/sistema/page.test.tsx",
+          "apps/dashboard/app/radar/sistema/page.tsx",
+          "apps/dashboard/components/radar/boton-reintentar.test.tsx",
+          "apps/dashboard/components/radar/boton-reintentar.tsx",
+          "apps/dashboard/components/radar/formulario-cierre.test.tsx",
+          "apps/dashboard/components/radar/formulario-cierre.tsx",
+          "apps/dashboard/components/radar/formulario-parametros.test.tsx",
+          "apps/dashboard/components/radar/formulario-parametros.tsx",
+          "apps/dashboard/components/radar/grafico-tradingview.test.tsx",
+          "apps/dashboard/components/radar/grafico-tradingview.tsx",
+          "apps/dashboard/components/radar/navegacion-radar.tsx",
+          "apps/dashboard/components/radar/parametros-vista.tsx",
+          "apps/dashboard/components/radar/semaforo-alerta.tsx",
+          "apps/dashboard/components/radar/senales-en-vivo.test.tsx",
+          "apps/dashboard/components/radar/senales-en-vivo.tsx",
+          "apps/dashboard/components/radar/tabla-posiciones.tsx",
+          "apps/dashboard/components/radar/tarjeta-senal.test.tsx",
+          "apps/dashboard/components/radar/tarjeta-senal.tsx",
+          "apps/dashboard/components/radar/vista-sistema.test.tsx",
+          "apps/dashboard/components/radar/vista-sistema.tsx",
+          "apps/dashboard/components/ui/textarea.tsx",
+          "apps/dashboard/lib/formato.test.ts",
+          "apps/dashboard/lib/formato.ts",
+          "apps/dashboard/lib/radar/journal.test.ts",
+          "apps/dashboard/lib/radar/journal.ts",
+          "apps/dashboard/lib/radar/metricas.test.ts",
+          "apps/dashboard/lib/radar/metricas.ts",
+          "apps/dashboard/lib/radar/parametros.test.ts",
+          "apps/dashboard/lib/radar/parametros.ts",
+          "apps/dashboard/lib/radar/posiciones.test.ts",
+          "apps/dashboard/lib/radar/posiciones.ts",
+          "apps/dashboard/lib/radar/senales.test.ts",
+          "apps/dashboard/lib/radar/senales.ts",
+          "apps/dashboard/lib/radar/sistema.test.ts",
+          "apps/dashboard/lib/radar/sistema.ts",
+          "apps/dashboard/lib/supabase/navegador.test.ts",
+          "apps/dashboard/lib/supabase/navegador.ts",
+          "apps/dashboard/lib/supabase/servidor.test.ts",
+          "apps/dashboard/lib/supabase/servidor.ts",
+          "scripts/n8n/plantillas.ts",
+          "supabase/functions/detectar/deno.lock",
+          "supabase/migrations/0020_radar_riesgo_abierto.sql",
+          "supabase/migrations/0021_radar_riesgo_abierto.sql",
+          "supabase/migrations/0021_radar_sistema.sql",
+          "supabase/migrations/0022_radar_parametros.sql",
+          "supabase/tests/0013_radar_decidir_senal.test.sql",
+          "supabase/tests/0020_radar_riesgo_abierto.test.sql",
+          "supabase/tests/0021_radar_riesgo_abierto.test.sql",
+          "supabase/tests/0021_radar_sistema.test.sql",
+          "supabase/tests/0022_radar_parametros.test.sql"
+        ]
+      },
+      {
+        "k": 9,
+        "nombre": "despliegue a prd por Actions",
+        "rfs": [
+          "RF-39"
+        ],
+        "base": false,
+        "etapa": "bloqueada",
+        "resultado": "parcial",
+        "vueltas": 0,
+        "causa": "spec: RF-39 BLOQUEADA — candado — RF-39 ya está casi entero en `.github/workflows/supabase-deploy.yml`; lo que falta (`supabase db lint` en el PR y que el despliegue se niegue fuera de `dev` y `main`) solo se escribe en `.github/workflows/`, que ningún agente ni llave abre: ¿aplicas tú en la rama `fabrica/132-radar-oportunidades-en-vivo` los dos cambios de abajo (sí / no, RF-39 queda como está)?",
+        "commit": null,
+        "archivos": []
+      },
+      {
+        "k": 10,
+        "nombre": "integración",
+        "rfs": [
+          "INT-1"
+        ],
+        "base": false,
+        "etapa": "cerrada",
+        "resultado": "listo",
+        "vueltas": 2,
+        "causa": null,
+        "commit": "e9e3a30c752bcf0448a5ff91bc8b1d4ce8ff33a4",
+        "archivos": [
+          "apps/dashboard/app/radar/integracion.test.tsx",
+          "scripts/producto/gate-paso-n8n.check.mjs",
+          "scripts/producto/gate-paso.mjs",
+          "supabase/functions/_integracion/flujo-senal.test.ts",
+          "supabase/functions/detectar/deno.lock",
+          "supabase/functions/detectar/procesar.ts",
+          "supabase/functions/redactar/index.ts",
+          "supabase/tests/0012_radar_esquema.test.sql",
+          "supabase/tests/integracion_radar.test.sql"
+        ]
+      }
+    ]
+  },
+  "issue_huella": "428fede793339019"
+}

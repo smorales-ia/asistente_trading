@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T10:09:45Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un pgTAP que cuenta todas las filas de una tabla se rompe cuando una migración posterior de la tanda la siembra",
+      "causa_raiz": "0012_radar_esquema.test.sql cuenta prompts sin filtrar por su propia fila y 0019 siembra el prompt; sin Docker en la nube, los bloques no lo corren",
+      "prevencion": "En un pgTAP, contar solo las filas que inserta el propio test (por id)",
+      "firma": "tests/pgtap-cuenta-filas-sembradas",
+      "alcance": "plataforma:supabase",
+      "evidencia": [
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "linea": 343 },
+        { "ruta": "supabase/migrations/0019_radar_redactar.sql", "linea": 174 }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T07:55:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-27 §1, §2, C1-C9, S4-S11, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "packages/radar-core/src/redactor/explicacion.ts", "seccion": "líneas 40-70 y 180-212", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/tamano.ts", "seccion": "líneas 40-55", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_11.md", "seccion": "RN-02, RN-03, RN-38 (grep)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿El rango 0,7–1,1 % de RN-38/RN-03 es del capital (absoluto) o relativo al escalón de RN-02?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_11.md RN-02, RN-03, RN-38"],
+        "respuesta_hallada_en": "La Spec lo escribe como absoluto; packages/radar-core/src/motor/tamano.ts:48 lo aplica relativo al escalón (bloque 1, ya cerrado). El pendiente de esta vuelta usa solo la cota superior, que vale con las dos lecturas."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque 7 vuelve porque el prompt v1 le pide a Claude marcar como incoherencia un riesgo bajo 0,7 %, y con escalón 0,5 % las señales correctas traen 0,35-0,55 %.",
+      "sintoma": "explicacion.ts:54 y 0019_radar_redactar.sql:188 dicen «entre el 0,7 % y el 1,1 % del capital»; tamano.ts:48 compara contra min*riesgoPct y max*riesgoPct.",
+      "causa_raiz": "La spec S8 copió el rango de RN-38 como absoluto para sembrar incoherencias, y el prompt lo usó como regla, sin mirar cómo lo aplica el motor con la escalera. El set no mide falsos positivos.",
+      "solucion": "Dejar solo la cota superior (1,1 %) en el prompt y en la migración, y recalcular el hash (C17).",
+      "prevencion": "Redactor: cuando un prompt le pide a un LLM revisar una regla numérica, la spec cita la función del motor que la aplica y lo que el LLM no recibe (aquí, el escalón). El set de evaluación mide también falsos positivos de incoherencias en los casos base.",
+      "firma": "spec/regla-numerica-en-prompt-sin-contexto-del-motor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-38", "RN-02", "RN-40", "RF-27"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/redactor/explicacion.ts", "linea": 54 },
+        { "ruta": "packages/radar-core/src/motor/tamano.ts", "linea": 48 },
+        { "ruta": "supabase/migrations/0019_radar_redactar.sql", "linea": 188 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c «0,7 %» packages/radar-core/src/redactor/explicacion.ts supabase/migrations/0019_radar_redactar.sql da 0 y C17 queda en verde.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La misma vuelta saca direccion (1/-1) de las cifras citables de validarExplicacion: hoy cualquier «1» citado pasa la validación.",
+      "sintoma": "explicacion.ts:203 usa Object.values(entrada), que incluye direccion; «Riesgo real de 1 % del capital» pasa con un riesgo real de 0,96.",
+      "causa_raiz": "S6 dice «un valor v del input» sin separar los códigos de las cifras; los tests C4-C7 no prueban el caso.",
+      "solucion": "Excluir direccion antes de comparar y anotar el ajuste a S6.",
+      "prevencion": "Redactor: cuando el input de un LLM mezcla cifras citables y códigos (signos, banderas, enums numéricos), la spec dice cuáles valen para validar citas y trae un caso que rechaza el código citado como cifra.",
+      "firma": "spec/codigo-numerico-cuenta-como-cifra-citable",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-40", "RF-27"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/redactor/explicacion.ts", "linea": 203 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "validarExplicacion con linea_4 = «Riesgo real de 1 % del capital.» y la entrada base devuelve cifra_fuera_del_input, cifra 1.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "Acepté la migración 0019 en vez de 0020 (S10) aunque CE1 falla: la spec de INT-1 debe sumar las dos rutas 0019 a su §4.",
+      "sintoma": "alcance.mjs verificar 132: CE1 FALLA por supabase/migrations/0019_radar_redactar.sql y supabase/tests/0019_radar_redactar.test.sql (y guardian/deno.json del bloque 4).",
+      "solucion": "Que la spec de INT-1 sume esas rutas a su tabla «Archivos a tocar» antes de la auditoría de la tanda.",
+      "firma": "factory/desvio-fuera-de-tabla-en-tanda",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 132", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 22 specs de la tanda): supabase/functions/guardian/deno.json, supabase/migrations/0019_radar_redactar.sql, supabase/tests/0019_radar_redactar.test.sql" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 132 da CUMPLE después de rehacer la spec de INT-1.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

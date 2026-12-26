@@ -1,0 +1,138 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:30:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Bloques, Dudas 1", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.2 Flujo C, §4.3 RF-28, §5.2 y §5.7 RN-43, §6.3, §6.4, §7.8, §9.2, §13", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md", "seccion": "Contexto (50 operaciones, caída 4,5 %)", "util": "si" },
+      { "ruta": "packages/radar-core/src/estadistica/metricas.ts", "seccion": "calcularMetricas", "util": "si" },
+      { "ruta": "supabase/migrations/0004_backtests.sql", "seccion": "backtests.drawdown_max_pct", "util": "si" },
+      { "ruta": "supabase/migrations/0006_combinaciones.sql", "seccion": "combinaciones", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "NO (deja metricas_mensuales a RF-28)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "seccion": "S1 numeración, S2 velas de eventos_webhook", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-25.md", "seccion": "formato", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Contra qué corrida del backtest se compara «DD > 1,5 × el DD del backtest» de RN-43?",
+        "donde_busco": ["Spec §5.7, §4.3, §6.2, §6.3", "docs/brain/decisiones/", "docs/_fuentes/ (solo historia)"]
+      },
+      {
+        "pregunta": "¿Cómo se cuentan «ignoradas que ganaron» y «salidas por regla dura que habrían llegado al objetivo»?",
+        "donde_busco": ["Spec §4.3 RF-28, §5.6, §6.3", "docs/brain/"]
+      },
+      {
+        "pregunta": "¿Dónde queda marcada una combinación en pausa y quién lo lee?",
+        "donde_busco": ["Spec §5.7 RN-43, §6.3 parametros, §4.3 RF-23"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-43 (§5.7) deja la condición de caída aparte del mínimo de 8 operaciones; RF-28 (§4.3) dice «con < 8 operaciones no propone pausa». Con ~7 operaciones al año de E5, si manda RF-28 la pausa nunca se propone.",
+      "firma": "spec/rn-43-pausa-minimo-8-operaciones",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 650, "extracto": "PF del mes < 1,0 con ≥ 8 operaciones, o DD > 1,5 × el DD del backtest → `propuesta_pausa`" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 367, "extracto": "con < 8 operaciones no propone pausa" },
+        { "ruta": "docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md", "linea": 10, "extracto": "50 operaciones, PF 1,59, +0,263R, caída máxima 4,5 %" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-43", "RF-28"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "«El DD del backtest» de RN-43 no dice qué corrida: diseño, prueba por combinación, prueba agrupada o Monte Carlo P95; cada una da un umbral distinto. Tampoco si la caída del radar es por combinación o de la cuenta, ni si es del mes o desde el máximo.",
+      "firma": "spec/rn-43-dd-de-referencia",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 650, "extracto": "DD > 1,5 × el DD del backtest" },
+        { "ruta": "supabase/migrations/0004_backtests.sql", "linea": 38, "extracto": "drawdown_max_pct numeric," }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-43", "RF-28"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-28 pide «ignoradas que ganaron» y «salidas por regla dura que habrían llegado al objetivo» sin definirlas (horizonte, desempate); en vivo el JSON del Pine no trae apertura.",
+      "firma": "spec/rf-28-metricas-contrafactuales",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 367, "extracto": "ignoradas que ganaron, salidas por regla dura que habrían llegado al objetivo" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 369, "extracto": "v, s, sym, t, c, ema20, ema50, ema200, rsi14, atr14, hi, lo, k" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28", "RN-32"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "Los IDs RN-42 y RN-43 nombran dos reglas cada uno (E4/sesgo macro y E5/pausa mensual); el índice §13 los lista dos veces.",
+      "firma": "spec/rn-42-rn-43-id-duplicado",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 1108, "extracto": "| RN-43 | E5 · Nuevo máximo o mínimo de 52 semanas (v1.2.5) | §5.2 |" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 1111, "extracto": "| RN-43 | Pausa determinista mensual | §5.7 · §4.3 RF-28 |" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-42", "RN-43"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-43 dice que Sergio aplica la pausa «como versión nueva de parámetros», pero ninguna clave de parametros.contenido ni ninguna RF (RF-23 detectar) dice dónde queda una combinación en pausa ni quién lo lee.",
+      "firma": "spec/rn-43-pausa-sin-efecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 650, "extracto": "la aplica Sergio como versión nueva de parámetros" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 701, "extracto": "`version serial`, `contenido jsonb`, `motivo`, `vigente bool`" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-43", "RF-23", "RF-36"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "Contrastar un umbral de la Spec con la frecuencia real de la estrategia (ADR-016: ~7 operaciones al año) mostró que el «Listo cuando» de RF-28 dejaría la regla de pausa muerta.",
+      "firma": "spec/umbral-contra-frecuencia-real",
+      "evidencia": [
+        { "ruta": "docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md", "linea": 10, "extracto": "fuera de muestra agrupado: 50 operaciones" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "proyecto",
+      "fuga": false
+    }
+  ]
+}

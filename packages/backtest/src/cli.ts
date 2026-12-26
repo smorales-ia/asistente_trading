@@ -3,9 +3,10 @@
 // `eventos [--evento fomc|cpi|nfp]` (RF-04 S4: solo el respaldo de `events/*.csv`, sin construir velas),
 // `subir <run_id>` (RF-12), `informe [--solo-archivo]` (RF-13), `fixtures` (RF-14), `decidir` (RF-16) y
 // `corrida <firmar|automatica|manual|fixtures>` (RF-18 y RF-14, la que corren `backtest-corrida.yml` y
-// `backtest-fixtures.yml` y llama a las demás). `descargar`,
-// `velas` y `eventos` salen a la red y `subir`, `informe`, `fixtures`, `decidir` y `corrida` hablan con Supabase: solo en Actions o
-// en el PC, nunca en la nube de la fábrica (DE-12, RT-12, RT-08).
+// `backtest-fixtures.yml` y llama a las demás) y `evaluar-redactor <run_id>…` (RF-27: el set del redactor por la Batch API
+// de Claude). `descargar`,
+// `velas` y `eventos` salen a la red y `subir`, `informe`, `fixtures`, `decidir` y `corrida` hablan con Supabase, y
+// `evaluar-redactor` con Claude: solo en Actions o en el PC, nunca en la nube de la fábrica (DE-12, RT-12, RT-08).
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CARPETA_CONFIG } from './config.ts'
@@ -19,10 +20,14 @@ import { ejecutarFixtures } from './equivalencia/fixtures.ts'
 import { ejecutarInforme } from './informe/informe.ts'
 import { ejecutarCorrer } from './matriz/correr.ts'
 import { ejecutarPrereg, type Resultado } from './prereg.ts'
+import { ejecutarEvaluarRedactor } from './redactor/evaluar.ts'
 import { ejecutarSubir } from './subir.ts'
 import { ejecutarVelas } from './velas/construir.ts'
 
-const ORDENES = ['prereg', 'descargar', 'verificar-datos', 'velas', 'eventos', 'correr', 'subir', 'informe', 'fixtures', 'decidir', 'corrida'] as const
+const ORDENES = [
+  'prereg', 'descargar', 'verificar-datos', 'velas', 'eventos', 'correr', 'subir', 'informe', 'fixtures', 'decidir', 'corrida',
+  'evaluar-redactor',
+] as const
 
 /** Carpeta del paquete backtest (donde viven `data/` y `events/`). */
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -87,6 +92,8 @@ async function ejecutar(orden: string | undefined, resto: readonly string[]): Pr
         ejecutar: (a) => main(a),
         registrar: (tramo) => void process.stdout.write(tramo),
       })
+    case 'evaluar-redactor':
+      return ejecutarEvaluarRedactor({ argv: resto, results: join(RAIZ, 'results'), env: process.env, fetch: globalThis.fetch, sleep: dormir })
     default:
       return null
   }

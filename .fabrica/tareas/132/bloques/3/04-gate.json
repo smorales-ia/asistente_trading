@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "ed8e7f9efeea78f2737df275cc9c4d4af0177a4e",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día, package.json sin cambios; sin instalar nada nuevo salvo el binario de deno" },
+    { "nombre": "typecheck", "ok": true, "resumen": "3 de 4 paquetes (dashboard, radar-core, backtest): tsc --noEmit sin errores; next typegen ok" },
+    { "nombre": "lint", "ok": true, "resumen": "3 de 4 paquetes: sin errores de lint (solo errores cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 183/183; dashboard 63/63; backtest 425 pasan y 1 omitida (426); supabase/functions 27/27 (3 archivos)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1072 pruebas: 1045 pasan, 0 fallan, 27 omitidas (salida completa leída en el archivo de la corrida)" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check sin errores: radar-core/src/mod.ts, detectar/index.ts, guardian/index.ts, ingest/index.ts" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0; AVISOS 38 (enlaces rotos y citas de ADR/RO en .claude/hooks/CLAUDE.md, exceptuados por núcleo; tamaño de agentes)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha a69125f8561ee19a); 142 archivos, 0 errores, 1 aviso (README.md:21 cita Spec v1.2.3, vigente 1.2.11)" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test: 2/2 pasan; ningún archivo del producto nombra a la plataforma de origen" },
+    { "nombre": "build", "ok": true, "resumen": "next build compilado sin errores en apps/dashboard; TypeScript terminado; rutas generadas (sin variables de gate.entorno)" }
+  ],
+  "fecha": "2026-12-25T05:12:00Z"
+}

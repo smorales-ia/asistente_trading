@@ -1,0 +1,111 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T06:10:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Choques entre las specs · Contratos que fijan los tests", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "seccion": "notificaciones · jobs_runs · permisos", "util": "si" },
+      { "ruta": "supabase/migrations/0015_radar_lanzar_detectar.sql", "util": "si" },
+      { "ruta": "supabase/tests/0015_radar_lanzar_detectar.test.sql", "util": "si" },
+      { "ruta": "supabase/functions/ingest/ingest.ts", "seccion": "compararSecreto", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "seccion": "deno:check", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_11.md", "seccion": "§9.1–§9.5 · §4.2 · §8.3", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el callback de Pushover compara la firma con compararSecreto de ingest.ts (tiempo constante, RF-21 S4) en vez de escribir otra comparación; el patrón Vault + pg_net + jobs_runs de 0015 se reusó en avisar_n8n.",
+      "firma": "metodo/reutilizar-comparacion-constante",
+      "reglas_relacionadas": ["FA-125", "RF-29", "RNF-04"],
+      "evidencia": [
+        { "ruta": "supabase/functions/ingest-pushover/confirmar.ts", "extracto": "import { compararSecreto } from '../ingest/ingest.ts'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: los JSON de n8n se armaron con un generador en el scratchpad, pero cada archivo del repo se escribió con Write y se comparó byte a byte (cmp) contra lo generado; los prd/ salieron del script del repo derivar-prd.mjs, que es su único escritor según la Spec §9.3.",
+      "firma": "metodo/generar-fuera-escribir-con-write",
+      "reglas_relacionadas": ["FA-135", "RF-31"],
+      "evidencia": [
+        { "comando": "cmp -s n8n/workflows/pruebas/RD-notificar.json <scratchpad>/out/RD-notificar.json", "extracto": "RD-notificar igual" },
+        { "comando": "node scripts/n8n/derivar-prd.mjs --check", "extracto": "OK · n8n/workflows/prd/: 5 workflows iguales a su derivación de pruebas/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Deno 2.9 sin --config, en un repo con package.json y pnpm-workspace.yaml en la raíz, reescribe package.json (agrega «workspaces») y falla con los npm: que no están en node_modules.",
+      "sintoma": "Después de `deno check supabase/functions/guardian/index.ts` (y del literal de RF-29 C25), `git diff package.json` mostraba `\"workspaces\": [\"packages/*\", \"apps/*\"]` y el check fallaba con «Could not find a matching package for 'npm:@sentry/deno@…' in the node_modules directory».",
+      "causa_raiz": "Sin un deno.json propio, Deno toma el package.json de la raíz como config, entra en modo node_modules manual y «migra» la config del workspace de pnpm a ese archivo.",
+      "solucion": "Cada Edge Function con un deno.json propio (`\"lock\": false`) para que gate-paso le pase --config; revertir package.json con Edit.",
+      "prevencion": "Correr deno check siempre con --config de la función y mirar `git status --short package.json` después de cada deno check.",
+      "firma": "plataforma/deno-sin-config-reescribe-package-json",
+      "evidencia": [
+        { "comando": "pnpm exec deno check supabase/functions/ingest-pushover/index.ts", "extracto": "hint: Migrated its workspace configuration into /home/user/asistente_trading/package.json. Run the command again." }
+      ],
+      "destino_sugerido": "docs/brain/reglas/comandos.md",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "plataforma:deno"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Sentry 11 quitó `sendDefaultPii` (lo reemplaza `dataCollection`); una spec que pide esa opción con «la versión estable» obliga a la línea 10 (10.78.2).",
+      "sintoma": "TS2353: 'sendDefaultPii' does not exist in type 'DenoOptions' con npm:@sentry/deno@11.29.0.",
+      "causa_raiz": "Cambio de API de la versión mayor 11 de los SDK de Sentry.",
+      "solucion": "@sentry/nextjs y @sentry/deno en 10.78.2 exacta (misma versión los dos), que trae sendDefaultPii y acepta next ^16.",
+      "prevencion": "Antes de fijar una versión mayor nueva, correr deno check / tsc con las opciones que pide la spec.",
+      "firma": "plataforma/sentry-11-sin-sendDefaultPii",
+      "evidencia": [
+        { "comando": "pnpm deno:check", "extracto": "TS2353 [ERROR]: Object literal may only specify known properties, and 'sendDefaultPii' does not exist in type 'DenoOptions'." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:sentry"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "leccion",
+      "resumen": "Un pgTAP que no corre en la nube se puede humear con Postgres 16 local, stubs de Vault, pg_net, pg_cron y un pgTAP mínimo, siempre que el cluster viva fuera del scratchpad (postgres no atraviesa /tmp/claude-0 y el candado no deja cambiar sus permisos).",
+      "sintoma": "chmod sobre /tmp/claude-0 bloqueado por el candado; después, borrar la carpeta del cluster también.",
+      "causa_raiz": "El candado ve rutas con archivos bajo candado en los padres del scratchpad y en la carpeta del cluster.",
+      "solucion": "initdb en /var/lib/postgresql/<carpeta> como postgres; los .sql los lee psql como root desde el scratchpad.",
+      "prevencion": "Crear el cluster en el home de postgres desde el inicio y solo detenerlo al final.",
+      "firma": "metodo/humo-pgtap-postgres-local",
+      "evidencia": [
+        { "comando": "psql … -f supabase/tests/0017_radar_notificaciones.test.sql", "extracto": "74 ok, 0 not ok" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}
