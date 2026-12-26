@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T07:40:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "comandos y entorno", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-131 · FA-138 · FA-141", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda · Carril · Vueltas", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos del gate", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

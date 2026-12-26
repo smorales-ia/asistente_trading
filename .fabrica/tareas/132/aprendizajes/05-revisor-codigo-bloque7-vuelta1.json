@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T08:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El rango ejecutable 0,7–1,1 % es relativo al escalón de riesgo; un texto lo trató como porcentaje fijo del capital.",
+      "firma": "spec/rango-riesgo-relativo-al-escalon",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-02", "RN-38"],
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/tamano.ts", "linea": 48, "extracto": "riesgoRealPct < min * e.riesgoPct - EPS || riesgoRealPct > max * e.riesgoPct + EPS" },
+        { "ruta": "packages/radar-core/src/redactor/explicacion.ts", "linea": 54 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un código interno (direccion = ±1) dentro de los valores citables deja pasar cualquier cifra «1» del modelo.",
+      "firma": "api/codigo-interno-en-cifras-citables",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-40", "RF-27"],
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/redactor/explicacion.ts", "linea": 203, "extracto": "const valores = Object.values(entrada) as number[]" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "packages/radar-core/src/redactor/explicacion.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: «Riesgo real de 1 %» con riesgo_real_pct 0,96 se rechaza.",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

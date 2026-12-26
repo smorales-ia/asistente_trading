@@ -1,0 +1,34 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
+      "linea": 132,
+      "detalle": "Al quitar `action` de los <form> (también en formulario-cierre.tsx:54 y formulario-parametros.tsx:49), un envío antes de que la página termine de cargar en el navegador sería un GET nativo a la misma URL: la decisión no se registra, no hay aviso y lo escrito queda en la dirección. Inferido del HTML, sin probarlo en navegador; la ventana es corta.",
+      "sugerencia": "Mejora opcional: dejar el botón de envío deshabilitado hasta que el componente esté montado."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/semaforo-alerta.tsx",
+      "linea": 16,
+      "detalle": "La insignia «Por expirar» (text-xs en ámbar sobre blanco) queda cerca de 3:1 de contraste, bajo el AA de RNF-10. Lleva icono y texto, y C9 de RF-35 exige text-semaforo-ambar, así que no se arregla sin cambiar la spec.",
+      "sugerencia": "Pendiente del PR para Sergio: el ámbar de la paleta no alcanza contraste AA como color de texto pequeño."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
+      "linea": 103,
+      "detalle": "Las validaciones muestran códigos internos («mismo_activo», «veto_macro») y el historial de hoy el motivo crudo (senales-en-vivo.tsx:27). C5 y C13 de RF-32 fijan esos textos.",
+      "sugerencia": "Pendiente del PR para Sergio: rótulos en español para reglas y motivos de rechazo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/grafico-tradingview.tsx",
+      "linea": 57,
+      "detalle": "Sigue por confirmar en navegador: el script del widget se agrega dentro del div __widget y el fragmento de TradingView lo pone como hermano, dentro de .tradingview-widget-container. Sin fotos no se pudo comprobar.",
+      "sugerencia": "Mirar en el preview que el gráfico se vea con su alto en Señales y Posiciones."
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "cambios",
+  "bloque": 4,
+  "vuelta": 2,
+  "sha_revisado": "173fe172a0894433a078891318ce5fc4aa564d31",
+  "diff": "git diff origin/dev...HEAD acotado al bloque 4 con git diff 426b853...HEAD (51 archivos fuera de .fabrica). Lo nuevo de la vuelta 2 es git diff 7b6dcb1...HEAD: solo supabase/tests/0012_radar_esquema.test.sql (constructor, 173fe17) y scripts/n8n/workflows.test.mjs (probador-rojo, 31676ff); los dos leídos enteros. Los otros 49 archivos del bloque no cambiaron desde la vuelta 1 y su revisión sigue vigente.",
+  "verificado_sin_hallazgo": [
+    "Vuelta 2 · 0012_radar_esquema.test.sql (líneas 228, 242, 260): el filtro `job not in ('lanzar_detectar', 'avisar_notificacion')` excluye exactamente los dos jobs que escriben los triggers after insert de 0015 (`eventos_webhook_lanzar_detectar`, 0015:64; inserts 0015:30/46/52) y 0017 (`notificaciones_avisar_n8n`, 0017:114; inserts 0017:52/73/80/102). No debilita ninguna aserción de seguridad: la lista del usuario sin fila (línea 277) sigue sin filtro y espera 0; anon sigue con 42501 en las 12 tablas (288-293); C8 (RLS activa, solo política `_leer` de SELECT, ninguna de INSERT/UPDATE/DELETE), C9 (anon sin permisos, authenticated solo SELECT), C11 y C12 no cambian. Los triggers no se tocaron.",
+    "Vuelta 2 · workflows.test.mjs (líneas 4, 79-95): el caso nuevo importa `typescript` (devDependency raíz ya fijada en 5.7.3, package.json:26; sin dependencia nueva ni cambio en lockfile), transpila `scripts/n8n/plantillas.ts` en memoria y lo compara con el tramo `<rd-plantillas>` del nodo «Armar envío» de `n8n/workflows/pruebas/RD-notificar.json`. Sin red, sin escritura, solo archivos del repo. Es un archivo del Candado de 02-pruebas.md y lo tocó el probador-rojo (31676ff), no el constructor (173fe17 solo cambia 0012 y los informes).",
+    "Secretos: barrido sobre las 6.817 líneas agregadas del bloque (git diff 426b853...HEAD sin .fabrica ni pnpm-lock.yaml) con sb_secret_, sb_publishable_, eyJ…, sk-ant-, re_…, ghp_, AKIA, Bearer con valor, x-api-key con valor, hooks de Slack/Discord, railway.app, los refs vhqszrayahmkgaeofhvr y dhlwmeqvybuzncdsmpxd, supabase.co y contraseñas: la única coincidencia es el patrón negativo del propio test (workflows.test.mjs:118). Sin .env*, sin cambios en .claude/, .github/, hooks ni .fabrica/llave.json. Sin carpeta adjuntos ni 00-adjuntos.md (FA-147 no aplica).",
+    "n8n: `node scripts/n8n/derivar-prd.mjs --check` → OK (5 workflows de prd/ iguales a su derivación de pruebas/), igual que en la vuelta 1; los 10 JSON no cambiaron.",
+    "Ambientes (DF-004, ADR-004, docs/brain/ambientes.md): ningún test ni script del bloque apunta a un proyecto remoto; los pgTAP corren en begin … rollback contra la base local; en esta revisión no se escribió en iapro-dev ni en prd (solo git, grep, sed, node de lectura y derivar-prd --check).",
+    "Gate de la vuelta 2 (04-gate.json, sha 173fe17 = HEAD de código): 10 pasos en verde, test:hooks 1047/1047, deno:check con las cinco funciones."
+  ],
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "n8n/workflows/pruebas/RD-notificar.json",
+      "linea": 27,
+      "detalle": "Sin cambios desde la vuelta 1 (el archivo no se tocó en la vuelta 2); el aprobador lo descartó con razón en 06-aprobacion.json (decisión de infraestructura de Sergio, P7 de RF-31; va a «Pendientes» del PR). El secreto HMAC se lee en dos nodos Code con `$env.N8N_HMAC_SECRET` (líneas 27 y 114; igual en prd/RD-notificar.json) en vez de la credencial `RD-firma-HMAC` que fijan la Spec §9.1 y RF-29 §6, y que sigue en la lista cerrada (derivar-prd.mjs:23, workflows.test.mjs:16) sin uso. Para que `$env` funcione en un nodo Code la instancia necesita `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`, que abre a todo nodo Code la lectura de todas las variables de la instancia (N8N_ENCRYPTION_KEY, N8N_API_KEY_*, la base de n8n). El valor no está en ningún JSON (CE2 OK): es dónde vive el secreto y qué permisos abre, no un secreto expuesto.",
+      "sugerencia": "Mantener el descarte de la vuelta 1: pregunta a Sergio en «Pendientes» del PR con las dos opciones, (a) aceptar `$env.N8N_HMAC_SECRET` y dejar escrito en Spec §9.5 o en el README de infra/n8n que `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` abre el entorno a todo nodo Code y que solo Sergio edita workflows en n8n-prd (y sacar `RD-firma-HMAC` de la lista cerrada en INT-1); o (b) mover la verificación de firma a un paso que use la credencial (RPC `verificar_firma_n8n` con el secreto de Vault, o nodo Crypto con credencial)."
+    },
+    {
+      "severidad": "media",
+      "archivo": "supabase/functions/ingest-pushover/index.ts",
+      "linea": 30,
+      "detalle": "Sin cambios desde la vuelta 1; el aprobador lo descartó con razón (diseño de la spec RF-37 C9 y S4; va a «Pendientes» del PR). `ingest-pushover` es pública (`verify_jwt = false`, config.toml) y `conObservabilidad` con `registrar: crearRegistroJobs(...)` escribe `jobs_runs` con el service role (POST al empezar y PATCH al terminar; observabilidad.ts:117 arranca `empezar` antes de `manejar`) antes de que `crearConfirmar` revise método, secreto y firma. Un pedido anónimo que termina en 405 o 401 deja una fila `omitido`. A diferencia de `ingest`, la ruta `/functions/v1/ingest-pushover` es fija y no filtra por IP: amplificación de escritura sin autenticar (ruido en la pantalla Sistema y crecimiento de `jobs_runs`), acotada porque no hace ping a ningún check (infra/healthchecks/checks.json no lo lista).",
+      "sugerencia": "Mantener el descarte: anotarlo en «Pendientes» del PR para que Sergio decida si en una tarea aparte (o RF-35) `ingest-pushover` registra `jobs_runs` solo después de pasar la firma (por ejemplo `conObservabilidad` con `registrarSolo: (status) => status !== 401 && status !== 405`, manteniendo C9), o si se acepta el ruido como en `ingest`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/package.json",
+      "linea": 14,
+      "detalle": "Sin cambios desde la vuelta 1. `@sentry/nextjs` 10.78.2 arrastra `@sentry/cli` (pnpm-lock.yaml:802) con un `postinstall` que descarga un binario desde `downloads.sentry-cdn.com` en cada `pnpm install` de la nube y del CI; no se usa (sin `withSentryConfig` ni subida de mapas). Cadena de suministro: un binario externo en la instalación que el producto no necesita.",
+      "sugerencia": "En INT-1 o tarea aparte (toca `package.json` raíz, fuera de §4): `pnpm.neverBuiltDependencies: [\"@sentry/cli\"]` o `SENTRY_CLI_SKIP_DOWNLOAD=1` donde se instala. Mientras tanto, «Pendientes» del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0017_radar_notificaciones.sql",
+      "linea": 225,
+      "detalle": "Sin cambios desde la vuelta 1. `marcar_notificacion` guarda `p_error` tal cual (hasta 500 caracteres, líneas 225 y 230) en `notificaciones.error`, columna que `authenticated` lee por RLS y que la pantalla Sistema (RF-35) mostrará. Hoy el único caller (RD-notificar) manda solo `http_<código>` o `sin_respuesta` (notificar.mjs:104-110), pero la RPC acepta cualquier texto del service role: un caller futuro podría llevar el cuerpo de Resend/Pushover al dashboard (RNF-06).",
+      "sugerencia": "Acotar en la RPC lo aceptado como error (`p_error ~ '^[a-z][a-z0-9_]{0,99}$'`, si no calza guardar `'error_no_normalizado'`) con su caso pgTAP; puede quedar como deuda anotada para RF-35."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/ingest-pushover/confirmar.ts",
+      "linea": 64,
+      "detalle": "Sin cambios desde la vuelta 1. La firma del callback cubre solo el `id` (S7), no el formulario: quien tenga la URL firmada puede fijar `confirmada_en` con cualquier `acknowledged_at` de hasta 12 dígitos (línea 60, `^\\d{1,12}$`). Daño acotado por la RPC (una sola vez, solo una `emergency` `enviada`, C10); la spec lo acepta. Límite conocido, no defecto.",
+      "sugerencia": "Opcional: acotar `acknowledged_at` a una ventana razonable en `confirmar_notificacion` o en `crearConfirmar`, con su caso de prueba; si se hace, es un cambio de criterio que debe quedar en la spec."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/deno.json",
+      "linea": 1,
+      "detalle": "Sin cambios desde la vuelta 1. `git status` sigue mostrando `supabase/functions/detectar/deno.lock` sin seguimiento: lo genera `pnpm deno:check` porque `detectar/deno.json` no trae `\"lock\": false` (ingest, ingest-pushover y guardian sí). No está en el diff, pero vuelve en cada gate y un commit descuidado lo arrastraría (hashes de npm, sin secretos: bajo).",
+      "sugerencia": "Sumar `\"lock\": false` a `supabase/functions/detectar/deno.json` en INT-1 (el aprobador ya lo anotó para la spec de INT-1 junto con `guardian/deno.json`)."
+    }
+  ],
+  "notas": [
+    "La vuelta 2 no agrega ningún hallazgo: los dos cambios (filtro de C10 en el pgTAP 0012 y caso RF-31 · C18 en workflows.test.mjs) son de pruebas, sin red, sin secretos y sin tocar RLS, RPC, triggers ni workflows. Los seis hallazgos listados son los de la vuelta 1, vigentes porque el código que los origina no cambió; las dos `media` ya tienen descarte con razón del aprobador y pueden reutilizarlo.",
+    "Lo que Sergio tiene que cargar fuera del repo antes de que el bloque funcione (el PR debe listarlo como pendiente, sin valores): Vault `n8n_notificar_url`, `n8n_webhook_secret`, `healthchecks_<job>`; `supabase secrets` `N8N_HMAC_SECRET`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`; n8n `N8N_HMAC_SECRET`, `SUPABASE_URL`, `RADAR_EMAIL_DE`, `RADAR_EMAIL_PARA`, `EVENTOS_MACRO_CSV_URL`, `HEALTHCHECKS_PING_*` y las credenciales RD-*. Ninguno aparece con valor en el diff.",
+    "Para INT-1 (lo anota también el constructor): el pgTAP C10 de 0012 ahora depende de los nombres de job que dejan los triggers; si otro bloque suma un trigger que escriba `jobs_runs` al insertar en una de las 12 tablas, C10 vuelve a fallar. Conviene que la spec de INT-1 pida el humo de toda la carpeta `supabase/tests/` en la misma base y que el job `pgtap` del PR sea la medición oficial."
+  ]
+}

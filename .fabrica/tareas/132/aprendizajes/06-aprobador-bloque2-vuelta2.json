@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T04:55:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.ts", "seccion": "diff f143341..bc13b9c", "util": "si" },
+      { "ruta": "supabase/functions/detectar/index.ts", "seccion": "diff f143341..bc13b9c", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 2 de #132 listo en la vuelta 2: los 5 pendientes de la vuelta 1 están en el diff (bc13b9c), gate verde sobre ese sha sin commits de código después, revisores aprobados con solo bajas.",
+      "sintoma": "grep: contenido['entrada'] (procesar.ts:208), activo_incompleto (117), aviso_no_encolado (350), fecha_utc.desc y abierta_en.desc (index.ts:26-27), compararSecreto import (6) y uso con responder(401) (89); git diff bc13b9c HEAD sin código; alcance.mjs verificar 132 CUMPLE.",
+      "solucion": "06-aprobacion.json con decision listo. Las bajas (test sin regresión de los arreglos, `parametros` que nadie escribe, `notificaciones` sin UNIQUE, unidad de usdjpy, `[functions.detectar]` y clave de Vault igual a la del runtime, x-forwarded-for, tamaño del cuerpo, `eq.` sin literal, freno de prd de tv-sim) quedan como deuda para el PR, INT-1, RF-29 y RF-36.",
+      "prevencion": "Cuando el constructor arregla en la vuelta 2 un caso que el test del candado no cubre (mock con params.yaml entero en COMBO.params), el arreglo queda sin regresión: el bloque INT-1 debe sumar esos casos en su etapa 2.",
+      "firma": "factory/arreglo-de-vuelta-sin-test-del-candado",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "linea": 5 },
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "comando": "grep -n 'Tests que creo mal' .fabrica/tareas/132/03-construccion.md" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import fixtureOro from '../../fixtures/indicadores/xauusd.json'
+import { atr } from '../indicadores/indicadores.ts'
+import { nivelesE5 } from '../mod.ts'
 import { e5, reglasE5 } from './e5.ts'
 
 // RF-09 · E5 (RN-43 · RN-06 · RN-07 · RN-08). Contrato de las series de `reglasE5`: { atr }, alineado con las velas.
@@ -110,5 +113,43 @@ describe('RF-09 · E5 nuevo máximo o mínimo de 52 semanas', () => {
     // Con ATR = NaN en las primeras velas, una ruptura ahí no da señal: hayValores la frena.
     const temprana = [[100, 100.5, 99.5, 100], [100, 100.5, 99.5, 100], [100, 100.5, 99.5, 100], [100, 103, 100, 102.5]]
     expect(e5(velas(temprana), P, BTC, '1d')).toHaveLength(0)
+  })
+})
+
+// Tarea 132 · RF-23: `nivelesE5` es el mismo cálculo que usa la señal de E5, para que el radar no tenga otra copia.
+// Contrato: nivelesE5({ direccion, hi, lo, atr, params, instrumento }) → { nivel, stop, objetivo } | null, con `hi` y
+// `lo` los extremos del tramo (largo: hi = máximo de la vela y lo = máximo previo; corto: al revés).
+describe('RF-23 · niveles de E5', () => {
+  const niveles = nivelesE5 as unknown as (e: Record<string, unknown>) => { nivel: number; stop: number; objetivo: number } | null
+
+  it('C12 · nivelesE5 da lo mismo que la señal de E5', () => {
+    const vs = fixtureOro.velas.map((v) => ({
+      tiempoCierreUtc: v.t, open: v.open, high: v.high, low: v.low, close: v.close, cierreDiario: true,
+    }))
+    const serieAtr = atr(vs.map((v) => v.high), vs.map((v) => v.low), vs.map((v) => v.close), P.stop.atr_periodo)
+    const senales = e5(vs, P, SPX, '1d')
+    expect(senales.length).toBeGreaterThan(0)
+    const ventana = P.e5.ventana_velas['1d'] as number
+    for (const s of senales) {
+      const previas = vs.slice(s.indice - ventana, s.indice)
+      const vela = vs[s.indice] as (typeof vs)[number]
+      const largo = s.direccion === 'largo'
+      const r = niveles({
+        direccion: s.direccion,
+        hi: largo ? vela.high : Math.min(...previas.map((v) => v.low)),
+        lo: largo ? Math.max(...previas.map((v) => v.high)) : vela.low,
+        atr: serieAtr[s.indice],
+        params: P,
+        instrumento: SPX,
+      })
+      expect(r).not.toBeNull()
+      expect(r?.nivel).toBe(s.nivel)
+      expect(r?.stop).toBe(s.stop)
+      expect(r?.objetivo).toBe(s.objetivo)
+    }
+    // Sobre el tope de RN-07 no hay niveles; con el ATR normal, sí.
+    const base = { direccion: 'largo', hi: 2000, lo: 1990, params: P, instrumento: SPX }
+    expect(niveles({ ...base, atr: 60 })).toBeNull()
+    expect(niveles({ ...base, atr: 20 })).not.toBeNull()
   })
 })

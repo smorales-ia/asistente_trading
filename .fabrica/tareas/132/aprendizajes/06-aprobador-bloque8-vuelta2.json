@@ -1,0 +1,106 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T09:35:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "seccion": "tanda.bloques[8] e historial", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Candado y contratos de las vistas", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-32.md", "seccion": "C8, C10", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-33.md", "seccion": "§3 y C18", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-34.md", "seccion": "C14", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "seccion": "líneas 74-208", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/formulario-cierre.tsx", "seccion": "líneas 40-117", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/boton-reintentar.tsx", "seccion": "líneas 40-62", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se prueba la Regla D del componente con estado (no la vista) si el constructor no puede agregar un test fuera de §4 y los tests de la vista están bajo candado?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Candado por agente", ".claude/skills/stack-app/SKILL.md §Tests y gate"],
+        "respuesta_hallada_en": "No está escrito. La verificación quedó por grep del cableado más la medición en navegador del revisor-ux; para INT-1 conviene un caso que pinte el componente con la acción sin resolver."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque 8 vuelve porque la Regla D de «Ejecuté»/«Ignoré» permite doble envío: el botón pulsado se guarda con un setState dentro de la acción del form, que React 19 no pinta hasta que la acción termina.",
+      "sintoma": "rev-ux midió en Chromium: primer envío sin disabled, sin Loader2 ni «Guardando…», y dos llamadas a decidir_senal; los tests verdes porque solo pintan la vista con enVuelo puesto a mano.",
+      "causa_raiz": "El probador separó vista y componente para probar con HTML estático; el cableado de estado (setUltima dentro de <form action>) quedó sin prueba, y en React 19 un setState dentro de una acción va en el lane de la transición.",
+      "solucion": "Enviar con onSubmit + preventDefault y marcar el botón en el evento, fuera de la transición, y despachar la acción con startTransition.",
+      "prevencion": "Constructor: en React 19 nada que deba pintarse en vuelo se guarda con setState dentro de la acción de un <form action>; se usa el isPending de useActionState, useOptimistic o un setState en onSubmit. Probador-rojo: un criterio de Regla D pide además un caso del componente con estado y la acción sin resolver, no solo de la vista.",
+      "firma": "react19/setstate-dentro-de-form-action-no-se-pinta-en-vuelo",
+      "alcance": "plataforma:react",
+      "reglas_relacionadas": ["RF-32", "Regla D"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "linea": 192 },
+        { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "linea": 203 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'action=' en components/radar/*.tsx sin salida y medición del revisor-ux en navegador: llamadas=1 con dos clics.",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La misma vuelta mueve los toasts de éxito fuera de useEffect: el revalidatePath (o Realtime) desmonta el formulario en el mismo commit que trae el resultado y el efecto nunca corre.",
+      "sintoma": "Al cerrar una posición con éxito no sale ningún toast (rev-ux, Chromium); en la tarjeta de señal puede pasar lo mismo si Realtime la saca antes.",
+      "causa_raiz": "El aviso de éxito se colgó de un efecto de un componente que el propio éxito desmonta.",
+      "solucion": "Lanzar el toast dentro de la función que recibe useActionState, como boton-reintentar.tsx.",
+      "prevencion": "Constructor: si el éxito de una mutación desmonta el componente (revalidatePath que saca la fila, Realtime), el toast va dentro de la acción, nunca en un useEffect del componente.",
+      "firma": "react/toast-en-useeffect-de-componente-que-se-desmonta",
+      "alcance": "plataforma:react",
+      "reglas_relacionadas": ["RF-33", "RF-32", "Regla D"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/formulario-cierre.tsx", "linea": 113 },
+        { "ruta": "apps/dashboard/components/radar/boton-reintentar.tsx", "linea": 52 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'useEffect' en formulario-cierre.tsx y tarjeta-senal.tsx sin salida.",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "También vuelve por el reinicio automático de <form action> en React 19 tras un error: borra lo escrito y, en Parámetros, reenvía una publicación de emergencia como normal.",
+      "sintoma": "rev-ux midió: en el segundo envío emergencia llegó null aunque el estado seguía en true.",
+      "causa_raiz": "React 19 llama a requestFormReset al terminar la acción de un <form action>, también si falló; ni los campos no controlados ni la casilla controlada se vuelven a sincronizar con lo que se ve.",
+      "solucion": "onSubmit + preventDefault + startTransition(() => accion(new FormData(form))).",
+      "prevencion": "Constructor: un formulario cuyo error deba conservar lo escrito no usa <form action>; envía con onSubmit y startTransition.",
+      "firma": "react19/form-action-reinicia-tras-error",
+      "alcance": "plataforma:react",
+      "reglas_relacionadas": ["RF-33", "RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/formulario-parametros.tsx", "linea": 48 },
+        { "ruta": "apps/dashboard/components/radar/formulario-cierre.tsx", "linea": 53 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'action=' en formulario-cierre.tsx y formulario-parametros.tsx sin salida.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

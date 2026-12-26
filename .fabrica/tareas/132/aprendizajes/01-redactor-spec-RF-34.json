@@ -1,0 +1,109 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Requisitos, Bloques, Dudas", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-26.md", "seccion": "§3 NO, C14, S8, S9", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-28.md", "seccion": "BLOQUEADO, P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "§3", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-34, §4.3, §6.3, §8.3, RN-43", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.1–§4.5, §5.7, §6–§6.4, §7.7, §8.1, §8.3, §10, §15", "util": "si" },
+      { "ruta": "apps/dashboard/app/backtest/summary.csv/route.ts", "util": "si" },
+      { "ruta": "apps/dashboard/app/backtest/summary.csv/route.test.ts", "util": "si" },
+      { "ruta": "apps/dashboard/app/backtest/page.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/app/backtest/page.test.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/lib/backtest/corridas.ts", "util": "si" },
+      { "ruta": "apps/dashboard/lib/formato.ts", "util": "si" },
+      { "ruta": "apps/dashboard/lib/supabase/servidor.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué columnas tiene la vista metricas_mensuales que debe mostrar /radar/metricas?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md §4.3, §6.3", ".fabrica/tareas/132/01-spec-RF-28.md"],
+        "respuesta_hallada_en": "Ninguna fuente: RF-28 está bloqueada; la spec de RF-34 fija un contrato de columnas en S6 (P1)."
+      },
+      {
+        "pregunta": "¿Qué fecha, formato de número y codificación lleva el CSV del contador?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md §4.3 RF-34, §7.7, §10 RNF-07"],
+        "respuesta_hallada_en": "La Spec solo fija separador ; y coma decimal; la spec los fija en S2 a S4 (día de Chile del cierre, 2 decimales, BOM UTF-8)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La pantalla de métricas de RF-34 depende de metricas_mensuales, cuyas columnas y la forma de propuesta_pausa (por combinación o global) quedan en RF-28, hoy bloqueada.",
+      "firma": "spec/metricas-mensuales-columnas-sin-dueno",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-28.md", "linea": 1, "extracto": "BLOQUEADO: decisión de producto — ¿Con menos de 8 operaciones en el mes se puede proponer pausa por caída (DD)?" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-28.md", "linea": 65, "extracto": "Si la pausa es de todo el radar, ¿la propuesta_pausa va una sola vez y no por fila?" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 842, "extracto": "métricas del mes por combinación · propuestas de pausa" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-34", "RF-28", "RN-43"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §7.7 pide para el contador solo fecha, resultado USD, dólar observado y swap: sin activo ni período; la spec deja cuatro columnas y todas las operaciones cerradas (P2, P3).",
+      "firma": "spec/csv-contador-columnas-y-periodo",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 797, "extracto": "El journal exporta fecha, resultado USD, dólar observado y swap por operación para el contador" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 373, "extracto": "El CSV abre en Excel con separador ; y decimales con coma (Chile)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-34", "D-06"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Un CSV para Excel en Chile necesita ; como separador, coma decimal sin miles, BOM UTF-8 para las tildes y nunca la línea sep=; (anula el BOM).",
+      "firma": "ui/csv-excel-chile",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-34.md", "extracto": "S4 · formato del archivo: UTF-8 con BOM, ; como separador, \\r\\n, sin la línea sep=;" },
+        { "ruta": "apps/dashboard/lib/backtest/corridas.ts", "linea": 100, "extracto": "csvSummary usa coma y punto decimal: no sirve para el contador" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test de csvContador que compara el texto exacto con BOM, ; y \\r\\n (C7 de RF-34)",
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "plataforma:excel",
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Una vista materializada de Postgres no admite RLS: metricas_mensuales debe cerrarse por grants; lo anota la spec de RF-34 para RF-28 y el revisor de seguridad.",
+      "firma": "plataforma/supabase-vista-materializada-sin-rls",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 713, "extracto": "metricas_mensuales (materializada; refresh el día 1 por pg_cron)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pgTAP: table_privs_are de metricas_mensuales sin anon y has_table_privilege select solo para authenticated",
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "plataforma:supabase",
+      "fuga": false
+    }
+  ]
+}

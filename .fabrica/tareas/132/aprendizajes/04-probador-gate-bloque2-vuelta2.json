@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T04:45:02Z",
+  "paso": "gate",
+  "vuelta": 2,
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda (capturas por bloque), §Carril, §Dónde se compila, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "entero (datos del entorno, install en la nube, pnpm)", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar y Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate.completo, alcance y reglas de la verificación", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate (completo y liviano); sin clave gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "bloque 2 (RF-21, RF-22, RF-23, RF-38)", "util": "si" }
+    ],
+    "no_encontrado": ["factory.config.json gate.entorno (la clave no existe; el paso build corrió sin variables)"]
+  },
+  "items": []
+}

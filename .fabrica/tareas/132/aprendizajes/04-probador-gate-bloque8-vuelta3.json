@@ -1,0 +1,24 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T09:38:28Z",
+  "paso": "gate",
+  "vuelta": 3,
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda (capturas por bloque), §Carril, §Dónde se compila, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "entero (datos del entorno, install en la nube, FA-138)", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar y Comandos", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate.completo y reglas de alcance", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate (completo y liviano) y riesgo; sin clave gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "bloque 8 (RF-32 a RF-36): solo el encabezado y el carril", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [],
+  "resultado": "gate completo en verde en el bloque 8, vuelta 3; 0 pasos rojos",
+  "nota": "Queda sin commitear el archivo generado por deno check supabase/functions/detectar/deno.lock (fuera de <T>, no se toca)."
+}

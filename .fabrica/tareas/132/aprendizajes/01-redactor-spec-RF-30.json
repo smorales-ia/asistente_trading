@@ -1,0 +1,140 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T02:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carril · §Contrato de riesgo · §Candado", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-30, RN-43, §7.2, §7.5, RNF-01, RT-06, RT-12", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§2.5, §4.1–§4.5, §5 (entradilla), §5.1, §5.2 (RN-43), §7.2, §7.5, §10 RNF-01, §11, §12.4", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-21.md", "seccion": "S1, S7, C5 (t en milisegundos)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "seccion": "S1 (hi/lo), S2 (alert_name, sym)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "seccion": "S2 (hi/lo = extremos de la vela)", "util": "si" },
+      { "ruta": "packages/radar-core/src/estrategias/e5.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/estrategias/comun.ts", "seccion": "maximoPrevio, minimoPrevio", "util": "si" },
+      { "ruta": "packages/radar-core/src/indicadores/indicadores.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/equivalencia/fixtures.ts", "seccion": "warmup 2000, rutas del espejo JSON", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/salida.ts", "seccion": "signal_ts y tramo vacío (S17)", "util": "si" },
+      { "ruta": "packages/backtest/src/cli.ts", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "FIJAS (package.json no está)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué columnas trae el CSV que lee `pnpm radar paridad --pine <csv>`?",
+        "donde_busco": ["Spec §4.3 RF-30", "Spec §7.5", "Spec §10 RNF-01"],
+        "respuesta_hallada_en": "No está: la Spec nombra «Export chart data…» o log.info() sin columnas; la spec lo fija en S4"
+      },
+      {
+        "pregunta": "¿Quién escribe alertas_tv.pine_hash?",
+        "donde_busco": ["Spec §12.4", "Spec §4.3", "Spec §6.3"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Las specs hermanas leen el JSON del Pine distinto: alert_name, t (ms o ISO), sym (con o sin OANDA:) y hi/lo en una vela con señal.",
+      "firma": "spec/contrato-json-pine-hermanas",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-21.md", "linea": 212, "extracto": "S1 · alert_name = el campo s del JSON" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "linea": 305, "extracto": "alert_name con la forma <estrategia>_<activo>_<tf> (p. ej. e5_xauusd_1d)" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "linea": 239, "extracto": "high = hi, low = lo, close = c" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 369, "extracto": "JSON con str.format() (v, s, sym, t, c, ema20, ema50, ema200, rsi14, atr14, hi, lo, k)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "INT-1: test de punta a punta con un aviso inventado que pase por ingest, detectar y guardian con el mismo JSON",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-23", "RF-24", "RF-30"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-30 pide indicadores a 1e-6 entre el Pine (precios de OANDA) y los fixtures (Yahoo, Dukascopy, Binance): con fuentes distintas no calzan.",
+      "firma": "spec/paridad-pine-fuente-de-datos",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 369, "extracto": "indicadores ≤ 1e-6 relativo, señal exacta ≥ 90 %" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 431, "extracto": "Dukascopy se baja en 1h y se re-muestrea con ese offset" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RN-19"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §7.2 dice que la alerta lleva largo, corto y «cerrar», pero RF-30 no trae un valor cerrar y el cierre lo decide guardian (RF-24).",
+      "firma": "spec/pine-senal-cerrar",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 756, "extracto": "Una alerta de estrategia por activo aprobado (largo, corto y «cerrar» en el mismo mensaje)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RF-24"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §12.4 pide guardar versión y hash del Pine en alertas_tv.pine_hash y ninguna RF de §4.3 lo asigna.",
+      "firma": "spec/pine-hash-sin-dueno",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 1025, "extracto": "la versión y el hash del archivo quedan en alertas_tv.pine_hash" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RF-35"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "dato_brain_falso",
+      "resumen": "RN-43 es a la vez E5 (§5.2) y la pausa mensual (§5.7): un mismo ID con dos reglas.",
+      "firma": "spec/rn-43-doble",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 513, "extracto": "RN-43 · E5 · Nuevo máximo o mínimo de 52 semanas" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm spec:mapa ya lo marca con ⚠",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-43"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "Pine no tiene intérprete en la nube ni en el CI: el .pine se verifica por texto en un test de un paquete del workspace y lo real, con la paridad fuera de la nube.",
+      "firma": "tests/pine-sin-interprete",
+      "evidencia": [
+        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 49, "extracto": "pnpm -r --if-present run <paso>" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:tradingview",
+      "fuga": false
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "apps/dashboard/components/radar/formulario-parametros.tsx",
+      "linea": 134,
+      "detalle": "Con un fallo de red al pulsar «Publicar versión», la Server Action rechaza en el navegador y `useActionState(publicarVersion, …)` relanza el error al pintar. El `try/catch` de `publicarVersion` corre en el servidor y no lo ve, y no hay `error.tsx` bajo `app/`: el usuario pierde el formulario y el borrador y ve la pantalla de error por defecto de Next, no el mensaje canónico. La tarjeta de señal, el cierre y «Reintentar notificación» ya atrapan este caso. Ya estaba así en las vueltas anteriores y no lo reporté entonces. Inferido del código, no medido en el navegador.",
+      "sugerencia": "Envolver la acción como en `formulario-cierre.tsx`: `useActionState(async (previo: EstadoPublicar, datos: FormData): Promise<EstadoPublicar> => { try { return await publicarVersion(previo, datos) } catch { return { estado: 'error', mensaje: MENSAJE_ERROR } } }, { estado: 'inicial' })`. El efecto que ya existe muestra «No pudimos completar la acción. Intenta nuevamente en unos segundos.» en el toast y en el Alert."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
+      "linea": 165,
+      "detalle": "Sin `<form action>`, un envío antes de que la página termine de hidratar hace el envío nativo del navegador (GET a la misma ruta): la página se recarga, no se registra nada y los campos quedan en la URL, sin aviso. Pasa igual en `formulario-cierre.tsx` (línea 54) y `formulario-parametros.tsx` (línea 49). La ventana es muy corta.",
+      "sugerencia": "Opcional: `method=\"post\"` en los tres formularios, o dejar el botón deshabilitado hasta que el componente esté montado."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/semaforo-alerta.tsx",
+      "linea": 16,
+      "detalle": "La insignia ámbar («Por expirar») sigue con texto pequeño `#D97706` sobre blanco, cerca de 3,2:1, bajo el 4,5:1 de AA. Lleva texto, así que no depende solo del color.",
+      "sugerencia": "Dejar el ámbar en el borde y el icono y poner el texto en `text-neutral-900`, como quedó en Métricas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/formulario-parametros.tsx",
+      "linea": 48,
+      "detalle": "«Publicar versión» cambia los parámetros con un clic y gasta el cambio del mes, sin confirmación. La spec no la pide y el diff se ve antes de publicar.",
+      "sugerencia": "Para Sergio, si quiere confirmación: «Vas a publicar una versión nueva de los parámetros. ¿Confirmas?»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/radar/acciones.ts",
+      "linea": 34,
+      "detalle": "Los rechazos de negocio (señal vencida, límite de posiciones, una versión al mes) muestran el mensaje canónico: no dice qué pasó y reintentar no sirve. Es lo que fija la spec; no se cambia sin decisión de Sergio.",
+      "sugerencia": "Pregunta para Sergio. Ejemplos: «Esta señal ya venció.», «Ya tienes el máximo de posiciones abiertas.», «Ya publicaste una versión este mes. Marca «Emergencia» y escribe el motivo.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/tabla-posiciones.tsx",
+      "linea": 100,
+      "detalle": "Con varias filas, todos los desplegables se llaman «Cerré» (y en Sistema todos los botones «Reintentar notificación»): con lector de pantalla no se distingue a cuál corresponden. El menú no marca la pantalla actual y `/radar/**` no tiene estado de carga al cambiar de pantalla.",
+      "sugerencia": "`aria-label` con el activo («Cerré la posición de <activo>»), `aria-current=\"page\"` en el menú y un `app/radar/loading.tsx` con «Cargando…»."
+    }
+  ]
+}

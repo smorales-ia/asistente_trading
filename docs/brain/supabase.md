@@ -33,10 +33,14 @@ para dev); lectura en todo salvo Database y Migrations (lectura/escritura); venc
 
 1. La fábrica (o una sesión) escribe `supabase/migrations/NNNN_<nombre>.sql` + su pgTAP, en una rama, y abre PR a `dev`.
 2. En el PR, `supabase-deploy.yml` job `validar` (sin red): numeración única y correlativa, SQL legible, `config.toml`
-   presente. El gate corre aparte. `supabase/migrations/**` es riesgo alto: lo mergea Sergio.
+   presente. Además `supabase-test.yml` levanta la base local, corre `supabase db lint` (rojo solo con un error) y
+   los pgTAP. El gate corre aparte: su paso `deno:check` hace `deno check` de `radar-core` y, con la Tanda 2 (RF-21),
+   de cada Edge Function. `supabase/migrations/**` es riesgo alto: lo mergea Sergio. El contrato de estos dos
+   workflows lo fija `scripts/producto/supabase-deploy.check.mjs` (corre en `pnpm test:hooks`).
 3. Al llegar a `dev`, job `desplegar` con el environment `dev`: `supabase link --project-ref $SUPABASE_PROJECT_REF` y
    `supabase db push` → `iapro-dev`. Al llegar a `main` (PR `dev → main`), el environment
-   `produccion`: hoy avisa «prd no existe» y termina en verde. No hay paso por `qa` (ADR-004).
+   `produccion`: hoy avisa «prd no existe» y termina en verde. No hay paso por `qa` (ADR-004). El job solo arranca
+   en `dev` y `main`, también con «Run workflow» a mano.
    **CLI 3.x:** `db push` apunta a la base local por defecto; el workflow usa `db push --include-all --remote --yes` y `functions deploy --yes` (sin terminal, todo cambio en el proyecto remoto pide `--yes`; 26-nov-2026).
 4. Una migración ya aplicada en `dev` no se edita: el cambio siguiente es otra migración.
 5. **La primera migración (`0001_base.sql`) se aplica en `iapro-dev` cuando Sergio mergea el PR de la Fase 0 a `dev`**

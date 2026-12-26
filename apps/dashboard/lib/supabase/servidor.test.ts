@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({
   },
 }))
 
-import { crearClienteServidor } from './servidor.ts'
+import { configuracionPublica, crearClienteServidor } from './servidor.ts'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 
@@ -50,5 +50,18 @@ describe('RF-15 · cliente de servidor', () => {
     // grep: ni la clave secreta, ni service_role, ni NEXT_PUBLIC_
     const fuente = readFileSync(join(AQUI, 'servidor.ts'), 'utf8')
     expect(fuente).not.toMatch(/SUPABASE_SECRET_KEY|service_role|NEXT_PUBLIC_/)
+  })
+})
+
+describe('RF-32 · configuración pública para el navegador', () => {
+  it('C20 · configuracionPublica', () => {
+    const publica = configuracionPublica as unknown as () => unknown
+    expect(publica()).toEqual({ url: 'https://ejemplo.invalid', clave: 'clave-publica-de-prueba' })
+    for (const variable of ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY']) {
+      const guardado = process.env[variable]
+      delete process.env[variable]
+      expect(() => publica(), variable).toThrow()
+      process.env[variable] = guardado
+    }
   })
 })

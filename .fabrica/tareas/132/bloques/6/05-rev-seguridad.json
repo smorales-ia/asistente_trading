@@ -1,0 +1,35 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": 6,
+  "vuelta": 1,
+  "sha_revisado": "8279bf2 (gate sobre 01073b3; el commit posterior solo agrega 04-gate.json)",
+  "alcance_revisado": "git diff 7eee07d..HEAD (bloque 6: pine/e5_radar.pine, packages/backtest/src/paridad/pine.ts, pine.test.ts, pine-archivo.test.ts, packages/backtest/src/radar.ts, package.json, packages/radar-core/src/mod.ts), cada archivo leído entero; más el barrido de secretos sobre las 13.067 líneas agregadas de git diff origin/dev...HEAD sin .fabrica ni lockfile",
+  "sin_hallazgo": [
+    "Secretos: ninguna clave, token, URL de webhook, Bearer ni x-api-key en el diff del bloque; `TV_SECRET` aparece solo como nombre en un patrón negativo del test (pine-archivo.test.ts:122). Ningún `.env*` agregado. El Pine trae `clave = input.string(\"\", …)` (pine/e5_radar.pine:14): el secreto se pega en TradingView, no en el archivo.",
+    "El export de paridad no imprime el secreto: el `log.info()` (pine/e5_radar.pine:55) lleva time, t, indicadores, senal, hi, lo y no `clave` ni `aviso`; ningún `plot()` lo lleva. Lo fija el test C5 (pine-archivo.test.ts:130-136).",
+    "Ambientes (DF-004): ningún ref ni URL de proyecto fijo en el código (grep de los dos refs y de supabase.co sobre las líneas agregadas del bloque: vacío). No toca supabase/**, n8n/**, apps/** ni .github/**, .claude/** o hooks.",
+    "Datos: la CLI solo lee (grep de C12 `fetch\\(|writeFile|mkdirSync|appendFile|rmSync` en pine.ts y radar.ts sin salida); los tests escriben solo en `mkdtempSync(tmpdir())` y lo borran en afterEach (pine.test.ts:66,78); `fetch` queda stub y se afirma que no se llamó (pine.test.ts:72-73,105,233). Ninguna escritura posible a iapro-dev, prd ni al viejo iapro-qa.",
+    "Inyección: el nombre del CSV pasa por la regex `^([a-z]\\d+)_([a-z0-9]+)_([a-z0-9]+)…\\.csv$` (pine.ts:35,137) antes de armar las rutas de los fixtures con `join(raizRadarCore, 'fixtures', …)` (pine.ts:152-155): sin `..`, sin separadores, sin traversal. Sin eval, sin shell, sin HTML. Los errores salen como `paridad: <mensaje>` sin traza (pine.ts:39-40,118-124; C10 lo prueba).",
+    "radar-core sigue puro: mod.ts solo agrega `export { maximoPrevio, minimoPrevio } from './estrategias/comun.ts'`; `comun.ts` sin cambios frente a origin/dev; ningún `node:*`, `process.env` ni `Date.now` en packages/radar-core/src (grep vacío). `leerConfiguracion` lee solo `packages/backtest/config/*.yaml` (config.ts:9,29,41), sin `process.env`.",
+    "RT-06 en el Pine: `calc_on_every_tick = false`, sin `request.security`, sin `percent_of_equity`, sin `{{…}}`, sin `strategy.entry/order/exit/close` (pine/e5_radar.pine entero, 55 líneas; C1 lo fija). El Pine no decide nada que no esté en radar-core: repite la regla de E5 y manda datos.",
+    "Adjuntos (FA-147): el pedido no trae adjuntos (sin carpeta `adjuntos/` ni `00-adjuntos.md`); los datos de los tests son inventados (serie sintética 95+i, `'c'.repeat(64)` como hash). Sin datos de clientes ni casos reales.",
+    "Permisos de la factory (DF-008): el diff de la tanda frente a origin/dev no toca `.claude/`, `.github/`, hooks ni `*.check.mjs` nuevos del bloque (los tres `scripts/producto/*.check.mjs` son de los bloques 2 y 4, ya revisados)."
+  ],
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "pine/e5_radar.pine",
+      "linea": 52,
+      "detalle": "El aviso JSON lleva la clave `k` en claro como último argumento de `str.format(…, clave)`. Es el diseño de la Spec §7.2 (el secreto va dentro del JSON) y el transporte es HTTPS hacia `ingest`, pero TradingView guarda el texto de cada alerta disparada en su registro de alertas: quien entre a la cuenta de TradingView de Sergio ve la clave en cada fila del registro. No hay nada que cambiar en el código de este bloque.",
+      "sugerencia": "Anotarlo en «Pendientes» del PR para Sergio: la cuenta de TradingView protege `TV_SECRET` igual que Doppler (2FA, sin compartirla) y, si alguna vez se comparte una captura del registro de alertas, se rota la clave en Doppler, en Vault y en el input del Pine."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".gitignore",
+      "linea": 1,
+      "detalle": "`pnpm radar paridad --pine <csv>` lee una ruta relativa desde la raíz del repo (pine.ts:144-145, S4 de la spec) y `.gitignore` no excluye ningún `*.csv` (grep de `pine|fixtures|\\.csv` sin salida). Un export real de TradingView (`e5_xauusd_1d_pine.csv`, precios de OANDA bajo la licencia de la cuenta) dejado en la raíz entra al próximo `git add -A` de una sesión. No hay riesgo de secreto (el export no trae `k`, C5), solo de subir datos de mercado al repo.",
+      "sugerencia": "Fuera del alcance de §4 de este bloque: que INT-1 o el bloque que toque `.gitignore` agregue `*_pine.csv` (o una carpeta `exports/` ignorada) y que el pendiente del PR le diga a Sergio dónde dejar el CSV."
+    }
+  ]
+}

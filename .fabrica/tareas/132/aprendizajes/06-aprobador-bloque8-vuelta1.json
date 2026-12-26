@@ -1,0 +1,97 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T09:00:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Candado, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "seccion": "tanda.bloques e historial", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "Desvíos y Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-36 C2 (línea 1666)", "util": "si" },
+      { "ruta": "apps/dashboard/app/backtest/integracion.test.tsx", "seccion": "líneas 188-216", "util": "si" },
+      { "ruta": "supabase/tests/0013_radar_decidir_senal.test.sql", "seccion": "líneas 1-25 y 250-275", "util": "si" },
+      { "ruta": "supabase/migrations/0022_radar_parametros.sql", "seccion": "grep vigente", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "FIJAS, ES_TEST, ZONAS", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Quién arregla un pgTAP de un bloque cerrado que rompe la migración del bloque actual, si el probador-rojo no puede escribir .sql?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Tanda", ".claude/hooks/candado.mjs ZONAS y ES_TEST"],
+        "respuesta_hallada_en": "No está escrito. ES_TEST no calza con .test.sql, así que el candado del constructor no lo cubre y el probador-rojo no lo alcanza; lo asigné al constructor, solo el dato del escenario y sin tocar aserciones."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque 8 vuelve porque un test de IF-01 (#7) prohíbe .rpc( en todo el dashboard, y IF-02 lo necesita por Spec en sus cinco acciones.",
+      "sintoma": "Gate rojo: dashboard 139/140; integracion.test.tsx › C6 falla con app/radar/acciones.ts:45 (.rpc). Los revisores no corrieron (revision omitida).",
+      "causa_raiz": "C6 de la consola IF-01 se escribió recorriendo app/, components/ y lib/ enteros, cuando el dashboard solo tenía IF-01; la garantía «solo lectura» quedó atada a la carpeta del app y no a la interfaz.",
+      "solucion": "Relanzar la etapa 2 solo para ese caso: acotar el recorrido a IF-01, saltando las subcarpetas radar, sin aflojar la regex.",
+      "prevencion": "Probador-rojo: un test de propiedad global («nada escribe») se acota a las carpetas de su interfaz (app/<interfaz>, components/<interfaz>, lib/<interfaz> y los compartidos), nunca al app entero, si la Spec trae otra interfaz que sí escribe.",
+      "firma": "test/propiedad-global-atada-al-app-y-no-a-la-interfaz",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-32", "RF-33", "RF-35", "RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/app/backtest/integracion.test.tsx", "linea": 198 },
+        { "ruta": "apps/dashboard/app/radar/acciones.ts", "linea": 45 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "cd apps/dashboard && pnpm exec vitest run app/backtest/integracion.test.tsx en verde con las acciones de app/radar presentes.",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La misma vuelta arregla el dato de 0013 (bloque 1): inserta una segunda fila vigente de parametros, que el índice único de 0022 (RF-36 C2) ahora rechaza con 23505.",
+      "sintoma": "supabase/tests/0013_radar_decidir_senal.test.sql:259 inserta vigente = true con la fila de la línea 19 aún vigente; el gate en la nube no corre pgTAP (sin Docker), así que solo lo vería el job pgtap del CI.",
+      "causa_raiz": "Una restricción nueva del esquema (a lo sumo una vigente) invalida datos de prueba de un bloque cerrado; la spec de RF-36 no listó los pgTAP anteriores que insertan parametros vigentes.",
+      "solucion": "Desactivar la vigente antes del insert y devolverla después del delete, sin tocar aserciones.",
+      "prevencion": "Redactor-spec: cuando una RF agrega un UNIQUE o CHECK a una tabla existente, §4 lista los pgTAP de bloques anteriores que insertan en esa tabla (grep «into public.<tabla>» en supabase/tests/) y un criterio exige que sigan pasando.",
+      "firma": "spec/restriccion-nueva-rompe-fixtures-de-bloque-cerrado",
+      "alcance": "plataforma:supabase",
+      "reglas_relacionadas": ["RF-36", "RF-25"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/tests/0013_radar_decidir_senal.test.sql", "linea": 259 },
+        { "ruta": "supabase/migrations/0022_radar_parametros.sql", "linea": 13 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Job pgtap del CI en verde para 0013 y 0022 juntos.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "Acepté los números de migración 0020/0021/0022 en vez de 0021/0021/0022 (las specs de RF-33 y RF-35 chocaban); CE1 sigue fallando por 0020 y debe resolverlo la spec de INT-1.",
+      "sintoma": "alcance.mjs verificar 132: CE1 FALLA por supabase/migrations/0020_radar_riesgo_abierto.sql y supabase/tests/0020_radar_riesgo_abierto.test.sql (además de 0019 y guardian/deno.json de bloques anteriores).",
+      "solucion": "Que la spec de INT-1 sume las rutas 0020 a su tabla «Archivos a tocar» antes de la auditoría de la tanda.",
+      "prevencion": "Redactor-spec en tanda: el número de migración de cada RF sale del orden de bloques de 00-recepcion.md, no del último número de dev, para que dos hermanas no pidan el mismo.",
+      "firma": "factory/numero-de-migracion-repetido-entre-specs-hermanas",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 132", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 22 specs de la tanda): supabase/functions/guardian/deno.json, supabase/migrations/0019_radar_redactar.sql, supabase/migrations/0020_radar_riesgo_abierto.sql, supabase/tests/0019_radar_redactar.test.sql, supabase/tests/0020_radar_riesgo_abierto.test.sql" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 132 da CUMPLE después de rehacer la spec de INT-1.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

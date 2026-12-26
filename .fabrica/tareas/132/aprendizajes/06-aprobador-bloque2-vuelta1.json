@@ -1,0 +1,116 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T04:40:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-21 S2 y C1-C2; RF-22 §6 Seguridad; RF-23 §6 S4-S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.ts", "seccion": "líneas 95-130, 175-300", "util": "si" },
+      { "ruta": "supabase/functions/detectar/index.ts", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.test.ts", "seccion": "fixtures y C19-C21", "util": "si" },
+      { "ruta": "packages/backtest/src/subir.ts", "seccion": "líneas 200-220", "util": "si" },
+      { "ruta": "supabase/migrations/0006_combinaciones.sql", "seccion": "líneas 135-155", "util": "si" },
+      { "ruta": "packages/backtest/config/params.yaml", "seccion": "entrada, stop, objetivo, e5", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque 2 vuelve porque detectar lee entrada/stop/objetivo de combinaciones.params, que con datos reales solo trae { ventana_velas }: ninguna señal real se crearía.",
+      "sintoma": "procesar.ts:249 pasa objeto(combo['params']) a detectarSenal; nivelesE5 lee p.entrada.offset_atr y lanza TypeError → jobs_runs error_interno.",
+      "causa_raiz": "El supuesto S4 de RF-23 dio por hecho de dónde salía el dato sin buscar quién lo escribe (FA-51): combinaciones.params copia estrategias.params_base (0006:146), y subir.ts:212 guarda ahí solo params[e]. El mock del test puso el params.yaml entero en combinaciones.params, así que la prueba confirmó la premisa falsa.",
+      "solucion": "Base desde parametros.contenido (forma de params.yaml) y encima combo.params, con Fallo('parametros_incompletos') si falta un número.",
+      "prevencion": "Redactor y probador: un supuesto «X sale de la columna Y» cita quién escribe Y (archivo:línea); el mock de un test reproduce la forma que deja ese escritor, no la forma que necesita el código.",
+      "firma": "spec/premisa-de-origen-de-dato-sin-escritor",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-51", "FA-48"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 249 },
+        { "ruta": "packages/backtest/src/subir.ts", "linea": 212 },
+        { "ruta": "supabase/migrations/0006_combinaciones.sql", "linea": 146 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test de procesar con combinaciones.params = { ventana_velas } y parametros.contenido = params.yaml: debe crear la señal.",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Se repite en TS la lección del bloque 1 (0013:41): los límites de portafolio y margen fallan en abierto si faltan claves de parametros o columnas de activos.",
+      "sintoma": "procesar.ts:103 deja clusters y anti_usd vacíos sin portafolio y num() da NaN con margen_pct o valor_por_paso nulos; las comparaciones dan false y la señal pasa como nueva.",
+      "causa_raiz": "La lección del bloque 1 quedó en la captura pero no llegó a la spec ni al constructor del bloque 2: en una tanda las capturas no se leen entre bloques.",
+      "solucion": "Fallo('activo_incompleto') y Fallo('parametros_incompletos') cuando falte el dato.",
+      "prevencion": "Una regla innegociable leída de configuración falla en cerrado, también en Edge Functions; el director podría pasar al constructor del bloque k los motivos de vuelta de los bloques anteriores.",
+      "firma": "spec/parametros-jsonb-falla-en-abierto",
+      "alcance": "proyecto",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RN-04", "RF-23"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 103 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de 'activo_incompleto' en procesar.ts y caso de mock sin portafolio que termine en error.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La misma vuelta pide también: aviso que no quede sin encolar, orden en los select ante el corte de 1.000 filas y que detectar compare el bearer con la clave del service role.",
+      "sintoma": "procesar.ts:297 inserta la señal y después los avisos sin manejar la falla; index.ts:21 no ordena; index.ts:71 no revisa quién llama.",
+      "causa_raiz": "La spec de RF-22 §6 dejó a RF-23 validar quién llama a detectar y la de RF-23 no lo recogió; ningún criterio pedía consistencia señal-aviso ni orden de lectura.",
+      "solucion": "Reintentos y job en error con senal_id; order=...desc; compararSecreto de ingest con 401.",
+      "prevencion": "Cuando una spec delega algo a otra RF de la misma tanda, la spec receptora lo nombra como criterio.",
+      "firma": "spec/delegacion-entre-rf-sin-criterio",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/index.ts", "linea": 71 },
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 297 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-04",
+      "tipo": "decision_tomada",
+      "resumen": "Descarté la media del primer valor de x-forwarded-for: la fija RF-21 S2 y el test C2 del candado; medirlo en iapro-dev va a Pendientes del PR. Las bajas quedan como deuda.",
+      "sintoma": "Cambiar a último valor rompería ingest.test.ts:57. Bajas: usdjpy en pt, instrumento_vivo sin escritor, [functions.detectar] y sb_secret_, cuerpo sin límite, eq. sin escapar, freno de prd de tv-sim.",
+      "solucion": "El director lleva la medición del gateway, instrumento_vivo y la clave de Vault de detectar a Pendientes del PR o a INT-1.",
+      "firma": "factory/descarte-por-test-del-candado",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/ingest/ingest.test.ts", "linea": 57 },
+        { "ruta": "supabase/functions/ingest/ingest.ts", "linea": 52 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
