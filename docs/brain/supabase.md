@@ -34,7 +34,9 @@ para dev); lectura en todo salvo Database y Migrations (lectura/escritura); venc
 1. La fábrica (o una sesión) escribe `supabase/migrations/NNNN_<nombre>.sql` + su pgTAP, en una rama, y abre PR a `dev`.
 2. En el PR, `supabase-deploy.yml` job `validar` (sin red): numeración única y correlativa, SQL legible, `config.toml`
    presente. Además `supabase-test.yml` levanta la base local, corre `supabase db lint` (rojo solo con un error) y
-   los pgTAP. El gate corre aparte. `supabase/migrations/**` es riesgo alto: lo mergea Sergio.
+   los pgTAP. El gate corre aparte: su paso `deno:check` hace `deno check` de `radar-core` y, con la Tanda 2 (RF-21),
+   de cada Edge Function. `supabase/migrations/**` es riesgo alto: lo mergea Sergio. El contrato de estos dos
+   workflows lo fija `scripts/producto/supabase-deploy.check.mjs` (corre en `pnpm test:hooks`).
 3. Al llegar a `dev`, job `desplegar` con el environment `dev`: `supabase link --project-ref $SUPABASE_PROJECT_REF` y
    `supabase db push` → `iapro-dev`. Al llegar a `main` (PR `dev → main`), el environment
    `produccion`: hoy avisa «prd no existe» y termina en verde. No hay paso por `qa` (ADR-004). El job solo arranca
