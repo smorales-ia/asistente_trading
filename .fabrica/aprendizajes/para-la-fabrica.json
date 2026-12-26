@@ -1472,6 +1472,54 @@
       ],
       "tarea": 132,
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tanda/senal-antes-de-las-respuestas",
+      "alcance": "factory",
+      "resumen": "A Sergio se le nombró la señal de la tanda antes de tener escritas las respuestas: quitó la etiqueta de revisión y la construcción partió con los supuestos de las specs.",
+      "sintoma": "La tanda 132 pasó a construcción con RF-28 y RF-39 BLOQUEADAS y 96 preguntas sin leer. En construcción `estado.mjs respuestas` ya no vale, así que las respuestas no tenían por dónde entrar.",
+      "causa_raiz": "El mensaje traía dos pasos (pegar las respuestas y quitar la etiqueta) y las respuestas todavía no existían. Además la fábrica acepta la señal aunque el issue no tenga sección «Respuestas» y haya specs BLOQUEADAS.",
+      "prevencion": "Las respuestas se entregan escritas antes de nombrar la señal, y la señal se nombra una sola vez, al final. En la fábrica: con una spec BLOQUEADA, una señal sin sección «Respuestas» en el issue debería avisar antes de construir.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-25-respuestas-despues-de-la-senal.json",
+          "linea": 25
+        }
+      ],
+      "tarea": "2026-12-25-respuestas-despues-de-la-senal",
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tanda/reabrir-no-vale-con-spec-bloqueada",
+      "alcance": "factory",
+      "resumen": "ADR-017 decía que los bloques 5 y 9 de la tanda «se reabren»; `estado.mjs reabrir` rechaza un bloque que quedó PARCIAL por una spec BLOQUEADA.",
+      "sintoma": "El ensayo en una copia de trabajo respondió RECHAZADO para los dos bloques, y `estado.mjs reparaciones 132` sigue ofreciendo «reabrir» para ellos.",
+      "causa_raiz": "`reabrirBloques` salta los bloques cuya causa empieza con «spec:» (esa spec no tiene criterios que construir). Lo dice §Desbloqueo de la skill `fabrica`, y el comando no se ensayó antes de escribirlo en la decisión.",
+      "prevencion": "Un comando de la fábrica que se escribe en un ADR o se le promete al responsable se ensaya antes en una copia de trabajo, sin commit. En la fábrica: `reparaciones` no debería ofrecer «reabrir» para un bloque con causa «spec:», y falta un camino para una spec BLOQUEADA que se responde con la tanda ya en construcción.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-25-respuestas-despues-de-la-senal.json",
+          "linea": 48
+        }
+      ],
+      "tarea": "2026-12-25-respuestas-despues-de-la-senal",
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "guardia/escritura-que-no-se-puede-deshacer",
+      "alcance": "factory",
+      "resumen": "Para intentar frenar la construcción, la sesión volvió a poner la etiqueta de revisión en el PR borrador de la tanda y después no pudo quitarla: el guardia deja poner esa etiqueta y bloquea quitarla.",
+      "sintoma": "Al pedir el borrado de la etiqueta, el guardia respondió que la API de GitHub es solo lectura para ese método. La etiqueta quedó puesta y no frenó nada: la señal ya se había leído.",
+      "causa_raiz": "La sesión hizo una escritura en GitHub que ella misma no puede deshacer, sin leer antes qué mira la fábrica: la señal vale por quién quitó la etiqueta, no por si está puesta.",
+      "prevencion": "Una sesión no hace en GitHub una escritura que no puede deshacer. Antes de usar una etiqueta como freno se lee en `frenos.mjs` qué condición mira la fábrica.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/sesiones/2026-12-25-respuestas-despues-de-la-senal.json",
+          "linea": 75
+        }
+      ],
+      "tarea": "2026-12-25-respuestas-despues-de-la-senal",
+      "version_fabrica": "1.1.15"
     }
   ]
 }

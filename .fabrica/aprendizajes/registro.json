@@ -25,7 +25,8 @@
     "2026-12-21-eventos-desde-el-pc",
     "2026-12-21-brain-check-ciego",
     "2026-12-21-donde-corre-cada-cosa",
-    "2026-12-24-recomendacion-sin-contraste"
+    "2026-12-24-recomendacion-sin-contraste",
+    "2026-12-25-respuestas-despues-de-la-senal"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
@@ -4257,19 +4258,27 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-26",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "comandos/test-hooks-tarda-siete-minutos"
+      ],
       "ocurrencias": [
         {
           "issue": 46,
           "fecha": "2026-12-05",
           "fuga": false
+        },
+        {
+          "issue": "2026-12-25-respuestas-despues-de-la-senal",
+          "sesion": "2026-12-25-respuestas-despues-de-la-senal",
+          "fecha": "2026-12-26",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
-      "nota": "test:hooks tardó 353 s en #46 (dato, no inconveniente).",
+      "nota": "test:hooks tardó 353 s en #46 (dato, no inconveniente). Sesión 2026-12-25-respuestas-despues-de-la-senal: unos 7 minutos (1.055 pruebas); en primer plano el comando se cortó sin el conteo. Se corre en segundo plano o con 10 minutos.",
       "escalon": "captura",
       "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía"
     },
@@ -6460,6 +6469,94 @@
       "escalon": "captura",
       "destino_actual": "captura",
       "nota": "#132: Un export real de TradingView (CSV con precios) se lee por ruta relativa desde la raíz del repo y .gitignore no excluye *.csv: puede entrar al repo en un `git add -A`."
+    },
+    "tanda/senal-antes-de-las-respuestas": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-26",
+      "ultima_cita": "2026-12-26",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-25-respuestas-despues-de-la-senal",
+          "sesion": "2026-12-25-respuestas-despues-de-la-senal",
+          "fecha": "2026-12-26",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Sesión 2026-12-25-respuestas-despues-de-la-senal: A Sergio se le nombró la señal de la tanda antes de tener escritas las respuestas: quitó la etiqueta de revisión y la construcción partió con los supuestos de l Va al buzón."
+    },
+    "tanda/reabrir-no-vale-con-spec-bloqueada": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-26",
+      "ultima_cita": "2026-12-26",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-25-respuestas-despues-de-la-senal",
+          "sesion": "2026-12-25-respuestas-despues-de-la-senal",
+          "fecha": "2026-12-26",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Sesión 2026-12-25-respuestas-despues-de-la-senal: ADR-017 decía que los bloques 5 y 9 de la tanda «se reabren»; `estado.mjs reabrir` rechaza un bloque que quedó PARCIAL por una spec BLOQUEADA. Va al buzón."
+    },
+    "guardia/escritura-que-no-se-puede-deshacer": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-26",
+      "ultima_cita": "2026-12-26",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-25-respuestas-despues-de-la-senal",
+          "sesion": "2026-12-25-respuestas-despues-de-la-senal",
+          "fecha": "2026-12-26",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Sesión 2026-12-25-respuestas-despues-de-la-senal: Para intentar frenar la construcción, la sesión volvió a poner la etiqueta de revisión en el PR borrador de la tanda y después no pudo quitarla: el guardia deja Va al buzón."
+    },
+    "actions/startup-failure-en-pull-request-target": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-26",
+      "ultima_cita": "2026-12-26",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-25-respuestas-despues-de-la-senal",
+          "sesion": "2026-12-25-respuestas-despues-de-la-senal",
+          "fecha": "2026-12-26",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · causa no investigada en la captura: no se envía todavía",
+      "nota": "Sesión 2026-12-25-respuestas-despues-de-la-senal: Los workflows de la fábrica con `pull_request_target` (cierre, parte, auto-merge, al-día) fallan al arrancar en cada evento: las ramas no se borran y el auto-merge no corre. Severidad alta: va a Dudas para Sergio."
     }
   },
   "lapidas": {},

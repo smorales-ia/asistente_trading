@@ -515,3 +515,18 @@ las 96 preguntas en la Spec v1.2.12 §4.6 (ADR-017).
 pgTAP, Edge Functions y la tanda); dos RO nuevas van al PR de reglas (barrido de ausencia por interfaz y regla de riesgo
 en cerrado), más una tercera por repetición (`grep` de un criterio que mira comentarios, #7 y #132); se pidieron tres
 issues a código (carpetas de prueba fuera del gate, reglas de riesgo del proyecto, `"lock": false` en `detectar`).
+
+### 2026-12-26 — La Tanda 2 partió a construir antes de que llegaran las respuestas, y los dos bloques parciales no se podían reabrir
+**Contexto:** sesión `2026-12-25-respuestas-despues-de-la-senal` (captura en `dev`). Tras la fase «solo specs» de la
+tanda 132 (96 preguntas y dos specs BLOQUEADAS, RF-28 y RF-39), Sergio pidió al equipo las respuestas. La señal de la
+tanda se le dio antes de tenerlas escritas. La tanda cerró con 8 bloques listos y 2 PARCIAL; las respuestas quedaron en
+la Spec v1.2.12 §4.6 y en ADR-017.
+**Inconveniente:** (1) la construcción partió con los supuestos de las specs porque la señal se nombró junto con un
+paso que todavía no existía; (2) ADR-017 prometía «reabrir» los bloques 5 y 9, y `estado.mjs reabrir` los rechaza;
+(3) la sesión puso una etiqueta en GitHub que después no pudo quitar; (4) cuatro workflows de la fábrica con
+`pull_request_target` terminan en `startup_failure` (causa sin investigar); (5) `pnpm test:hooks` tarda unos 7 minutos
+y en primer plano se corta sin el conteo.
+**Solución aplicada:** la tanda no se reempezó (ADR-017, con su actualización fechada: los dos bloques se resuelven fuera
+de la tanda); RF-39 entró por PR aparte; `test:hooks` se relanzó en segundo plano.
+**Prevención futura:** (1), (2) y (3) van a la fábrica por el buzón; (4) espera que alguien mire la causa (va a tus
+dudas); (5) suma una ocurrencia a `gate/tiempo-test-hooks`.
