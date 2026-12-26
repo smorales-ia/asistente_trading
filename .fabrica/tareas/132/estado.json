@@ -595,6 +595,18 @@
       "resultado": "https://github.com/smorales-ia/asistente_trading/pull/141",
       "fecha": "2026-12-25T11:00:38.127Z",
       "sesion": "cse_019NUuk7WdUof3GEdULZDSmk"
+    },
+    {
+      "etapa": "cerrada",
+      "resultado": "reparación del bloque 9/10: arreglado: PR 142 (db lint en el PR y despliegue solo desde dev y main) y PR 146 (prueba del contrato y brain); RF-39 completa en dev",
+      "fecha": "2026-12-26T01:38:54.584Z",
+      "sesion": "cse_012gisQKrXH5b1t8h4vEAkxX"
+    },
+    {
+      "etapa": "cerrada",
+      "resultado": "reparación del bloque 5/10: tanda T3: RF-28 pasa a la Tanda 3 «Ajustes del Radar» (Spec §4.7 y §16.4), con RN-46 y las respuestas de §4.6",
+      "fecha": "2026-12-26T01:38:54.774Z",
+      "sesion": "cse_012gisQKrXH5b1t8h4vEAkxX"
     }
   ],
   "tanda": {
@@ -984,7 +996,17 @@
           "supabase/tests/integracion_radar.test.sql"
         ]
       }
-    ]
+    ],
+    "reparaciones": {
+      "5": {
+        "como": "tanda T3: RF-28 pasa a la Tanda 3 «Ajustes del Radar» (Spec §4.7 y §16.4), con RN-46 y las respuestas de §4.6",
+        "fecha": "2026-12-26T01:38:54.774Z"
+      },
+      "9": {
+        "como": "arreglado: PR 142 (db lint en el PR y despliegue solo desde dev y main) y PR 146 (prueba del contrato y brain); RF-39 completa en dev",
+        "fecha": "2026-12-26T01:38:54.584Z"
+      }
+    }
   },
   "issue_huella": "428fede793339019"
 }
