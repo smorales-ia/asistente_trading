@@ -85,6 +85,16 @@ arranca se salta lo que ya está listo y lo dice en el log, etapa por etapa.
   que la corre es uno solo y dura horas, así que un corte duro del job se llevaba entero el log del orquestador, que es
   justo lo que hace falta para saber en qué sub-paso murió. Cada bloque se anuncia **antes** de correrse.
 
+**Qué bloque necesita a cuál en `results/`** (requisitos reales, no el orden de RN-26; `preparar` de
+`matriz/correr.ts` y `DEPENDEN_DE` de `corrida/orquestar.ts`): `base`, `gestion` y `sesgo`, ninguno · `veto` necesita
+`gestion` · `robustez`, `gestion` y `veto` · `no_vistos`, además `robustez` · `portafolio` y `prueba`, además
+`no_vistos`. **Quién escribe en la base:** de los bloques, solo `prueba` abre conexión (marca `oos_corrido`,
+`matriz/oos.ts`); `fixtures` (RF-14) solo lee `combinaciones` con un GET. `corrida fixtures` rehace `gestion` y
+`veto` en el runner sin guardar ni borrar marcas; su única escritura posible es la heredada del paso de datos (sube
+al bucket si falta el manifiesto). La corre `backtest-fixtures.yml`, que hoy es una plantilla en
+`packages/backtest/ci/` hasta que una sesión la copie a `.github/workflows/` con el OK de Sergio (verificado
+2026-12-25 · repo).
+
 **Qué hace válido reusar un resultado** (RN-25): la misma fila de `preregistros` vigente y firmada y **tres huellas
 iguales**, las tres anotadas en la marca:
 
