@@ -1088,6 +1088,390 @@
       ],
       "tarea": 49,
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "metodo/buscar-quien-usa-el-dato",
+      "alcance": "factory",
+      "resumen": "Un mock que carga más datos que la base real esconde el bug: combinaciones.params traía el params.yaml entero en el test y solo { ventana_velas } con datos reales.",
+      "sintoma": "Un mock que carga más datos que la base real esconde el bug: combinaciones.params traía el params.yaml entero en el test y solo { ventana_velas } con datos reales.",
+      "causa_raiz": "El supuesto S4 de la spec de RF-23 no se midió contra quién escribe combinaciones.params (subir.ts guarda params[e], 0006 lo copia) y el mock lo repitió.",
+      "prevencion": "Antes de leer una columna jsonb en una función nueva, buscar quién la escribe (FA-51) y armar el mock con esa forma, no con la que conviene.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/02-probador-rojo-bloque10.json",
+          "linea": 34
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/02-probador-rojo-bloque2.json",
+          "linea": 19
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque2-vuelta2.json",
+          "linea": 22
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/captura-confianza-numerica",
+      "alcance": "factory",
+      "resumen": "La captura del revisor-seguridad del bloque 7 (vuelta 2) trae `confianza: alta|media`, fuera del enum del schema (`medida|inferida`): el bibliotecario la saltará.",
+      "sintoma": "La captura del revisor-seguridad del bloque 7 (vuelta 2) trae `confianza: alta|media`, fuera del enum del schema (`medida|inferida`): el bibliotecario la saltará.",
+      "causa_raiz": "El campo `confianza` se confunde con una escala de intensidad (alta/media/baja) cuando en el schema distingue el origen de la certeza (con comando y salida, o por razonamiento). Nada valida la captura al escribirla.",
+      "prevencion": "Validar cada captura contra `aprendizajes.schema.json` antes de commitearla (un `*.check.mjs` de la factory o el propio `estado.mjs` al avanzar de etapa) y rechazar la etapa si no valida.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque8-vuelta2.json",
+          "linea": 95
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tests/numeric-nan-en-rpc",
+      "alcance": "plataforma:postgres",
+      "resumen": "En Postgres 'NaN'::numeric se ordena sobre todo número: una guarda `x <= 0` no lo frena. Para exigir un número finito: `x > 0 and x < 'Infinity'::numeric`.",
+      "sintoma": "En Postgres 'NaN'::numeric se ordena sobre todo número: una guarda `x <= 0` no lo frena. Para exigir un número finito: `x > 0 and x < 'Infinity'::numeric`.",
+      "causa_raiz": "Las guardas solo comparaban con 0 o con null; NaN > 0 es verdadero en numeric.",
+      "prevencion": "Toda RPC que reciba numeric del cliente prueba 'NaN' e 'Infinity' en su pgTAP de rechazos.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque1-vuelta2.json",
+          "linea": 28
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-codigo-bloque1-vuelta1.json",
+          "linea": 19
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque1-vuelta2.json",
+          "linea": 40
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tests/pgtap-roto-por-bloque-posterior",
+      "alcance": "plataforma:supabase",
+      "resumen": "Un pgTAP de integración que corre solo pasa, pero la carpeta entera puede fallar por una semilla de otra migración: el humo debe correr todos los archivos en la misma base.",
+      "sintoma": "Un pgTAP de integración que corre solo pasa, pero la carpeta entera puede fallar por una semilla de otra migración: el humo debe correr todos los archivos en la misma base.",
+      "causa_raiz": "0019 siembra la fila del prompt v1 y el test de 0012 cuenta todas las filas de prompts.",
+      "prevencion": "Un test de tabla cuenta las filas que él inserta (por id), no la tabla entera, si una migración posterior puede sembrar datos.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque1-vuelta1.json",
+          "linea": 77
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque10-vuelta1.json",
+          "linea": 37
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque4-vuelta2.json",
+          "linea": 27
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "ui/regla-d-estado-dentro-de-accion",
+      "alcance": "plataforma:react",
+      "resumen": "React 19: un setState dentro de la función de <form action> no se pinta hasta que la acción termina y el form se reinicia al terminar; usar onSubmit + startTransition.",
+      "sintoma": "React 19: un setState dentro de la función de <form action> no se pinta hasta que la acción termina y el form se reinicia al terminar; usar onSubmit + startTransition.",
+      "causa_raiz": "<form action> envuelve el manejador en una transición y reinicia el formulario al terminar la acción, también si falló.",
+      "prevencion": "En una mutación con useActionState, no usar <form action> si hace falta estado local en vuelo o conservar los campos tras un error.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque8-vuelta3.json",
+          "linea": 36
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-codigo-bloque8-vuelta2.json",
+          "linea": 26
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-ui-bloque8-vuelta3.json",
+          "linea": 20
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "ui/toast-en-efecto-de-componente-desmontado",
+      "alcance": "plataforma:react",
+      "resumen": "El toast de éxito puesto en un useEffect se pierde si revalidatePath desmonta el componente en el mismo pintado.",
+      "sintoma": "El toast de éxito puesto en un useEffect se pierde si revalidatePath desmonta el componente en el mismo pintado.",
+      "causa_raiz": "El efecto pertenece a un componente que el árbol nuevo ya no trae. El test solo busca el texto `toast.success(` en el archivo.",
+      "prevencion": "Si el éxito saca el componente de la pantalla, el aviso no puede depender de un efecto suyo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque8-vuelta3.json",
+          "linea": 55
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-codigo-bloque8-vuelta2.json",
+          "linea": 41
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-ux-bloque8-vuelta2.json",
+          "linea": 41
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "ui/server-action-sin-catch-en-cliente",
+      "alcance": "plataforma:nextjs",
+      "resumen": "En React 19, si una Server Action pasada directo a useActionState se rechaza en el transporte, el error sube al límite de errores; el try/catch del servidor no lo ve.",
+      "sintoma": "En React 19, si una Server Action pasada directo a useActionState se rechaza en el transporte, el error sube al límite de errores; el try/catch del servidor no lo ve.",
+      "causa_raiz": "El try/catch de la Server Action corre en el servidor, y la promesa que rechaza en el cliente no pasa por él.",
+      "prevencion": "Constructor y revisores: todo useActionState que recibe una Server Action la envuelve con try/catch del lado del cliente. Hay que revisarlo desde la vuelta 1, no solo los hermanos que tocó la vuelta en curso.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-codigo-bloque8-vuelta3.json",
+          "linea": 19
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque8-vuelta3.json",
+          "linea": 36
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-ux-bloque8-vuelta3.json",
+          "linea": 18
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "deno/migra-workspace-package-json",
+      "alcance": "plataforma:deno",
+      "resumen": "`deno check <archivo>` desde la raíz de un monorepo pnpm, sin --config, reescribe package.json: agrega «workspaces» copiado de pnpm-workspace.yaml.",
+      "sintoma": "`deno check <archivo>` desde la raíz de un monorepo pnpm, sin --config, reescribe package.json: agrega «workspaces» copiado de pnpm-workspace.yaml.",
+      "causa_raiz": "Deno 2.9 no lee pnpm-workspace.yaml y migra su configuración a package.json al resolver tipos npm (aquí @types/node).",
+      "prevencion": "Después de cualquier `deno check` o `deno run` en la raíz, revisar `git status --short package.json` antes de commitear.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque2-vuelta1.json",
+          "linea": 29
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque7-vuelta1.json",
+          "linea": 41
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/08-auditor-ciego.json",
+          "linea": 95
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "deno/lockfile-fuera-de-alcance",
+      "alcance": "plataforma:deno",
+      "resumen": "`deno check` de una función con imports npm: crea un deno.lock junto a su deno.json; en una tarea con §4 cerrado eso rompe CE1. `\"lock\": false` en el deno.json lo evita.",
+      "sintoma": "`deno check` de una función con imports npm: crea un deno.lock junto a su deno.json; en una tarea con §4 cerrado eso rompe CE1. `\"lock\": false` en el deno.json lo evita.",
+      "causa_raiz": "Deno 2 escribe el lockfile por defecto al resolver `npm:` desde un deno.json.",
+      "prevencion": "Toda spec que cree un deno.json con imports npm decide en §4 si el deno.lock entra o no.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque2-vuelta1.json",
+          "linea": 50
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/03-constructor-bloque6-vuelta1.json",
+          "linea": 42
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque7-vuelta2.json",
+          "linea": 92
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/riesgo-cron-pg-net",
+      "alcance": "plataforma:supabase",
+      "resumen": "Migraciones con pg_cron y pg_net que leen secretos de Vault: el gate solo las prueba en local y su efecto en iapro-dev aparece recién tras el db push",
+      "sintoma": "Migraciones con pg_cron y pg_net que leen secretos de Vault: el gate solo las prueba en local y su efecto en iapro-dev aparece recién tras el db push",
+      "causa_raiz": "Las migraciones ya son altas por ruta, pero el motivo genérico no dice que encienden tareas programadas con llamadas salientes, que es lo que Sergio debe mirar antes del merge.",
+      "prevencion": "Un motivo específico en el script cuando una línea agregada de una migración contiene cron.schedule o net.http_post.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/07-revisor-riesgo.json",
+          "linea": 108
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/tanda-desvio-fuera-de-alcance-sin-cerrar",
+      "alcance": "factory",
+      "resumen": "CE1 de la tanda falla por seis archivos de bloques anteriores que ninguna §4 nombra. No lo arregla el constructor: hay que ampliar la §4 de INT-1 antes de la auditoría.",
+      "sintoma": "CE1 de la tanda falla por seis archivos de bloques anteriores que ninguna §4 nombra. No lo arregla el constructor: hay que ampliar la §4 de INT-1 antes de la auditoría.",
+      "causa_raiz": "Bloques 4, 7 y 8 aceptaron desvíos fuera de su §4 con la promesa de que INT-1 los sumaría a su §4. La spec de INT-1 no los sumó.",
+      "prevencion": "Cuando un aprobador acepta un desvío fuera de §4 diciendo que lo cerrará INT-1, eso queda anotado en tanda.md y el redactor de INT-1 lo lee.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/06-aprobador-bloque10-vuelta1.json",
+          "linea": 52
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/06-aprobador-bloque10-vuelta2.json",
+          "linea": 29
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/06-aprobador-bloque4-vuelta1.json",
+          "linea": 82
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "api/edge-function-bearer-service-role",
+      "alcance": "plataforma:supabase",
+      "resumen": "Una Edge Function que escribe con el service role y la llama un trigger debe comprobar ella misma el bearer: el verify_jwt de la plataforma acepta la clave anon y rechaza las sb_secret_ nuevas.",
+      "sintoma": "Una Edge Function que escribe con el service role y la llama un trigger debe comprobar ella misma el bearer: el verify_jwt de la plataforma acepta la clave anon y rechaza las sb_secret_ nuevas.",
+      "causa_raiz": "La spec de RF-23 fijó qué escribe `detectar` pero no quién puede llamarla; se confió en `verify_jwt`, que no distingue anon de service role y que no sirve con claves `sb_secret_…` (no son JWT), como ya advertía la spec de RF-22 §6.",
+      "prevencion": "Toda Edge Function que reciba un pedido de la base (pg_net con bearer de Vault) valida el bearer en tiempo constante contra la clave del entorno y responde 401 sin tocar la base; la spec la nombra en su §3 SÍ con un criterio y `config.toml` deja escrito su `verify_jwt`.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque10-vuelta1.json",
+          "linea": 37
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque2-vuelta1.json",
+          "linea": 44
+        },
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque2-vuelta2.json",
+          "linea": 41
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "api/ip-origen-x-forwarded-for-primer-valor",
+      "alcance": "plataforma:supabase",
+      "resumen": "Un filtro de IP sobre el primer valor de x-forwarded-for no protege si el proxy agrega en vez de reemplazar; la herramienta de prueba de la misma tanda se apoya en ese hueco.",
+      "sintoma": "Un filtro de IP sobre el primer valor de x-forwarded-for no protege si el proxy agrega en vez de reemplazar; la herramienta de prueba de la misma tanda se apoya en ese hueco.",
+      "causa_raiz": "La Spec §4.3 RF-21 dice «cabecera verificada en local» sin nombrar cuál; la spec eligió el primer valor por convención y dejó la medición para después del merge.",
+      "prevencion": "Cuando un control de acceso depende de una cabecera que pone un proxy, la spec exige la medición antes de construir (FA-48) o declara en el PR que el control no cuenta como protección hasta medirlo; nunca se construye una herramienta que dependa de que el control falle.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque2-vuelta1.json",
+          "linea": 68
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "api/rpc-guarda-url-sin-validar-esquema",
+      "alcance": "plataforma:supabase",
+      "resumen": "Una RPC que guarda una URL o texto libre que después la UI pinta como enlace debe validar esquema y largo en la base: la UI solo muestra y no puede ser la única defensa.",
+      "sintoma": "Una RPC que guarda una URL o texto libre que después la UI pinta como enlace debe validar esquema y largo en la base: la UI solo muestra y no puede ser la única defensa.",
+      "causa_raiz": "La spec de RF-26 listó las validaciones numéricas y de estado (§3 SÍ) y no la URL; la Spec §6.3 solo dice `captura_url text`. Hoy sin vector: solo el dueño llama la RPC y no hay consumidor en pantalla.",
+      "prevencion": "En la skill plataforma-datos §Cómo se escribe: «si una RPC guarda una URL, una ruta o texto libre que la pantalla va a mostrar como enlace o HTML, la RPC valida esquema (`https://` o bucket) y largo; la UI no es la capa que lo garantiza».",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque1-vuelta1.json",
+          "linea": 58
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "comandos/grep-ere-sin-d",
+      "alcance": "plataforma:grep",
+      "resumen": "Un barrido de secretos con `grep -E` y `\\d` no falla: devuelve vacío. GNU grep no entiende `\\d` en ERE y el silencio se lee como «sin secretos».",
+      "sintoma": "Un barrido de secretos con `grep -E` y `\\d` no falla: devuelve vacío. GNU grep no entiende `\\d` en ERE y el silencio se lee como «sin secretos».",
+      "causa_raiz": "En GNU grep `-E` (POSIX ERE) `\\d` no es una clase de dígitos; el patrón no calza nunca y el filtro vacía la salida sin error. Un revisor que confía en «sin salida = sin hallazgo» cierra el barrido en falso.",
+      "prevencion": "En un barrido de secretos, antes de dar por buena una salida vacía, probar el mismo filtro con un patrón que se sabe presente (control positivo); usar `[0-9]` o `rg -P` en vez de `\\d` con `grep -E`.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque8-vuelta2.json",
+          "linea": 47
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "make/n8n-code-node-sin-credenciales-env",
+      "alcance": "plataforma:n8n",
+      "resumen": "Un nodo Code de n8n no lee credenciales: el secreto HMAC pasó a $env, fuera de la credencial que fija la Spec, y exige abrir todo el entorno a los nodos Code.",
+      "sintoma": "Un nodo Code de n8n no lee credenciales: el secreto HMAC pasó a $env, fuera de la credencial que fija la Spec, y exige abrir todo el entorno a los nodos Code.",
+      "causa_raiz": "La Spec §9.1 fijó «credencial RD-firma-HMAC» sin comprobar que el nodo que verifica (Code) no tiene acceso a credenciales; la spec RF-31 S3 abrió la puerta («una expresión o la credencial») y nadie escribió qué permisos abre `$env`.",
+      "prevencion": "Cuando una spec ponga un secreto en una credencial de n8n, decir qué nodo la consume; si es un nodo Code, la spec dice desde ya si se admite `$env` y anota `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` entre las variables de la instancia (Spec §9.5 / infra README). La skill plataforma-automatizacion debería nombrar esa variable y su alcance.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque4-vuelta1.json",
+          "linea": 62
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "entorno/postinstall-binario-dependencia-nueva",
+      "alcance": "plataforma:nextjs",
+      "resumen": "Agregar @sentry/nextjs trae @sentry/cli con un postinstall que baja un binario de internet en cada pnpm install, aunque el producto no use source maps.",
+      "sintoma": "Agregar @sentry/nextjs trae @sentry/cli con un postinstall que baja un binario de internet en cada pnpm install, aunque el producto no use source maps.",
+      "causa_raiz": "La spec RF-37 fijó la dependencia por nombre y versión exacta pero no miró lo que arrastra su instalación; pnpm 9 corre los postinstall de las dependencias.",
+      "prevencion": "Al sumar una dependencia de observabilidad o build, la spec revisa sus postinstall (`pnpm why`, `package.json` del paquete) y, si bajan binarios que el producto no usa, pide `pnpm.neverBuiltDependencies` o la variable de salto en el mismo cambio.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque4-vuelta1.json",
+          "linea": 112
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "secretos/clave-a-url-devuelta-por-la-api",
+      "alcance": "plataforma:claude",
+      "resumen": "Una clave de API que se manda a una URL devuelta por el propio servicio (`results_url` de la Batch API) debería comprobar antes que el origen sea el del servicio.",
+      "sintoma": "Una clave de API que se manda a una URL devuelta por el propio servicio (`results_url` de la Batch API) debería comprobar antes que el origen sea el del servicio.",
+      "causa_raiz": "La spec (C24) fija «baja el `results_url`» sin pedir la validación del origen; hoy la API devuelve su propio host, así que el riesgo es solo ante una respuesta alterada o un cambio de la API.",
+      "prevencion": "Cuando un cliente siga una URL que viene en la respuesta de una API autenticada por cabecera, la spec pide validar el origen antes de reenviar la credencial.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque7-vuelta1.json",
+          "linea": 98
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "secretos/json-parse-mensaje-con-cuerpo",
+      "alcance": "plataforma:node",
+      "resumen": "En Node 22, `Response.json()` sobre un cuerpo que no es JSON lanza un `SyntaxError` cuyo mensaje incluye un fragmento del cuerpo; si ese `message` va a `stderr`, el cuerpo del servicio se filtra…",
+      "sintoma": "En Node 22, `Response.json()` sobre un cuerpo que no es JSON lanza un `SyntaxError` cuyo mensaje incluye un fragmento del cuerpo; si ese `message` va a `stderr`, el cuerpo del servicio se filtra aunque el código diga que no lo imprime.",
+      "causa_raiz": "`pedir` solo cubre el `status` (:201); el parseo quedó fuera de la protección. Es un detalle del runtime (mensaje de `JSON.parse` con fragmento) que no se ve en los tests porque el mock siempre devuelve JSON.",
+      "prevencion": "Regla de revisión: un `catch (e) { … e.message }` que termine en stdout/stderr o en un informe se revisa buscando qué funciones del bloque `try` pueden lanzar con texto externo (`JSON.parse`, `.json()`, SDK).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque7-vuelta1.json",
+          "linea": 122
+        }
+      ],
+      "tarea": 132,
+      "version_fabrica": "1.1.15"
     }
   ]
 }

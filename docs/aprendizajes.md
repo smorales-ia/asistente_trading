@@ -486,3 +486,32 @@ revisor cambió `sed` por `--format` de git; el aprobador dejó las dos bajas co
 **Prevención futura:** `tests/input-opcional-valor-vacio`, `factory/desbloqueo-ok-sin-enlace` y
 `factory/alcance-ce3-avisos-mezclados` van a la fábrica por el buzón; `factory/candado-github-fuente-en-paquete` suma
 su tercera tarea y el aviso de C26 va como propuesta de índice (carril reglas).
+
+### 2026-12-26 — #132 (Tanda 2, IF-02): el radar en vivo se construyó en 10 bloques; la auditoría falla solo por el alcance
+**Contexto:** barrido completo con la tarea #132 (tanda RF-20…RF-39 + INT-1; PR 141, ya en `dev`; RF-28 y RF-39 quedaron
+BLOQUEADAS en la fase specs). `recolectar-senales.mjs tarea 132`: 2 vueltas (1 extra), 14 gates verdes y 1 rojo,
+7 pedidos de otra vuelta del aprobador entre los bloques, riesgo alto, auditoría FALLA, 676 min, 112 capturas válidas,
+318 ítems, 11 fugas marcadas y 82 lecturas sin encontrar. Se saltaron `03-constructor-bloque4-vuelta1.json` (una firma
+con mayúscula) y `06-aprobador-bloque7-vuelta2.json` (ítem sin evidencia ni severidad).
+**Inconveniente:** (1) las specs escritas en paralelo chocaron: dos con la migración 0021, contratos distintos del mismo
+módulo y criterios «el diff no toca X» que otra RF de la tanda sí toca (RF-32 C21 y RF-34 C17 fallaron); (2) tres veces
+un pgTAP de un bloque cerrado (0012, 0013) se rompió con un trigger, una semilla o un índice único de un bloque posterior
+(vueltas de los bloques 4, 8 y 10); (3) una regla de riesgo leída de `parametros` quedaba apagada si faltaba la clave y
+las RPC aceptaban NaN (vueltas de los bloques 1 y 2); (4) detectar leía de `combinaciones.params` datos que con la base
+real no están, y el mock traía de más (vuelta del bloque 2); (5) en React 19 la Regla D permitía doble envío dentro de
+`<form action>`, el toast de éxito se perdía al desmontar y un fallo de red no mostraba el mensaje canónico (vueltas 2 y
+3 del bloque 8); (6) un test de IF-01 que prohibía `.rpc(` en todo el dashboard puso el gate en rojo al llegar IF-02;
+(7) `deno check` sin `--config` reescribió `package.json` y dejó un `deno.lock` suelto; (8) la auditoría falla por seis
+archivos fuera de las tablas «Archivos a tocar» (cuatro migraciones renumeradas y dos que ninguna spec nombra).
+**Causa raíz:** cada spec de la tanda mira solo su §4 y el humo de cada bloque solo sus propios pgTAP; las reglas de
+riesgo se escribieron «rechazar si supera», que con un dato ausente o NaN nunca supera; React 19 envuelve la acción del
+formulario en una transición; el test de IF-01 barría carpetas y no su interfaz; el aviso del aprobador «lo cierra
+INT-1» no cambió la §4 de INT-1.
+**Solución aplicada:** cada bloque volvió con su arreglo (guardas finitas y `clusters_de` en cerrado, mock armado desde
+`subir.ts`, `onSubmit` + `startTransition`, toast dentro de la acción, conteos de pgTAP por su propia fila, test de
+IF-01 acotado a la consola); el gate ahora corre las pruebas de `supabase/functions` y `scripts/n8n`; Sergio respondió
+las 96 preguntas en la Spec v1.2.12 §4.6 (ADR-017).
+**Prevención futura:** van a la fábrica por el buzón 19 lecciones de fábrica y de plataforma (las de React, Deno,
+pgTAP, Edge Functions y la tanda); dos RO nuevas van al PR de reglas (barrido de ausencia por interfaz y regla de riesgo
+en cerrado), más una tercera por repetición (`grep` de un criterio que mira comentarios, #7 y #132); se pidieron tres
+issues a código (carpetas de prueba fuera del gate, reglas de riesgo del proyecto, `"lock": false` en `detectar`).
