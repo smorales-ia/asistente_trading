@@ -1892,6 +1892,7 @@
       "destino_actual": "enviada a la fábrica (buzón FB-08)"
     },
     "metodo/grep-de-prohibicion-incluye-comentarios": {
+      "ro": "RO-05",
       "alcance": "proyecto",
       "critica": false,
       "origen": "barrido",

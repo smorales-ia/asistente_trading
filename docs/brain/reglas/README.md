@@ -15,7 +15,7 @@ va [comandos](comandos.md) (FA-131); el resto, el del tema que vas a tocar.
 | Archivo | Qué cubre |
 |---|---|
 | [comandos](comandos.md) | Datos del entorno (PC de Sergio, nube, CI): qué corre dónde, git, pnpm, Supabase CLI. Sin RO propias todavía |
-| [tests](tests.md) | Cómo se prueba este producto: **RO-03** (un test de ausencia se acota a su interfaz) |
+| [tests](tests.md) | Cómo se prueba este producto: **RO-03** (un test de ausencia se acota a su interfaz) · **RO-05** (el grep de un criterio ve los comentarios) |
 | [corrida](corrida.md) | La corrida del backtest y cualquier proceso largo: **RO-01** (se reanuda desde donde quedó) · **RO-02** (cada cosa corre donde corresponde: Actions, el PC o una sesión) |
 | [datos](datos.md) | RPC, triggers y Edge Functions que leen configuración y deciden: **RO-04** (una regla de riesgo falla en cerrado) |
 

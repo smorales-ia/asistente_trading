@@ -15,3 +15,8 @@ más alto de la carpeta, [README](README.md)).
   escribe», «no hay X») nombra las carpetas de su interfaz y lo compartido que revisa (por ejemplo `app/backtest/**`,
   `components/backtest/**`) y afirma qué archivos sí miró; nunca barre el app entero. Al sumar una interfaz, se buscan
   los barridos de las anteriores (`apps/dashboard/app/backtest/integracion.test.tsx`). Desde 2026-12-26, #132.
+- **RO-05 · El grep de un criterio también ve los comentarios: se corre sobre el archivo terminado.** Síntoma: en #7 y
+  en #132 un criterio que prohibía un texto o un número con `grep` («comentarios incluidos») falló por la prosa de un
+  comentario de cabecera («día 25» rompió C8 de RF-25). Causa: el criterio mide el archivo entero, no solo el código.
+  Regla: quien escribe el archivo corre el grep del criterio sobre el archivo ya terminado antes de cerrar, y los
+  comentarios nombran la constante, no el valor prohibido. Desde 2026-12-26, #7 y #132.
