@@ -6,7 +6,10 @@
 # responsable», que se retiró. Las ramas de `on:` quedan literales: YAML no lee factory.config.json
 # (config.check.mjs las compara con la config, AA11 · ADR-031).
 #
-# Dos checks, ambos deben quedar como «requeridos» en el ruleset «proteger dev-qa-main»:
+# Dos checks, ambos deben quedar como «requeridos» en el ruleset «proteger dev-qa-main». Solo los publica con ese
+# nombre el `pull_request` y el `workflow_dispatch`: en un `push` los jobs se llaman «gate (push)» y
+# «secretos (push)» (DF-144), porque un check run rojo del push traba una promoción cuya rama apunta al mismo
+# commit (ADR-133). El push conserva su verificación completa y su aviso, pero ya no bloquea a nadie.
 #   - gate      → los pasos de `gate.completo` de factory.config.json (cada uno un script de package.json: se corre
 #                 `pnpm run <paso>`). Este archivo ya no nombra ningún paso del proyecto (ADR-107).
 #                 (El auto-merge de la factory vive aparte, en auto-merge.yml, y espera a estos dos.)
@@ -60,7 +63,12 @@ concurrency:
 
 jobs:
   gate:
-    name: gate
+    # El nombre cambia con el evento (DF-144): el contexto requerido «gate» lo publica el PR (y el
+    # workflow_dispatch, que además lo deja como estado del commit, DF-113); el push publica «gate (push)», que
+    # no traba ninguna promoción. Un check run rojo con el nombre requerido bloquea aunque otro, más nuevo, esté
+    # verde: los check runs cuelgan del commit y una rama promo/<x>-<sha> apunta al mismo commit que la de origen.
+    # La línea entera la compara, letra por letra, config.check.mjs: un typo aquí dejaría a todos los PR esperando.
+    name: ${{ github.event_name == 'push' && 'gate (push)' || 'gate' }}
     # Imagen fija (no `ubuntu-latest`): que el entorno del gate no cambie solo.
     runs-on: ubuntu-24.04
     # 45 min: desde la tanda C (#925), test:hooks corre las pruebas de copias instaladas y tarda ~21 min.
@@ -241,7 +249,8 @@ jobs:
           fi
 
   secretos:
-    name: secretos
+    # Mismo criterio que `gate` (DF-144): «secretos» en el PR y en el dispatch, «secretos (push)» en el push.
+    name: ${{ github.event_name == 'push' && 'secretos (push)' || 'secretos' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
