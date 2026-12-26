@@ -1916,8 +1916,8 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "captura",
-      "nota": "#132: segunda tarea (antes #7): «día 25» en un comentario de cabecera rompió el grep de C8 hasta reescribirlo."
+      "destino_actual": "propuesta RO-05 (PR «Aprendizajes · reglas»)",
+      "nota": "#132: segunda tarea (antes #7): «día 25» en un comentario de cabecera rompió el grep de C8 hasta reescribirlo. Con dos tareas sube a RO (propuesta RO-05)."
     },
     "plataforma/next-prerender-pagina-de-error": {
       "alcance": "plataforma:nextjs",
@@ -5674,7 +5674,7 @@
         "apps/dashboard/app/backtest"
       ],
       "escalon": "captura",
-      "destino_actual": "propuesta RO-NN",
+      "destino_actual": "propuesta RO-03 (PR «Aprendizajes · reglas»)",
       "nota": "#132: costo alto: puso el gate en rojo (04-probador-gate-bloque8-vuelta1) y fue el motivo de la vuelta 1 del aprobador en el bloque 8 (3 vueltas): el test C6 de IF-01 (#7) prohibía .rpc( en todo apps/dashboard y IF-02 lo necesita. Se acotó a la consola y lo compartido (CE1 lo marcó fuera de alcance)."
     },
     "datos/regla-de-riesgo-falla-en-cerrado": {
@@ -5705,7 +5705,7 @@
         "supabase/functions/detectar"
       ],
       "escalon": "captura",
-      "destino_actual": "propuesta RO-NN",
+      "destino_actual": "propuesta RO-04 (PR «Aprendizajes · reglas»)",
       "nota": "#132: costo alto: motivo de vuelta del aprobador en el bloque 1 (clusters_de en 0013:41 apagaba el límite de 1 por clúster si faltaba la clave) y otra vez en el bloque 2 (procesar.ts:103, límites de portafolio y margen). Spec §1.5 regla 5."
     },
     "tests/numeric-nan-en-rpc": {
