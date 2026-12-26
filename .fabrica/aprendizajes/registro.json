@@ -5679,6 +5679,7 @@
       "nota": "#132: costo alto: puso el gate en rojo (04-probador-gate-bloque8-vuelta1) y fue el motivo de la vuelta 1 del aprobador en el bloque 8 (3 vueltas): el test C6 de IF-01 (#7) prohibía .rpc( en todo apps/dashboard y IF-02 lo necesita. Se acotó a la consola y lo compartido (CE1 lo marcó fuera de alcance)."
     },
     "datos/regla-de-riesgo-falla-en-cerrado": {
+      "ro": "RO-04",
       "alcance": "proyecto",
       "critica": false,
       "origen": "barrido",
