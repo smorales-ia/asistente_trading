@@ -5652,6 +5652,7 @@
       "nota": "#132: tres redactores (RF-23, RF-28, RF-30) vieron que RN-42 y RN-43 nombraban dos reglas cada uno. Ya resuelto: la Spec v1.2.10 dejó RN-42 y RN-43 a E4 y E5 y pasó las validaciones del radar a RN-45 y RN-46 (§13). No se pide issue."
     },
     "tests/barrido-de-ausencia-alcanza-otra-interfaz": {
+      "ro": "RO-03",
       "alcance": "proyecto",
       "critica": false,
       "origen": "barrido",
