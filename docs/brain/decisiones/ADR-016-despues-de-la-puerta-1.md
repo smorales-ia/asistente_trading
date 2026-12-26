@@ -3,7 +3,7 @@
 - **Estado:** aceptada — decisiones de producto de Sergio del 24-dic-2026: «Todas» (las cuatro palancas) y, después,
   «Sí» a la respuesta del equipo sobre las preguntas pendientes (D-12 a D-16 resueltos, RN-47)
 - **Contexto:** [ADR-012](ADR-012-e5-nuevo-maximo-de-52-semanas.md) · [ADR-015](ADR-015-puerta-abierta-e2-comparada-con-e5.md)
-  · corrida 51674129243 · issue 130 · RN-05 · RN-24 · RN-28 a RN-31 · RT-11 · §1.5 · §3.6 · §15 (Spec v1.2.12)
+  · corrida 51674129243 · issue 130 · RN-05 · RN-24 · RN-28 a RN-31 · RT-11 · §1.5 · §3.6 · §15 (Spec v1.2.13)
 
 ## Contexto
 
@@ -55,7 +55,7 @@ Sergio, como pendiente con propuesta.
 - Lección para el equipo: una recomendación se contrasta contra los criterios firmados y §1.5 **antes** de ofrecerla,
   no al ejecutarla.
 
-## Resolución (24-dic-2026, Spec v1.2.12)
+## Resolución (24-dic-2026, Spec v1.2.13)
 
 Sergio pidió al equipo la respuesta a las preguntas pendientes y la aprobó entera. Queda en la Spec §15, §3.6 y RN-47:
 

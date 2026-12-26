@@ -81,7 +81,9 @@ marca aquí.
 1. **GitHub → Settings → Environments → New environment** `dev` → «Configure environment» → Deployment branches and
    tags → «Selected branches and tags» → Add → `dev`. En «Environment secrets» → «Add environment secret»:
    `SUPABASE_ACCESS_TOKEN` (en Doppler `iapro` → `dev` → la fila → Ctrl+A / Ctrl+C del valor), `SUPABASE_DB_PASSWORD`
-   (Doppler `dev`) y `SUPABASE_PROJECT_REF` = `vhqszrayahmkgaeofhvr`.
+   (Doppler `dev`) y `SUPABASE_PROJECT_REF` = `vhqszrayahmkgaeofhvr`. El token debe poder **publicar Edge Functions**
+   (permiso `edge_functions_write`), además de tocar la base: sin él, `db push` pasa y `functions deploy` falla con 403
+   (25-dic-2026, primer despliegue de la Tanda 2).
 2. `produccion`: rama `main`, sin secretos por ahora. `fabrica`: rama `main`; sus secretos salen de la rutina
    «Fábrica» ([rutinas-fabrica](rutinas-fabrica.md)). No hay environment `qa` (ADR-004).
 3. Mergear el PR de la Fase 0 a `dev` → Actions → `supabase-deploy` → el run debe decir «aplicado en iapro-dev». Si dice
