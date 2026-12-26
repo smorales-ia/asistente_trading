@@ -25,7 +25,7 @@ para dev); lectura en todo salvo Database y Migrations (lectura/escritura); venc
 | `supabase/seed.sql` | semilla de `estrategias` (E1, E2, E3) y `activos` (los 9 ids de la Spec §6.2); solo columnas que la Spec fija hoy; lo demás lo sincroniza la orden «subir» del backtest desde su archivo de instrumentos (Tanda 1, RF-14) |
 | `supabase/tests/*.sql` | pgTAP, uno por tabla: tabla existe, RLS activa, políticas esperadas, nadie escribe salvo el service role |
 | carpeta de funciones (`supabase/functions/`, no existe todavía) | Edge Functions (Deno), llegan con la Tanda 2 (`ingest`, `detectar`, `guardian`, `redactar`) |
-| Vault (en cada proyecto) | `supabase_url`, `service_role_key`, `n8n_webhook_secret` para las funciones SQL que llaman `pg_net` (Tanda 2) |
+| Vault (en cada proyecto) | `supabase_url`, `service_role_key`, `n8n_webhook_secret`, `n8n_notificar_url` y `healthchecks_<job>` para las funciones SQL que llaman `pg_net` (Tanda 2; verificado 2026-12-26 · repo · migraciones 0017 y 0018) |
 | Doppler `iapro` | las variables ([ambientes](ambientes.md)) |
 | GitHub Environments `dev` / `produccion` | copias para `supabase-deploy.yml`: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` |
 
@@ -57,8 +57,10 @@ Pruebas locales (cuando haya Docker): `pnpm supabase start` · `pnpm supabase db
 **En el CI** los corre `.github/workflows/supabase-test.yml` (job `pgtap`): en cada PR hacia `dev` o `main` que toca
 `supabase/**` levanta la base local en el runner (Docker), aplica migraciones y semilla y corre `supabase test db`; sin
 secretos ni proyecto remoto, y si `supabase/tests/` está vacío avisa y queda en verde (28-nov-2026).
-**En la nube de la fábrica no hay Docker:** ahí un pgTAP queda NO VERIFICABLE en la sesión y lo mide `supabase-test.yml`
-en el PR (verificado 2026-12-05 · nube · tarea #7).
+**En la nube de la fábrica no corre Docker** (el programa está, pero `docker info` sale en 1: no hay servicio): ahí un
+pgTAP queda NO VERIFICABLE en la sesión y lo mide `supabase-test.yml` en el PR. Sí hay un Postgres 16 del sistema: con él
+se puede hacer un humo con stubs de Vault, `pg_net` y pgTAP, que se informa como humo, nunca como pgTAP verde
+(verificado 2026-12-26 · nube · barrido; tarea #132).
 
 ## Panel de Supabase: lo que hay que revisar una vez (pendiente de verificar en vivo)
 

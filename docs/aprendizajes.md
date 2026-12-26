@@ -407,3 +407,139 @@ BC-11 y BC-15 sigue pendiente: la rama `fabrica/aprendizajes` choca con `dev` en
 commit efe8cfd del PR #95, que se cerró sin mergear.
 **Prevención futura:** `brain/bateria-fuente-esperada-estrecha` suma la segunda ocurrencia;
 `factory/bateria-en-rama-de-produccion` suma la segunda y sigue en captura hasta que una sesión la capture.
+
+### 2026-12-24 — Cuatro palancas aprobadas por Sergio y tres chocaban con reglas firmadas: la recomendación se contrasta antes de ofrecerla
+**Contexto:** tras la Puerta 1 con E5, Sergio pidió al equipo cómo encontrar una estrategia mejor; se le ofrecieron
+cuatro decisiones y respondió «Todas». Al convertirlas en tareas aparecieron los choques (captura de sesión
+`.fabrica/sesiones/2026-12-24-recomendacion-sin-contraste.json`).
+**Inconveniente:** (1) E6 (cambio de mes en índices), ampliar el universo de E5 y revisar el tope de posiciones se
+ofrecieron sin contrastarlas: E6 tiene dos índices y RN-28 y RN-30 piden tres activos con PF ≥ 1; los activos no
+vistos ya corrieron sobre todo su histórico (RN-24); el tope de 3 posiciones es la regla 5 de §1.5. (2) De las tres
+combinaciones activas tras la Puerta 1, dos dependen de reglas de la Spec que el backtest no aplica: EUR/USD con
+`activo_v1: false` (D-02, `packages/backtest/config/instruments.yaml:75`) y BTC 4h con RT-11 y RN-05.
+**Causa raíz:** (1) la recomendación se armó desde la estadística y la literatura, sin pasar cada palanca por
+`packages/backtest/config/criteria.yaml` (líneas 5, 6, 27 y 36), `instruments.yaml` y §1.5; (2) `activo_v1` y RN-05
+están escritos, pero ningún código de `packages/*/src` los lee: la decisión automática solo mira RN-28 a RN-30.
+**Solución aplicada:** Spec v1.2.9 y ADR-016 (cada decisión con su regla previa; lo que falta, como pendientes D-13 a
+D-16); Spec §3.6 nueva con las combinaciones activas y el pendiente de cada una. A Sergio se le dijo cuál de las cuatro
+sí se podía lanzar y por qué las otras tres necesitan otra respuesta.
+**Prevención futura:** (1) `producto/recomendacion-sin-contrastar-criterios`, en bitácora: la lección ya está en
+`docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md:55`; sube a RO de `docs/brain/reglas/corrida.md` si se
+repite; (2) `producto/regla-escrita-que-ningun-codigo-lee`, issue pedido (AA7) para un test que avise si una clave de
+`instruments.yaml` no la lee ningún código.
+
+### 2026-12-25 — #134 (RF-14): los fixtures de E5 se generan con una plantilla de workflow; un `git add` de una carpeta que no existe costó la vuelta
+**Contexto:** barrido completo con la tarea #134 (subórden `corrida fixtures` y plantilla
+`packages/backtest/ci/backtest-fixtures.yml`, que una sesión copia a `.github/workflows/` con tu OK; cerrada el
+25-dic-2026). `recolectar-senales.mjs tarea 134`: 2 vueltas (1 extra), gate verde las dos veces, 2 hallazgos bajos,
+riesgo medio (por juicio), auditoría PASA, 16 capturas válidas, 31 ítems, 4 lecturas sin encontrar, 0 fugas; 52 min y
+1 relanzamiento del redactor-spec.
+**Inconveniente:** (1) el paso que abre el PR hacía `git add --` de `packages/backtest/fixtures/`, que no existe en el
+repo: bajo `set -euo pipefail` git sale en 128 y el caso «sin cambios, verde sin PR» quedaba en rojo (motivo de la
+vuelta del aprobador); (2) el comentario «no escribe nada en el bucket» omitía la subida heredada del paso de datos
+(`datos-mercado.ts`, línea 180); (3) el test C3 afirma «solo GET» con dobles de las órdenes hijas, así que no prueba
+lo que hacen `correr` y `fixtures` de verdad; (4) el chequeo FA-137 de `estado.mjs avanzar` rechazó la spec por un
+«git diff» que era texto buscado dentro del YAML, no un comando; (5) `riesgo.mjs` volvió a dar «bajo» a una plantilla
+de workflow con permisos de escritura y secretos (tercera tarea con el mismo juicio).
+**Causa raíz:** (1) git trata un pathspec sin coincidencias como error fatal y el test del workflow solo miraba el
+texto del `run`; (2) la subórden reusa `firmaYDatos` sin revisar las ramas de ese paso; (3) el orquestador llama a
+otras órdenes por `ejecutar` y el test no las ve; (4) el chequeo de FA-137 no distingue un comando de un texto citado;
+(5) `packages/backtest/ci/**` no está en `riesgo.reglas_proyecto` de `factory.config.json`.
+**Solución aplicada:** `mkdir -p` de las dos carpetas antes del `git add` (`backtest-fixtures.yml`, línea 74) y
+comentarios que nombran la escritura heredada; el revisor de seguridad leyó `matriz/correr.ts` (línea 176: solo
+`prueba` abre conexión) y `equivalencia/fixtures.ts` (un GET); la spec nombró solo la opción («--cached --quiet»).
+**Prevención futura:** `git/add-carpeta-inexistente` y `secretos/actions-write-alcance-por-repo` van a la fábrica por
+el buzón; `tests/dobles-no-prueban-ordenes-hijas` y `comentario/promete-mas-que-el-codigo` quedan en bitácora (suben
+a RO si se repiten); `factory/riesgo-workflow-fuera-de-github` espera tu clic en el issue #42; qué bloque necesita a
+cuál y cuáles órdenes escriben en la base van como propuesta de índice para `docs/brain/reglas/corrida.md`. Pendiente
+tuyo: copiar la plantilla a `.github/workflows/` y lanzar la corrida de fixtures.
+
+### 2026-12-25 — La batería baja a 0,818 y otra vez se respondió con la copia de `main`
+**Contexto:** barrido completo del bibliotecario con la batería del 25-dic (`.fabrica/metricas/bateria-2026-12-25.json`).
+**Inconveniente:** el puntaje bajó de 0,864 a 0,818 (fábrica 0,8 · proyecto 0,824): fallan BC-02, BC-08, BC-11 y BC-12;
+pasan BC-05 y BC-28, que ayer fallaban. La batería trae 22 preguntas (la de `dev` tiene 24) y las respuestas citan
+la Spec v1.2.1, que es la que nombra el `CLAUDE.md` de `main`.
+**Causa raíz:** el respondedor volvió a correr sobre `main` (58c0098, sin cambios del brain desde el 12-dic), así que
+la caída no la causó un cambio del brain: es variación del respondedor con fuentes esperadas estrechas. BC-02 y BC-11
+contestan bien pero citan la Spec y `docs/brain/INDICE.md` en vez de la skill; BC-12 omite la palabra «fixtures».
+**Solución aplicada:** el puntaje se guardó tal cual y no se propone revertir nada (los commits del brain entre el 24
+y el 25-dic son solo los cambios de versión de la Spec en `spec-mapa.md` e `INDICE.md`, y `main` no los tiene).
+**Prevención futura:** `factory/bateria-en-rama-de-produccion` y `brain/bateria-fuente-esperada-estrecha` suman una
+ocurrencia cada una.
+
+### 2026-12-25 — #49 (RF-18): relanzar la corrida automática; la copia a `.github/` frenó la construcción
+**Contexto:** barrido ligero con la tarea #49 (el bloque de la corrida manual pasa a opcional en
+`packages/backtest/ci/backtest-corrida.yml`; PR 140, ya en `dev`). `recolectar-senales.mjs tarea 49`: 1 vuelta, gate
+verde, 2 hallazgos bajos, riesgo alto, auditoría PASA, 54 min, sin relanzamientos, 16 ítems, 1 fuga y 1 lectura sin
+encontrar. Se saltaron `00-recepcion.json`, `01-redactor-spec.json` (un resumen pasa de 200 caracteres) y
+`04-probador-gate-vuelta1.json` (sin ítems).
+**Inconveniente:** (1) como `.github/workflows/backtest-corrida.yml` ya existe, el caso C26 de `workflow.test.ts`
+(copia idéntica) quedó rojo y la construcción cerró BLOQUEADA hasta que una sesión hizo la copia con tu OK; (2) ese OK
+quedó solo como texto en `estado.json`: ni el revisor de seguridad ni el auditor ciego pudieron verlo en GitHub ni en
+el commit de la copia; (3) el revisor de seguridad usó `sed` para filtrar una salida y el candado lo bloqueó (FA-135);
+(4) la verificación CE3 imprime «sin errores» pegado a un aviso de tamaño y se lee como error.
+**Causa raíz:** (1) la fábrica no escribe `.github/` y el test de copia no tiene un modo «copia pendiente»; (2) el
+desbloqueo anota el arreglo pero no pide dónde está el OK; (3) regla de la fábrica que ya existía y no se aplicó;
+(4) el formato de salida de `alcance.mjs`.
+**Solución aplicada:** la copia la hizo una sesión (commit de la rama de #49) y `cmp` de las dos copias dio 0; el
+revisor cambió `sed` por `--format` de git; el aprobador dejó las dos bajas como deuda.
+**Prevención futura:** `tests/input-opcional-valor-vacio`, `factory/desbloqueo-ok-sin-enlace` y
+`factory/alcance-ce3-avisos-mezclados` van a la fábrica por el buzón; `factory/candado-github-fuente-en-paquete` suma
+su tercera tarea y el aviso de C26 va como propuesta de índice (carril reglas).
+
+### 2026-12-26 — #132 (Tanda 2, IF-02): el radar en vivo se construyó en 10 bloques; la auditoría falla solo por el alcance
+**Contexto:** barrido completo con la tarea #132 (tanda RF-20…RF-39 + INT-1; PR 141, ya en `dev`; RF-28 y RF-39 quedaron
+BLOQUEADAS en la fase specs). `recolectar-senales.mjs tarea 132`: 2 vueltas (1 extra), 14 gates verdes y 1 rojo,
+7 pedidos de otra vuelta del aprobador entre los bloques, riesgo alto, auditoría FALLA, 676 min, 112 capturas válidas,
+318 ítems, 11 fugas marcadas y 82 lecturas sin encontrar. Se saltaron `03-constructor-bloque4-vuelta1.json` (una firma
+con mayúscula) y `06-aprobador-bloque7-vuelta2.json` (ítem sin evidencia ni severidad).
+**Inconveniente:** (1) las specs escritas en paralelo chocaron: dos con la migración 0021, contratos distintos del mismo
+módulo y criterios «el diff no toca X» que otra RF de la tanda sí toca (RF-32 C21 y RF-34 C17 fallaron); (2) tres veces
+un pgTAP de un bloque cerrado (0012, 0013) se rompió con un trigger, una semilla o un índice único de un bloque posterior
+(vueltas de los bloques 4, 8 y 10); (3) una regla de riesgo leída de `parametros` quedaba apagada si faltaba la clave y
+las RPC aceptaban NaN (vueltas de los bloques 1 y 2); (4) detectar leía de `combinaciones.params` datos que con la base
+real no están, y el mock traía de más (vuelta del bloque 2); (5) en React 19 la Regla D permitía doble envío dentro de
+`<form action>`, el toast de éxito se perdía al desmontar y un fallo de red no mostraba el mensaje canónico (vueltas 2 y
+3 del bloque 8); (6) un test de IF-01 que prohibía `.rpc(` en todo el dashboard puso el gate en rojo al llegar IF-02;
+(7) `deno check` sin `--config` reescribió `package.json` y dejó un `deno.lock` suelto; (8) la auditoría falla por seis
+archivos fuera de las tablas «Archivos a tocar» (cuatro migraciones renumeradas y dos que ninguna spec nombra).
+**Causa raíz:** cada spec de la tanda mira solo su §4 y el humo de cada bloque solo sus propios pgTAP; las reglas de
+riesgo se escribieron «rechazar si supera», que con un dato ausente o NaN nunca supera; React 19 envuelve la acción del
+formulario en una transición; el test de IF-01 barría carpetas y no su interfaz; el aviso del aprobador «lo cierra
+INT-1» no cambió la §4 de INT-1.
+**Solución aplicada:** cada bloque volvió con su arreglo (guardas finitas y `clusters_de` en cerrado, mock armado desde
+`subir.ts`, `onSubmit` + `startTransition`, toast dentro de la acción, conteos de pgTAP por su propia fila, test de
+IF-01 acotado a la consola); el gate ahora corre las pruebas de `supabase/functions` y `scripts/n8n`; Sergio respondió
+las 96 preguntas en la Spec v1.2.12 §4.6 (ADR-017).
+**Prevención futura:** van a la fábrica por el buzón 19 lecciones de fábrica y de plataforma (las de React, Deno,
+pgTAP, Edge Functions y la tanda); dos RO nuevas van al PR de reglas (barrido de ausencia por interfaz y regla de riesgo
+en cerrado), más una tercera por repetición (`grep` de un criterio que mira comentarios, #7 y #132); se pidieron tres
+issues a código (carpetas de prueba fuera del gate, reglas de riesgo del proyecto, `"lock": false` en `detectar`).
+
+### 2026-12-26 — La Tanda 2 partió a construir antes de que llegaran las respuestas, y los dos bloques parciales no se podían reabrir
+**Contexto:** sesión `2026-12-25-respuestas-despues-de-la-senal` (captura en `dev`). Tras la fase «solo specs» de la
+tanda 132 (96 preguntas y dos specs BLOQUEADAS, RF-28 y RF-39), Sergio pidió al equipo las respuestas. La señal de la
+tanda se le dio antes de tenerlas escritas. La tanda cerró con 8 bloques listos y 2 PARCIAL; las respuestas quedaron en
+la Spec v1.2.12 §4.6 y en ADR-017.
+**Inconveniente:** (1) la construcción partió con los supuestos de las specs porque la señal se nombró junto con un
+paso que todavía no existía; (2) ADR-017 prometía «reabrir» los bloques 5 y 9, y `estado.mjs reabrir` los rechaza;
+(3) la sesión puso una etiqueta en GitHub que después no pudo quitar; (4) cuatro workflows de la fábrica con
+`pull_request_target` terminan en `startup_failure` (causa sin investigar); (5) `pnpm test:hooks` tarda unos 7 minutos
+y en primer plano se corta sin el conteo.
+**Solución aplicada:** la tanda no se reempezó (ADR-017, con su actualización fechada: los dos bloques se resuelven fuera
+de la tanda); RF-39 entró por PR aparte; `test:hooks` se relanzó en segundo plano.
+**Prevención futura:** (1), (2) y (3) van a la fábrica por el buzón; (4) espera que alguien mire la causa (va a tus
+dudas); (5) suma una ocurrencia a `gate/tiempo-test-hooks`.
+
+### 2026-12-26 — El primer despliegue de la Tanda 2 aplicó las migraciones y no pudo publicar las Edge Functions
+**Contexto:** sesión `2026-12-25-token-sin-permiso-de-funciones` (captura en `dev`). Al fusionar la Tanda 2 a dev,
+`supabase-deploy` aplicó las migraciones 0012 a 0022 en iapro-dev y falló en el paso de las Edge Functions, que hasta
+ese día no existían.
+**Inconveniente:** «Aplicar las migraciones» quedó en verde y «Desplegar Edge Functions» en rojo con un 403 por falta
+del permiso `edge_functions_write`; las tareas de pg_cron ya creadas llaman a funciones que no están publicadas.
+**Causa raíz:** el token del environment `dev` se creó cuando el repo solo tenía migraciones, con permisos acotados a la
+base; el paso de las funciones nunca había corrido de verdad porque la carpeta estaba vacía.
+**Solución aplicada:** la arregla Sergio (es un secreto): token nuevo con permiso de escritura de Edge Functions, en
+el gestor de secretos y en el environment `dev`, y «Re-run failed jobs».
+**Prevención futura:** `docs/brain/supabase.md` (§environments, paso 1) dice ahora qué permiso necesita el token; la
+lección va a la fábrica por el buzón (`supabase/token-sin-permiso-de-edge-functions`).
