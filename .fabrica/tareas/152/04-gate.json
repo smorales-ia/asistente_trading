@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "a7da980dd09af119128acb737b08010f66902317",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: exit 0 (FA-138, en la nube)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "exit 0; apps/dashboard y packages/backtest sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0; sin errores (0 avisos con marca de warning)" },
+    { "nombre": "test", "ok": true, "resumen": "Vitest: 8/8 archivos, 39/39 tests en verde" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: pass 1054, fail 0 (duración ~24 min)" },
+    { "nombre": "deno:check", "ok": true, "resumen": "exit 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0; AVISOS 38 (no bloquean)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "exit 0" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "exit 0" },
+    { "nombre": "build", "ok": true, "resumen": "exit 0" }
+  ],
+  "fecha": "2026-12-29T21:36:17Z"
+}
