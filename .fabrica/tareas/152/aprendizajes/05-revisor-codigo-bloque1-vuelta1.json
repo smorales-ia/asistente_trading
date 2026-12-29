@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:47:39Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "§Desvíos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Dos specs del mismo bloque se contradicen sobre un test: una pide diff vacío y la otra pide modificarlo",
+      "causa_raiz": "Las specs de cada RF se escriben por separado y la compuesta del bloque las pega sin cruzar sus criterios",
+      "prevencion": "Al componer el bloque, cruzar los archivos que una spec exige sin cambios con la §4 de las demás",
+      "firma": "spec/specs-hermanas-se-contradicen",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "supabase/tests/0014_radar_cerrar_posicion.test.sql", "linea": 25, "extracto": "RF-26 C14 pide diff vacío; RF-20 C11 manda agregar delete from public.parametros" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Comparar las rutas que un criterio declara sin diff con las rutas de la §4 de las otras specs del bloque",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "leccion",
+      "resumen": "nextval no se deshace con rollback: un pgTAP que fija la secuencia a mano no prueba el setval de la migración",
+      "causa_raiz": "Los archivos pgTAP comparten base y secuencias; el test restaura el estado que quería comprobar",
+      "prevencion": "Declarar en el test qué no cubre y medir la secuencia en una base recién creada",
+      "firma": "tests/secuencia-no-transaccional",
+      "alcance": "plataforma:postgres",
+      "evidencia": [
+        { "ruta": "supabase/tests/0023_radar_esquema_ajustes.test.sql", "linea": 90, "extracto": "select setval('public.parametros_version_seq', 1);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un motivo de cierre nuevo (no_llenada) lo sigue contando detectar como entrada llenada en los topes",
+      "solucion": "Excluir no_llenada de los llenados en el bloque de RF-23 o en INT-1",
+      "firma": "spec/estado-nuevo-sin-repasar-consumidores",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 242, "extracto": "llenados se alimenta de abierta_en sin mirar motivo_cierre" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}
