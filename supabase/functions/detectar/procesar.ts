@@ -250,7 +250,8 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
     const abiertas: PosicionRadar[] = []
     for (const p of posiciones) {
       const abiertaEn = horaIso(p['abierta_en'])
-      if (abiertaEn !== null) llenados.push(abiertaEn)
+      // Una orden `no_llenada` nunca se activó (Spec §6.3 `posiciones`): no cuenta para los topes de entradas.
+      if (abiertaEn !== null && p['motivo_cierre'] !== 'no_llenada') llenados.push(abiertaEn)
       const cerradaEn = horaIso(p['cerrada_en'])
       if (cerradaEn !== null && finito(p['resultado_usd'])) {
         cierres.push({ tiempoCierreUtc: cerradaEn, resultadoUsd: num(p['resultado_usd']), rNeto: finito(p['r_real']) ? num(p['r_real']) : 0 })
