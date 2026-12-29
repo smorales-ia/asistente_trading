@@ -21,6 +21,8 @@ insert into public.activos (id, nombre, valor_por_paso) values
   ('pruebab', 'Activo de prueba B', 1),
   ('pruebac', 'Activo de prueba C', 0.01),
   ('pruebad', 'Activo de prueba D', null);
+-- Sin la versión 1 que carga 0023 (tanda #152, RF-20): a lo sumo una vigente (parametros_una_vigente de 0022).
+delete from public.parametros;
 insert into public.parametros (contenido, motivo, vigente, creado_por) values (
   '{"portafolio": {"clusters": {"risk_on": ["spx", "ndx", "btcusdt"]}, "anti_usd_largos": ["eurusd", "xauusd", "spx", "ndx", "btcusdt"]}}',
   'prueba', true, 'pgtap'

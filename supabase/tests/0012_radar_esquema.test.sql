@@ -199,6 +199,8 @@ insert into public.usuarios (id, email, rol) values
   ('00000000-0000-4000-8000-000000001202', 'lector-radar@ejemplo.invalid', 'lector');
 insert into public.activos (id, nombre) values ('prueba12', 'Activo de prueba 0012') on conflict (id) do nothing;
 
+-- Sin la versión 1 que carga 0023 (tanda #152, RF-20): a lo sumo una vigente (parametros_una_vigente de 0022).
+delete from public.parametros;
 insert into public.parametros (contenido, motivo, vigente, creado_por) values
   ('{"portafolio": {"clusters": {"risk_on": ["spx", "ndx", "btcusdt"]}, "anti_usd_largos": ["eurusd", "xauusd", "spx", "ndx", "btcusdt"]}}',
    'prueba', true, 'pgtap');

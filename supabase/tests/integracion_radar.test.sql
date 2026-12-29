@@ -42,6 +42,8 @@ $$;
 
 -- ═══════════════════════════════ C10 · del aviso al journal por las RPC reales ═══════════════════════════════
 -- (1) El dueño publica la primera versión de parámetros (con los clústeres que exige limite_posiciones()).
+-- Sin la versión 1 que carga 0023 (tanda #152, RF-20): con ella, la de este mes chocaría con una_vez_al_mes.
+delete from public.parametros;
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub":"00000000-0000-4000-8000-000000003201","role":"authenticated"}';
 set local "request.jwt.claim.sub" to '00000000-0000-4000-8000-000000003201';

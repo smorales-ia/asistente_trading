@@ -16,6 +16,8 @@ insert into public.usuarios (id, email, rol) values
 insert into public.activos (id, nombre) values
   ('spx', 'S&P 500'), ('ndx', 'Nasdaq 100'), ('xauusd', 'Oro'), ('eurusd', 'EUR/USD'), ('usdjpy', 'USD/JPY')
 on conflict (id) do nothing;
+-- Sin la versión 1 que carga 0023 (tanda #152, RF-20): a lo sumo una vigente (parametros_una_vigente de 0022).
+delete from public.parametros;
 insert into public.parametros (contenido, motivo, vigente, creado_por) values (
   '{"portafolio": {"clusters": {"risk_on": ["spx", "ndx", "btcusdt"]}, "anti_usd_largos": ["eurusd", "xauusd", "spx", "ndx", "btcusdt"]}}',
   'prueba', true, 'pgtap'

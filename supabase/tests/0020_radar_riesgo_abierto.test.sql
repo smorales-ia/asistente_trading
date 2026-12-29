@@ -23,6 +23,8 @@ on conflict (id) do update
   set nombre = excluded.nombre, valor_por_paso = excluded.valor_por_paso, margen_pct = excluded.margen_pct,
       instrumento_vivo = excluded.instrumento_vivo;
 -- Parámetros vigentes: capital y límite de la spec, más clústeres vacíos (limite_posiciones() los exige al abrir).
+-- Sin la versión 1 que carga 0023 (tanda #152, RF-20): a lo sumo una vigente (parametros_una_vigente de 0022).
+delete from public.parametros;
 insert into public.parametros (contenido, motivo, vigente, creado_por) values (
   '{"capital": {"base_usd": 5000}, "portafolio": {"riesgo_abierto_max_pct": 3, "clusters": {}, "anti_usd_largos": []}}',
   'prueba riesgo abierto', true, 'pgtap'
