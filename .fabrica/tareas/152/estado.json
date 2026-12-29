@@ -37,10 +37,22 @@
       "resultado": "ok",
       "fecha": "2026-12-29T20:08:20.996Z",
       "sesion": "cse_012gisQPpueu5hrFTydh7fVr"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "tanda: empieza la construcción (7 bloques)",
+      "fecha": "2026-12-29T20:08:34.354Z",
+      "sesion": "cse_012gisQPpueu5hrFTydh7fVr"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 1/7 «esquema y RPC»: empieza",
+      "fecha": "2026-12-29T20:08:34.356Z",
+      "sesion": "cse_012gisQPpueu5hrFTydh7fVr"
     }
   ],
   "tanda": {
-    "fase": "specs",
+    "fase": "construccion",
     "rfs": [
       "RF-20",
       "RF-26",
@@ -69,12 +81,27 @@
           "RF-26"
         ],
         "base": true,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "packages/backtest/src/parametros-v1.test.ts",
+          "packages/backtest/src/subir.test.ts",
+          "packages/backtest/src/subir.ts",
+          "supabase/migrations/0023_radar_esquema_ajustes.sql",
+          "supabase/migrations/0024_radar_mover_stop_no_llenada.sql",
+          "supabase/tests/0012_radar_esquema.test.sql",
+          "supabase/tests/0013_radar_decidir_senal.test.sql",
+          "supabase/tests/0014_radar_cerrar_posicion.test.sql",
+          "supabase/tests/0016_radar_guardian.test.sql",
+          "supabase/tests/0017_radar_notificaciones.test.sql",
+          "supabase/tests/0020_radar_riesgo_abierto.test.sql",
+          "supabase/tests/0023_radar_esquema_ajustes.test.sql",
+          "supabase/tests/0024_radar_mover_stop_no_llenada.test.sql",
+          "supabase/tests/integracion_radar.test.sql"
+        ]
       },
       {
         "k": 2,
