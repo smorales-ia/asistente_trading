@@ -9,7 +9,7 @@
 | Pieza | Dónde | Qué hace |
 |---|---|---|
 | Rutina «Fábrica» | claude.ai/code/routines · disparo por **API** | Una sesión por issue: lleva la tarea de punta a punta (skill `fabrica`). |
-| Rutina «Reanudador» | claude.ai/code/routines · **programada** cada hora (`52 * * * *` UTC) | Retoma UNA tarea cortada o empieza UN issue `fabrica` que no arrancó; sin tarea, el barrido del bibliotecario. |
+| Rutina «Reanudador» | claude.ai/code/routines · **programada** cada hora (hoy `22 * * * *` UTC) | Retoma UNA tarea cortada o empieza UN issue `fabrica` que no arrancó; sin tarea, el barrido del bibliotecario. |
 | `fabrica-disparo.yml` | GitHub Actions (rige desde `main`) | Al poner la etiqueta `fabrica` a un issue, llama a la rutina «Fábrica» (`scripts/fabrica/disparo.mjs`). |
 | Environment `fabrica` | GitHub → Settings → Environments | `FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN`; solo la rama `main`. |
 | Ambiente de nube `radar` | claude.ai/code → Ambientes | Red limitada, `DOPPLER_TOKEN` de Doppler `dev` (solo lectura), script de arranque. |
@@ -112,8 +112,13 @@ Cómo se crean y qué no se puede hacer por API (aprendido el 26 y 27-nov-2026):
 
 | Rutina | ID | Disparo | Ambiente |
 |---|---|---|---|
-| Fábrica · Radar | `trig_01U7a488UUWW3j2y3UGDziSp` | sin disparo por API (ver abajo) | `env_011111111111111111111117` (el ambiente por defecto de la cuenta) |
-| Reanudador · Radar | `trig_01HHP3sDyqaA1eFpU6hfJoKz` | `52 * * * *` UTC; **en pausa** hasta que la fábrica llegue a `main` | el mismo |
+| Fábrica · Radar | `trig_01U7a488UUWW3j2y3UGDziSp` | **con disparo por API** desde el 8-dic-2026 (el token existe en la rutina; si el environment `fabrica` lo tiene pegado no se puede ver desde una sesión: es secreto) | `env_011111111111111111111117` (el ambiente por defecto de la cuenta) |
+| Reanudador · Radar | `trig_01HHP3sDyqaA1eFpU6hfJoKz` | `22 * * * *` UTC; **encendido** | el mismo |
+
+> **Estado real del Reanudador de esta cuenta** (comprobado por la API de rutinas el 29-dic-2026, acción `get`):
+> `enabled: true`, `cron_expression: 22 * * * *`, `updated_at: 2026-12-15`. Hasta este arreglo la tabla decía
+> `52 * * * *` y «en pausa hasta que la fábrica llegue a `main`»: las dos cosas eran falsas. Lo cambiaron el
+> 15-dic-2026 y nadie actualizó el brain. **No supongas el horario ni el estado: compruébalos con `get`.**
 
 **Cuenta gemela (DF-062).** El 27-nov-2026 Claude replicó las dos rutinas, con el mismo texto, modelo y sin conectores,
 en la otra cuenta de Sergio (la misma donde viven las gemelas de Embudo), con su ambiente por defecto:
@@ -121,7 +126,15 @@ en la otra cuenta de Sergio (la misma donde viven las gemelas de Embudo), con su
 | Rutina (gemela) | ID | Disparo | Ambiente |
 |---|---|---|---|
 | Fábrica · Radar | `trig_01B3SZiSqxt5PJVYYfeagufU` | sin disparo por API (se agrega con «Add API trigger» y va al environment `fabrica` como `FABRICA_FIRE_URL_PRO` y `FABRICA_FIRE_TOKEN_PRO`, o sin sufijo, según qué cuenta mande) | `env_01EAN97CmryoDi47qx6tzQjH` (el ambiente por defecto de esa cuenta) |
-| Reanudador · Radar | `trig_019sEKcjep6CSopu3NBNtSvi` | `52 * * * *` UTC; **encendido** desde el 27-nov-2026 por pedido de Sergio (nunca dos Reanudadores encendidos: el de la otra cuenta queda en pausa) | el mismo |
+| Reanudador · Radar | `trig_019sEKcjep6CSopu3NBNtSvi` | **estado desconocido** (ver el aviso de abajo); quedó `52 * * * *` UTC y **encendido** el 27-nov-2026 por pedido de Sergio | el mismo |
+
+> ⚠ **El estado del gemelo no se puede comprobar desde esta cuenta.** El 29-dic-2026 la API respondió **404** a
+> `get trig_019sEKcjep6CSopu3NBNtSvi`: las rutinas de la cuenta gemela solo se ven desde esa cuenta. Lo de la fila es
+> lo que se anotó el 27-nov-2026, no un dato de hoy. **No lo des por sabido ni lo cites como estado actual.**
+>
+> **Pendiente para Sergio: puede que haya dos Reanudadores encendidos a la vez**, contra la regla de DF-062. El de
+> esta cuenta está encendido (comprobado), y el gemelo figura como encendido desde el 27-nov-2026 sin que se pueda
+> verificar. Solo Sergio puede mirar las dos cuentas y pausar el que sobre; **ninguna sesión toca una rutina**.
 
 **Desvíos frente a lo de arriba (decididos el 26-nov-2026 para pedirle menos a Sergio):**
 - **Sin ambiente `radar` ni `DOPPLER_TOKEN`.** La Tanda 1 no necesita secretos en la nube: trabaja con fixtures y
