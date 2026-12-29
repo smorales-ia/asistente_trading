@@ -1894,6 +1894,7 @@
       "destino_actual": "enviada a la fábrica (buzón FB-08)"
     },
     "metodo/grep-de-prohibicion-incluye-comentarios": {
+      "ro": "RO-05",
       "alcance": "proyecto",
       "critica": false,
       "origen": "barrido",
@@ -5654,6 +5655,7 @@
       "nota": "#132: tres redactores (RF-23, RF-28, RF-30) vieron que RN-42 y RN-43 nombraban dos reglas cada uno. Ya resuelto: la Spec v1.2.10 dejó RN-42 y RN-43 a E4 y E5 y pasó las validaciones del radar a RN-45 y RN-46 (§13). No se pide issue."
     },
     "tests/barrido-de-ausencia-alcanza-otra-interfaz": {
+      "ro": "RO-03",
       "alcance": "proyecto",
       "critica": false,
       "origen": "barrido",
@@ -5680,6 +5682,7 @@
       "nota": "#132: costo alto: puso el gate en rojo (04-probador-gate-bloque8-vuelta1) y fue el motivo de la vuelta 1 del aprobador en el bloque 8 (3 vueltas): el test C6 de IF-01 (#7) prohibía .rpc( en todo apps/dashboard y IF-02 lo necesita. Se acotó a la consola y lo compartido (CE1 lo marcó fuera de alcance)."
     },
     "datos/regla-de-riesgo-falla-en-cerrado": {
+      "ro": "RO-04",
       "alcance": "proyecto",
       "critica": false,
       "origen": "barrido",
