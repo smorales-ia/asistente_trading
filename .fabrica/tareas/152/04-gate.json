@@ -1,17 +1,16 @@
 {
   "ok": true,
-  "sha": "f95b92be05c2ec5ddd0b21a6333190826f498bb0",
+  "sha": "88a4667fdb395e61d4bcf309ba93b251ff18dbc0",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día, sin cambios; 4 proyectos del workspace" },
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc sin errores en radar-core, backtest y apps/dashboard (tipos de Supabase generados)" },
-    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint: 3 de 4 proyectos del workspace, sin errores" },
-    { "nombre": "test", "ok": true, "resumen": "todos verdes: radar-core 193/193, dashboard 144/144, scripts/n8n 39/39 y el resto de los paquetes sin fallos" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "1054 pasan, 0 fallan, 27 omitidos (de 1081); corrió en segundo plano, unos 20 min" },
-    { "nombre": "deno:check", "ok": true, "resumen": "deno check sin errores en las Edge Functions (guardian, ingest, ingest-pushover, redactar, detectar, ...)" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0 · AVISOS 38 (tamaño de agentes, deuda conocida; no cuentan)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "154 archivos revisados · 0 errores · 0 avisos; spec-mapa al día" },
-    { "nombre": "portabilidad:check", "ok": true, "resumen": "sin nombres de la empresa de origen en el producto" },
-    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard terminó sin errores" }
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: exit 0" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: exit 0, sin errores" },
+    { "nombre": "test", "ok": true, "resumen": "vitest: 8/8 archivos y 68/68 tests (radar-core); 8/8 archivos y 39/39 tests (app); exit 0" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1081 tests: 1054 pass, 0 fail, 27 skipped; exit 0" },
+    { "nombre": "deno:check", "ok": true, "resumen": "pnpm run deno:check: exit 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 38 avisos al resumen; exit 0" },
+    { "nombre": "spec:check", "ok": true, "resumen": "154 archivos revisados · 0 errores · 0 avisos; exit 0" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "pnpm run portabilidad:check: exit 0" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build: exit 0 (compilado en el entorno de prueba)" }
   ],
-  "fecha": "2026-12-29T22:20:00Z"
+  "fecha": "2026-12-29T12:00:00Z"
 }
