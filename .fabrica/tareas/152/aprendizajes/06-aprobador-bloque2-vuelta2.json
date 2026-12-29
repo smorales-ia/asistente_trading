@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:10:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-23.md", "seccion": "§2 premisa · §3 SÍ/Ya cumple/NO · §6 S1, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": "packages/radar-core/src/radar/detectar.ts", "seccion": "venceEn · evaluar() regla viernes", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "decidir(): viernes con la vela de llenado", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "seccion": "bloqueaViernes", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La spec cambió el significado de un valor (vence en 4h) sin listar quién más lo leía; la regla del viernes lo reutilizaba como cierre de la vela de llenado y perdió la paridad con el backtest",
+      "sintoma": "detectar.ts:257 pasa `vence` a bloqueaViernes; desde RF-23 C1, en 4h `vence` es las 21:40 de Chile (00:40 o 01:40 UTC del día siguiente) y no `t` + 4 h; simular.ts:287 usa la vela siguiente",
+      "causa_raiz": "La premisa medida de la spec RF-23 (§2) revisó `venceEn` pero no buscó sus lectores dentro de `detectarSenal`; el revisor lo vio pero lo dejó en baja por no tener efecto hoy (solo BTC, cripto, activo en 4h)",
+      "solucion": "otra_vuelta: [probador-rojo] caso C14 (oro 4h jueves y viernes 16:00 UTC) y [rev-codigo] calcular el llenado aparte (t + 4 h en 4h, vence en 1d)",
+      "prevencion": "Cuando una spec cambia lo que devuelve una función, su §2 lista con Grep cada llamada a esa función y a la variable que la guarda, y el «Ya cumple» de cada lector dice si su entrada cambia",
+      "firma": "spec/valor-reutilizado-cambia-de-significado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/radar/detectar.ts", "linea": 257, "extracto": "bloqueaViernes(instrumento.clase, vence)" },
+        { "ruta": "packages/radar-core/src/motor/simular.ts", "linea": 287, "extracto": "bloqueaViernes(ins.clase, llenado.tiempoCierreUtc)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso de test de paridad: mismo aviso en detectar y en simular (oro 4h, jueves y viernes 16:00 UTC) dan el mismo motivo de rechazo",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Una baja del revisor que rompe §1.5 regla 2 (paridad backtest/radar) y fue introducida por el diff del bloque se trata como alta, aunque hoy no tenga efecto",
+      "sintoma": "rev-codigo marca baja la regla del viernes en 4h porque la única combinación 4h activa es cripto",
+      "solucion": "Severidad reasignada con razón escrita en 06-aprobacion.json; la regla de vigencia se aplica por timeframe (spec S1), así que la falla queda armada para la próxima combinación 4h fuera de cripto",
+      "firma": "proyecto/paridad-latente-no-es-baja",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/vetos.ts", "linea": 23, "extracto": "diaSemana(diaUtc(tiempoCierreVelaUtc)) === 5" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
