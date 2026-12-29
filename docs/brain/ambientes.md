@@ -73,13 +73,18 @@ branches and tags» con la rama indicada. **Nunca como secretos del repo** (los 
 
 ## Nube (claude.ai/code)
 
-- Ambiente de nube propio del repo (nombre sugerido **`radar`**; lo crea Sergio, [rutinas-fabrica](rutinas-fabrica.md)
-  §Ambiente de nube): red **Limitada** con `*.supabase.co`, `api.supabase.com`, `api.doppler.com`, `cli.doppler.com`,
-  `github.com`, `*.githubusercontent.com`, `deno.land`, `jsr.io`, `registry.npmjs.org`, `*.up.railway.app` (cuando
-  exista n8n). **Sin** Stooq, Dukascopy ni Binance (RT-12: las descargas van en Actions o en el PC).
-- Variable `DOPPLER_TOKEN` = token de servicio de Doppler (`nube-claude-code`, config `dev`, solo lectura; pendiente de
-  crear) y `BASH_DEFAULT_TIMEOUT_MS=600000`. El hook `.claude/hooks/doppler-env.mjs` baja `dev` a `.env.local` al
-  arrancar; `deps-nube.mjs` instala dependencias si faltan.
+- **Hoy la nube corre en el ambiente por defecto de la cuenta: no hay ambiente `radar` ni `DOPPLER_TOKEN`, y no hacen
+  falta.** Se decidió así el 26-nov-2026, para pedirle menos a Sergio, cuando él le dio acceso a este repo a la app de
+  Claude en GitHub ([visita-1](visita-1.md) §2 y 3 · [rutinas-fabrica](rutinas-fabrica.md) §Desvíos). Las tandas
+  trabajan con fixtures y las corridas reales con secretos van en GitHub Actions, con los secretos de los environments.
+  Sin el token, `.claude/hooks/doppler-env.mjs` solo avisa y sigue en verde; `deps-nube.mjs` instala dependencias si
+  faltan. **No es un pendiente de Sergio.**
+- El ambiente propio **`radar`** se crea recién cuando una tanda necesite secretos en la nube (Tanda 2), con la receta de
+  [rutinas-fabrica](rutinas-fabrica.md) §Ambiente de nube: red **Limitada** con `*.supabase.co`, `api.supabase.com`,
+  `api.doppler.com`, `cli.doppler.com`, `github.com`, `*.githubusercontent.com`, `deno.land`, `jsr.io`,
+  `registry.npmjs.org`, `*.up.railway.app` (cuando exista n8n), **sin** Stooq, Dukascopy ni Binance (RT-12: las descargas
+  van en Actions o en el PC); variables `BASH_DEFAULT_TIMEOUT_MS=600000` y `DOPPLER_TOKEN` = token de servicio de Doppler
+  (`nube-claude-code`, config `dev`, solo lectura), que genera y pega Sergio en ese momento.
 - Conectores de claude.ai **apagados** (alcanzarían producción); en la nube no se pregunta (`nube-sin-preguntas.mjs`).
 
 ## Esta máquina (PC de Sergio) (verificado 2026-12-21 · local · entorno-maquina)
