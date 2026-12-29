@@ -35,6 +35,12 @@ SUPABASE_ACCESS_TOKEN (solo en dev: token «fabrica-iapro-dev-2») · SUPABASE_S
 Lo que llegue después (Tanda 1 y 2): `TV_SECRET`, `N8N_*`, `RESEND_API_KEY`, `PUSHOVER_*`, `ANTHROPIC_API_KEY`,
 `SENTRY_*`, `HEALTHCHECKS_PING_*` (Spec §12.2), siempre con el mismo nombre en las dos configs.
 
+**Secretos de las Edge Functions** (Supabase → `iapro-dev` → Edge Functions → Secrets; `SUPABASE_URL` y la service role
+las pone Supabase sola). Puestos el 29-dic-2026: `ANTHROPIC_API_KEY` (llave `radar-dev` de la consola, sin vencimiento) y
+`TV_SECRET` (48 caracteres al azar; es el campo `k` del JSON de TradingView: el mismo valor va en la alerta del Pine).
+Pendiente: `N8N_HMAC_SECRET`, que además debe quedar en Vault como `n8n_webhook_secret` y en la credencial
+`RD-firma-HMAC` de n8n (RF-29), junto con `n8n_notificar_url`.
+
 ## Segundo lugar: GitHub Environments (copias de Doppler)
 
 Las usa solo `.github/workflows/supabase-deploy.yml` (y el disparo de la fábrica). Doppler sigue siendo la fuente: al
