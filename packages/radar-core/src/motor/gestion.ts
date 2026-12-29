@@ -10,7 +10,7 @@ export type VarianteGestion = (typeof VARIANTES_GESTION)[number]
 
 export const DIA_SIN_1R = 15
 export const DIA_MAX = 25
-const ATR_TRAILING = 2
+export const ATR_TRAILING = 2
 
 export interface VelaGestion {
   /** Cierre de la vela en UTC. */

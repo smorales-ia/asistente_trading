@@ -209,8 +209,8 @@ select ok(
 );
 select is(
   public.tomar_notificacion('33333333-3333-3333-3333-333333333333') -> 'datos' -> 'activo',
-  '{"nombre": "Oro (XAU/USD)", "paso": 0.1}'::jsonb,
-  'C4 · tomar_notificacion devuelve la fila y sus datos · datos.activo con nombre y paso'
+  '{"nombre": "Oro (XAU/USD)", "paso": 0.1, "unidad": null}'::jsonb,
+  'C4 · tomar_notificacion devuelve la fila y sus datos · datos.activo con nombre, paso y unidad (tanda #152 · RF-29, 0026)'
 );
 reset role;
 select is(

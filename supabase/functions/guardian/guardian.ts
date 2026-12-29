@@ -7,6 +7,9 @@
 import { compararSecreto } from '../ingest/ingest.ts'
 import { evaluarGuardian, mercadoAbierto, VARIANTES_GESTION } from '../../../packages/radar-core/src/mod.ts'
 import type {
+  Clase,
+  Costo,
+  CostosGuardian,
   Direccion,
   Estrategia,
   HorarioMercado,
@@ -73,25 +76,62 @@ function instante(v: unknown): number {
   return ms
 }
 
-/** Velas de la fila: válidas, desde `abierta_en`, hasta `ahora` (nunca una vela futura) y en orden. */
-function velasDe(v: unknown, desde: number, hasta: number): VelaGuardian[] {
+const CLASES: readonly string[] = ['indice', 'oro', 'plata', 'forex', 'cripto']
+const UNIDADES: readonly string[] = ['pt', 'usd', 'pips', 'pct']
+
+/** Número o `null` si falta o no es finito. */
+function opcional(v: unknown): number | null {
+  if (v === null || v === undefined) return null
+  const n = num(v)
+  return Number.isFinite(n) ? n : null
+}
+
+/**
+ * Costos de la fila de `posiciones_guardian()` (Tanda 3, Spec §4.6 RF-24 P3). Si falta alguno, `null`: sin costos no hay
+ * BE exacto ni financiación estimada. La tasa es la del lado de la posición (RN-16 · RN-17).
+ */
+function costosDe(p: Fila, lado: Direccion): CostosGuardian | null {
+  const clase = p['clase']
+  const unidad = p['costo_unidad']
+  const valor = opcional(p['costo_valor'])
+  const tasaPct = opcional(lado === 'largo' ? p['tasa_largo'] : p['tasa_corto'])
+  const pasos = opcional(p['pasos'])
+  const valorPorPaso = opcional(p['valor_por_paso'])
+  if (typeof clase !== 'string' || !CLASES.includes(clase)) return null
+  if (typeof unidad !== 'string' || !UNIDADES.includes(unidad)) return null
+  if (valor === null || tasaPct === null || pasos === null || valorPorPaso === null) return null
+  return { clase: clase as Clase, costo: { valor, unidad: unidad as Costo['unidad'] }, tasaPct, pasos, valorPorPaso }
+}
+
+/**
+ * Velas de la fila: válidas, desde `abierta_en`, hasta `ahora` (nunca una vela futura) y en orden. Con `porCierre`
+ * (4h), el instante de cada vela es su `cierre` (= `bar_time`) y no `ts` (= `recibido_en`).
+ */
+function velasDe(v: unknown, desde: number, hasta: number, porCierre = false): VelaGuardian[] {
   if (!Array.isArray(v)) throw new Error('velas mal formadas')
   const out = v.map((x): VelaGuardian & { ms: number } => {
     const f = (x ?? {}) as Fila
     const ema = f['ema50']
+    const ms = instante(porCierre ? f['cierre'] : f['ts'])
     return {
-      ts: new Date(instante(f['ts'])).toISOString(),
-      ms: instante(f['ts']),
+      ts: new Date(ms).toISOString(),
+      ms,
       high: numero(f['high']),
       low: numero(f['low']),
       close: numero(f['close']),
       ema50: ema === null || ema === undefined ? null : numero(ema),
+      atr14: opcional(f['atr14']),
     }
   })
   return out
     .filter((x) => x.ms >= desde && x.ms <= hasta)
     .sort((a, b) => a.ms - b.ms)
-    .map(({ ts, high, low, close, ema50 }) => ({ ts, high, low, close, ema50 }))
+    .map(({ ts, high, low, close, ema50, atr14 }) => ({ ts, high, low, close, ema50, atr14 }))
+}
+
+/** En 4h, la vela del día es la que cierra a las 00:00:00 UTC de la fecha UTC de la corrida (spec RF-24 S5). */
+function cierreDelDia4h(ahora: Date): number {
+  return Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate())
 }
 
 /** Corre el guardián sobre todas las posiciones abiertas. Lanza solo si no pudo abrir o cerrar el job. */
@@ -116,9 +156,15 @@ export async function correrGuardian(db: DbGuardian, ahora: Date): Promise<Resul
         resumen.omitidas_mercado_cerrado++
         continue
       }
-      const velas = velasDe(p['velas'], instante(p['abierta_en']), ahora.getTime())
+      // BTC 4h (Spec §4.6 RF-24 P6): cuenta la vela que cierra el día (00:00 UTC) y no hay series diarias.
+      const en4h = p['timeframe'] === '4h'
+      const hasta = en4h ? cierreDelDia4h(ahora) : ahora.getTime()
+      const velas = velasDe(p['velas'], instante(p['abierta_en']), hasta, en4h)
       const ultima = velas[velas.length - 1]
-      if (ultima === undefined || fechaNuevaYork(new Date(ultima.ts)) !== dia) {
+      const sinVela = en4h
+        ? ultima === undefined || Date.parse(ultima.ts) !== hasta
+        : ultima === undefined || fechaNuevaYork(new Date(ultima.ts)) !== dia
+      if (ultima === undefined || sinVela) {
         resumen.sin_vela++
         continue
       }
@@ -129,6 +175,7 @@ export async function correrGuardian(db: DbGuardian, ahora: Date): Promise<Resul
       if (!ESTRATEGIAS.includes(estrategia)) throw new Error('estrategia desconocida')
       if (lado !== 'largo' && lado !== 'corto') throw new Error('lado desconocido')
 
+      // Sin costos y con el BE pedido, evaluarGuardian lanza: la posición cuenta en errores y no se registra (C9).
       const r = evaluarGuardian({
         variante: variante as VarianteGestion,
         estrategia: estrategia as Estrategia,
@@ -137,6 +184,8 @@ export async function correrGuardian(db: DbGuardian, ahora: Date): Promise<Resul
         stopInicial: numero(p['stop_inicial']),
         stopActual: numero(p['stop_actual']),
         velas,
+        costos: costosDe(p, lado),
+        sinSeriesDiarias: en4h,
       })
       const nueva = await db.registrarEvaluacion({
         posicion_id: String(p['id']),
@@ -154,6 +203,9 @@ export async function correrGuardian(db: DbGuardian, ahora: Date): Promise<Resul
           timeframe: p['timeframe'],
           stop_actual: numero(p['stop_actual']),
           vela: ultima,
+          stop_propuesto: r.stopPropuesto,
+          financiacion_usd: r.financiacionUsd,
+          financiacion_r: r.financiacionR,
         },
       })
       resumen.evaluadas++

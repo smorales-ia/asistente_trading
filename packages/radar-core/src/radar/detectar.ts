@@ -6,7 +6,7 @@
 // backtesteó (Spec §1.5 regla 2). La primera que falla deja la señal `rechazada`; las siguientes quedan `no_evaluada`.
 import { nivelesE5 } from '../estrategias/e5.ts'
 import type { InstrumentoEstrategia, ParamsEstrategias, Timeframe } from '../estrategias/tipos.ts'
-import { crearEscalera, type Cierre } from '../motor/escalera.ts'
+import { crearEscalera, type Cierre, type Escalera } from '../motor/escalera.ts'
 import { evaluarPortafolio, permiteDireccion, type PosicionPortafolio } from '../motor/portafolio.ts'
 import { calcularTamano } from '../motor/tamano.ts'
 import { diaSemana, diaUtc, type Direccion, type Instrumento } from '../motor/tipos.ts'
@@ -193,8 +193,11 @@ function cartera(e: EntradaDetectar, capital: number): PosicionPortafolio[] {
   return out
 }
 
-/** Escalera reconstruida con cierres y llenados en orden de tiempo; a la misma hora, primero el cierre (como `simular`). */
-function reconstruirEscalera(e: EntradaDetectar) {
+/**
+ * Escalera reconstruida con cierres y llenados en orden de tiempo; a la misma hora, primero el cierre (como `simular`).
+ * La usan `detectarSenal` y `estadoSemana` (Tanda 3 · RF-31): una sola escalera para el radar (RNF-01).
+ */
+export function reconstruirEscalera(e: Pick<EntradaDetectar, 'capitalBase' | 'cierres' | 'llenados'>): Escalera {
   const escalera = crearEscalera(e.capitalBase, 'detener')
   const hechos: { ms: number; orden: number; aplicar: () => void }[] = []
   for (const c of e.cierres) hechos.push({ ms: instanteMs(c.tiempoCierreUtc, 'fecha de cierre'), orden: 0, aplicar: () => escalera.registrarCierre(c) })

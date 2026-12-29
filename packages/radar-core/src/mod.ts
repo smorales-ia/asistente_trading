@@ -17,12 +17,13 @@ export { CERRADAS_PARA_SUBIR, crearEscalera, ESCALONES_PCT, RACHA, TOPES } from 
 export type { Cierre, Escalera, EvaluacionEntrada, MotivoEscalera } from './motor/escalera.ts'
 export { evaluarPortafolio, LIMITES_PORTAFOLIO, ORDEN_CLUSTERS, permiteDireccion } from './motor/portafolio.ts'
 export type { EntradaPortafolio, PosicionPortafolio, ResultadoPortafolio } from './motor/portafolio.ts'
-export { DIA_MAX, DIA_SIN_1R, gestionarPosicion, precioBreakEven, VARIANTES_GESTION } from './motor/gestion.ts'
+export { ATR_TRAILING, DIA_MAX, DIA_SIN_1R, gestionarPosicion, precioBreakEven, VARIANTES_GESTION } from './motor/gestion.ts'
 export type { EntradaGestion, MotivoGestion, SalidaGestion, VarianteGestion, VelaGestion } from './motor/gestion.ts'
 // Guardián en vivo (RF-24): las reglas duras de `gestionarPosicion`, evaluadas al cierre sobre una posición real.
 export { evaluarGuardian, mercadoAbierto } from './motor/guardian.ts'
 export type {
   AccionGuardian,
+  CostosGuardian,
   EntradaGuardian,
   HorarioMercado,
   ReglaGuardian,
@@ -78,7 +79,10 @@ export type {
 } from './estrategias/tipos.ts'
 
 // Radar (RF-23): la decisión al llegar el aviso de cierre de vela, con el mismo código del backtest (Spec §1.5 regla 2).
-export { detectarSenal, venceEn } from './radar/detectar.ts'
+export { detectarSenal, reconstruirEscalera, venceEn } from './radar/detectar.ts'
+// Foto de la semana (Tanda 3 · RF-31): escalón y caída con la escalera de `detectar`; la usa la Edge Function `semana`.
+export { estadoSemana } from './radar/semana.ts'
+export type { EntradaSemana, EstadoSemana } from './radar/semana.ts'
 export type {
   AvisoRadar,
   EntradaDetectar,

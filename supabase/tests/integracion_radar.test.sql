@@ -135,12 +135,12 @@ select lives_ok(
 );
 reset role;
 select ok(
-  (select s.estado = 'nueva'
+  (select s.estado = 'notificada'
           and s.explicacion = '{"linea_1":"a","linea_2":"b","linea_3":"c","linea_4":"d","linea_5":"e","incoherencias":[]}'::jsonb
           and s.llm_rechazado = false
           and s.entrada = 2000 and s.stop = 1970 and s.objetivo = 2060 and s.pasos = 10
      from public.senales s where s.id = '00000000-0000-4000-8000-000000003231'),
-  'C10 · del aviso al journal por las RPC reales · (5) la señal sigue nueva, con la explicación, sin rechazo y sus números sin cambio'
+  'C10 · del aviso al journal por las RPC reales · (5) la señal queda notificada (tanda #152 · RF-29), con la explicación, sin rechazo y sus números sin cambio'
 );
 
 -- (6) El dueño la ejecuta: abre la posición.

@@ -12,8 +12,9 @@
       "parameters": {
         "rule": {
           "interval": [
-            {"field":"cronExpression","expression":"*/15 19-21 * * 1-5"},
-            {"field":"cronExpression","expression":"45 19 * * 1-5"}
+            {"field":"cronExpression","expression":"30,45 19 * * 1-5"},
+            {"field":"cronExpression","expression":"*/15 20 * * 1-5"},
+            {"field":"cronExpression","expression":"0 21 * * 1-5"}
           ]
         }
       }

@@ -4,6 +4,9 @@
 // Reglas de formato (spec RF-29 S9): `.` de miles y `,` de decimales; fechas `<día> <mes>` en hora de Chile; un dato
 // que es solo fecha (`AAAA-MM-DD`) se muestra tal cual (RNF-07); el HTML escapa `& < > " '` y une con `<br>`.
 // Los textos que §8.3 no trae literales (S10) quedan para que Sergio los confirme (P1).
+// Tanda 3 (Spec §4.6 RF-29 P1 y P2): el activo va corto («ORO»), el BE se titula «MOVER STOP» con el stop que propone el
+// guardián (`evaluacion.stop_propuesto`, RF-24 P3), la financiación dice «estimada», el 🔴 nombra el aviso sin la palabra
+// interna y la semana dice «caída».
 
 export interface Mensaje {
   asunto: string
@@ -46,7 +49,10 @@ export interface EntradaCerrar {
   regla: string
   accion: string
   dias: number
-  evaluacion?: { r_flotante?: number | null; financiacion_r?: number | null } | null | undefined
+  evaluacion?:
+    | { r_flotante?: number | null; financiacion_r?: number | null; stop_propuesto?: number | null }
+    | null
+    | undefined
 }
 
 export interface EntradaSistema {
@@ -145,6 +151,15 @@ function mensaje(lineas: string[]): Mensaje {
   return { asunto: lineas[0] ?? '', texto: lineas.join('\n'), html: lineas.map(escapar).join('<br>') }
 }
 
+/** Activo corto (Spec §4.6 RF-29 P1): el nombre antes del primer « (», sin espacios en los bordes, en mayúsculas. */
+export function activoCorto(nombre: string): string {
+  const i = nombre.indexOf(' (')
+  return (i === -1 ? nombre : nombre.slice(0, i)).trim().toUpperCase()
+}
+
+/** Precio con la regla de los precios del 🟢 (spec RF-29 S6): al menos 1 y a lo sumo 5 decimales. */
+const precio = (n: number): string => numero(n, Math.min(5, Math.max(1, decimalesDe(n))))
+
 // ─────────────────────────────── 🟢 señal ───────────────────────────────
 export function plantillaSenal({ senal, activo }: EntradaSenal): Mensaje {
   const d = Math.min(5, Math.max(1, ...[senal.entrada, senal.stop, senal.objetivo].map(decimalesDe)))
@@ -157,7 +172,7 @@ export function plantillaSenal({ senal, activo }: EntradaSenal): Mensaje {
   const buenas = validaciones.filter((v) => v?.resultado === 'ok' || v?.resultado === 'no_aplica').length
   const marca = buenas === validaciones.length ? ' ✓' : ''
   return mensaje([
-    `🟢 SEÑAL · ${activo.nombre.toUpperCase()} · ${senal.lado}`,
+    `🟢 SEÑAL · ${activoCorto(activo.nombre)} · ${senal.lado}`,
     `Entrada ${numero(senal.entrada, d)} (${orden}) · Stop ${numero(senal.stop, d)} · Objetivo ${numero(senal.objetivo, d)}`,
     `Tamaño ${numero(senal.pasos, decimalesDe(senal.pasos))} pasos${tamano} · riesgo ${numero(senal.riesgo_real_pct, 2)} % · Vence: próximo cierre`,
     `Validaciones: ${buenas} de ${validaciones.length}${marca}`,
@@ -182,10 +197,14 @@ export function plantillaCerrar({ activo, posicion, regla, accion, dias, evaluac
   const flotante = evaluacion?.r_flotante
   if (esNumero(flotante)) tramos.push(`Flotante ${conSigno(flotante, 1)}R`)
   const financiacion = evaluacion?.financiacion_r
-  if (esNumero(financiacion)) tramos.push(`financiación ${numero(financiacion, 2)}R`)
-  tramos.push(`Acción: ${ACCIONES[accion] ?? `${accion} en tu ventana`}`)
+  if (esNumero(financiacion)) tramos.push(`financiación estimada ${numero(financiacion, 2)}R`)
+  const stop = evaluacion?.stop_propuesto
+  const moverBe = accion === 'mover_stop_be'
+  const accionTexto =
+    moverBe && esNumero(stop) ? `mover el stop a BE (${precio(stop)}) en tu ventana` : (ACCIONES[accion] ?? `${accion} en tu ventana`)
+  tramos.push(`Acción: ${accionTexto}`)
   return mensaje([
-    `🟠 CERRAR · ${activo.nombre.toUpperCase()} · día ${dias}`,
+    `🟠 ${moverBe ? 'MOVER STOP' : 'CERRAR'} · ${activoCorto(activo.nombre)} · día ${dias}`,
     `Posición ${posicion.lado} del ${diaMes(posicion.abierta_en)} · Regla: ${REGLAS[regla] ?? regla}`,
     tramos.join(' · '),
   ])
@@ -193,6 +212,13 @@ export function plantillaCerrar({ activo, posicion, regla, accion, dias, evaluac
 
 // ─────────────────────────────── 🔴 sistema ───────────────────────────────
 const REVISA = 'Revisa el dashboard del radar'
+/** Nombre del aviso que no salió, según `tipo_original` (Spec §4.6 RF-29 P1; spec RF-29 S4). */
+const AVISOS: Readonly<Record<string, string>> = {
+  senal: 'El aviso de señal',
+  cerrar: 'El aviso de cierre',
+  semana: 'El aviso semanal',
+  informe: 'El aviso del informe mensual',
+}
 
 export function plantillaSistema({ payload, datos }: EntradaSistema): Mensaje {
   // `motivo` lo encola la base (RF-29) y `problema` + `sujeto`, RD-watchdog (RF-31 C7).
@@ -206,11 +232,10 @@ export function plantillaSistema({ payload, datos }: EntradaSistema): Mensaje {
       'La alerta de TradingView no llegó al cierre · Posibles causas: alerta expirada o pausada',
     ]
   } else if (motivo === 'notificacion_fallida') {
-    const tipo = texto(payload['tipo_original']) ?? sujeto
-    lineas = [
-      '🔴 SISTEMA · aviso no enviado',
-      `El aviso${tipo === null ? '' : ` ${tipo}`} no salió después de 3 intentos · ${REVISA}`,
-    ]
+    const original = texto(payload['tipo_original'])
+    const tipo = original ?? sujeto
+    const aviso = (original === null ? undefined : AVISOS[original]) ?? `El aviso${tipo === null ? '' : ` ${tipo}`}`
+    lineas = ['🔴 SISTEMA · aviso no enviado', `${aviso} no salió después de 3 intentos · ${REVISA}`]
   } else if (motivo === 'job_sin_ok') {
     lineas = [`🔴 SISTEMA · sin ok${de}`, `El trabajo${de} no terminó bien hoy · ${REVISA}`]
   } else if (motivo === 'alerta_por_expirar') {
@@ -242,7 +267,7 @@ export function plantillaSemana(payload: Datos): Mensaje {
   const abiertas = payload['posiciones_abiertas']
   const lineas = [
     `RADAR · Semana ${nn}`,
-    `Escalón de riesgo ${esNumero(escalon) ? `${numero(escalon, 2)} %` : 'sin dato'} · drawdown ${
+    `Escalón de riesgo ${esNumero(escalon) ? `${numero(escalon, 2)} %` : 'sin dato'} · caída ${
       esNumero(drawdown) ? `${numero(drawdown, 1)} %` : 'sin dato'
     }`,
     `Eventos de los próximos 8 días: ${eventos.length}`,
