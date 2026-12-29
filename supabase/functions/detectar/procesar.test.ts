@@ -4,7 +4,7 @@
 //   insert(tabla, fila)     → Promise<fila>      devuelve la fila con su `id`
 //   update(tabla, filtros, cambios) → Promise<void>
 //   upsert(tabla, fila, claves)     → Promise<void>   actualiza la fila que calza en `claves` o la inserta
-// Las filas traen solo columnas del esquema (migraciones 0002, 0006, 0012 y 0023) y `parametros.contenido` la forma de
+// Las filas traen solo columnas del esquema (migraciones 0002, 0006, 0012, 0023 y 0024) y `parametros.contenido` la forma de
 // params.yaml. La clase y el tope de stop de cada activo salen de `activos.clase` y `activos.stop_tope_pct` (Tanda 3).
 import { describe, expect, it, vi } from 'vitest'
 import { procesarEvento } from './procesar.ts'
@@ -377,5 +377,22 @@ describe('Tanda 3 · RF-23 · procesarEvento', () => {
     expect(unaSenal(m)).toMatchObject({ activo_id: 'btcusdt', estado: 'nueva', vence_en: '2026-01-15T00:40:00.000Z' })
     expect(m.de('insert', 'notificaciones')).toHaveLength(2)
     unLatido(m, 'btcusdt', 'e5_btcusdt_4h', '2026-01-15T00:00:00.000Z')
+  })
+
+  // Spec §6.3 `posiciones`: `no_llenada` = la orden colocada nunca se activó; queda fuera de las métricas y de los
+  // topes de entradas (RN-02 cuenta llenados ya ocurridos).
+  it('Tanda 3 · C13 · una orden no_llenada no cuenta como llenado', async () => {
+    const dosCerradas = (motivo_cierre: string, resultado_usd: number | null): Fila[] =>
+      ['2026-03-03T01:00:00Z', '2026-03-03T02:00:00Z'].map((abierta_en, i) => ({
+        ...EUR, id: `pos-eur-${i}`, senal_id: `senal-eur-${i}`, estado: 'cerrada', motivo_cierre, abierta_en,
+        cerrada_en: '2026-03-03T03:00:00Z', resultado_usd,
+      }))
+
+    // Gemelo de presencia: las mismas dos, ya llenadas y cerradas a mano, sí agotan el tope del día.
+    const llenadas = await correr({ payload: AVISO_46, posiciones: dosCerradas('manual', 0) })
+    expect(unaSenal(llenadas.m)).toMatchObject({ estado: 'rechazada', motivo_rechazo: 'tope_diario' })
+
+    const noLlenadas = await correr({ payload: AVISO_46, posiciones: dosCerradas('no_llenada', null) })
+    expect(unaSenal(noLlenadas.m)).toMatchObject({ estado: 'nueva', motivo_rechazo: null })
   })
 })

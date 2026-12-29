@@ -1,8 +1,25 @@
 # Pruebas · tarea 152 · bloque 2/7 «ingesta y detección» (RF-21, RF-23)
 
-Estado: ROJO confirmado (9 casos fallan por la aserción del comportamiento que falta).
+Estado: ROJO confirmado (vuelta 2: falla 1 caso, «Tanda 3 · C13», por la aserción del comportamiento que falta).
 
-## Cn → test
+## Vuelta 2 · pendiente del aprobador
+
+| Cn | Archivo de test | Caso | Falla con |
+|---|---|---|---|
+| C13 (del aprobador, no de la spec · Spec §6.3 `posiciones`) | `supabase/functions/detectar/procesar.test.ts` | «Tanda 3 · C13 · una orden no_llenada no cuenta como llenado» | `estado` `rechazada` / `motivo_rechazo` `tope_diario` en vez de `nueva` / `null` |
+
+El gemelo de presencia (las mismas dos posiciones con `motivo_cierre` `manual` y `resultado_usd` 0 → `rechazada` /
+`tope_diario`) va primero en el caso y pasa. No se tocó ningún otro caso; solo se sumó la migración 0024 al
+comentario de cabecera.
+
+```
+pnpm exec vitest run supabase/functions/detectar supabase/functions/_integracion \
+  packages/radar-core/src/radar/detectar.test.ts supabase/functions/ingest
+```
+
+Resultado: 1 fallido, 50 pasados (51). `pnpm typecheck`: código 0.
+
+## Cn → test (vuelta 1)
 
 | Cn | Archivo de test | Caso | Falla con |
 |---|---|---|---|
@@ -26,7 +43,7 @@ Ampliaciones sobre la spec (salen de su §3; el constructor debe cumplirlas):
 Datos de prueba ajustados (sin cambiar expectativas): `procesar.test.ts` suma `clase` y `stop_tope_pct` a las filas
 de `activos` (y la opción `activos` al mock); `flujo-senal.test.ts` los suma solo a la fila `XAUUSD`.
 
-## Corrida
+## Corrida (vuelta 1)
 
 ```
 pnpm exec vitest run supabase/functions/ingest/ingest.test.ts packages/radar-core/src/radar/detectar.test.ts \
