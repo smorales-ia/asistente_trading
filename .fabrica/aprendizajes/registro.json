@@ -1,7 +1,7 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-12-26",
+  "actualizado": "2026-12-29",
   "tareas_procesadas": [
     7,
     29,
@@ -26,12 +26,14 @@
     "2026-12-21-brain-check-ciego",
     "2026-12-21-donde-corre-cada-cosa",
     "2026-12-24-recomendacion-sin-contraste",
-    "2026-12-25-respuestas-despues-de-la-senal"
+    "2026-12-25-respuestas-despues-de-la-senal",
+    "2026-12-25-token-sin-permiso-de-funciones",
+    "2026-12-29-rf28-umbral-pausa"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
-    "ultimo": "2026-12-26",
-    "ultimo_completo": "2026-12-26"
+    "ultimo": "2026-12-29",
+    "ultimo_completo": "2026-12-29"
   },
   "firmas": {
     "corrida/ro-02": {
@@ -3805,7 +3807,7 @@
       ],
       "fugas": 0,
       "carpetas": [],
-      "nota": "SC-24 (costura de BTC el 2017-08-17, sin ajuste, anotada en el manifiesto) ya está en el código desde #32, pero la Spec 1.2.0 no la registra (§7.1 y RF-03). Pregunta a Sergio por issue pedido.",
+      "nota": "SC-24 (costura de BTC el 2017-08-17, sin ajuste, anotada en el manifiesto) ya está en el código desde #32, pero la Spec 1.2.0 no la registra (§7.1 y RF-03). Pregunta a Sergio por issue pedido. Barrido 2026-12-29: #43 cerrado; la respuesta ya está en la Spec (v1.2.11: §7.1, tabla de fuentes, y RF-03).",
       "escalon": "captura",
       "destino_actual": "issue pedido (AA7)"
     },
@@ -6560,60 +6562,148 @@
       "escalon": "captura",
       "destino_actual": "captura · causa no investigada en la captura: no se envía todavía",
       "nota": "Sesión 2026-12-25-respuestas-despues-de-la-senal: Los workflows de la fábrica con `pull_request_target` (cierre, parte, auto-merge, al-día) fallan al arrancar en cada evento: las ramas no se borran y el auto-merge no corre. Severidad alta: va a Dudas para Sergio."
+    },
+    "supabase/token-sin-permiso-de-edge-functions": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-26",
+      "ultima_cita": "2026-12-26",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-25-token-sin-permiso-de-funciones",
+          "sesion": "2026-12-25-token-sin-permiso-de-funciones",
+          "fecha": "2026-12-26",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Sesión 2026-12-25-token-sin-permiso-de-funciones: el token del environment dev aplicaba migraciones pero no publicaba Edge Functions (403, edge_functions_write). El dato ya está en docs/brain/supabase.md. Va al buzón."
+    },
+    "fabrica/spec-tarea-bloqueada-ya-respondida": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-29",
+      "ultima_cita": "2026-12-29",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-29-rf28-umbral-pausa",
+          "sesion": "2026-12-29-rf28-umbral-pausa",
+          "fecha": "2026-12-29",
+          "fuga": true
+        }
+      ],
+      "fugas": 1,
+      "carpetas": [],
+      "escalon": "bitacora",
+      "destino_actual": "bitácora 2026-12-29 · alcance a confirmar (Duda: ¿es de la fábrica?)",
+      "nota": "Sesión 2026-12-29-rf28-umbral-pausa: la spec de RF-28 de la tarea 132 seguía con encabezado BLOQUEADO y un número de RN viejo aunque la Spec §4.6 ya traía la respuesta; las preguntas se le llevaron a Sergio como pendientes. Fuga: la Spec §4.6 dice que cada respuesta manda sobre la spec de la tarea. Captura con alcance fuera del esquema (proyecto:asistente_trading), leído como proyecto."
+    },
+    "spec/regla-de-vigilancia-inerte": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-29",
+      "ultima_cita": "2026-12-29",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-29-rf28-umbral-pausa",
+          "sesion": "2026-12-29-rf28-umbral-pausa",
+          "fecha": "2026-12-29",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "bitacora",
+      "destino_actual": "bitácora 2026-12-29",
+      "nota": "Sesión 2026-12-29-rf28-umbral-pausa: RN-46 casi no podía proponer pausa (pedía más operaciones al mes de las que hace E5 y su umbral podía quedar sobre el punto donde RN-02 ya frena). Resuelto en la Spec v1.2.14 (rango 3 %–8 %). No verificable con código."
+    },
+    "radar/pine-hi-lo-nivel-roto": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-29",
+      "ultima_cita": "2026-12-29",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-29-rf28-umbral-pausa",
+          "sesion": "2026-12-29-rf28-umbral-pausa",
+          "fecha": "2026-12-29",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "bitacora",
+      "destino_actual": "bitácora 2026-12-29 · la prueba entra con la construcción de RF-28 (Spec §4.6); si el bloque se construye sin ella, pasa a issue pedido",
+      "nota": "Sesión 2026-12-29-rf28-umbral-pausa: en una vela con señal, hi o lo del aviso del Pine traen el nivel roto (pine/e5_radar.pine:33-36), no el extremo de la vela; el cálculo contrafactual de RF-28 iba a usarlos como máximo y mínimo. Pariente de spec/payload-pine-e5-hi-lo (alias de spec/huecos-tanda-2). Severidad alta, verificable con código."
     }
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-26",
-    "ventana_tareas": 10,
-    "vueltas_promedio_aprobador": 1.2,
-    "vueltas_extra_promedio": 0.2,
-    "gates_rojos_por_tarea": 0.4,
+    "fecha": "2026-12-29",
+    "ventana_tareas": 9,
+    "vueltas_promedio_aprobador": 1.22,
+    "vueltas_extra_promedio": 0.22,
+    "gates_rojos_por_tarea": 0.11,
     "auditorias_falla": 1,
-    "fugas_30d": 14,
-    "no_encontrado_por_tarea": 16.5,
+    "fugas_30d": 12,
+    "no_encontrado_por_tarea": 11.67,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
-      "puntaje": 0.909,
+      "puntaje": 0.864,
       "factory": 1,
-      "proyecto": 0.882,
-      "fecha": "2026-12-26"
+      "proyecto": 0.824,
+      "fecha": "2026-12-29"
     },
-    "fugas": 13,
+    "fugas": 14,
     "fabrica": {
-      "enviadas": 74,
+      "enviadas": 75,
       "respondidas": 23,
       "fugas_fa": 7
     },
     "anterior": {
-      "fecha": "2026-12-25",
-      "ventana_tareas": 9,
-      "vueltas_promedio_aprobador": 1.11,
-      "vueltas_extra_promedio": 0.11,
-      "gates_rojos_por_tarea": 0.33,
-      "auditorias_falla": 0,
-      "fugas_30d": 3,
-      "no_encontrado_por_tarea": 9.22,
+      "fecha": "2026-12-26",
+      "ventana_tareas": 10,
+      "vueltas_promedio_aprobador": 1.2,
+      "vueltas_extra_promedio": 0.2,
+      "gates_rojos_por_tarea": 0.4,
+      "auditorias_falla": 1,
+      "fugas_30d": 14,
+      "no_encontrado_por_tarea": 16.5,
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
-        "puntaje": 0.818,
-        "factory": 0.8,
-        "proyecto": 0.824,
-        "fecha": "2026-12-25"
+        "puntaje": 0.909,
+        "factory": 1,
+        "proyecto": 0.882,
+        "fecha": "2026-12-26"
       },
-      "fugas": 7,
+      "fugas": 13,
       "fabrica": {
-        "enviadas": 52,
+        "enviadas": 75,
         "respondidas": 23,
-        "fugas_fa": 6
+        "fugas_fa": 7
       }
     },
     "flechas": {
       "vueltas_extra_promedio": "↑ peor",
-      "gates_rojos_por_tarea": "↑ peor",
-      "fugas_30d": "↑ peor",
-      "no_encontrado_por_tarea": "↑ peor",
-      "bateria_ciega": "↑ mejor"
+      "gates_rojos_por_tarea": "↓ mejor",
+      "fugas_30d": "↓ mejor",
+      "no_encontrado_por_tarea": "↓ mejor",
+      "bateria_ciega": "↓ peor"
     },
     "historial": [
       {},
@@ -7006,6 +7096,29 @@
           "enviadas": 52,
           "respondidas": 23,
           "fugas_fa": 6
+        }
+      },
+      {
+        "fecha": "2026-12-26",
+        "ventana_tareas": 10,
+        "vueltas_promedio_aprobador": 1.2,
+        "vueltas_extra_promedio": 0.2,
+        "gates_rojos_por_tarea": 0.4,
+        "auditorias_falla": 1,
+        "fugas_30d": 14,
+        "no_encontrado_por_tarea": 16.5,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.909,
+          "factory": 1,
+          "proyecto": 0.882,
+          "fecha": "2026-12-26"
+        },
+        "fugas": 13,
+        "fabrica": {
+          "enviadas": 75,
+          "respondidas": 23,
+          "fugas_fa": 7
         }
       }
     ]
