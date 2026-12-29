@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 196,
+      "detalle": "El latido se escribe antes de crear la señal y sin manejar su error. Antes de este cambio, una señal (largo o corto) no dependía de `alertas_tv`; ahora, si ese upsert falla (PATCH y POST en index.ts:68-82), se salta al catch general: job `error_interno`, 500, sin señal, sin avisos y sin `procesado_en`. El trigger de pg_net llama una sola vez, así que la señal se pierde (Spec §1.5 reglas 6 y 7: camino crítico y toda señal en el journal). Un dato auxiliar del semáforo no debe frenar la señal.",
+      "sugerencia": "Envolver el upsert en try/catch. Si `aviso.s === 'ninguna'`, volver a lanzar (queda como hoy: el latido es todo el trabajo). Si es largo o corto, seguir, guardar `sinLatido = true` y agregar `...(sinLatido ? { latido: 'no_escrito' } : {})` al detalle de los `cerrar(...)` posteriores (sin el texto del error). El upsert sigue siendo uno por aviso, así que C4 a C7 y C11 no cambian."
+    },
+    {
+      "severidad": "media",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 253,
+      "detalle": "Una posición cerrada `no_llenada` (0024) conserva `abierta_en` y entra a `llenados`, que alimenta los topes de entradas por día y por semana (radar-core/src/motor/escalera.ts, S14: cuentan los llenados ocurridos). Una orden que nunca se llenó puede hacer rechazar una señal válida. No está en el SÍ de RF-23, pero la aprobación del bloque 1 lo derivó a este bloque o a INT-1 y ninguna de las dos specs lo recoge; RF-31 (bloque 3) arma los llenados «igual que detectar» y copiaría el error.",
+      "sugerencia": "Cambiar la línea por `if (abiertaEn !== null && p['motivo_cierre'] !== 'no_llenada') llenados.push(abiertaEn)` y que el probador-rojo agregue el caso en procesar.test.ts. Si el aprobador lo deja fuera por alcance, que quede anotado en `descartes` con destino concreto (INT-1 o la spec de RF-31), para que no se pierda."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 58,
+      "detalle": "La lista de clases queda escrita dos veces en el archivo: `CLASES` y las claves de `UNIDAD_COSTO` (línea 59). `UNIDAD_COSTO` es `Record<Clase, …>` y el compilador exige que esté completa; `CLASES` no, así que una clase nueva en radar-core caería en `activo_sin_clase` sin aviso de tipos (FA-05).",
+      "sugerencia": "Quitar `CLASES` y validar en `claseDe` con `typeof clase !== 'string' || !Object.hasOwn(UNIDAD_COSTO, clase)`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0012_radar_esquema.sql",
+      "linea": 56,
+      "detalle": "El comentario de la tabla `alertas_tv` dice que detectar la actualiza con las señales «ninguna»; desde este cambio es con todo aviso procesado. La migración ya está en dev y no se edita.",
+      "sugerencia": "No tocar en este bloque. Si INT-1 u otro bloque crea una migración, sumar un `comment on table public.alertas_tv` con el texto vigente."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/deno.lock",
+      "linea": 1,
+      "detalle": "Sigue sin seguimiento en la carpeta de trabajo (no está en el diff ni en la §4). Si entra en un commit, rompe CE1.",
+      "sugerencia": "Agregar los archivos por ruta al hacer commit, sin este."
+    }
+  ]
+}
