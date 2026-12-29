@@ -254,7 +254,10 @@ export function detectarSenal(e: EntradaDetectar): ResultadoDetectar {
     if (!anotar('mismo_activo', ocupado ? 'falla' : 'ok', 'posicion_abierta')) return
 
     // 2 · viernes (RN-37 · RN-12): la orden se llenaría en la vela siguiente; en índices, oro y plata no se llena el viernes.
-    if (!anotar('viernes', bloqueaViernes(instrumento.clase, vence) ? 'falla' : 'ok', 'viernes')) return
+    // Mira el cierre de la vela de llenado, como `simular` (Spec §1.5 regla 2): en 4h es `t` + 4 h (la vigencia es el fin
+    // de la ventana de Chile, otra cosa); en 1d coincide con la vigencia.
+    const llenado = e.timeframe === '4h' ? new Date(instanteMs(t, 'hora del aviso') + 4 * MS_HORA).toISOString() : vence
+    if (!anotar('viernes', bloqueaViernes(instrumento.clase, llenado) ? 'falla' : 'ok', 'viernes')) return
 
     // 3 · veto macro (RN-34 · RN-13): solo si la combinación lo tiene activo.
     if (!e.vetoMacro) anotar('veto_macro', 'no_aplica')
