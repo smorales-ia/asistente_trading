@@ -79,7 +79,7 @@ describe('RF-29 · plantillas', () => {
     expect(plantillaCerrar(cerrar).texto).toBe(
       '🟠 CERRAR · NASDAQ · día 15\n' +
         'Posición largo del 29 oct · Regla: 15 días sin tocar +1R\n' +
-        'Flotante +0,4R · financiación 0,17R · Acción: cerrar a mercado en tu ventana',
+        'Flotante +0,4R · financiación estimada 0,17R · Acción: cerrar a mercado en tu ventana',
     )
     for (const [regla, texto] of [
       ['t25', 'Regla: día 25'],
@@ -107,7 +107,7 @@ describe('RF-29 · plantillas', () => {
     const noEnviado = plantillaSistema({ payload: { motivo: 'notificacion_fallida', tipo_original: 'cerrar' }, datos })
     expect(noEnviado.texto.split('\n').slice(0, 2)).toEqual([
       '🔴 SISTEMA · aviso no enviado',
-      'El aviso cerrar no salió después de 3 intentos · Revisa el dashboard del radar',
+      'El aviso de cierre no salió después de 3 intentos · Revisa el dashboard del radar',
     ])
     const otro = plantillaSistema({ payload: { motivo: 'otro', asunto: 'detectar con error', detalle: 'a <b> & c' }, datos })
     expect(otro.texto.split('\n').slice(0, 2)).toEqual(['🔴 SISTEMA · detectar con error', 'a <b> & c'])
@@ -121,7 +121,7 @@ describe('RF-29 · plantillas', () => {
     expect(s.texto).toBe(
       [
         'RADAR · Semana 52',
-        'Escalón de riesgo 1,00 % · drawdown 3,2 %',
+        'Escalón de riesgo 1,00 % · caída 3,2 %',
         'Eventos de los próximos 8 días: 1',
         '23 dic · US · IPC',
         'Posiciones abiertas: 2',
@@ -184,5 +184,103 @@ describe('RF-29 · plantillas', () => {
     const i = plantillaInforme({ mes: '2026-11', narrativa: null, metricas: [], informe_ruta: 'informes/2026-11.md' })
     expect(i.asunto).toBe('RADAR · Informe mensual · noviembre 2026')
     expect(i.texto).not.toMatch(/undefined|null/)
+  })
+})
+
+// Tarea 152 · RF-29 (C7 a C11): lo que Spec §4.6 cambia en los textos. La clave del stop que propone el guardián es
+// `stop_propuesto`, la que guarda RF-24 en `evaluaciones_guardian.datos` (RF-29 S3).
+describe('Tanda 3 · RF-29 · plantillas', () => {
+  const oro = { nombre: 'Oro (XAU/USD)', paso: 0.1, unidad: 'oz' }
+
+  it('C7 · 🟢 con el activo corto y la unidad del paso', () => {
+    const m = plantillaSenal({ senal, activo: oro })
+    expect(m.texto).toBe(
+      [
+        '🟢 SEÑAL · ORO · largo',
+        'Entrada 4.088,5 (buy-stop) · Stop 4.021,0 · Objetivo 4.223,5',
+        'Tamaño 6 pasos (0,6 oz) · riesgo 0,95 % · Vence: próximo cierre',
+        'Validaciones: 8 de 8 ✓',
+      ].join('\n'),
+    )
+    for (const [nombre, corto] of [
+      ['Bitcoin (spot, solo largos)', 'BITCOIN'],
+      ['EUR/USD', 'EUR/USD'],
+      ['Nasdaq 100', 'NASDAQ 100'],
+    ] as const) {
+      expect(linea(plantillaSenal({ senal, activo: { ...oro, nombre } }), 0)).toBe(`🟢 SEÑAL · ${corto} · largo`)
+    }
+    expect(linea(plantillaSenal({ senal, activo: { ...oro, unidad: null } }), 2)).toMatch(/^Tamaño 6 pasos \(0,6\) · /)
+    const tomada = { id: 'n-1', tipo: 'senal', payload: {}, datos: { senal, activo: oro } }
+    expect(renderizar(tomada).texto).toBe(m.texto)
+  })
+
+  const posicionOro = { activo: { nombre: 'Oro (XAU/USD)' }, posicion: cerrar.posicion }
+
+  it('C8 · 🟠 con el activo corto y la financiación estimada', () => {
+    const base = { ...posicionOro, dias: 15, regla: 't15', accion: 'cerrar' }
+    expect(plantillaCerrar({ ...base, evaluacion: { r_flotante: 0.4, financiacion_r: 0.17 } }).texto).toBe(
+      [
+        '🟠 CERRAR · ORO · día 15',
+        'Posición largo del 29 oct · Regla: 15 días sin tocar +1R',
+        'Flotante +0,4R · financiación estimada 0,17R · Acción: cerrar a mercado en tu ventana',
+      ].join('\n'),
+    )
+    expect(linea(plantillaCerrar({ ...base, evaluacion: { r_flotante: 0.4 } }), 2)).toBe(
+      'Flotante +0,4R · Acción: cerrar a mercado en tu ventana',
+    )
+  })
+
+  it('C9 · el aviso de BE se titula MOVER STOP', () => {
+    const base = { ...posicionOro, dias: 12, regla: 'be', accion: 'mover_stop_be' }
+    const evaluacion = { r_flotante: 1, financiacion_r: 0.05, stop_propuesto: 4100.25 }
+    const m = plantillaCerrar({ ...base, evaluacion })
+    expect(m.texto).toBe(
+      [
+        '🟠 MOVER STOP · ORO · día 12',
+        'Posición largo del 29 oct · Regla: BE según la variante aprobada',
+        'Flotante +1,0R · financiación estimada 0,05R · Acción: mover el stop a BE (4.100,25) en tu ventana',
+      ].join('\n'),
+    )
+    // S6: al menos un decimal, como los precios del 🟢.
+    expect(linea(plantillaCerrar({ ...base, evaluacion: { ...evaluacion, stop_propuesto: 101 } }), 2)).toContain(
+      'mover el stop a BE (101,0) en tu ventana',
+    )
+    expect(linea(plantillaCerrar({ ...base, evaluacion: { r_flotante: 1, financiacion_r: 0.05 } }), 2)).toMatch(
+      /· Acción: mover el stop a BE en tu ventana$/,
+    )
+    const tomada = {
+      id: 'n-2',
+      tipo: 'cerrar',
+      payload: { regla: 'be', accion: 'mover_stop_be', dias: 12 },
+      datos: { ...posicionOro, evaluacion },
+    }
+    expect(renderizar(tomada).texto).toBe(m.texto)
+  })
+
+  it('C10 · el 🔴 nombra el aviso sin la palabra interna', () => {
+    const datos = { posiciones_abiertas: 1 }
+    for (const [tipo, frase] of [
+      ['senal', 'El aviso de señal'],
+      ['cerrar', 'El aviso de cierre'],
+      ['semana', 'El aviso semanal'],
+      ['informe', 'El aviso del informe mensual'],
+    ] as const) {
+      const m = plantillaSistema({ payload: { motivo: 'notificacion_fallida', tipo_original: tipo }, datos })
+      expect(m.texto.split('\n').slice(0, 2), tipo).toEqual([
+        '🔴 SISTEMA · aviso no enviado',
+        `${frase} no salió después de 3 intentos · Revisa el dashboard del radar`,
+      ])
+      expect(m.texto, tipo).not.toMatch(/aviso (senal|cerrar|semana|informe)\b/)
+    }
+    const watchdog = plantillaSistema({ payload: { problema: 'notificacion_fallida', sujeto: 'sujeto-de-prueba' }, datos })
+    expect(watchdog.texto).toContain('sujeto-de-prueba')
+  })
+
+  it('C11 · la semana dice caída', () => {
+    const con = plantillaSemana(semana)
+    expect(linea(con, 1)).toBe('Escalón de riesgo 1,00 % · caída 3,2 %')
+    const sin = plantillaSemana({ ...semana, drawdown_pct: undefined })
+    expect(linea(sin, 1)).toBe('Escalón de riesgo 1,00 % · caída sin dato')
+    for (const m of [con, sin]) expect(m.texto).not.toContain('drawdown')
   })
 })

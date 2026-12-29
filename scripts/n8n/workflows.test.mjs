@@ -1,6 +1,6 @@
 // RF-31 C2 y C18 a C24: prueba estática de los JSON de `n8n/workflows/pruebas/`. Sin red ni instancia.
 // La copia de `prd/` la cubre RF-31 C27 (derivar-prd.test.mjs).
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
@@ -124,7 +124,10 @@ describe('RF-31 · workflows de pruebas/', () => {
       nodos(nombre, 'scheduleTrigger')
         .flatMap((n) => n.parameters.rule.interval.map((i) => i.expression))
         .sort()
-    expect(crones('RD-watchdog')).toEqual(['*/15 19-21 * * 1-5', '45 19 * * 1-5'])
+    // Tarea 152 · RF-31 C1: Flujo E, de 19:30 a 21:00 (Spec §9.2), en este orden.
+    expect(
+      nodos('RD-watchdog', 'scheduleTrigger').flatMap((n) => n.parameters.rule.interval.map((i) => i.expression)),
+    ).toEqual(['30,45 19 * * 1-5', '*/15 20 * * 1-5', '0 21 * * 1-5'])
     expect(crones('RD-semana')).toEqual(['30 19 * * 0'])
     expect(crones('RD-informe')).toEqual(['0 7 1 * *'])
     expect(nodos('RD-error', 'errorTrigger')).toHaveLength(1)
@@ -164,5 +167,28 @@ describe('RF-31 · workflows de pruebas/', () => {
         if (/\/rest\/v1\/(senales|posiciones)/.test(url)) expect(p.method ?? 'GET', `${nombre} · ${url}`).toBe('GET')
       }
     }
+  })
+})
+
+describe('Tanda 3 · RF-31 · variables de n8n-pruebas', () => {
+  it('RF-31 · C9 · infra/n8n/README.md nombra las variables que leen los workflows de pruebas', () => {
+    const ruta = new URL('../../infra/n8n/README.md', import.meta.url)
+    expect(existsSync(ruta), 'falta infra/n8n/README.md').toBe(true)
+    const readme = readFileSync(ruta, 'utf8')
+    const leidas = new Set(NOMBRES.flatMap((n) => [...texto(n).matchAll(/\$env\.([A-Z][A-Z0-9_]*)/g)].map((m) => m[1])))
+    expect(leidas.size).toBeGreaterThan(0)
+    for (const nombre of [...leidas, 'N8N_ENCRYPTION_KEY']) expect(readme).toMatch(new RegExp(`\\b${nombre}`))
+    expect(readme).toContain('radar-n8n-pruebas')
+    const pares = [...new Set(readme.match(/\b[A-Z][A-Z0-9_]+=[^\s`|]+/g) ?? [])].sort()
+    expect(pares).toEqual(
+      [
+        'N8N_BLOCK_ENV_ACCESS_IN_NODE=false',
+        'NODE_FUNCTION_ALLOW_BUILTIN=crypto',
+        'GENERIC_TIMEZONE=America/Santiago',
+        'EXECUTIONS_DATA_MAX_AGE=336',
+        'N8N_DIAGNOSTICS_ENABLED=false',
+        'PORT=5678',
+      ].sort(),
+    )
   })
 })

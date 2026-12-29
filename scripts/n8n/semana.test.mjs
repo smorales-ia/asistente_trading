@@ -1,4 +1,5 @@
 // RF-31 C8 a C10: bloque puro de RD-semana. Sin red, con datos inventados.
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { armarNotificacionSemana, lunesYSemana, parsearEventosMacro } from './semana.mjs'
 
@@ -51,5 +52,26 @@ describe('RF-31 · RD-semana', () => {
         alertas_por_expirar: ['e5_xauusd_1d'],
       },
     })
+  })
+})
+
+describe('Tanda 3 · RF-31 · formato del CSV de eventos macro', () => {
+  it('RF-31 · C8 · el ejemplo del formato se lee con parsearEventosMacro', () => {
+    const ruta = new URL('../../n8n/datos/README.md', import.meta.url)
+    expect(existsSync(ruta), 'falta n8n/datos/README.md').toBe(true)
+    const bloque = /```csv\r?\n([\s\S]*?)```/.exec(readFileSync(ruta, 'utf8'))?.[1]?.trim() ?? ''
+    const [cabecera, ...datos] = bloque.split(/\r?\n/)
+    expect(cabecera).toBe('fecha_utc,pais,evento,impacto,fuente')
+    expect(datos.length).toBeGreaterThanOrEqual(3)
+
+    const { filas, descartadas } = parsearEventosMacro(bloque, '2099-01-01T00:00:00Z')
+    expect(descartadas).toBe(0)
+    expect(filas).toHaveLength(datos.length)
+    for (const f of filas) {
+      expect(f.fecha_utc).toMatch(/^2099-.*Z$/)
+      expect(f.evento).toMatch(/\(ejemplo\)$/)
+      if (f.impacto === 'alto') expect(f.evento).toMatch(/^(FOMC|CPI|NFP)/)
+    }
+    expect(filas.some((f) => f.evento.startsWith('BCE') && f.impacto === 'medio')).toBe(true)
   })
 })

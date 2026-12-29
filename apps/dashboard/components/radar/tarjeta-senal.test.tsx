@@ -43,7 +43,7 @@ describe('RF-32 · tarjeta de señal', () => {
     const html = vista()
     const t = dec(html)
     for (const x of [
-      '🟢 SEÑAL · ORO (XAU/USD) · largo', 'Entrada 4.088,5 (buy-stop)', 'Stop 4.021,0', 'Objetivo 4.223,5',
+      '🟢 SEÑAL · ORO · largo', 'Entrada 4.088,5 (buy-stop)', 'Stop 4.021,0', 'Objetivo 4.223,5',
       'Tamaño 6 pasos (0,6)', 'Riesgo real 0,95 %', 'Vence 04-03-2026 19:00 hora de Chile · 17:00 hora de Nueva York',
       'Validaciones: 7 de 7 ✓',
     ]) expect(t).toContain(x)
@@ -58,7 +58,7 @@ describe('RF-32 · tarjeta de señal', () => {
     expect(verde.some((m) => dec(m[2]!).includes('SEÑAL'))).toBe(true)
 
     const corto = dec(vista({ ...A, lado: 'corto' }))
-    expect(corto).toContain('🟢 SEÑAL · ORO (XAU/USD) · corto')
+    expect(corto).toContain('🟢 SEÑAL · ORO · corto')
     expect(corto).toContain('(sell-stop)')
     const falla = dec(vista({ ...A, validaciones: validaciones({ portafolio: 'falla' }) }))
     expect(falla).toContain('✗ portafolio falla')
@@ -140,7 +140,7 @@ describe('RF-32 · tarjeta de señal', () => {
 
   it('C9 · una señal vencida no muestra botones', () => {
     const html = vista({ ...A, estado: 'vencida' })
-    expect(dec(html)).toContain('SEÑAL · ORO (XAU/USD) · largo')
+    expect(dec(html)).toContain('SEÑAL · ORO · largo')
     expect(botones(html).filter((b) => /Ejecuté|Ignoré/.test(b))).toEqual([])
     expect(html).not.toContain('name="precio_real"')
     expect(html).not.toContain('name="motivo"')

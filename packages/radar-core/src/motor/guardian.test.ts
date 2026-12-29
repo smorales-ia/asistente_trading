@@ -78,16 +78,17 @@ describe('RF-24 · evaluarGuardian', () => {
     const con = (high: number): VelaG[] => velas('2026-03-04', { '2026-03-04': { high, close: 102 } })
     const nada = { regla: 'ninguna', accion: 'ninguna' }
     const be = { regla: 'be', accion: 'mover_stop_be' }
-    expect(evaluarGuardian(P(con(105), { variante: 'be_1r' }))).toMatchObject(be)
-    expect(evaluarGuardian(P(con(105), { variante: 'be_1r', stopActual: 100.5 }))).toMatchObject(nada)
-    expect(evaluarGuardian(P(con(105), { variante: 'be_1r', stopActual: 100 }))).toMatchObject(nada)
+    // Tanda 3 · RF-24 C17: con costo 0 y tasa 0 el BE exacto es la entrada.
+    const costos = { clase: 'oro' as const, costo: { valor: 0, unidad: 'usd' as const }, tasaPct: 0, pasos: 1, valorPorPaso: 1 }
+    expect(evaluarGuardian(P(con(105), { variante: 'be_1r', costos }))).toMatchObject(be)
+    expect(evaluarGuardian(P(con(105), { variante: 'be_1r', costos, stopActual: 100.5 }))).toMatchObject(nada)
+    expect(evaluarGuardian(P(con(105), { variante: 'be_1r', costos, stopActual: 100 }))).toMatchObject(nada)
     expect(evaluarGuardian(P(con(105), { variante: 'sin_be' }))).toMatchObject(nada)
-    expect(evaluarGuardian(P(con(105), { variante: 'trailing_2atr_tras_1r' }))).toMatchObject(nada)
-    expect(evaluarGuardian(P(con(105), { variante: 'be_1_5r' }))).toMatchObject(nada)
-    expect(evaluarGuardian(P(con(107.5), { variante: 'be_1_5r' }))).toMatchObject(be)
+    expect(evaluarGuardian(P(con(105), { variante: 'be_1_5r', costos }))).toMatchObject(nada)
+    expect(evaluarGuardian(P(con(107.5), { variante: 'be_1_5r', costos }))).toMatchObject(be)
 
     const corta = velas('2026-03-04', { '2026-03-04': { low: 95, close: 98 } }, { ema50: 103 })
-    const corto: Partial<Entrada> = { direccion: 'corto', variante: 'be_1r', stopInicial: 105 }
+    const corto: Partial<Entrada> = { direccion: 'corto', variante: 'be_1r', costos, stopInicial: 105 }
     expect(evaluarGuardian(P(corta, { ...corto, stopActual: 105 }))).toMatchObject(be)
     expect(evaluarGuardian(P(corta, { ...corto, stopActual: 99.5 }))).toMatchObject(nada)
   })
