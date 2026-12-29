@@ -5,9 +5,9 @@
     {
       "severidad": "baja",
       "archivo": "packages/radar-core/src/radar/detectar.ts",
-      "linea": 257,
-      "detalle": "`bloqueaViernes` recibe `vence` como si fuera el cierre de la vela de llenado. En 4h `vence` pasó a ser las 21:40 de Chile de la próxima ventana (00:40 o 01:40 UTC), así que en índices, oro y plata en 4h la regla miraría otro día que el backtest, que usa la vela siguiente (simular.ts:286-287): no bloquearía un aviso del viernes a las 20:00 UTC y sí uno del jueves (Spec §1.5 regla 2). Hoy no tiene efecto: la única combinación activa en 4h es BTC (Spec §3.6), que es cripto, y activar otra pide un fuera de muestra que no existe. El comentario de la línea 256 («la orden se llenaría en la vela siguiente») ya no describe el valor que se pasa en 4h.",
-      "sugerencia": "Pasar a `bloqueaViernes` el cierre de la vela siguiente y no la vigencia: `const llenado = e.timeframe === '4h' ? new Date(instanteMs(t, 'hora del aviso') + 4 * MS_HORA).toISOString() : vence` y `bloqueaViernes(instrumento.clase, llenado)`. En cripto no cambia nada y los tests C1, C2 y C11 siguen igual. Si no se toma en este bloque, anotarlo como pendiente del PR."
+      "linea": 259,
+      "detalle": "En 4h la vela de llenado se calcula como `t` + 4 h (calendario), mientras `simular` usa la vela real `i + 1` del activo (simular.ts:286-287). Con un corte de sesión o un fin de semana pueden no coincidir, y el comentario de las líneas 257-258 («como `simular`») no lo dice. Hoy no tiene efecto: la única combinación activa en 4h es BTC (cripto). El pendiente de la vuelta 2 quedó aplicado tal cual y el caso «Tanda 3 · C14» lo cubre.",
+      "sugerencia": "Sin cambio de código en este bloque: llevar al PR la nota que ya está en 03-construccion.md («Notas para el PR») para revisarlo antes de activar una combinación 4h fuera de cripto."
     }
   ]
 }
