@@ -1,0 +1,95 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:25:00Z",
+  "paso": "aprobacion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Escala de severidad · §Carril",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/152/06-aprobacion.json",
+        "seccion": "vuelta 2",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/152/02-pruebas.md",
+        "seccion": "vuelta 3",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/152/03-construccion.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/152/04-gate.json",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/tareas/152/05-rev-codigo.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/152/05-rev-seguridad.json",
+        "util": "si"
+      },
+      {
+        "ruta": "packages/radar-core/src/radar/detectar.ts",
+        "seccion": "regla 2 viernes",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El pendiente de la vuelta 2 con caso de test exacto (probador-rojo) y arreglo de dos líneas (rev-codigo) cerró el bloque en la vuelta 3 sin ida y vuelta",
+      "sintoma": "C14 nació rojo por `viernes` y pasó con el arreglo pedido tal cual; el grep de verificación del pendiente salió vacío",
+      "solucion": "listo en la vuelta 3: 52 pasados en los 5 archivos del bloque, typecheck, test y deno:check en código 0",
+      "prevencion": "Seguir escribiendo cada pendiente con el caso de test (entradas y salida esperada) y el comando que lo verifica",
+      "firma": "factory/pendiente-con-caso-exacto",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "ruta": "packages/radar-core/src/radar/detectar.ts",
+          "linea": 259,
+          "extracto": "const llenado = e.timeframe === '4h' ? new Date(instanteMs(t, 'hora del aviso') + 4 * MS_HORA).toISOString() : vence"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El resumen del paso `test` de 04-gate.json etiqueta mal los conteos (dice radar-core y app con los números de supabase/functions y scripts/n8n) y lleva una fecha marcador",
+      "sintoma": "04-gate.json: «8/8 archivos y 68/68 tests (radar-core); 8/8 archivos y 39/39 tests (app)»; `pnpm test` real: radar-core 194, dashboard 144, backtest 447, supabase/functions 68, scripts/n8n 39",
+      "causa_raiz": "El probador-gate resumió solo las últimas líneas de la salida de `pnpm test` (FA-141: una salida resumida no está completa)",
+      "solucion": "Sin efecto en la decisión: el aprobador corrió `pnpm test` en el mismo código y salió con código 0",
+      "prevencion": "El resumen del paso `test` nombra cada bloque de gate-paso (`pnpm -r`, `supabase/functions`, `scripts/n8n`) con su conteo, y `fecha` es la hora real",
+      "firma": "factory/gate-resumen-incompleto",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/152/04-gate.json",
+          "linea": 6,
+          "extracto": "vitest: 8/8 archivos y 68/68 tests (radar-core); 8/8 archivos y 39/39 tests (app)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

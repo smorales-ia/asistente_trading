@@ -1,0 +1,27 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "bloque": "2/7",
+  "sha_evaluado": "1c314b0",
+  "pendientes": [],
+  "descartes": [],
+  "deuda": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "packages/radar-core/src/radar/detectar.ts:259 — en 4h la vela de llenado es `t` + 4 h (calendario) y `simular` usa la vela real `i + 1` (simular.ts:286-287); con un corte de sesión o un fin de semana pueden no coincidir (baja)",
+      "nota": "Queda como baja: hoy la única combinación 4h activa es BTC (cripto, sin regla del viernes) y en los cortes de OANDA el día UTC resultante coincide (03-construccion.md, «Notas para el PR»). Va a «Pendientes» del PR para revisarlo antes de activar una combinación 4h fuera de cripto."
+    },
+    {
+      "origen": "gate",
+      "hallazgo": ".fabrica/tareas/152/04-gate.json — el resumen del paso `test` nombra «radar-core» y «app» con los conteos de `supabase/functions` (8 archivos, 68 tests) y `scripts/n8n` (8 archivos, 39 tests); `fecha` es un marcador (12:00:00Z)",
+      "nota": "No cambia el resultado: `pnpm test` en 1c314b0 (código igual a 88a4667) sale con código 0 (radar-core 194, dashboard 144, backtest 447 + 1 omitido, supabase/functions 68, scripts/n8n 39). Solo el texto del informe es impreciso."
+    }
+  ],
+  "verificado": [
+    "Pendientes de la vuelta 2 cerrados: caso «Tanda 3 · C14» en detectar.test.ts (probador-rojo, a73e101; nació rojo por `viernes`, 02-pruebas.md) y detectar.ts:257-260 con `llenado` aparte y `bloqueaViernes(instrumento.clase, llenado)` (88a4667); `git diff 0cbbb5a HEAD -- . ':(exclude).fabrica'` solo trae esas dos piezas y `venceEn` no cambia",
+    "Gate ok:true en 88a4667; de ahí a HEAD (1c314b0) solo cambian archivos de .fabrica/tareas/152/ (`git diff --name-only 88a4667 HEAD`)",
+    "Corrido por el aprobador: vitest de los 4 archivos del bloque + ingest completo → 5 archivos, 52 pasados, 0 fallidos; `pnpm typecheck` código 0; `pnpm test` código 0; `pnpm deno:check` código 0; `grep -n \"bloqueaViernes(instrumento.clase, vence)\" detectar.ts` vacío (código 1)",
+    "Carril sin-ui (alcance.mjs ver 152): revisores seguridad (aprobado, sin hallazgos) y código (aprobado, una baja) con capturas de la vuelta 3 nuevas; ux y ui omitidos a propósito",
+    "RF-21 · C1..C4 y RF-23 · C1..C12, más C13 y C14 del aprobador: con su test o su comando y verdes; desde la vuelta 2 el código solo cambió en detectar.ts:257-260"
+  ]
+}
