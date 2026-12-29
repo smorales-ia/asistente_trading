@@ -543,3 +543,24 @@ base; el paso de las funciones nunca había corrido de verdad porque la carpeta 
 el gestor de secretos y en el environment `dev`, y «Re-run failed jobs».
 **Prevención futura:** `docs/brain/supabase.md` (§environments, paso 1) dice ahora qué permiso necesita el token; la
 lección va a la fábrica por el buzón (`supabase/token-sin-permiso-de-edge-functions`).
+
+### 2026-12-29 — RF-28: una spec de tarea congelada hizo preguntar algo ya respondido
+**Contexto:** sesión `2026-12-29-rf28-umbral-pausa` (captura en `dev`). Sesión del PC. Sergio pidió que un equipo de
+expertos determinara la respuesta óptima a las cuatro preguntas del bloque 5 de la tarea 132 (RF-28, regla de pausa
+mensual). Terminó en la Spec v1.2.14 (PR 149).
+**Inconveniente:** (1) las cuatro preguntas de RF-28 se le llevaron a Sergio como pendientes, aunque ya estaban
+respondidas desde el 25-dic-2026 en la Spec §4.6; (2) RN-46, como quedó escrita, casi nunca podía proponer pausa;
+(3) el cálculo contrafactual de RF-28 iba a usar `hi` y `lo` del aviso como máximo y mínimo de la vela.
+**Causa raíz:** (1) `.fabrica/tareas/132/01-spec-RF-28.md` se escribió en la fase «solo specs» y no se rehízo al
+llegar las respuestas: conserva el encabezado BLOQUEADO y cita la pausa con su número viejo (RN-43, hoy RN-46);
+(2) la regla se escribió sin cruzarla con la escalera de RN-02 ni con el ritmo real de operaciones de E5;
+(3) `pine/e5_radar.pine` (líneas 33-36): en una vela con señal, `hi` o `lo` traen el nivel roto, no el extremo de la vela.
+**Solución aplicada:** (1) se comprobó la pregunta contra la Spec vigente (§4.6 manda sobre la spec de la tarea);
+(2) Sergio acotó el umbral al rango 3 %–8 % (Spec v1.2.14); (3) las velas con señal quedan fuera del cálculo
+contrafactual (Spec §4.6).
+**Prevención futura:** (1) antes de mostrar una spec de tarea como BLOQUEADA, mirar §4.6 de la Spec vigente
+(`fabrica/spec-tarea-bloqueada-ya-respondida`, con fuga: la Spec ya lo decía); (2) al especificar una regla de
+vigilancia, revisar que su umbral quede bajo el punto donde otra regla ya frena y cada cuánto se dispararía
+(`spec/regla-de-vigilancia-inerte`); (3) leer el Pine antes de usar `eventos_webhook` como serie de velas
+(`radar/pine-hi-lo-nivel-roto`; la prueba entra con la construcción de RF-28). La captura trae un alcance fuera del
+esquema («proyecto:asistente_trading» en vez de `proyecto`): se leyó como `proyecto` y nada viaja al buzón.

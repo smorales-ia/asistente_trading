@@ -27,7 +27,8 @@
     "2026-12-21-donde-corre-cada-cosa",
     "2026-12-24-recomendacion-sin-contraste",
     "2026-12-25-respuestas-despues-de-la-senal",
-    "2026-12-25-token-sin-permiso-de-funciones"
+    "2026-12-25-token-sin-permiso-de-funciones",
+    "2026-12-29-rf28-umbral-pausa"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
@@ -6580,6 +6581,72 @@
       "escalon": "enviada",
       "destino_actual": "enviada a la fábrica (buzón FB-08)",
       "nota": "Sesión 2026-12-25-token-sin-permiso-de-funciones: el token del environment dev aplicaba migraciones pero no publicaba Edge Functions (403, edge_functions_write). El dato ya está en docs/brain/supabase.md. Va al buzón."
+    },
+    "fabrica/spec-tarea-bloqueada-ya-respondida": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-29",
+      "ultima_cita": "2026-12-29",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-29-rf28-umbral-pausa",
+          "sesion": "2026-12-29-rf28-umbral-pausa",
+          "fecha": "2026-12-29",
+          "fuga": true
+        }
+      ],
+      "fugas": 1,
+      "carpetas": [],
+      "escalon": "bitacora",
+      "destino_actual": "bitácora 2026-12-29 · alcance a confirmar (Duda: ¿es de la fábrica?)",
+      "nota": "Sesión 2026-12-29-rf28-umbral-pausa: la spec de RF-28 de la tarea 132 seguía con encabezado BLOQUEADO y un número de RN viejo aunque la Spec §4.6 ya traía la respuesta; las preguntas se le llevaron a Sergio como pendientes. Fuga: la Spec §4.6 dice que cada respuesta manda sobre la spec de la tarea. Captura con alcance fuera del esquema (proyecto:asistente_trading), leído como proyecto."
+    },
+    "spec/regla-de-vigilancia-inerte": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-29",
+      "ultima_cita": "2026-12-29",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-29-rf28-umbral-pausa",
+          "sesion": "2026-12-29-rf28-umbral-pausa",
+          "fecha": "2026-12-29",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "bitacora",
+      "destino_actual": "bitácora 2026-12-29",
+      "nota": "Sesión 2026-12-29-rf28-umbral-pausa: RN-46 casi no podía proponer pausa (pedía más operaciones al mes de las que hace E5 y su umbral podía quedar sobre el punto donde RN-02 ya frena). Resuelto en la Spec v1.2.14 (rango 3 %–8 %). No verificable con código."
+    },
+    "radar/pine-hi-lo-nivel-roto": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2026-12-29",
+      "ultima_cita": "2026-12-29",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": "2026-12-29-rf28-umbral-pausa",
+          "sesion": "2026-12-29-rf28-umbral-pausa",
+          "fecha": "2026-12-29",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "bitacora",
+      "destino_actual": "bitácora 2026-12-29 · la prueba entra con la construcción de RF-28 (Spec §4.6); si el bloque se construye sin ella, pasa a issue pedido",
+      "nota": "Sesión 2026-12-29-rf28-umbral-pausa: en una vela con señal, hi o lo del aviso del Pine traen el nivel roto (pine/e5_radar.pine:33-36), no el extremo de la vela; el cálculo contrafactual de RF-28 iba a usarlos como máximo y mínimo. Pariente de spec/payload-pine-e5-hi-lo (alias de spec/huecos-tanda-2). Severidad alta, verificable con código."
     }
   },
   "lapidas": {},
