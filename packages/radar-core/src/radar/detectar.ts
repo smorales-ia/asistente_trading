@@ -110,13 +110,56 @@ function instanteMs(iso: string, que: string): number {
   return ms
 }
 
+const MS_DIA = 24 * MS_HORA
+/** Fin de la ventana única de RN-41 (21:05–21:40 de Chile), en milisegundos desde la medianoche local. */
+const FIN_VENTANA_CHILE_MS = 21 * MS_HORA + 40 * 60_000
+
+/** Reloj de pared de Chile (`America/Santiago`, con su horario de verano) con `Intl`, sin dependencias (RT-01). */
+const RELOJ_CHILE = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Santiago',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+})
+
+/** La hora de Chile del instante `ms`, escrita como si fuera UTC (milisegundos), para operar con días locales. */
+function paredChile(ms: number): number {
+  const p: Record<string, number> = {}
+  for (const parte of RELOJ_CHILE.formatToParts(new Date(ms))) p[parte.type] = Number(parte.value)
+  const n = (k: string): number => p[k] ?? Number.NaN
+  const pared = Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second'))
+  if (!Number.isFinite(pared)) throw new Error('detectarSenal: no se pudo leer la hora de Chile')
+  return pared
+}
+
+/** Diferencia (ms) entre la hora de Chile y UTC en el instante `ms` (−3 h en verano, −4 h en invierno). */
+function desfaseChile(ms: number): number {
+  return paredChile(ms) - Math.floor(ms / 1000) * 1000
+}
+
 /**
- * Cierre de la vela siguiente (spec RF-23 S5): 4h → `t` + 4 h; 1d → `t` + 24 h, salvo una vela de viernes en un activo
- * que no es cripto, que vence al cierre del lunes (`t` + 72 h, RN-37). Sin feriados ni cambio de hora (P6).
+ * Fin de la próxima ventana (D-13 · RN-41 · spec RF-23 S2): el primer 21:40:00 de Chile estrictamente posterior a `t`,
+ * en UTC. Las 21:40 nunca caen en un cambio de hora de Chile (ocurren a medianoche).
+ */
+function finProximaVentana(ms: number): number {
+  const local = Math.floor(paredChile(ms) / MS_DIA) * MS_DIA + FIN_VENTANA_CHILE_MS
+  const aUtc = (pared: number): number => pared - desfaseChile(pared - desfaseChile(pared))
+  const hoy = aUtc(local)
+  return hoy > ms ? hoy : aUtc(local + MS_DIA)
+}
+
+/**
+ * Vencimiento de la señal (spec RF-23 S5 · Tanda 3 RF-23 P4): 4h → fin de la próxima ventana de RN-41 (21:40 de Chile,
+ * D-13); 1d → cierre de la vela siguiente, `t` + 24 h, salvo una vela de viernes en un activo que no es cripto, que
+ * vence al cierre del lunes (`t` + 72 h, RN-37). En 1d, sin feriados ni cambio de hora (P6).
  */
 export function venceEn(t: string, timeframe: Timeframe, clase: Instrumento['clase']): string {
   const ms = instanteMs(t, 'hora del aviso')
-  if (timeframe === '4h') return new Date(ms + 4 * MS_HORA).toISOString()
+  if (timeframe === '4h') return new Date(finProximaVentana(ms)).toISOString()
   const horas = diaSemana(diaUtc(t)) === 5 && clase !== 'cripto' ? 72 : 24
   return new Date(ms + horas * MS_HORA).toISOString()
 }
