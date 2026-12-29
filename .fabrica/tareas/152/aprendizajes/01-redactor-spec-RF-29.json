@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:30:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-29", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3, §4.6, §4.7, §6.3, §6.4, §8.3", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-29.md", "util": "si" },
+      { "ruta": "supabase/migrations/0017_radar_notificaciones.sql", "util": "si" },
+      { "ruta": "scripts/n8n/plantillas.ts", "util": "si" },
+      { "ruta": "scripts/n8n/workflows.test.mjs", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, rutas.plantillas_produccion", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué clave de evaluaciones_guardian.datos lleva la financiación estimada y el precio de BE (RF-24 P3)",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §4.6 y §6.3", "supabase/functions/guardian/guardian.ts", "supabase/migrations/0016_radar_guardian.sql"],
+        "respuesta_hallada_en": ""
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Cambiar scripts/n8n/plantillas.ts obliga a regenerar el tramo rd-plantillas de RD-notificar.json (pruebas y prd) y a tocar tests de dashboard y Edge que fijan literales.",
+      "sintoma": "Un cambio de texto en las plantillas rompe workflows.test.mjs C18, derivar-prd --check, tarjeta-senal.test.tsx y flujo-senal.test.ts.",
+      "causa_raiz": "plantillas.ts tiene cuatro consumidores: el nodo Code de RD-notificar (copia transpilada), prd derivado, la tarjeta de Señales y el test de integración de Edge.",
+      "solucion": "La spec lista los cuatro archivos en §4 y criterios C12 y C13 con los comandos.",
+      "prevencion": "Antes de cambiar plantillas.ts, Grep «n8n/plantillas» fuera de .fabrica y listar cada consumidor en §4.",
+      "firma": "spec/plantillas-consumidores",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "scripts/n8n/workflows.test.mjs", "linea": 79, "extracto": "el tramo rd-plantillas del JSON es la transpilación de plantillas.ts" },
+        { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "linea": 11, "extracto": "import { plantillaSenal, type SenalPlantilla } from '../../../../scripts/n8n/plantillas'" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"n8n/plantillas\" --include=*.ts --include=*.tsx --include=*.json .",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§4.6 RF-29 P1 solo fija «El aviso de señal» y «El aviso de cierre»; los 🔴 de semana e informe quedan con texto supuesto.",
+      "firma": "spec/textos-aviso-fallido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-29"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 500, "extracto": "el 🔴 dice «El aviso de señal» o «El aviso de cierre», no la palabra interna" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§8.3 fija «Vence: próximo cierre» en el 🟢, pero en BTC 4h la señal vence al fin de la próxima ventana (RF-23 P4).",
+      "firma": "spec/vence-btc-4h",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-29", "RF-23"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 1162, "extracto": "Tamaño 6 pasos (0,6 oz) · riesgo 0,95 % · Vence: próximo cierre" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 469, "extracto": "Una señal de BTC 4h vale hasta el fin de la próxima ventana de Sergio (21:40 de Chile)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "El ejemplo de §8.3 sigue con «🟠 CERRAR · NASDAQ» y «financiación 0,17R», sin «estimada», aunque §4.6 RF-29 P1 y P2 lo cambiaron.",
+      "firma": "spec/ejemplo-8-3-desactualizado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-29"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 1167, "extracto": "Flotante +0,4R · financiación 0,17R · Acción: cerrar a mercado en tu ventana" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 503, "extracto": "el 🟠 muestra la financiación estimada que guarda el guardián (RF-24 P3), con la palabra «estimada»" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor no tuvo Bash: los grep y comandos de los criterios se escribieron sin correrlos (los grep se simularon con la herramienta Grep).",
+      "firma": "factory/redactor-sin-bash",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "extracto": "C6, C12 y C13 citan comandos que no se pudieron correr en esta sesión" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

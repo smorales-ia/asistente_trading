@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:30:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-37", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3, §4.6, §4.7, §9.2 (RD-watchdog), §6.4, §12.2", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md", "util": "si" },
+      { "ruta": "docs/_planes/PLAN_TANDA3-AJUSTES-RADAR-20261229.md", "seccion": "fila RF-37", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-37.md", "util": "si" },
+      { "ruta": "infra/healthchecks/checks.json", "util": "si" },
+      { "ruta": "scripts/producto/healthchecks.check.mjs", "util": "si" },
+      { "ruta": "supabase/functions/redactar/index.ts", "util": "si" },
+      { "ruta": "n8n/workflows/pruebas/RD-watchdog.json", "seccion": "scheduleTrigger", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Cambiar el horario de un workflow de n8n o de un cron sin cambiar su check de healthchecks deja un aviso falso diario: el inventario rd-watchdog esperaba pings a las 21:15-21:45 y §9.2 termina a las 21:00.",
+      "sintoma": "El check rd-watchdog (cron */15 19-21) quedaría en falta cada día hábil después del cambio de horario de RF-31.",
+      "causa_raiz": "healthchecks.check.mjs solo exige que cada cron tenga check y que el workflow nombre la variable; no compara el cron del check con el schedule real.",
+      "solucion": "La spec de RF-37 cambia el cron del check a */15 20 * * 1-5, que es un subconjunto del horario viejo y del nuevo.",
+      "prevencion": "Al tocar un scheduleTrigger o un cron.schedule, revisar infra/healthchecks/checks.json en la misma spec.",
+      "firma": "spec/healthchecks-cron-desfasado",
+      "alcance": "plataforma:healthchecks",
+      "evidencia": [
+        { "ruta": "infra/healthchecks/checks.json", "linea": 36, "extracto": "\"cron\": \"*/15 19-21 * * 1-5\"" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 1212, "extracto": "Schedule `30,45 19 * * 1-5`, `*/15 20 * * 1-5` y `0 21 * * 1-5` (America/Santiago)" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "una prueba en healthchecks.check.mjs que verifique que cada disparo del cron del check es también un disparo del schedule de su fuente",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "El plan de la Tanda 3 pone «pruebas de scripts/n8n en el gate» en la fila de RF-37, pero §4.6 RF-31 P3 y RF-29 P6 se lo asignan a RF-31, y ya está hecho (gate-paso-n8n.check.mjs).",
+      "firma": "spec/plan-tanda3-gate-n8n-rf37",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-37", "RF-31"],
+      "evidencia": [
+        { "ruta": "docs/_planes/PLAN_TANDA3-AJUSTES-RADAR-20261229.md", "linea": 37, "extracto": "| **RF-37** | pruebas de `scripts/n8n` en el gate; gracias de healthchecks de RF-37 P5; cron `refrescar_metricas`" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 515, "extracto": "RF-31 · P3: sí, pero lo suma la misma RF-31 en `gate-paso.mjs`, no RF-39." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§4.6 RF-37 P5 dice que healthchecks avisa por correo, pero la Spec no dice dónde queda escrito el canal; la spec lo agrega como clave aviso en el inventario (supuesto S1).",
+      "firma": "spec/healthchecks-canal-aviso",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-37"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 526, "extracto": "`vencer_senales` con 30 minutos de gracia y healthchecks avisa por correo, no" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "media"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El redactor no tuvo Bash ni Edit: los grep de los criterios se comprobaron con la herramienta Grep y los comandos node/pnpm no se corrieron; una corrección obligó a reescribir el archivo entero con Write.",
+      "firma": "factory/redactor-sin-bash",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-37.md", "extracto": "C3 y C4 citan node --test, pnpm test:hooks y vitest sin correrlos en esta sesión" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

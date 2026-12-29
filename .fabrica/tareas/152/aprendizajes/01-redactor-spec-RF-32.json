@@ -1,0 +1,119 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:30:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-32, §4.3–§4.7, §8.x", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3, §4.4, §4.5, §4.6, §4.7, §8.1, §8.3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-32.md", "seccion": "S1–S10, P1–P4, §8", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-20.md", "seccion": "§3", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/grafico-tradingview.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/lib/formato.ts", "util": "si" },
+      { "ruta": "apps/dashboard/lib/radar/senales.ts", "util": "si" },
+      { "ruta": "apps/dashboard/lib/radar/posiciones.ts", "util": "si" },
+      { "ruta": "apps/dashboard/app/auth/confirmar/route.ts", "util": "si" },
+      { "ruta": "scripts/n8n/plantillas.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/radar/detectar.ts", "seccion": "ReglaValidacion", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "tabla de patrones", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Título literal de la sección de incoherencias en Señales y rótulo del enlace entre consolas",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §4.6 RF-27 P3 e INT-1 P5", "§8.3"],
+        "respuesta_hallada_en": ""
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§4.6 fija dónde y en qué color van las incoherencias (bajo la explicación, en ámbar) y que cada consola enlaza a la otra, pero no los textos: la spec supone «Incoherencias», «Consola de Backtest» y «Dashboard del Radar».",
+      "firma": "spec/textos-incoherencias-y-enlace-consolas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-32", "RF-27"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 583, "extracto": "Se muestran en la pantalla Señales, bajo la explicación, en ámbar y con texto" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 640, "extracto": "al entrar con el enlace del correo se llega a `/radar`, y cada consola trae un enlace a la otra" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "§8.3 muestra «Validaciones: 8 de 8 ✓», pero detectar produce 7 validaciones y §4.6 RF-32 P4 nombra 7.",
+      "firma": "spec/validaciones-8-de-8",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-32", "RF-23"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 1163, "extracto": "Validaciones: 8 de 8 ✓" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 596, "extracto": "«Sin posición abierta en el activo», «Fin de semana», «Veto macro», «Dirección permitida», «Escalón de" },
+        { "ruta": "packages/radar-core/src/radar/detectar.ts", "linea": 75, "extracto": "export type ReglaValidacion = 'mismo_activo' | 'viernes' | 'veto_macro' | 'direccion' | 'escalera' | 'tamano' | 'portafolio'" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep \"8 de 8\" en la Spec y contar los miembros de ReglaValidacion",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "La spec de RF-29 (bloque 3) cambia a «ORO» un literal de tarjeta-senal.test.tsx sin tocar tarjeta-senal.tsx, que arma su cabecera sin la plantilla: el test quedaría rojo en el bloque 3 y la spec omite otros dos tests con el mismo literal.",
+      "sintoma": "Una spec edita el literal esperado del test de un consumidor creyendo que el consumidor usa la función que cambia.",
+      "causa_raiz": "No se abrió el código del consumidor para ver si el texto del test sale de la función cambiada o de otra línea.",
+      "solucion": "La spec de RF-32 toma la cabecera corta y los tests omitidos (page.test.tsx:71, senales-en-vivo.test.tsx:56,59), y lo anota como choque para INT-1 (P2).",
+      "prevencion": "Redactor: antes de cambiar el literal de un test de otro módulo, Grep el literal en todo el repo y abre la línea del consumidor que lo produce.",
+      "firma": "spec/literal-de-test-sin-codigo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "linea": 63, "extracto": "const nombre = (activo?.nombre ?? senal.activo_id ?? SIN_DATO).toUpperCase()" },
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "linea": 140, "extracto": "líneas 46, 61 y 143: «ORO (XAU/USD)» → «ORO»" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"ORO (XAU/USD)\" apps supabase scripts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El gráfico de TradingView lo comparten Señales y Posiciones; Posiciones lee la vista riesgo_abierto, que no trae activos.broker. Cambiar el símbolo exige una lectura extra de activos o una migración.",
+      "firma": "spec/grafico-compartido-broker",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/tabla-posiciones.tsx", "linea": 107, "extracto": "<GraficoTradingView simbolo={p.instrumento_vivo} timeframe={p.timeframe} />" },
+        { "ruta": "apps/dashboard/lib/radar/posiciones.ts", "linea": 51, "extracto": "'posicion_id, activo_id, activo_nombre, instrumento_vivo, timeframe, lado, estado, …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor tiene Write pero no Edit, Bash ni borrado: un Write de prueba a una ruta equivocada dejó un archivo basura en la carpeta de la tarea (01-spec-RF-32.md.tmp-ignorar) que no puede borrar. Para corregir una spec hay que reescribirla entera.",
+      "firma": "factory/redactor-sin-edit-ni-borrado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-32.md.tmp-ignorar", "extracto": "x" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
