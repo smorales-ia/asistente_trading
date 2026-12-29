@@ -1,0 +1,85 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-12-29-rf28-umbral-pausa",
+  "titulo": "RF-28: una spec de tarea congelada hizo preguntar algo ya respondido",
+  "contexto": "Sesión del PC. Sergio pidió que un equipo de expertos determinara la respuesta óptima a las cuatro preguntas del bloque 5 de la tarea 132 (RF-28, regla de pausa mensual). Terminó en la Spec v1.2.14 (PR 149).",
+  "agente": "sesion-local",
+  "modelo": "claude-opus-5",
+  "fecha": "2026-12-29T21:00:00Z",
+  "paso": "cierre",
+  "pr": "https://github.com/smorales-ia/asistente_trading/pull/149",
+  "lecturas": {
+    "archivos": [
+      ".fabrica/tareas/132/01-spec-RF-28.md",
+      "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md",
+      "docs/brain/spec-mapa.md",
+      "packages/backtest/config/params.yaml",
+      "pine/e5_radar.pine"
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "Una spec de tarea con encabezado BLOQUEADO sigue mostrándose como pendiente aunque la Spec ya tenga la respuesta: antes de llevarle una pregunta a Sergio hay que comprobar en la Spec vigente que siga abierta.",
+      "sintoma": "Le llevé a Sergio las cuatro preguntas de RF-28 como pendientes. Ya las había respondido el 25-dic-2026 y estaban en la Spec §4.6, líneas 528-537.",
+      "causa_raiz": ".fabrica/tareas/132/01-spec-RF-28.md se escribió en la fase «solo specs» y no se rehace al llegar las respuestas: conserva el encabezado BLOQUEADO y cita la pausa como RN-43, número que desde la v1.2.10 ocupa la estrategia E5 (hoy la regla es RN-46).",
+      "solucion": "Verificar la pregunta contra la Spec vigente por el mapa antes de mostrarla como bloqueada; las respuestas de §4.6 mandan sobre el supuesto de la spec de tarea (la propia Spec lo dice en la línea 415).",
+      "prevencion": "Que el parte y las sesiones comprueben §4.6 antes de listar una spec como BLOQUEADA, y que la spec de tarea se rehaga o se marque como resuelta cuando la respuesta entra a la Spec.",
+      "firma": "fabrica/spec-tarea-bloqueada-ya-respondida",
+      "alcance": "proyecto:asistente_trading",
+      "fuga": true,
+      "evidencia": [
+        { "comando": "sed -n '528,537p' docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "extracto": "Bloque 5 · informe mensual y pausa (RF-28, que estaba bloqueada). RF-28 · P1: vale RN-46 …" },
+        { "comando": "head -1 .fabrica/tareas/132/01-spec-RF-28.md", "extracto": "BLOQUEADO: decisión de producto — … RN-43 (Spec §5.7) dice que sí y RF-28 (Spec §4.3) dice que no" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/fabrica.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "Una regla de vigilancia puede quedar inerte por chocar con otra regla del propio sistema: hay que revisarla contra la escalera de RN-02 y contra el ritmo real de operaciones antes de construirla.",
+      "sintoma": "RN-46, tal como quedó escrita, casi no podía proponer pausa: la rama del PF pide 8 operaciones en un mes (E5 hace 6,4 al año entre tres combinaciones) y el umbral de caída podía quedar por encima del 8 %, donde RN-02 ya dejó la cuenta sin entradas.",
+      "causa_raiz": "La regla se escribió mirando su propia lógica, sin cruzarla con la escalera de riesgo ni con la frecuencia de operaciones de la estrategia aprobada.",
+      "solucion": "Sergio acotó el umbral al rango 3 %–8 % (Spec v1.2.14) y RN-46 quedó con sus reglas de medición escritas; el marco honesto (RN-46 es piso de seguridad, no monitor) quedó en §4.6.",
+      "prevencion": "Al especificar una regla de vigilancia, comprobar que su umbral caiga por debajo del punto donde otra regla ya frena, y estimar cada cuánto se dispararía con el ritmo real de operaciones.",
+      "firma": "spec/regla-de-vigilancia-inerte",
+      "alcance": "proyecto:asistente_trading",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "sed -n '12,20p' packages/backtest/config/params.yaml", "extracto": "dd_desde_pct: 6 … sin_entradas_resto_mes: true · dd_desde_pct: 10, riesgo_pct: 0, revision: true" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/fabrica.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-03",
+      "tipo": "leccion",
+      "resumen": "En el aviso del Pine, cuando la vela trae señal los campos hi y lo no traen el máximo y el mínimo de la vela sino el nivel roto: quien los use como máximo y mínimo calcula mal y en silencio.",
+      "sintoma": "El cálculo contrafactual de RF-28 («ignorada que ganó») iba a usar hi y lo como máximo y mínimo de la vela.",
+      "causa_raiz": "pine/e5_radar.pine líneas 33-36: en largo lo = techo (el nivel roto) y en corto hi = piso, por el tramo de la ruptura de RF-23 S1.",
+      "solucion": "Las velas con señal (payload s distinto de «ninguna») quedan fuera del cálculo contrafactual; escrito en la Spec §4.6.",
+      "prevencion": "Antes de usar eventos_webhook como serie de velas, leer el Pine: no todos los avisos traen los mismos campos con el mismo significado.",
+      "firma": "radar/pine-hi-lo-nivel-roto",
+      "alcance": "proyecto:asistente_trading",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "sed -n '33,36p' pine/e5_radar.pine", "extracto": "float hi = s == \"corto\" ? piso : high · float lo = s == \"largo\" ? techo : low" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/radar.md",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}
