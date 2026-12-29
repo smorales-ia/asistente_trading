@@ -6,12 +6,22 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión · corte: límite de uso · reset 2026-12-29T19:20:00.000Z",
+    "desde": "2026-12-29T19:13:13.147Z",
+    "ultima": "2026-12-29T19:13:13.147Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
       "resultado": "iniciada (tanda)",
       "fecha": "2026-12-29T19:12:14.402Z",
+      "sesion": "cse_012gisQLqyKRNSpwJrZWqLkK"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "en espera: relevo de sesión · corte: límite de uso · reset 2026-12-29T19:20:00.000Z",
+      "fecha": "2026-12-29T19:13:13.147Z",
       "sesion": "cse_012gisQLqyKRNSpwJrZWqLkK"
     }
   ],
