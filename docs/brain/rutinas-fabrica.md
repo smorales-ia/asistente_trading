@@ -136,10 +136,38 @@ en la otra cuenta de Sergio (la misma donde viven las gemelas de Embudo), con su
 > esta cuenta está encendido (comprobado), y el gemelo figura como encendido desde el 27-nov-2026 sin que se pueda
 > verificar. Solo Sergio puede mirar las dos cuentas y pausar el que sobre; **ninguna sesión toca una rutina**.
 
+### Cuál de las dos cuentas trabajó de verdad (evidencia de los commits, 29-dic-2026)
+
+Como el estado del gemelo no se puede consultar, se midió por lo único que no depende de la documentación: **cada
+commit de la nube lleva su `Sesión: cse_…`**, y las sesiones de cada cuenta tienen un prefijo propio. Contando los
+commits de todas las ramas de los últimos 30 días:
+
+| Cuenta (por el prefijo de sus sesiones) | Primer commit | Último commit | Commits |
+|---|---|---|---|
+| `cse_019NUuk…` · la **gemela** | 5-dic-2026 02:53 UTC | **25-dic-2026 11:00 UTC** | 201 |
+| `cse_012gisQ…` · **esta** cuenta | 15-dic-2026 15:23 UTC | 29-dic-2026 19:24 UTC (la Tanda 3) | 5 |
+
+Lo que se concluye, y lo que **no**:
+
+- **El 15-dic-2026 se encendió el de esta cuenta**: su `updated_at` es de ese día y su cuenta empieza a commitear ese
+  mismo día a las 15:23. Calza; nadie actualizó el brain.
+- **Entre el 15 y el 25 de diciembre hubo dos Reanudadores trabajando a la vez**, contra DF-062, por diez días. Las
+  dos familias de sesiones commitearon en ese tramo. No se rompió nada visible (el latido y el lease de DF-109 impiden
+  dos sesiones sobre el mismo issue), pero la regla estuvo rota.
+- **Desde el 26-dic la gemela no commitea: cero commits en cuatro días.** Está pausada, o encendida pero inerte (sin
+  acceso al repo, sin cupo). Eso **no se puede distinguir desde acá**: por API da 404.
+- **Hoy el único Reanudador que trabaja es el de esta cuenta, y es el que mueve la tanda.** Pausarlo la frena. Si
+  alguna vez hay que pausar uno, se comprueba antes cuál está trabajando con esta misma cuenta de commits, nunca por
+  lo que diga una tabla.
+
+Cuando Sergio entre a la cuenta gemela: si su Reanudador figura encendido, conviene pausarlo igual aunque lleve días
+sin hacer nada, para que no despierte encima de una tanda en curso.
+
 **Desvíos frente a lo de arriba (decididos el 26-nov-2026 para pedirle menos a Sergio):**
 - **Sin ambiente `radar` ni `DOPPLER_TOKEN`.** La Tanda 1 no necesita secretos en la nube: trabaja con fixtures y
   las corridas reales van en GitHub Actions con los secretos de los environments. Sin el token, `doppler-env.mjs`
   solo avisa. Se crea el ambiente propio (con su red limitada) cuando una tanda necesite secretos en la nube (Tanda 2).
-- **Sin disparo por API** (`FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN` vacíos en el environment `fabrica`).
+- ~~**Sin disparo por API**~~ (`FABRICA_FIRE_URL` y `FABRICA_FIRE_TOKEN` vacíos en el environment `fabrica`).
   `fabrica-disparo.yml` avisa y queda en verde, y el Reanudador toma el issue en su vuelta siguiente: como mucho, una
-  hora de espera. El disparo se agrega cuando se quiera la partida inmediata («Add API trigger» en la rutina).
+  hora de espera. **Ya no corre desde el 8-dic-2026**: el disparo por API existe (ver la tabla de arriba). Se deja
+  tachado porque explica por qué los issues de noviembre esperaban hasta una hora.
