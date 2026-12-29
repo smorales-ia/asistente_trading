@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:50:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-21 C1..C4 · RF-23 C1..C12", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "§Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/bloques/1/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§6.3 posiciones (no_llenada)", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/escalera.ts", "seccion": "TOPES y llenados", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un hallazgo derivado «al bloque 2 o a INT-1» en el bloque 1 no llegó a ninguna spec y volvió como media: se arregla aquí con su test",
+      "sintoma": "procesar.ts:253 empuja a llenados las posiciones cerradas no_llenada; ninguna spec de la tanda lo nombra (Grep no_llenada|llenados en 01-spec-*.md)",
+      "causa_raiz": "El descarte del bloque 1 dejó el destino al director («bloque 2 o INT-1») sin una spec que lo recogiera; las specs ya estaban escritas y nadie las reabrió",
+      "solucion": "otra_vuelta con [probador-rojo] para el caso y [rev-codigo] para el filtro de una línea en el archivo que este bloque ya toca",
+      "prevencion": "Un descarte con destino «otro bloque» debe nombrar una sola RF y que el director la sume a la spec de ese bloque antes de componerlo; si no, el aprobador lo resuelve en el bloque que ya toca el archivo",
+      "firma": "factory/descarte-derivado-sin-dueno",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 253, "extracto": "if (abiertaEn !== null) llenados.push(abiertaEn)" },
+        { "ruta": ".fabrica/tareas/152/bloques/1/06-aprobacion.json", "extracto": "El director lo pasa al bloque 2 (RF-23) o a INT-1: excluir de `llenados` las posiciones con `motivo_cierre = 'no_llenada'`, con su test." }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Al componer un bloque, estado.mjs lista los descartes de bloques cerrados cuyo `razon` nombra el bloque o INT-1 y avisa si ninguna spec del bloque cita su ruta",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Una escritura nueva antes de la señal se juzga contra las lecturas que ya la preceden: si fallan igual y el catch la maneja, no es error sin manejar",
+      "sintoma": "rev-codigo pide envolver el upsert del latido en try/catch para no perder la señal",
+      "solucion": "Descartada con razón: cuatro lecturas de base ya preceden al insert de senales en dev con el mismo efecto; la degradación pedida no está en la spec y quedaría sin test",
+      "firma": "spec/falla-parcial-camino-critico",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 209, "extracto": "const [vigente] = await db.select('parametros', { vigente: true })" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

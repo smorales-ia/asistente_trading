@@ -1,0 +1,43 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "bloque": "2/7",
+  "sha_evaluado": "9959cc8dce6ab61d581647282a0534ab76e022cf",
+  "pendientes": [
+    "[probador-rojo] supabase/functions/detectar/procesar.test.ts — agregar el caso «Tanda 3 · C13 · una orden no_llenada no cuenta como llenado» (lo pide rev-codigo y ninguna spec de la tanda lo recoge; Spec §6.3 `posiciones`: «no_llenada: la orden colocada nunca se activó … fuera de las métricas»; escalera.ts:6 «los topes cuentan los llenados ya ocurridos»). Datos: el aviso largo de C4 (`t` 2026-03-03T22:00:00Z) y dos posiciones de `eurusd` con `estado` 'cerrada', `motivo_cierre` 'no_llenada', `abierta_en` 2026-03-03T01:00:00Z y 2026-03-03T02:00:00Z, `cerrada_en` 2026-03-03T03:00:00Z y `resultado_usd` null → insert en `senales` con `estado` 'nueva' y `motivo_rechazo` null. Gemelo de presencia: las mismas dos con `motivo_cierre` 'manual' y `resultado_usd` 0 → `estado` 'rechazada', `motivo_rechazo` 'tope_diario' (como C9 de detectar.test.ts:195). Debe nacer en rojo con el código actual — verifica: `pnpm exec vitest run supabase/functions/detectar` muestra ese caso fallando por `tope_diario` antes del arreglo",
+    "[rev-codigo] supabase/functions/detectar/procesar.ts:253 — no empujar a `llenados` las posiciones con `motivo_cierre` = 'no_llenada': `if (abiertaEn !== null && p['motivo_cierre'] !== 'no_llenada') llenados.push(abiertaEn)`; nada más cambia (cierres ya las salta por `resultado_usd` nulo; `abiertas` ya las salta por `estado` 'cerrada'). RF-31 (bloque 3) arma los llenados «igual que detectar» y heredará el arreglo — verifica: el caso «Tanda 3 · C13» en verde y `pnpm exec vitest run supabase/functions/detectar supabase/functions/_integracion packages/radar-core/src/radar/detectar.test.ts supabase/functions/ingest` con código 0 (hoy 50 pasados), y `grep -n \"no_llenada\" supabase/functions/detectar/procesar.ts` imprime la línea del filtro"
+  ],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "supabase/functions/detectar/procesar.ts:196 — el latido se escribe antes de crear la señal y sin manejar su error: si el upsert a alertas_tv falla, la señal se pierde (media)",
+      "razon": "La regla no aplica: el error sí se maneja (catch general → jobs_runs `error`, 500 y sin `procesado_en`, igual que cualquier otra falla de base) y el upsert no abre un modo de falla de otra clase. Entre él y el insert de `senales` ya existían en dev cuatro operaciones de base que, si fallan, dejan la señal igual sin crear: `select parametros` (procesar.ts:209), `select posiciones` (:247), `select senales` (:272) y `select eventos_macro` (:287); la misma base, la misma clave. La salida que sugiere (latido opcional con `latido: 'no_escrito'` en el detalle) es comportamiento que la spec no define y quedaría sin test en el camino crítico. Si el responsable quiere que la señal sobreviva a una falla parcial de la base, es un pedido aparte para todas esas lecturas, no solo para el latido."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "supabase/functions/detectar/procesar.ts:58 — `CLASES` repite las claves de `UNIDAD_COSTO`; una clase nueva caería en activo_sin_clase sin aviso de tipos (baja)",
+      "razon": "Baja: queda como deuda. Si el constructor toca la línea 253 en esta vuelta puede aplicarla (validar con `Object.hasOwn(UNIDAD_COSTO, clase)`), sin que sea condición del bloque."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "supabase/migrations/0012_radar_esquema.sql:56 — el comentario de `alertas_tv` dice que el latido es solo con «ninguna» (baja)",
+      "razon": "Baja: deuda. La migración ya está en dev y no se edita; si INT-1 u otro bloque crea una migración, puede sumar un `comment on table public.alertas_tv` con el texto vigente."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "supabase/functions/detectar/deno.lock — sin seguimiento en la carpeta de trabajo (baja)",
+      "razon": "No está en el diff (`git diff --stat origin/dev...HEAD`: 20 archivos, ninguno es deno.lock). El director sigue agregando por ruta."
+    }
+  ],
+  "verificado": [
+    "Gate ok:true en a7da980; de ahí a HEAD solo cambian archivos de .fabrica/tareas/152/ (`git diff --name-only a7da980 HEAD`)",
+    "Carril sin-ui: revisores seguridad (aprobado, sin hallazgos) y código (cambios: 2 medias, 3 bajas); ux y ui omitidos a propósito",
+    "Vitest de los 4 archivos del bloque + ingest completo: 5 archivos, 50 pasados, 0 fallidos (corrido por el aprobador)",
+    "RF-21 · C2: 4 · 1 · SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, TV_SECRET · grep de e5_|toLowerCase|combinacion vacío",
+    "RF-21 · C4: el diff no toca supabase/functions/ingest/ salvo ingest.test.ts ni supabase/config.toml",
+    "RF-23 · C2: la única línea `-` con `toBe(` en detectar.test.ts es la de 2026-03-04T00:00:00.000Z del C7",
+    "RF-23 · C3: grep de reloj, azar e imports en detectar.ts vacío; deno:check verde en el gate",
+    "RF-23 · C12: grep de CLASE_POR_ACTIVO|TOPE_STOP_PCT|xauusd: '|indice: 2\\.5 vacío; flujo-senal.test.ts solo cambia la fila XAUUSD (+clase, +stop_tope_pct), sin `-` con expect(",
+    "RF-21 · C1 y RF-23 · C1, C4–C11: un caso de Vitest con el nombre de cada criterio, en verde"
+  ]
+}
