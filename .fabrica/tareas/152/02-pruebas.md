@@ -1,6 +1,23 @@
 # Pruebas · tarea 152 · bloque 2/7 «ingesta y detección» (RF-21, RF-23)
 
-Estado: ROJO confirmado (vuelta 2: falla 1 caso, «Tanda 3 · C13», por la aserción del comportamiento que falta).
+Estado: ROJO confirmado (vuelta 3: falla 1 caso, «Tanda 3 · C14», por la aserción del comportamiento que falta).
+
+## Vuelta 3 · pendiente del aprobador
+
+| Cn | Archivo de test | Caso | Falla con |
+|---|---|---|---|
+| C14 (del aprobador, no de la spec · Spec §1.5 regla 2 · RNF-01) | `packages/radar-core/src/radar/detectar.test.ts` | «Tanda 3 · C14 · en 4h el viernes mira la vela siguiente, no la vigencia» | `avisoViernes` sale `nueva` / `viernes: ok` en vez de `rechazada` / `viernes`; `avisoJueves` sale `rechazada` / `viernes` en vez de `nueva` / `ok` |
+
+Los dos avisos van en una sola aserción, así la falla muestra ambos. `vence_en` ya coincide en los dos
+(`2026-03-07T00:40Z` y `2026-03-06T00:40Z`): la vigencia no cambia. No se tocó ningún otro caso.
+
+```
+pnpm exec vitest run supabase/functions/detectar supabase/functions/_integracion \
+  packages/radar-core/src/radar/detectar.test.ts supabase/functions/ingest
+```
+
+Resultado: 1 fallido, 51 pasados (52). `pnpm typecheck`: código 0 (antes hubo que correr
+`pnpm install --frozen-lockfile`: faltaba `@sentry/nextjs` en `node_modules`).
 
 ## Vuelta 2 · pendiente del aprobador
 

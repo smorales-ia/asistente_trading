@@ -182,6 +182,29 @@ describe('RF-23 · detectarSenal', () => {
     expect(instante(r.vence_en)).toBe('2026-03-04T00:40:00.000Z')
   })
 
+  // Del aprobador (bloque 2, vuelta 2): el backtest decide el viernes con el cierre de la vela de llenado, la
+  // siguiente a la del aviso (`motor/simular.ts`), no con la vigencia (Spec §1.5 regla 2 · RNF-01).
+  it('Tanda 3 · C14 · en 4h el viernes mira la vela siguiente, no la vigencia', () => {
+    const en = (t: string) => {
+      const r = detectar(estado({ timeframe: '4h' }, { t }))
+      return {
+        estado: r.estado,
+        motivo_rechazo: r.motivo_rechazo,
+        viernes: validacion(r, 'viernes').resultado,
+        vence_en: instante(r.vence_en),
+      }
+    }
+    expect({
+      // vela siguiente: viernes 20:00 UTC (la vigencia cae el sábado UTC)
+      avisoViernes: en('2026-03-06T16:00:00Z'),
+      // vela siguiente: jueves 20:00 UTC (la vigencia cae el viernes UTC)
+      avisoJueves: en('2026-03-05T16:00:00Z'),
+    }).toEqual({
+      avisoViernes: { estado: 'rechazada', motivo_rechazo: 'viernes', viernes: 'falla', vence_en: '2026-03-07T00:40:00.000Z' },
+      avisoJueves: { estado: 'nueva', motivo_rechazo: null, viernes: 'ok', vence_en: '2026-03-06T00:40:00.000Z' },
+    })
+  })
+
   it('C8 · tamaño no ejecutable RN-38', () => {
     const r = detectar(estado({ instrumento: { ...ORO, valorPorPaso: 1 } }))
     expect(r.pasos).toBe(1)

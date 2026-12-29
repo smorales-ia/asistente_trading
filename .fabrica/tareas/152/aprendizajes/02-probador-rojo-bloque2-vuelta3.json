@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T23:01:00Z",
+  "paso": "pruebas",
+  "vuelta": 3,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carpeta de una tarea", "util": "si" },
+      { "ruta": "packages/radar-core/src/radar/detectar.test.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Cambiar la vigencia de 4h rompió la regla del viernes, que reutilizaba esa variable; ningún caso de 4h cubría el viernes.",
+      "causa_raiz": "detectarSenal pasaba la vigencia a bloqueaViernes como si fuera el cierre de la vela de llenado; en 1d coinciden y en 4h dejaron de coincidir.",
+      "prevencion": "Cuando una spec cambia el valor de una variable derivada, listar sus otros usos y sumar un caso por cada uno en el timeframe que cambia.",
+      "firma": "tests/variable-cambiada-sin-probar-sus-usos",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run supabase/functions/detectar supabase/functions/_integracion packages/radar-core/src/radar/detectar.test.ts supabase/functions/ingest",
+          "extracto": "Tanda 3 · C14: avisoViernes expected rechazada/viernes, received nueva; avisoJueves expected nueva, received rechazada/viernes. Tests 1 failed | 51 passed (52)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}
