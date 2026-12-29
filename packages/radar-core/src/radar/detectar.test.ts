@@ -137,7 +137,35 @@ describe('RF-23 · detectarSenal', () => {
     expect(r.estado).toBe('nueva')
   })
 
-  it('C7 · BTC corto → sin_corto; 4h vence a las 4 horas', () => {
+  it('Tanda 3 · C1 · 4h vence a las 21:40 de Chile de la próxima ventana', () => {
+    const btc = {
+      ...ORO, id: 'btcusdt', clase: 'cripto', permiteCorto: false, valorPorPaso: 0.00001, margenPct: 5,
+      costo: { valor: 0.15, unidad: 'pct' },
+      clusters: { largo: ['risk_on', 'anti_usd'], corto: [] as string[] },
+      usd: { largo: 'contra', corto: 'favor' },
+    }
+    const en = (t: string): Resultado =>
+      detectar(
+        estado(
+          { instrumento: btc, instrumentoEstrategia: { id: 'btcusdt', stopTopePct: null }, timeframe: '4h' },
+          { s: 'largo', hi: 60000, lo: 59000, c: 59900, atr14: 1000, t },
+        ),
+      )
+    // t (UTC) → vence_en (UTC). Enero: Chile UTC−3; julio: UTC−4. El último es el borde «estrictamente posterior».
+    const casos: Record<string, string> = {
+      '2026-01-15T00:00:00Z': '2026-01-15T00:40:00.000Z',
+      '2026-01-15T04:00:00Z': '2026-01-16T00:40:00.000Z',
+      '2026-07-15T00:00:00Z': '2026-07-15T01:40:00.000Z',
+      '2026-07-15T04:00:00Z': '2026-07-16T01:40:00.000Z',
+      '2026-01-15T00:40:00Z': '2026-01-16T00:40:00.000Z',
+    }
+    expect(Object.fromEntries(Object.keys(casos).map((t) => [t, instante(en(t).vence_en)]))).toEqual(casos)
+    const primera = en('2026-01-15T00:00:00Z')
+    expect(primera.estado).toBe('nueva')
+    expect(primera.motivo_rechazo).toBeNull()
+  })
+
+  it('Tanda 3 · C2 · BTC corto → sin_corto; 4h vence a las 21:40 de Chile', () => {
     const btc = {
       ...ORO, id: 'btcusdt', clase: 'cripto', permiteCorto: false, valorPorPaso: 0.00001,
       clusters: { largo: ['risk_on', 'anti_usd'], corto: [] },
@@ -151,7 +179,7 @@ describe('RF-23 · detectarSenal', () => {
     expect(r.estado).toBe('rechazada')
     expect(r.lado).toBe('corto')
     expect(r.motivo_rechazo).toBe('sin_corto')
-    expect(instante(r.vence_en)).toBe('2026-03-04T00:00:00.000Z')
+    expect(instante(r.vence_en)).toBe('2026-03-04T00:40:00.000Z')
   })
 
   it('C8 · tamaño no ejecutable RN-38', () => {

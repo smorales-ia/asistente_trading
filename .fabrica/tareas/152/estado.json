@@ -2,8 +2,8 @@
   "id": "152",
   "titulo": "Tanda: C · Ajustes del Radar tras las respuestas de la fase specs (IF-02)",
   "rama": "claude/152-ajustes-radar-respuestas-specs",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -85,6 +85,12 @@
       "resultado": "bloque 2/7 «ingesta y detección»: empieza",
       "fecha": "2026-12-29T20:50:49.408Z",
       "sesion": "cse_012gisQPpueu5hrFTydh7fVr"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-29T20:53:06.490Z",
+      "sesion": "cse_012gisQPpueu5hrFTydh7fVr"
     }
   ],
   "tanda": {
@@ -121,7 +127,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "b15ed4b0d61d4f198b8730803ef60433b496d4a7",
         "archivos": [
           "packages/backtest/src/parametros-v1.test.ts",
           "packages/backtest/src/subir.test.ts",
@@ -148,9 +154,9 @@
           "RF-23"
         ],
         "base": true,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [

@@ -179,4 +179,33 @@ describe('RF-21 · ingest', () => {
     expect(performance.now() - inicio).toBeLessThan(300)
     expect(r.status).toBe(200)
   })
+
+  // Tanda 3 (tarea 152): el aviso de Spec §4.6. Fija un comportamiento que ya existe (spec RF-21 §6).
+  it('RF-21 · C1 · contrato del aviso de §4.6 (sym sin prefijo, alert_name = s)', async () => {
+    const aviso = {
+      v: 1, s: 'largo', sym: 'XAUUSD', t: 1772575200000, c: 1995, ema20: 1980, ema50: 1960, ema200: 1900, rsi14: 55,
+      atr14: 20, hi: 2000, lo: 1990, k: SECRETO,
+    }
+    const { k: _secreto, ...sinK } = aviso
+    const insertar = ok()
+    const manejar = crearIngest({ secreto: SECRETO, insertar })
+    for (const s of ['largo', 'corto']) {
+      expect(await enviar(manejar, pedido({ ...aviso, s }))).toEqual({ status: 200, texto: '{"ok":true}' })
+    }
+    expect(insertar).toHaveBeenCalledTimes(2)
+    const filas = insertar.mock.calls.map((c) => c[0] as Record<string, unknown>)
+    const primera = {
+      alert_name: 'largo',
+      symbol: 'XAUUSD',
+      bar_time: '2026-03-03T22:00:00.000Z',
+      payload: sinK,
+      ip_origen: IP,
+    }
+    expect(filas[0]).toStrictEqual(primera)
+    expect(filas[1]).toStrictEqual({ ...primera, alert_name: 'corto', payload: { ...sinK, s: 'corto' } })
+    for (const fila of filas) {
+      expect(fila['alert_name']).not.toBe('e5_xauusd_1d')
+      expect(Object.keys(fila['payload'] as object)).toHaveLength(12)
+    }
+  })
 })

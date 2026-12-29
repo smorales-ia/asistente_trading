@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:56:00Z",
+  "paso": "pruebas",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "pnpm typecheck no revisa los tests de supabase/functions: solo corre en packages/* y apps/dashboard, así que un error de tipos ahí no lo ve nadie.",
+      "firma": "tests/typecheck-sin-edge-functions",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "gate-paso typecheck: pnpm -r --if-present run typecheck · Scope: 3 of 4 workspace projects · apps/dashboard typecheck: Done · packages/radar-core typecheck: Done · packages/backtest typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Comprobar que el paso typecheck liste supabase/functions o dejar escrito que no se cubre.",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

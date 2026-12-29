@@ -38,7 +38,7 @@ const PARAMS = {
 const XAUUSD: Fila = {
   id: 'xauusd', nombre: 'Oro (XAU/USD)', instrumento_vivo: 'XAUUSD', broker: 'broker de prueba', paso: 0.1,
   valor_por_paso: 0.1, minimo_nocional: 0, margen_pct: 5, permite_corto: true, cluster: 'anti_usd', tasa_largo: 6,
-  tasa_corto: 1, spread_costo: 0.5, no_visto: false,
+  tasa_corto: 1, spread_costo: 0.5, no_visto: false, clase: 'oro', stop_tope_pct: 2.5,
 }
 
 const COMBO: Fila = {
