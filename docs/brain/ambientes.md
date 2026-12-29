@@ -20,7 +20,7 @@ Sergio; la config `qa` de Doppler y el environment `qa` de GitHub también sobra
 
 ```
 SUPABASE_URL · SUPABASE_PROJECT_REF · SUPABASE_PUBLISHABLE_KEY · SUPABASE_DB_PASSWORD
-SUPABASE_ACCESS_TOKEN (solo en dev: token «fabrica-iapro-dev-qa») · SUPABASE_SECRET_KEY (vacía hasta que exista la app)
+SUPABASE_ACCESS_TOKEN (solo en dev: token «fabrica-iapro-dev-2») · SUPABASE_SECRET_KEY (vacía hasta que exista la app)
 ```
 
 | Variable | dev | prd | Qué es | Largo esperado |
@@ -29,7 +29,7 @@ SUPABASE_ACCESS_TOKEN (solo en dev: token «fabrica-iapro-dev-qa») · SUPABASE_
 | `SUPABASE_PROJECT_REF` | sí | — | el ref del proyecto (no es secreto) | 20 |
 | `SUPABASE_PUBLISHABLE_KEY` | sí | — | clave pública para la UI bajo RLS (`sb_publishable_…`) | 46 |
 | `SUPABASE_DB_PASSWORD` | sí | — | contraseña de la base (la usa `supabase db push`) | 43 |
-| `SUPABASE_ACCESS_TOKEN` | sí | — | token personal con alcance **solo** `iapro-dev` (y `iapro-qa`, que ya no se usa): lectura salvo Database y Migrations (lectura/escritura); vence el **1-nov-2027**; «Never used» hasta la primera corrida de la CLI | — |
+| `SUPABASE_ACCESS_TOKEN` | sí | — | token **`fabrica-iapro-dev-2`** (29-dic-2026), alcance **solo** `iapro-dev`: lectura/escritura en **Database** (22 endpoints), **Migrations** (6) y **Edge Functions** (10), lectura en el resto; **no vence**. Los permisos de un token no se pueden editar después de crearlo: para cambiarlos se genera otro y se borra el viejo | — |
 | `SUPABASE_SECRET_KEY` | vacía | — | service role (`sb_secret_…`); se llena cuando exista la app o una Edge Function que la use | — |
 
 Lo que llegue después (Tanda 1 y 2): `TV_SECRET`, `N8N_*`, `RESEND_API_KEY`, `PUSHOVER_*`, `ANTHROPIC_API_KEY`,

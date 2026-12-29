@@ -13,8 +13,12 @@
 | `iapro-qa` | `dhlwmeqvybuzncdsmpxd` | — | São Paulo · Nano (Free) | **sin uso** desde el 8-dic-2026 (ADR-004): ningún workflow lo toca; Sergio lo borra o lo pausa |
 | prd | — | `main` | se crea en la Puerta 2, org Pro aparte | producción; hasta entonces el paso a `main` no despliega nada |
 
-Org `iapro` (Free). Token de acceso **`fabrica-iapro-dev-qa`**: alcance solo esos dos proyectos (desde ADR-004 sirve solo
-para dev); lectura en todo salvo Database y Migrations (lectura/escritura); vence el **1-nov-2027** (anotar su renovación en octubre de 2027).
+Org `iapro` (Free). Token de acceso **`fabrica-iapro-dev-2`** (29-dic-2026): alcance solo `iapro-dev`; lectura en todo
+salvo **Database** (22 endpoints), **Migrations** (6) y **Edge Functions** (10), que van en lectura/escritura; **no vence**.
+Los permisos de un token **no se pueden editar** después de crearlo (el menú solo ofrece «View permissions» y «Delete token»):
+para cambiarlos se genera otro partiendo del preset «Read-only», se le suben a escritura las capacidades que haga falta, se
+pegan las dos copias y recién entonces se borra el viejo. Reemplazó a `fabrica-iapro-dev-qa`, que no podía publicar Edge
+Functions.
 
 ## Qué vive dónde
 
@@ -81,7 +85,8 @@ marca aquí.
    `SUPABASE_ACCESS_TOKEN` (en Doppler `iapro` → `dev` → la fila → Ctrl+A / Ctrl+C del valor), `SUPABASE_DB_PASSWORD`
    (Doppler `dev`) y `SUPABASE_PROJECT_REF` = `vhqszrayahmkgaeofhvr`. El token debe poder **publicar Edge Functions**
    (permiso `edge_functions_write`), además de tocar la base: sin él, `db push` pasa y `functions deploy` falla con 403
-   (25-dic-2026, primer despliegue de la Tanda 2).
+   (25-dic-2026, primer despliegue de la Tanda 2; resuelto el 29-dic-2026 con el token `fabrica-iapro-dev-2`, y las cinco
+   funciones quedaron publicadas en `iapro-dev`).
 2. `produccion`: rama `main`, sin secretos por ahora. `fabrica`: rama `main`; sus secretos salen de la rutina
    «Fábrica» ([rutinas-fabrica](rutinas-fabrica.md)). No hay environment `qa` (ADR-004).
 3. Mergear el PR de la Fase 0 a `dev` → Actions → `supabase-deploy` → el run debe decir «aplicado en iapro-dev». Si dice
