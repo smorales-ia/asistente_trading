@@ -2,8 +2,8 @@
   "id": "152",
   "titulo": "Tanda: C · Ajustes del Radar tras las respuestas de la fase specs (IF-02)",
   "rama": "claude/152-ajustes-radar-respuestas-specs",
-  "etapa": "aprobacion",
-  "vueltas": 1,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -73,6 +73,18 @@
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-29T20:49:10.821Z",
       "sesion": "cse_012gisQPpueu5hrFTydh7fVr"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-29T20:50:49.390Z",
+      "sesion": "cse_012gisQPpueu5hrFTydh7fVr"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 2/7 «ingesta y detección»: empieza",
+      "fecha": "2026-12-29T20:50:49.408Z",
+      "sesion": "cse_012gisQPpueu5hrFTydh7fVr"
     }
   ],
   "tanda": {
@@ -95,7 +107,7 @@
       "RF-36",
       "INT-1"
     ],
-    "bloque_actual": 1,
+    "bloque_actual": 2,
     "bloques": [
       {
         "k": 1,
@@ -105,8 +117,8 @@
           "RF-26"
         ],
         "base": true,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 1,
         "causa": null,
         "commit": null,
@@ -114,6 +126,7 @@
           "packages/backtest/src/parametros-v1.test.ts",
           "packages/backtest/src/subir.test.ts",
           "packages/backtest/src/subir.ts",
+          "supabase/functions/detectar/deno.lock",
           "supabase/migrations/0023_radar_esquema_ajustes.sql",
           "supabase/migrations/0024_radar_mover_stop_no_llenada.sql",
           "supabase/tests/0012_radar_esquema.test.sql",
@@ -135,12 +148,19 @@
           "RF-23"
         ],
         "base": true,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "packages/radar-core/src/radar/detectar.test.ts",
+          "packages/radar-core/src/radar/detectar.ts",
+          "supabase/functions/_integracion/flujo-senal.test.ts",
+          "supabase/functions/detectar/procesar.test.ts",
+          "supabase/functions/detectar/procesar.ts",
+          "supabase/functions/ingest/ingest.test.ts"
+        ]
       },
       {
         "k": 3,

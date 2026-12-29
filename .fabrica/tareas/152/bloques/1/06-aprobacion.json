@@ -1,0 +1,44 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "bloque": "1/7",
+  "sha_evaluado": "31bfcb6e798c932257e9c6737335dc0495bbe24c",
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "RF-26 · C14",
+      "hallazgo": "supabase/tests/0014_radar_cerrar_posicion.test.sql:24-25 — C14 pide diff vacío de este pgTAP y el diff trae 2 líneas agregadas (comentario + `delete from public.parametros;`)",
+      "razon": "Choque entre dos criterios del mismo bloque, no un fallo del constructor: RF-20 · C11 manda agregar ese borrado a este archivo y además exige que su suite pase. Sin él, la versión 1 que carga 0023 choca con `parametros_una_vigente` (0022:13) y los 90 casos que C14 protege fallarían, o sea que C14 tampoco se cumpliría. Lo que C14 protege sí se cumple, medido: 0 líneas borradas en el 0014 (comando de C11 = add 1 · del 0), ninguna afirmación tocada, `packages/radar-core` sin diff, `cierre.test.ts` en verde en el gate. Mido C14 como C11. Para el auditor de la tanda: ya está como INT-1 · P2 en tanda.md."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "supabase/functions/detectar/procesar.ts:242 — una posición cerrada `no_llenada` conserva `abierta_en` y entra a `llenados` (topes de entradas por día y por semana) aunque nunca se llenó",
+      "razon": "Severidad baja y fuera del alcance SÍ del bloque 1 (archivo no tocado; `detectar` es RF-23, bloque 2). Ninguna spec de la tanda lo cubre hoy (Grep `no_llenada` en 01-spec-RF-23.md: sin resultados). El director lo pasa al bloque 2 (RF-23) o a INT-1: excluir de `llenados` las posiciones con `motivo_cierre = 'no_llenada'`, con su test."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "supabase/tests/0023_radar_esquema_ajustes.test.sql:87-90 — C5 fija la secuencia con `setval(…, 1)` antes de la RPC, así que no prueba el `setval` de la migración (0023:118-123)",
+      "razon": "Baja: queda como deuda. Necesario porque `nextval` no se deshace con el rollback y los pgTAP comparten base. El `setval` de la migración es correcto por lectura (`greatest(max(version), last_value)` → 1 en base nueva → la siguiente es 2) y el constructor lo midió en una base recién creada."
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "supabase/migrations/0024_radar_mover_stop_no_llenada.sql:128 y :141 — `captura_url` sin validar forma; el paso a `cancelada` no filtra por el estado de la señal",
+      "razon": "Bajas: quedan como deuda. `captura_url` libre ya existía en 0014 (rama de integración); la validación al mostrarla es de RF-33 (bloque 6). La transición ejecutada → cancelada ya queda acotada por el estado de la posición (0024:117)."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "supabase/functions/detectar/deno.lock — archivo sin seguimiento en la carpeta de trabajo",
+      "razon": "No está en el diff (`git diff --stat origin/dev...HEAD` trae 14 archivos, todos de §4). El director lo deja fuera del commit, agregando por ruta."
+    }
+  ],
+  "verificado": [
+    "Gate ok:true en 31bfcb6; de ahí a HEAD solo cambian archivos de .fabrica/tareas/152/ (`git diff --name-only 31bfcb6 HEAD`)",
+    "Carril sin-ui: revisores seguridad y código, los dos `aprobado` y solo con bajas; ux y ui omitidos a propósito",
+    "CE1: 14 archivos en el diff, todos en la §4 de RF-20 o RF-26",
+    "RF-20 · C7 = 1 · C13 = 0 · C12 y RF-26 · C1: diff MDR de migraciones vacío y `supabase-validar.mjs` → `OK · supabase/: 24 migración(es)…`, rc 0",
+    "RF-20 · C11: en los 7 archivos, `+delete from public.parametros` = 1 y líneas borradas con `parametros` = 0",
+    "RF-20 · C1..C5 y RF-26 · C2..C13: un caso pgTAP con el nombre de cada criterio (0023 plan 25, 0024 plan 40); NO VERIFICABLE en la nube, lo mide el job `pgtap` del PR",
+    "RF-20 · C6, C8, C9 (caso «C5 · activos espejo…»), C10: Vitest en `parametros-v1.test.ts` y `subir.test.ts`, verdes en el gate (backtest 447 ok)",
+    "0024: `mover_stop` y `cerrar_posicion` con security definer, search_path '' y `es_dueno()`; a favor mueve, en contra marca `desviacion`/`stop_en_contra` sin error; la rama de cierre con los otros nueve motivos es la de 0014"
+  ]
+}
