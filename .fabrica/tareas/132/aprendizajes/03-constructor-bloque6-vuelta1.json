@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T07:05:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Para el constructor · Candado", "util": "si" },
+      { "ruta": "packages/backtest/src/cli.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/equivalencia/fixtures.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/estrategias/e5.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿«Export chart data…» de TradingView incluye los plot() con display = display.data_window?",
+        "donde_busco": "Spec §7.5 · §7.2 · RF-30"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la CLI nueva (`radar.ts`) copia la forma de `cli.ts` (quitar `--`, orden desconocida → código 1, `Resultado` de prereg.ts) y la paridad reutiliza `leerConfiguracion`, `maximoPrevio` y `minimoPrevio` en vez de reescribir el tramo de E5.",
+      "firma": "metodo/reutilizar-cli-y-nucleo",
+      "reglas_relacionadas": ["RF-30"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/paridad/pine.ts", "extracto": "import { maximoPrevio, minimoPrevio, type Vela } from 'radar-core'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "`pnpm deno:check` deja un `deno.lock` sin seguimiento en `supabase/functions/detectar/`; si no se borra, entra al diff fuera del alcance del bloque (CE1). Revisar `git status` después de correrlo.",
+      "firma": "comandos/deno-check-deja-lock",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "Borré `supabase/functions/detectar/deno.lock`: lo generó mi `pnpm deno:check`" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:deno"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "En `str.format()` de Pine (MessageFormat de Java) un patrón `#.###` escribe `.5` sin cero a la izquierda, que no es JSON válido; `#0.##########` da `0.5`, sin separador de miles, y sigue calzando con `,number,#`. Las llaves literales del JSON van como `'{'` y `'}'`.",
+      "firma": "pine/str-format-json-numeros",
+      "reglas_relacionadas": ["RF-30"],
+      "evidencia": [
+        { "ruta": "pine/e5_radar.pine", "extracto": "\\\"c\\\":{3,number,#0.##########}" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "plataforma:tradingview"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: todos los archivos (Pine, TS, informe) se escribieron con Write o Edit; el único comando de archivo fue borrar el `deno.lock` que generó el propio chequeo.",
+      "firma": "comandos/escribir-con-write",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "Estado: LISTA" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

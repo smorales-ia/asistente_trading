@@ -1,0 +1,62 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "apps/dashboard/components/radar/formulario-parametros.tsx",
+      "linea": 134,
+      "detalle": "`useActionState(publicarVersion, …)` no atrapa el rechazo de la llamada a la Server Action (se corta la red o falla el transporte; el `try/catch` de `acciones.ts` corre en el servidor y no lo ve). El rechazo sube al límite de errores de React y no hay ningún `error.tsx`: se pierde el borrador y no sale el mensaje canónico (skill reglas-proyecto §Mensajes; RF-36: si falla, toast y Alert destructive). `tarjeta-senal.tsx`, `formulario-cierre.tsx` y `boton-reintentar.tsx` sí lo atrapan. Existe desde la vuelta 1 y no se había reportado; `app/entrar/formulario-entrar.tsx:40`, que ya está en dev, tiene el mismo patrón. Inferido del código, no ejecutado.",
+      "sugerencia": "Envolver la acción como en `formulario-cierre.tsx`: `useActionState(async (previo: EstadoPublicar, datos: FormData): Promise<EstadoPublicar> => { try { return await publicarVersion(previo, datos) } catch { return { estado: 'error', mensaje: MENSAJE_ERROR } } }, { estado: 'inicial' })`, con `MENSAJE_ERROR` de `../../lib/utils`. El `useEffect` actual ya muestra el toast y la vista el Alert. C17 y C18 de RF-36 no cambian."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
+      "linea": 133,
+      "detalle": "Los tres formularios (aquí, `formulario-cierre.tsx:54` y `formulario-parametros.tsx:49`) ya no tienen `action`. Un envío antes de que la página hidrate hace un GET nativo: recarga, deja los campos en la URL y no registra nada. No hay escritura ni doble envío. Inferido.",
+      "sugerencia": "Opcional: agregar `method=\"post\"` a esos formularios para que lo escrito no quede en la URL, o dejarlo como está."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/lib/radar/posiciones.ts",
+      "linea": 56,
+      "detalle": "Sigue abierto: `TEXTO_REGLA` repite los rótulos de `REGLAS` de `scripts/n8n/plantillas.ts` (FA-05, FA-55).",
+      "sugerencia": "Pendiente para INT-1: una sola fuente, o un comentario en los dos lados que nombre al otro."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/tabla-posiciones.tsx",
+      "linea": 27,
+      "detalle": "Sigue abierto: `formatoPrecio`/`precioLibre` es otro formateador de precios fuera de `lib/formato.ts`.",
+      "sugerencia": "Usar `precio()` y `decimalesDe()` de `../../lib/formato`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/radar/posiciones/acciones.ts",
+      "linea": 13,
+      "detalle": "Sigue abierto: la constante `UUID` está copiada en tres Server Actions (FA-05).",
+      "sugerencia": "Moverla a `apps/dashboard/lib/utils.ts` e importarla."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/lib/radar/senales.ts",
+      "linea": 23,
+      "detalle": "Sigue abierto: los tipos de fila están escritos a mano y no generados del esquema (skill plataforma-datos).",
+      "sugerencia": "Pendiente del PR, para una tarea propia (`pnpm supabase gen types`)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/radar/journal/contador.csv/route.ts",
+      "linea": 25,
+      "detalle": "Sigue abierto: sin paginar, sobre `max_rows = 1000` el CSV queda incompleto sin aviso.",
+      "sugerencia": "Pendiente del PR, o leer por tramos con `.range()`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/lib/supabase/servidor.ts",
+      "linea": 55,
+      "detalle": "Sigue abierto: el comentario de `exigirSesion` solo nombra `/backtest/**` y ahora también la usa `/radar/**`.",
+      "sugerencia": "Cambiarlo a «`/backtest/**` y `/radar/**`»."
+    }
+  ]
+}

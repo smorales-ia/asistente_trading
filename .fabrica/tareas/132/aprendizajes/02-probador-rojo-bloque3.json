@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T04:55:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/2/02-pruebas.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "decision_tomada",
+      "resumen": "Los tests del bloque 3 fijan firmas del guardián que la spec no nombraba: entrada de evaluarGuardian, el db inyectado y manejarPeticion.",
+      "firma": "tests/contrato-fijado-por-el-rojo",
+      "evidencia": [
+        {
+          "comando": "pnpm --filter radar-core exec vitest run src/motor/guardian.test.ts",
+          "extracto": "TypeError: evaluarGuardian is not a function ... Test Files 1 failed (1), Tests 8 failed (8)"
+        },
+        {
+          "comando": "pnpm exec vitest run supabase/functions/guardian/guardian.test.ts",
+          "extracto": "Error: Cannot find module './guardian.ts' ... Test Files 1 failed (1), no tests"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24"]
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Probar los tests rojos contra una implementación desechable en el scratchpad detecta errores del test y de tipos antes del candado.",
+      "firma": "tests/control-con-implementacion-desechable",
+      "evidencia": [
+        {
+          "comando": "vitest run y tsc --noEmit sobre una copia de radar-core en el scratchpad",
+          "extracto": "Tests 8 passed (8) ... tsc=0 ... Tests 8 passed (8)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

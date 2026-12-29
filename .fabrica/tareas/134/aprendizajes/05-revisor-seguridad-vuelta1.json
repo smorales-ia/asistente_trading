@@ -1,0 +1,109 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T00:20:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "diff de la tarea, escala de severidad, candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "GitHub Environments · variables", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-01 · RO-02", "util": "si" },
+      { "ruta": "packages/backtest/ci/backtest-corrida.yml", "seccion": "patrón del push con credencial efímera", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "workflow_dispatch · DF-113", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿`correr --bloque gestion|veto` y `fixtures` escriben algo en Supabase cuando corren de verdad? (en orquestar.test.ts son dobles, así que C3 no lo prueba)",
+        "donde_busco": ["docs/brain/reglas/corrida.md", "docs/brain/supabase.md"],
+        "respuesta_hallada_en": "packages/backtest/src/matriz/correr.ts:8,176-187 (solo `prueba` abre conexión) y packages/backtest/src/equivalencia/fixtures.ts:160-170 (un GET)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "Un test que afirma «no escribe en la base» con dobles de las órdenes hijas solo prueba el orquestador: la revisión debe abrir las órdenes reales que invoca.",
+      "sintoma": "C3 de #134 afirma que `corrida fixtures` solo hace GET, pero `correr` y `fixtures` son dobles (`ejecutar` simulado); el código real de cada orden hija no pasa por el `fetch` del test.",
+      "causa_raiz": "El orquestador invoca otras órdenes de la CLI por `ejecutar`; su contrato de «solo lectura» depende de ellas y el test no las ve.",
+      "solucion": "Leer `matriz/correr.ts` (solo `prueba` abre conexión y hace PATCH de oos_corrido) y `equivalencia/fixtures.ts` (un GET a combinaciones) para confirmar que ninguna orden invocada escribe.",
+      "prevencion": "Al revisar una orden que compone otras por `ejecutar`, listar las órdenes hijas y grep de POST/PATCH/DELETE/rpc en cada una, no solo en el orquestador.",
+      "firma": "tests/dobles-no-prueban-ordenes-hijas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-01"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/orquestar.test.ts", "linea": 741, "extracto": "C3: `for (const l of llamadas) expect(l.metodo).toBe('GET')` — `llamadas` solo registra el fetch del orquestador" },
+        { "ruta": "packages/backtest/src/matriz/correr.ts", "linea": 176, "extracto": "if (bloque === 'prueba') { const c = conexionDesdeEntorno(o.env, o.fetch) …" },
+        { "ruta": "packages/backtest/src/equivalencia/fixtures.ts", "linea": 163, "extracto": "opciones.fetch(`${url}/rest/v1/combinaciones?select=…&decision=eq.activa`, { headers … })" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE \"method: 'POST'|metodo: 'POST'|PATCH|DELETE|/rpc/\" en cada archivo que `cli.ts` enruta para las órdenes que la subórden invoca",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "«No escribe en el bucket» en el comentario de `corrida fixtures` omite la rama heredada de `prepararDatos`, que sube las fuentes a `datos-mercado` (dev) si falta el manifiesto.",
+      "sintoma": "orquestar.ts:226-228 y backtest-fixtures.yml:8-9 prometen cero escrituras; datos-mercado.ts:175-180 sube con x-upsert si el bucket responde 400/404 al manifiesto.",
+      "causa_raiz": "La subórden reusa `firmaYDatos` (y por tanto `prepararDatos`) sin distinguir la rama de descarga; la spec lo anota en §6 como riesgo heredado pero el código no.",
+      "solucion": "Hallazgo baja en 05-rev-seguridad.json: nombrar la excepción en los comentarios o cortar la rama de descarga en `fixtures`. Solo dev, sin camino a prd.",
+      "prevencion": "Cuando una función «de solo lectura» reusa un paso compartido, revisar las ramas de ese paso (no solo el camino feliz) antes de prometer cero escrituras en un comentario.",
+      "firma": "secretos/promesa-solo-lectura-con-paso-compartido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-01", "RF-14"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "linea": 180, "extracto": "out += await subirAlBucket(cliente, o.sleep, o.raiz)" },
+        { "ruta": "packages/backtest/src/corrida/orquestar.ts", "linea": 226, "extracto": "No escribe nada en la base ni en el bucket: no sube corridas, no guarda ni borra marcas de bloque" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "`git add -- <carpeta>` bajo `set -e` falla si la carpeta no existe: el camino «sin cambios, verde sin PR» del workflow no se alcanza cuando `fixtures` no escribe nada.",
+      "sintoma": "backtest-fixtures.yml:71 agrega dos carpetas; `packages/backtest/fixtures/` no existe hoy y `fixtures.ts` termina en 0 sin escribir si no hay combinaciones activas.",
+      "causa_raiz": "git trata un pathspec sin coincidencias como error fatal; el guardia de «sin cambios» (`git diff --cached --quiet`) viene después.",
+      "solucion": "Agregar solo las carpetas que existen (`[ -d \"$d\" ] && git add -- \"$d\"`) o `mkdir -p` antes. Falla cerrado: no es de seguridad; va como baja.",
+      "prevencion": "En un paso de Actions que haga `git add` de carpetas generadas, proteger el pathspec contra la carpeta ausente antes del guardia de «sin cambios».",
+      "firma": "git/add-pathspec-carpeta-ausente",
+      "alcance": "plataforma:github-actions",
+      "evidencia": [
+        { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "linea": 71, "extracto": "git add -- packages/backtest/fixtures packages/radar-core/fixtures" },
+        { "comando": "ls -d packages/backtest/fixtures packages/radar-core/fixtures", "extracto": "ls: cannot access 'packages/backtest/fixtures': No such file or directory / packages/radar-core/fixtures" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test de C10 que exija `[ -d` o `mkdir -p` antes del `git add -- ` en el run del paso del PR",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "El patrón de credencial efímera para el push (`GIT_CONFIG_*` + `::add-mask::` + `persist-credentials: false`) y secretos solo en el paso que los usa se copió bien del workflow hermano.",
+      "firma": "secretos/credencial-efimera-push-actions",
+      "alcance": "plataforma:github-actions",
+      "evidencia": [
+        { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "linea": 82, "extracto": "AUTORIZACION=\"$(printf 'x-access-token:%s' \"$GH_TOKEN\" | base64 -w0)\" · echo \"::add-mask::$AUTORIZACION\" · export GIT_CONFIG_COUNT=1 …" },
+        { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "linea": 61, "extracto": "env del paso de la subórden: SUPABASE_URL y SUPABASE_SECRET_KEY; el paso del PR solo GH_TOKEN; nada interpolado en run:" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "workflow-fixtures.test.ts C9, C10 y C11 (ya existen)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

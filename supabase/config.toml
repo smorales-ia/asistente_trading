@@ -397,6 +397,16 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# Webhook de TradingView (Spec §4.3 RF-21, §7.2): TradingView no manda cabeceras, así que la plataforma no puede pedir
+# un JWT; la función valida la IP de origen y el secreto `k` del cuerpo.
+[functions.ingest]
+verify_jwt = false
+
+# Callback de Pushover de un aviso emergency (Spec §4.3 RF-29, §7.4): Pushover no manda JWT; la función valida la
+# `firma` HMAC-SHA256 del `id` que lleva la URL del callback.
+[functions.ingest-pushover]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

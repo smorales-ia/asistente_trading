@@ -1,9 +1,14 @@
-// `pnpm backtest corrida <firmar|automatica|manual>` (RF-18 · DE-12 · RN-25 · RN-26): la lógica de
-// `backtest-corrida.yml`, probada con dobles (nunca corre de verdad desde un test ni desde la nube de la fábrica).
+// `pnpm backtest corrida <firmar|automatica|manual|fixtures>` (RF-18 · RF-14 · DE-12 · RN-25 · RN-26): la lógica de
+// `backtest-corrida.yml` y `backtest-fixtures.yml`, probada con dobles (nunca corre de verdad desde un test ni desde la
+// nube de la fábrica).
 //   - `firmar --firmado-por <cuenta>`: firma el pre-registro (firmar.ts).
 //   - `automatica --mencion <cuenta>`: exige pre-registro firmado; datos; los 8 bloques en el orden de RN-26; `subir`
 //     de cada corrida de `results/`; `informe` (RF-13); `decidir` (RF-16); y `results/puerta1.md` para el issue.
 //   - `manual --bloque <bloque>`: exige pre-registro firmado; datos; ese bloque; `subir` de cada corrida de `results/`.
+//   - `fixtures` (RF-14): exige pre-registro firmado; datos; `gestion` y `veto` en el runner; `fixtures`. No sube
+//     corridas ni guarda ni borra marcas de bloque; la única escritura posible es la heredada del paso de datos
+//     (`prepararDatos` sube las fuentes y el manifiesto a `datos-mercado` solo si el bucket no trae `data/manifest.json`,
+//     igual que RF-18). Los CSV y su espejo JSON los sube el workflow en un PR.
 // Se corta en el primer paso que falla. Las órdenes se invocan con `ejecutar`, no se reescriben.
 // **El runner llega con `results/` vacío**: `manual` baja del bucket los bloques ANTERIORES al que se pide (sus
 // requisitos: veto ← gestion, robustez ← veto, no_vistos ← robustez, portafolio y prueba ← no_vistos; todos vienen
@@ -25,7 +30,7 @@ import { bandera, crearCliente, ErrorCorrida, fallo, preregistroVigente, type Op
 
 export type { OpcionesCorrida } from './supabase.ts'
 
-export const SUBORDENES = ['firmar', 'automatica', 'manual'] as const
+export const SUBORDENES = ['firmar', 'automatica', 'manual', 'fixtures'] as const
 
 const USO = `uso: pnpm backtest corrida <${SUBORDENES.join('|')}>`
 
@@ -92,14 +97,10 @@ async function paso(o: OpcionesCorrida, argv: string[]): Promise<void> {
 }
 
 /**
- * Lo común a las dos secuencias: firma, datos, bloques y subida de las corridas.
- *
- * `anotar` recibe cada tramo apenas se sabe, en vez de devolver todo al final: así lo que ya pasó queda en el log
- * aunque después falle un paso. Antes el `throw` se llevaba `datos.stdout` entero, y el log de una corrida que moría
- * descargando no decía si el bucket tenía el manifiesto, si se usó la semilla ni cuántos archivos había bajado cada
- * fuente — justo lo que hace falta para entender por qué murió (corridas 49880377423 y 49940654825).
+ * El arranque de toda corrida que corre bloques: el pre-registro vigente firmado (RF-02) y el paso de datos (bucket
+ * `datos-mercado` → `verificar-datos` → `velas`). Lo comparten `automatica`, `manual` y `fixtures`.
  */
-async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar: (tramo: string) => void, restaurables: readonly string[]): Promise<void> {
+async function firmaYDatos(o: OpcionesCorrida, anotar: (tramo: string) => void) {
   const cliente = crearCliente(o.env, o.fetch)
   if (typeof cliente === 'string') throw new ErrorCorrida(cliente)
   const vigente = await preregistroVigente(cliente)
@@ -109,6 +110,19 @@ async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar:
   const datos = await prepararDatos(o)
   anotar(datos.stdout)
   if (datos.codigo !== 0) throw new ErrorCorrida(datos.stderr.trim().replace(/^corrida: /, ''))
+  return { cliente, vigente }
+}
+
+/**
+ * Lo común a las dos secuencias: firma, datos, bloques y subida de las corridas.
+ *
+ * `anotar` recibe cada tramo apenas se sabe, en vez de devolver todo al final: así lo que ya pasó queda en el log
+ * aunque después falle un paso. Antes el `throw` se llevaba `datos.stdout` entero, y el log de una corrida que moría
+ * descargando no decía si el bucket tenía el manifiesto, si se usó la semilla ni cuántos archivos había bajado cada
+ * fuente — justo lo que hace falta para entender por qué murió (corridas 49880377423 y 49940654825).
+ */
+async function secuencia(o: OpcionesCorrida, bloques: readonly string[], anotar: (tramo: string) => void, restaurables: readonly string[]): Promise<void> {
+  const { cliente, vigente } = await firmaYDatos(o, anotar)
 
   // Reanudación (RO-01): lo que otra corrida de este mismo pre-registro ya dejó listo no se vuelve a correr.
   // `restaurables` son los bloques cuya marca se consulta y cuyas carpetas se bajan; en `manual` son los anteriores al
@@ -207,6 +221,36 @@ async function manual(o: OpcionesCorrida): Promise<Resultado> {
   }
 }
 
+/** Los bloques que `fixtures` (RF-14) necesita en `results/`: `veto` (sus 20 operaciones) y su requisito `gestion`. */
+const BLOQUES_FIXTURES = ['gestion', 'veto'] as const
+
+/**
+ * `corrida fixtures` (RF-14 · RT-12): rehace en el runner los bloques que `fixtures` lee y corre `fixtures`. No sube
+ * corridas, no guarda ni borra marcas de bloque (RO-01: con el código de esta corrida ninguna marca calzaría la huella,
+ * y borrarlas dejaría la corrida automática sin forma de terminar). La única escritura posible es la heredada del paso
+ * de datos: `prepararDatos` sube las fuentes y el manifiesto a `datos-mercado` solo si el bucket no trae
+ * `data/manifest.json`, igual que RF-18.
+ */
+async function fixtures(o: OpcionesCorrida): Promise<Resultado> {
+  let out = ''
+  const anotar = tramos(o, (t) => {
+    out += t
+  })
+  try {
+    await firmaYDatos(o, anotar)
+    for (const b of BLOQUES_FIXTURES) {
+      anotar(`corrida: empieza el bloque ${b}\n`)
+      await paso(o, ['correr', '--bloque', b])
+    }
+    anotar('corrida: empieza fixtures\n')
+    await paso(o, ['fixtures'])
+    return { codigo: 0, stdout: out, stderr: '' }
+  } catch (e) {
+    if (e instanceof ErrorCorrida) return fallo(out, `fixtures: ${e.message}`)
+    throw e
+  }
+}
+
 /** Despachador de `corrida` (argv = lo que sigue a `corrida`). */
 export async function ejecutarCorrida(o: OpcionesCorrida): Promise<Resultado> {
   const [sub, ...resto] = o.argv
@@ -218,6 +262,8 @@ export async function ejecutarCorrida(o: OpcionesCorrida): Promise<Resultado> {
       return automatica(op)
     case 'manual':
       return manual(op)
+    case 'fixtures':
+      return fixtures(op)
     default:
       return fallo('', `subórden desconocida «${sub ?? ''}»; ${USO}`)
   }

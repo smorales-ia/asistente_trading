@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T10:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/8/02-pruebas.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "detectar guarda atr14 anidado en input_snapshot.aviso y decidir_senal lo lee en el primer nivel; cada bloque pasaba con su propio dato simulado.",
+      "firma": "tests/contrato-json-entre-bloques",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run supabase/functions/_integracion/flujo-senal.test.ts (con alert_name forzado)", "extracto": "C10 · detectar deja atr14 donde lo lee decidir_senal: expected undefined to be 20" },
+        { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "linea": 179, "extracto": "(v_senal.input_snapshot ->> 'atr14')::numeric" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El pgTAP de integración inserta input_snapshot con la forma que produce detectar.",
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "La spec de integración describe datos de partida sin leer las migraciones: los parámetros de C10 no traen los clústeres que exige clusters_de.",
+      "firma": "spec/dato-de-partida-incompleto",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "extracto": "limite_posiciones: los parámetros vigentes no traen los clústeres" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "factory"
+    }
+  ]
+}

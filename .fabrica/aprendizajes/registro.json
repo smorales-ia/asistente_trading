@@ -1,7 +1,7 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-12-23",
+  "actualizado": "2026-12-24",
   "tareas_procesadas": [
     7,
     29,
@@ -25,8 +25,8 @@
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
-    "ultimo": "2026-12-23",
-    "ultimo_completo": "2026-12-23"
+    "ultimo": "2026-12-24",
+    "ultimo_completo": "2026-12-24"
   },
   "firmas": {
     "corrida/ro-02": {
@@ -4691,7 +4691,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-22",
-      "ultima_cita": "2026-12-23",
+      "ultima_cita": "2026-12-24",
       "guarda": null,
       "alias": [],
       "ocurrencias": [
@@ -4704,13 +4704,18 @@
           "issue": "barrido-2026-12-23",
           "fecha": "2026-12-23",
           "fuga": false
+        },
+        {
+          "issue": "barrido-2026-12-24",
+          "fecha": "2026-12-24",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
       "destino_actual": "captura · de la fábrica, vista en el barrido sin captura de tarea ni sesión: no se envía todavía",
-      "nota": "La batería del 22-dic se respondió con el checkout en main (58c0098, 12-dic), no en dev: 22 preguntas en vez de 24 (BC-29 y BC-30 entraron a dev el 16-dic, 98abe48) y BC-01, BC-02 y BC-08 citan la Spec v1_2_1, que ya no existe en dev. Las baterías del 16, 18, 19 y 21-dic también traen 22 (.fabrica/metricas/). El paso BARRIDO completo de .claude/skills/fabrica/reanudador.md:140-148 no dice en qué rama responder. 23-dic: otra vez 22 preguntas (main sigue en 58c0098 del 12-dic; dev trae 24), y la caída de 0,955 a 0,864 no la causó el brain: main no cambió entre las dos baterías."
+      "nota": "La batería del 22-dic se respondió con el checkout en main (58c0098, 12-dic), no en dev: 22 preguntas en vez de 24 (BC-29 y BC-30 entraron a dev el 16-dic, 98abe48) y BC-01, BC-02 y BC-08 citan la Spec v1_2_1, que ya no existe en dev. Las baterías del 16, 18, 19 y 21-dic también traen 22 (.fabrica/metricas/). El paso BARRIDO completo de .claude/skills/fabrica/reanudador.md:140-148 no dice en qué rama responder. 23-dic: otra vez 22 preguntas (main sigue en 58c0098 del 12-dic; dev trae 24), y la caída de 0,955 a 0,864 no la causó el brain: main no cambió entre las dos baterías. 24-dic: otra vez 22 preguntas con el checkout en main (58c0098, sin cambios desde el 12-dic; dev trae 24): proyecto baja de 0,941 a 0,824 (fallan BC-05, BC-08, BC-28) sin que main cambiara entre las dos baterías, así que no hay cambio del brain que revertir."
     },
     "brain/bateria-fuente-esperada-estrecha": {
       "alcance": "proyecto",
@@ -4741,7 +4746,7 @@
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-23",
+    "fecha": "2026-12-24",
     "ventana_tareas": 7,
     "vueltas_promedio_aprobador": 1,
     "vueltas_extra_promedio": 0,
@@ -4752,9 +4757,9 @@
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.864,
-      "factory": 0.6,
-      "proyecto": 0.941,
-      "fecha": "2026-12-23"
+      "factory": 1,
+      "proyecto": 0.824,
+      "fecha": "2026-12-24"
     },
     "fugas": 6,
     "fabrica": {
@@ -4763,7 +4768,7 @@
       "fugas_fa": 6
     },
     "anterior": {
-      "fecha": "2026-12-22",
+      "fecha": "2026-12-23",
       "ventana_tareas": 7,
       "vueltas_promedio_aprobador": 1,
       "vueltas_extra_promedio": 0,
@@ -4773,10 +4778,10 @@
       "no_encontrado_por_tarea": 11.14,
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
-        "puntaje": 0.955,
-        "factory": 1,
+        "puntaje": 0.864,
+        "factory": 0.6,
         "proyecto": 0.941,
-        "fecha": "2026-12-22"
+        "fecha": "2026-12-23"
       },
       "fugas": 6,
       "fabrica": {
@@ -4790,7 +4795,7 @@
       "gates_rojos_por_tarea": "=",
       "fugas_30d": "=",
       "no_encontrado_por_tarea": "=",
-      "bateria_ciega": "↓ peor"
+      "bateria_ciega": "="
     },
     "historial": [
       {},
@@ -5108,6 +5113,29 @@
           "factory": 1,
           "proyecto": 0.941,
           "fecha": "2026-12-22"
+        },
+        "fugas": 6,
+        "fabrica": {
+          "enviadas": 47,
+          "respondidas": 23,
+          "fugas_fa": 6
+        }
+      },
+      {
+        "fecha": "2026-12-23",
+        "ventana_tareas": 7,
+        "vueltas_promedio_aprobador": 1,
+        "vueltas_extra_promedio": 0,
+        "gates_rojos_por_tarea": 0.43,
+        "auditorias_falla": 0,
+        "fugas_30d": 2,
+        "no_encontrado_por_tarea": 11.14,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.864,
+          "factory": 0.6,
+          "proyecto": 0.941,
+          "fecha": "2026-12-23"
         },
         "fugas": 6,
         "fabrica": {

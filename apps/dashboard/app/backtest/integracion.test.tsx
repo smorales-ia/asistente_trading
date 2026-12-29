@@ -187,16 +187,26 @@ describe('INT-1 · integración de la consola IF-01 (pantallas)', () => {
 
   it('C6 · la consola entera es de solo lectura', async () => {
     // (1) los dos grep: ninguna escritura ni rama por rol; layout y menú sin «use client»
+    // IF-02 (`app/radar`, `components/radar`, `lib/radar`) queda fuera: no es la consola y escribe por RPC (RF-32 a RF-36).
+    const DE_IF02 = ['app', 'components', 'lib'].map((d) => join(RAIZ_APP, d, 'radar'))
     const sinPruebas = (dir: string): string[] =>
       readdirSync(dir).flatMap((n) => {
         const ruta = join(dir, n)
-        if (n === 'node_modules' || n === '.next') return []
+        if (n === 'node_modules' || n === '.next' || DE_IF02.includes(ruta)) return []
         if (statSync(ruta).isDirectory()) return sinPruebas(ruta)
         return /\.test\./.test(n) ? [] : [ruta]
       })
     const escritura = /\.(rpc|insert|update|upsert|delete|upload|remove)\(|es_dueno|['"]dueno['"]/
-    for (const dir of ['app', 'components', 'lib'])
-      for (const a of sinPruebas(join(RAIZ_APP, dir))) expect(readFileSync(a, 'utf8'), a).not.toMatch(escritura)
+    const revisados = ['app', 'components', 'lib'].flatMap((dir) => sinPruebas(join(RAIZ_APP, dir)))
+    // el recorrido sigue cubriendo la consola y lo compartido
+    expect(revisados).toEqual(
+      expect.arrayContaining([
+        join(RAIZ_APP, 'app', 'backtest', 'page.tsx'),
+        join(RAIZ_APP, 'components', 'backtest', 'navegacion-backtest.tsx'),
+        join(RAIZ_APP, 'lib', 'supabase', 'servidor.ts'),
+      ]),
+    )
+    for (const a of revisados) expect(readFileSync(a, 'utf8'), a).not.toMatch(escritura)
     for (const a of [join(RAIZ_APP, 'app', 'backtest', 'layout.tsx'), join(RAIZ_APP, 'components', 'backtest', 'navegacion-backtest.tsx')])
       expect(readFileSync(a, 'utf8'), a).not.toMatch(/"use client"|'use client'/)
 

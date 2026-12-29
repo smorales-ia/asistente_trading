@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T09:40:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · Vueltas · Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/boton-reintentar.tsx", "seccion": "BotonReintentar", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/tarjeta-senal.test.tsx", "seccion": "C8 · C10", "util": "si" },
+      { "ruta": "apps/dashboard/app/radar/metricas/page.test.tsx", "seccion": "C14", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el toast pasó a la función de useActionState copiando el patrón de boton-reintentar.tsx (try/await/toast y catch con MENSAJE_ERROR), sin inventar otro.",
+      "firma": "ui/toast-dentro-de-la-accion",
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/formulario-cierre.tsx", "extracto": "const r = await cerrarPosicion(previo, datos)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "React 19: un setState dentro de la función de <form action> no se pinta hasta que la acción termina y el form se reinicia al terminar; usar onSubmit + startTransition.",
+      "sintoma": "Primer envío con los botones activos y sin Loader2; un segundo clic manda otra RPC; tras un error, React reinicia el formulario y se pierden los campos (una casilla controlada se ve desmarcada).",
+      "causa_raiz": "<form action> envuelve el manejador en una transición y reinicia el formulario al terminar la acción, también si falló.",
+      "solucion": "onSubmit={(e) => { e.preventDefault(); accion?.(new FormData(e.currentTarget)) }} y, en el contenedor, el estado local en el evento + startTransition(() => despachar(datos)).",
+      "prevencion": "En una mutación con useActionState, no usar <form action> si hace falta estado local en vuelo o conservar los campos tras un error.",
+      "firma": "ui/form-action-transicion-y-reinicio",
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "extracto": "startTransition(() => accion(datos))" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'action={' apps/dashboard/components en los formularios con useActionState",
+      "severidad": "alta",
+      "confianza": "media",
+      "alcance": "plataforma:react"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Un toast en un useEffect sobre el estado de useActionState no sale si el éxito desmonta el componente: el toast va dentro de la función de la acción.",
+      "sintoma": "Tras cerrar una posición, revalidatePath saca la fila y el toast de éxito no aparece.",
+      "causa_raiz": "El desmontaje llega en el mismo commit que el estado nuevo, así que el efecto nunca corre.",
+      "solucion": "Llamar a toast.success / toast.error dentro de la función que recibe useActionState.",
+      "firma": "ui/toast-en-efecto-no-sale-al-desmontar",
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/formulario-cierre.tsx", "extracto": "if (r.estado === 'ok') toast.success(EXITO)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "media",
+      "alcance": "plataforma:react"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-141: el candado negó un segundo base-vigente.mjs con la salida redirigida; no lo reintenté y anoté la salida de la primera corrida (solo avisos).",
+      "firma": "factory/permiso-negado-no-se-reintenta",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "no lo reintenté (FA-141)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

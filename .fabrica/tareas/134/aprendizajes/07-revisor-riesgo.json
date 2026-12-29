@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "issue": 134,
+  "fecha": "2026-12-25T00:30:00Z",
+  "paso": "riesgo",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/06-aprobacion.json", "seccion": "descartes", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "alcance": "proyecto",
+      "resumen": "Plantilla de workflow en packages/backtest/ci/ con permisos de escritura y secretos sale bajo en el script; por juicio sube a medio.",
+      "sintoma": "riesgo.mjs da bajo para packages/backtest/ci/backtest-fixtures.yml, que declara contents: write, pull-requests: write, actions: write y recibe SUPABASE_SECRET_KEY.",
+      "causa_raiz": "packages/backtest/ci/** no está en la tabla alta ni en riesgo.reglas_proyecto: el script no distingue un YAML de workflow en espera de copiarse a .github/ de cualquier otro archivo del paquete.",
+      "solucion": "Juicio: medio (auto-merge a dev permitido). No alto porque está inerte hasta que otro PR lo copie a .github/workflows/, y ese PR ya sale alto.",
+      "prevencion": "Sumar una regla de proyecto medio para packages/*/ci/*.yml (plantillas de workflow del producto).",
+      "firma": "factory/riesgo-plantilla-workflow-fuera-de-github",
+      "reglas_relacionadas": ["RF-14"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{ \"nivel\": \"bajo\", \"auto_merge\": true, \"motivos\": [], \"lineas\": 162 }" },
+        { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "linea": 40, "extracto": "permissions: contents: write · pull-requests: write · actions: write" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En riesgo.reglas_proyecto: { \"nivel\": \"medio\", \"patron\": \"packages/*/ci/**\", \"motivo\": \"plantilla de workflow de GitHub Actions: se copia a .github/workflows/ con permisos y secretos\", \"excepto_tests\": true }",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

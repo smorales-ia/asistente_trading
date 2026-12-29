@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T04:40:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.test.ts", "seccion": "PARAMS · COMBO · base()", "util": "si" },
+      { "ruta": "packages/backtest/src/subir.ts", "seccion": "params_base: params[e]", "util": "si" },
+      { "ruta": "supabase/migrations/0015_radar_lanzar_detectar.sql", "seccion": "headers Authorization", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "Un mock que carga más datos que la base real esconde el bug: combinaciones.params traía el params.yaml entero en el test y solo { ventana_velas } con datos reales.",
+      "sintoma": "procesar.test.ts verde en la vuelta 1, pero con datos reales nivelesE5 lanzaba TypeError (p.entrada undefined) y todo evento terminaba en error_interno.",
+      "causa_raiz": "El supuesto S4 de la spec de RF-23 no se midió contra quién escribe combinaciones.params (subir.ts guarda params[e], 0006 lo copia) y el mock lo repitió.",
+      "solucion": "procesar.ts arma los parámetros de E5 con la base de parametros vigente y encima los de la combinación, y falla en cerrado si faltan offset_atr, atr_mult u objetivo.r.",
+      "prevencion": "Antes de leer una columna jsonb en una función nueva, buscar quién la escribe (FA-51) y armar el mock con esa forma, no con la que conviene.",
+      "firma": "tests/mock-con-forma-real",
+      "reglas_relacionadas": ["RF-23"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/subir.ts", "linea": 212, "extracto": "actualizar('estrategias', e.toUpperCase(), { params_base: params[e] })" },
+        { "ruta": "supabase/functions/detectar/procesar.test.ts", "linea": 40, "extracto": "params: PARAMS, variante_gestion: 'sin_be', veto_macro: false," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "CE1: los casos nuevos de la vuelta 2 se probaron con un vitest temporal en el scratchpad (--root) en vez de un archivo de test nuevo fuera de §4.",
+      "firma": "tests/humo-fuera-del-repo",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run --root <scratchpad>/humo", "extracto": "Tests  8 passed (8)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 132", "extracto": "CE1 OK · 110 archivos, todos en la spec o en .fabrica/tareas/132/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs verificar <id> con CE1 OK",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la 401 de detectar reutiliza compararSecreto de ingest.ts (tiempo constante) en vez de escribir otra comparación.",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/index.ts", "linea": 6, "extracto": "import { compararSecreto } from '../ingest/ingest.ts'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n compararSecreto supabase/functions/detectar/index.ts",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Con Number(x) < limite, un NaN da false y la validación deja pasar: los límites de riesgo y margen deben exigir números finitos antes de comparar (fallar en cerrado).",
+      "sintoma": "Sin valor_por_paso o margen_pct, num() daba NaN y las comparaciones de margen y riesgo abierto daban false: la señal salía nueva.",
+      "causa_raiz": "Validaciones escritas como 'rechazar si supera', que con NaN nunca supera.",
+      "solucion": "instrumentoDe lanza activo_incompleto si valor_por_paso no es finito y > 0 o margen_pct no es finito; portafolio sin clusters o anti_usd_largos da parametros_incompletos.",
+      "prevencion": "Toda entrada numérica de un límite se valida como finita en el borde, antes de llegar a la regla.",
+      "firma": "metodo/limites-en-cerrado",
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 117, "extracto": "throw new Fallo('activo_incompleto')" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

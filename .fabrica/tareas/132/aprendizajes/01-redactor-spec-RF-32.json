@@ -1,0 +1,111 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T06:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carril · §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-32, §4.x, §6.3, §8.1, §8.3, RNF-07, RNF-10", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.1–§4.5, §5.7, §6.3, §7.2, §8.1, §8.3, §10", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "Realtime y NO (private: true lo pone RF-32)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-25.md", "seccion": "firma de decidir_senal, NO y §8", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-27.md", "seccion": "S3 y S5 (plantilla o Claude, linea_1..linea_5)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-29.md", "seccion": "plantillas.ts, C13, S9, P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "seccion": "C1, C3, C4 (validaciones), S2", "util": "si" },
+      { "ruta": "apps/dashboard/lib/supabase/servidor.ts", "util": "si" },
+      { "ruta": "apps/dashboard/app/entrar/formulario-entrar.tsx", "seccion": "patrón Regla D con useActionState", "util": "si" },
+      { "ruta": "apps/dashboard/app/backtest/layout.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/lib/formato.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0002_backtest.sql", "seccion": "activos", "util": "si" },
+      { "ruta": "packages/backtest/config/instruments.yaml", "seccion": "paso_unidad", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué textos literales llevan los toasts de éxito, los estados vacíos y la atribución del widget en IF-02 Señales?",
+        "donde_busco": ["Spec §8.3", "Spec §4.4", "Spec §7.2"]
+      },
+      {
+        "pregunta": "¿Qué ve el rol lector en IF-02 Señales (botones Ejecuté / Ignoré)?",
+        "donde_busco": ["Spec §8.3", "Spec §6.1", "Spec §4.4"]
+      },
+      {
+        "pregunta": "¿Con qué clave viene el nombre de cada validación dentro de senales.validaciones?",
+        "donde_busco": ["Spec §6.3", "01-spec-RF-23.md"],
+        "respuesta_hallada_en": "Lo fija el tipo que exporta packages/radar-core/src/radar/detectar.ts (RF-23); la spec de RF-23 no lo nombra"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§8.3 no trae literales para los toasts de éxito de Ejecuté/Ignoré, los estados vacíos de Señales ni la atribución del widget; la spec propone textos y los deja en P1 para Sergio.",
+      "firma": "spec/if02-senales-textos-no-literales",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 840, "extracto": "Señal activa en tarjeta grande (🟢 SEÑAL · ORO · largo) … historial de hoy (rechazadas con motivo)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 383, "extracto": "Widget gratuito «Advanced Chart» de TradingView con símbolo OANDA:<símbolo> en Señales y Posiciones, con su atribución" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-32"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice qué ve el rol lector en IF-02 Señales; la spec muestra los botones a todos y deja que decidir_senal rechace al lector con el mensaje canónico.",
+      "firma": "spec/if02-rol-lector-botones",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 840, "extracto": "«Ejecuté» (precio real) · «Ignoré» (motivo)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-32", "RF-25"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§8.3 muestra «6 pasos (0,6 oz)» y «ORO», pero activos no tiene paso_unidad (solo instruments.yaml) y su nombre es «Oro (XAU/USD)»; la pantalla muestra «(0,6)» y «ORO (XAU/USD)», como RF-29.",
+      "firma": "spec/activos-sin-paso-unidad-if02",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 691, "extracto": "activos | … paso, valor_por_paso, minimo_nocional … | Espejo de instruments.yaml" },
+        { "ruta": "packages/backtest/config/instruments.yaml", "linea": 65, "extracto": "paso_unidad: \"oz\"" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Agregar paso_unidad a activos en Spec §6.2 y sincronizarlo con pnpm backtest subir",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-32", "RF-29"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, la primera spec de pantalla de un bloque con varias pantallas se adueña del layout y del menú compartidos y lo dice en un supuesto, para que las RF hermanas sin spec no se los dejen.",
+      "firma": "factory/tanda-layout-compartido",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/00-recepcion.md", "linea": 52, "extracto": "| 8 | IF-02: señales, posiciones, journal, sistema, parámetros | RF-32, RF-33, RF-34, RF-35, RF-36 | no |" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-32"],
+      "fuga": false
+    }
+  ]
+}

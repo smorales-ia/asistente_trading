@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "issue": 49,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T02:51:53Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-01 y RO-02", "util": "si" },
+      { "ruta": "docs/CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

@@ -1,0 +1,175 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T00:00:00Z",
+  "paso": "auditoria",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado · §Dónde se compila", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/auditor-tanda.md", "seccion": "cuatro clases, gate una vez, tercera línea", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo, gate, riesgo.reglas_proyecto, rutas", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-INT-1.md", "seccion": "§3, §5 C1–C16, §6 P6 (RF-32 C21 y RF-34 C17 iban a fallar)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-27.md", "seccion": "S10 (número de migración puede cambiar)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-33.md", "seccion": "S11 (número de migración puede cambiar)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-38.md", "seccion": "C16 (deno check de tv-sim puede quedar NO VERIFICABLE)", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "seccion": "permisos de tabla y realtime.messages", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo distingue alcance.mjs verificar una migración renumerada por el correlativo (autorizado en la spec) de un archivo fuera de alcance?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", "scripts/fabrica/alcance.mjs (salida)"],
+        "respuesta_hallada_en": "No lo distingue: compara con la tabla literal de §4. Lo anoté en el veredicto como CE1 FALLA con explicación."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "hallazgo_auditor",
+      "resumen": "CE1 FALLA: dos archivos fuera de toda spec (test de la Tanda 1 modificado y deno.json de guardian) y cuatro migraciones/pgTAP renumerados.",
+      "sintoma": "alcance.mjs verificar 132 lista 6 archivos fuera de la unión de «Archivos a tocar».",
+      "causa_raiz": "El constructor de INT-1 tuvo que excluir app/radar, components/radar y lib/radar del barrido «solo lectura» de apps/dashboard/app/backtest/integracion.test.tsx para que IF-02 (que escribe por RPC) no lo rompiera, y nadie lo declaró en §4; guardian/deno.json se creó contra RF-24 S9; RF-27 y RF-33 tomaron 0019/0020 por el correlativo (S10/S11) y el script compara con la tabla literal.",
+      "solucion": "Declarar en la spec de INT-1 (§4) el test de la Tanda 1 y el deno.json, o quitarlos; para los renumerados, que el director actualice §4 de la spec al renumerar o que alcance.mjs acepte el correlativo.",
+      "prevencion": "Cuando un bloque cambia el número de una migración, actualizar la fila de §4 en el mismo commit.",
+      "firma": "factory/alcance-renumeracion",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 132", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 22 specs de la tanda): apps/dashboard/app/backtest/integracion.test.tsx, supabase/functions/guardian/deno.json, supabase/migrations/0019_radar_redactar.sql, supabase/migrations/0020_radar_riesgo_abierto.sql, supabase/tests/0019_radar_redactar.test.sql, supabase/tests/0020_radar_riesgo_abierto.test.sql" },
+        { "ruta": "apps/dashboard/app/backtest/integracion.test.tsx", "linea": 191, "extracto": "const DE_IF02 = ['app', 'components', 'lib'].map((d) => join(RAIZ_APP, d, 'radar'))" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs: aceptar un archivo supabase/migrations/NNNN_<nombre>.sql si existe una fila §4 con otro NNNN y el mismo <nombre>, y avisar en vez de FALLA.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "hallazgo_auditor",
+      "resumen": "RF-32 C21 y RF-34 C17 fallan porque exigen que el diff de la tanda no toque archivos que otras RF de la misma tanda modifican.",
+      "sintoma": "git diff --name-only origin/dev...HEAD lista apps/dashboard/package.json, pnpm-lock.yaml, lib/formato.ts, lib/supabase/servidor.ts y components/ui/textarea.tsx.",
+      "causa_raiz": "Criterios de «no tocar archivos» escritos pensando en un PR por RF; en una tanda el diff es común. INT-1 §6/P6 lo anticipó y pidió reescribir las dos specs, pero no se hizo.",
+      "solucion": "Reescribir RF-32 C21 y RF-34 C17 para excluir lo que traen RF-35, RF-36 y RF-37, o que Sergio acepte el FAIL como formal.",
+      "prevencion": "En la fase specs de una tanda, un criterio «el diff no toca X» debe excluir lo que las specs hermanas traen en su §4; el director lo revisa al componer tanda.md.",
+      "firma": "spec/criterio-diff-en-tanda",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-32", "RF-34", "RF-37"],
+      "fuga": true,
+      "evidencia": [
+        { "comando": "git diff --name-only origin/dev...HEAD -- 'apps/dashboard/package.json' 'pnpm-lock.yaml' 'apps/dashboard/next.config.ts' ':(exclude).fabrica'", "extracto": "apps/dashboard/package.json\npnpm-lock.yaml" },
+        { "comando": "git diff origin/dev...HEAD --stat -- 'apps/dashboard/lib/formato.ts' 'apps/dashboard/lib/supabase/servidor.ts' 'apps/dashboard/components/ui' 'apps/dashboard/package.json' ':(exclude).fabrica'", "extracto": "components/ui/textarea.tsx | 17 + · lib/formato.ts | 43 + · lib/supabase/servidor.ts | 6 + · package.json | 1 +" },
+        { "ruta": ".fabrica/tareas/132/01-spec-INT-1.md", "linea": 438, "extracto": "Riesgo · dos criterios de bloques que la tanda no puede cumplir … Si no se corrigen esas dos specs, el auditor ciego los marca FAIL." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Al componer tanda.md, grep de «git diff --name-only» en las specs y cruce con la unión de §4: avisar si un criterio prohíbe un archivo que otra spec crea o modifica.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "hallazgo_auditor",
+      "resumen": "RF-28 y RF-39 quedaron BLOQUEADAS en la fase specs y no se construyeron: sin criterios OK en esos dos bloques.",
+      "sintoma": "01-spec-RF-28.md y 01-spec-RF-39.md empiezan con BLOQUEADO; no existe scripts/producto/supabase-deploy.check.mjs ni cambios en docs/brain/supabase.md; no hay metricas_mensuales.",
+      "causa_raiz": "Decisión de producto pendiente (RN-43 contra RF-28) y candado de .github/ (RF-39) sin respuesta de Sergio en el issue.",
+      "solucion": "Sergio responde en «Respuestas» del issue; las specs se rehacen y los bloques 5 y 9 se construyen en otra vuelta o tarea.",
+      "firma": "metodo/bloque-bloqueado-en-tanda",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-28.md", "linea": 1, "extracto": "BLOQUEADO: decisión de producto — ¿Con menos de 8 operaciones en el mes se puede proponer pausa por caída (DD)?" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-39.md", "linea": 1, "extracto": "BLOQUEADO: candado — RF-39 ya está casi entero en .github/workflows/supabase-deploy.yml; lo que falta … solo se escribe en .github/workflows/" },
+        { "comando": "test -f scripts/producto/supabase-deploy.check.mjs; echo $?", "extracto": "1" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-04",
+      "tipo": "leccion",
+      "resumen": "«deno check» de un script suelto en la raíz hace que deno 2.9.6 migre pnpm-workspace.yaml y escriba «workspaces» en package.json; además falla sin @types/node.",
+      "sintoma": "pnpm exec deno check scripts/tv-sim.ts sale 1 con «Migrated its workspace configuration into package.json» y deja package.json modificado; al repetir, «Could not find a matching package for 'npm:@types/node'».",
+      "causa_raiz": "Para un archivo bajo scripts/ el config más cercano es el package.json raíz, junto a pnpm-workspace.yaml, y deno intenta migrarlo; en packages/radar-core y supabase/functions el config más cercano es otro y el gate no lo sufre.",
+      "solucion": "No usar «deno check» sobre scripts/*.ts desde la raíz como criterio; probar tv-sim con node --test (ya existe) o correr deno con --no-config/--node-modules-dir en una carpeta temporal.",
+      "prevencion": "El auditor revisa git status tras cada comando de medición y nunca deja el árbol distinto de HEAD; el candado le impide revertir, así que lo avisa al director.",
+      "firma": "comandos/deno-migra-workspace",
+      "alcance": "plataforma:deno",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-38"],
+      "evidencia": [
+        { "comando": "pnpm exec deno check scripts/tv-sim.ts", "extracto": "warning: Found pnpm-workspace.yaml nearby, which Deno does not read directly. hint: Migrated its workspace configuration into /home/user/asistente_trading/package.json. Run the command again." },
+        { "comando": "git diff -- package.json", "extracto": "+  },\n+  \"workspaces\": [\"packages/*\", \"apps/*\"]" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/comandos.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Hook del auditor: tras cada Bash, `git status --porcelain` fuera de .fabrica/tareas/<id>/ debe estar vacío; si no, avisar.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138 evitó un falso rojo: node_modules existía pero sin @sentry/nextjs; pnpm install --frozen-lockfile dejó typecheck en verde.",
+      "sintoma": "Primer pnpm typecheck: «Cannot find module '@sentry/nextjs'» aunque node_modules existía.",
+      "causa_raiz": "RF-37 agregó la dependencia después de la instalación previa de la nube; «test -d node_modules» no basta como señal.",
+      "prevencion": "Antes del gate, sincronizar con pnpm install --frozen-lockfile aunque node_modules exista (es idempotente y rápido).",
+      "firma": "entorno/node-modules-desactualizado",
+      "alcance": "plataforma:pnpm",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "instrumentation.ts(5,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." },
+        { "comando": "pnpm install --frozen-lockfile && pnpm typecheck", "extracto": "Packages: +153 … Done in 1.9s · EXIT typecheck=0" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".fabrica/brain/reglas.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Cambiar «test -d node_modules || pnpm install --frozen-lockfile» por «pnpm install --frozen-lockfile» a secas en referencia.md y en los agentes.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-06",
+      "tipo": "leccion",
+      "resumen": "Los pgTAP de la tanda se midieron por el job pgtap del CI sobre el mismo SHA (Docker existe en esta nube, pero el CI ya lo corrió).",
+      "sintoma": "Las 12 specs declaran los pgTAP NO VERIFICABLE en la nube; aquí hay Docker 29.10.2 y el CI pgtap (job 160051564271) pasó en 578330d con «Correr los pgTAP» success.",
+      "prevencion": "Cuando el CI del mismo SHA ya corrió una suite que la sesión no puede o no conviene repetir, citar el job con su id y los pasos; si el SHA cambia, la cita envejece.",
+      "firma": "nube/pgtap-por-ci",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "gh api repos/smorales-ia/asistente_trading/actions/jobs/160051564271 --jq '.steps[] | \"\\(.name)\\t\\(.conclusion)\"'", "extracto": "Aplicar migraciones y semilla desde cero (db reset, local)\tsuccess\nCorrer los pgTAP (supabase test db, local)\tsuccess" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-07",
+      "tipo": "hallazgo_auditor",
+      "resumen": "El gate deno:check deja supabase/functions/detectar/deno.lock sin seguimiento: detectar/deno.json es el único de los cinco sin «lock»: false.",
+      "sintoma": "Tras pnpm deno:check, git status muestra ?? supabase/functions/detectar/deno.lock.",
+      "causa_raiz": "deno check --config escribe deno.lock junto al config salvo que este diga \"lock\": false; ingest, ingest-pushover, guardian y redactar lo traen, detectar no.",
+      "solucion": "Agregar \"lock\": false a supabase/functions/detectar/deno.json (una línea) y no commitear el deno.lock.",
+      "prevencion": "Un check de gate-paso o de supabase-validar que exija \"lock\": false en todo supabase/functions/<f>/deno.json, o un .gitignore para deno.lock.",
+      "firma": "comandos/deno-lock-residual",
+      "alcance": "plataforma:deno",
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "?? supabase/functions/detectar/deno.lock" },
+        { "ruta": "supabase/functions/detectar/deno.json", "linea": 1, "extracto": "{ \"imports\": { \"@radar/core\": \"../../../packages/radar-core/src/mod.ts\" } }  (sin \"lock\": false)" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/producto/gate-paso.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -L '\"lock\": false' supabase/functions/*/deno.json debe salir vacío.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

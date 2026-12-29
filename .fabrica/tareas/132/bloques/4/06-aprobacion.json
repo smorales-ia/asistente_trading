@@ -1,0 +1,22 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "n8n/workflows/pruebas/RD-notificar.json:27 (y :114, igual en prd/) — el secreto HMAC se lee con `$env.N8N_HMAC_SECRET` y no con la credencial `RD-firma-HMAC`; `$env` en nodos Code exige `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`, que abre todo el entorno de la instancia a cualquier nodo Code",
+      "razon": "Se mantiene el descarte de la vuelta 1 (el archivo no cambió): la spec RF-31 S3 admite «una expresión o la credencial `RD-firma-HMAC`, nunca literal», el valor no está en ningún JSON (CE2 OK) y un nodo Code no lee credenciales. Elegir entre (a) aceptar `$env` con ese permiso o (b) mover la verificación a un paso con credencial es una decisión de infraestructura de Sergio (P7 de RF-31, Spec §9.5): va a «Pendientes» del PR con las dos opciones; si elige (a), INT-1 saca `RD-firma-HMAC` de la lista cerrada (derivar-prd.mjs:23)"
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "supabase/functions/ingest-pushover/index.ts:30 — `conObservabilidad` con `crearRegistroJobs` escribe jobs_runs antes de revisar método y firma: un pedido anónimo deja una fila `omitido` en una ruta predecible",
+      "razon": "Se mantiene el descarte de la vuelta 1 (el archivo no cambió): es el diseño de la spec (RF-37 C9 pide `crearRegistroJobs` en ingest-pushover, S4 define 4xx → `omitido` y §Riesgos «Ruido» acepta esas filas); cambiarlo es cambiar un criterio. ingest-pushover no tiene check en infra/healthchecks/checks.json, así que la fila no hace ping. Va a «Pendientes» del PR para Sergio (registrar solo tras la firma, en tarea aparte o en RF-35)"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "supabase/functions/guardian/deno.json:1 — archivo fuera de §4 (CE1 de `alcance.mjs verificar 132` FALLA solo por él)",
+      "razon": "Desvío aceptado en la vuelta 1: sin él `pnpm deno:check` de guardian/index.ts no resuelve `npm:@sentry/deno` y RF-37 C10 no se cumple. Lo cierra la spec de INT-1 sumando `supabase/functions/guardian/deno.json` a su §4 (y `\"lock\": false` en `supabase/functions/detectar/deno.json`) antes de la auditoría de la tanda; `supabase/functions/detectar/deno.lock` sin seguimiento no se commitea"
+    }
+  ]
+}

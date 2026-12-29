@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T05:25:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-24 §3, §4, §5, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/guardian.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/gestion.ts", "seccion": "gestionarPosicion, líneas 61-120", "util": "si" },
+      { "ruta": "supabase/functions/guardian/guardian.ts", "util": "si" },
+      { "ruta": "supabase/functions/guardian/index.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0016_radar_guardian.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "seccion": "columnas de senales, posiciones, evaluaciones_guardian, notificaciones, jobs_runs", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-INT-1.md", "seccion": "grep _shared / guardian", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 3 de #132 (RF-24, guardián) listo en la vuelta 1: gate verde sobre el sha del commit de código (ed8e7f9, sin código después), C1–C13 con su test en el diff, C14–C19 en pgTAP (NO VERIFICABLE en la nube, igual que los bloques 1 y 2), tests del candado intactos, y la única media (cliente PostgREST copiado de detectar) descartada por estar fuera de la tabla §4.",
+      "sintoma": "git diff --name-only 3bfca81 ed8e7f9 no trae los dos *.test.ts; grep de C8 vacío (código 1); evaluarGuardian sigue el orden DIA_MAX → DIA_SIN_1R → EMA50 → BE de gestion.ts:98-103; 0016 usa columnas que existen en 0012.",
+      "solucion": "06-aprobacion.json con decision listo y un descarte del rev-codigo (duplicado PostgREST → INT-1 o RF-37, que crea supabase/functions/_shared/). Las bajas (verify_jwt de guardian en config.toml, id sin validar en terminarJob, ResultadoGuardian con dos sentidos, posiciones con error sin id en jobs_runs, días desde velas[0] y no desde abierta_en, aviso be repetido sin mover_stop) quedan como deuda para el PR e INT-1.",
+      "prevencion": "Una spec de tanda que crea la segunda Edge Function con cliente PostgREST propio debería listar en §4 el módulo compartido (o decir en NO a qué bloque va), para que el duplicado no aparezca como media en cada bloque.",
+      "firma": "factory/duplicado-entre-bloques-sin-modulo-compartido-en-la-spec",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "linea": 9 },
+        { "ruta": "supabase/functions/guardian/index.ts", "linea": 11 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

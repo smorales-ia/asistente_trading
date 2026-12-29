@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T08:20:00Z",
+  "paso": "revision-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda (capturas con bloque y vuelta) · §Escala de severidad · §Vueltas", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-27: §3 SÍ/NO, §4, C17 (hash y texto del prompt), S7, §6 Seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "vuelta 2: los dos pendientes atendidos, hash nuevo, desvío «S6 sin direccion»", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "seccion": "sha 90c5921 · 9 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "seccion": "vuelta 1: dos bajas en evaluar.ts y la lista de lo verificado", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "pendientes de rev-codigo (texto del riesgo y `direccion`) y descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/issue.md", "seccion": "cabecera sin llave; sin adjuntos; sin Respuestas", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Promoción y rollback (una migración que llegó a dev no se edita) · §Variables", "util": "si" },
+      { "ruta": "docs/brain/reglas/README.md", "seccion": "índice: sigue sin archivo de la capa de servidor", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "plataformas (hosts_api, base_pruebas) · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "packages/radar-core/src/redactor/explicacion.ts · explicacion.test.ts · mod.ts", "seccion": "enteros", "util": "si" },
+      { "ruta": "supabase/functions/redactar/redactar.ts · base.ts · index.ts · deno.json · redactar.test.ts", "seccion": "enteros", "util": "si" },
+      { "ruta": "supabase/functions/_shared/observabilidad.ts · sentry.ts · supabase/functions/ingest/ingest.ts", "seccion": "limpiarEvento, conObservabilidad, compararSecreto", "util": "si" },
+      { "ruta": "supabase/migrations/0019_radar_redactar.sql · supabase/tests/0019_radar_redactar.test.sql", "seccion": "enteros", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql · 0015_radar_lanzar_detectar.sql · 0017_radar_notificaciones.sql", "seccion": "RLS de notificaciones/prompts, grants de las RPC de estado, patrón Vault + pg_net", "util": "si" },
+      { "ruta": "packages/backtest/src/redactor/evaluar.ts · evaluar.test.ts · cli.ts", "seccion": "enteros (cli.ts por el diff)", "util": "si" },
+      { "ruta": "supabase/config.toml", "seccion": "[functions.*] verify_jwt: redactar sin sección (por defecto exige JWT)", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque7-vuelta1.json", "seccion": "formato y lecciones de la vuelta anterior", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance · evidencia", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo verifica el revisor, sin correr vitest ni escribir en el repo, que el hash de `prompts.hash` que trae una migración es de verdad el `canonicalHash` del prompt de radar-core en HEAD (y no el de la versión anterior del texto)?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", "docs/brain/supabase.md", ".fabrica/tareas/132/01-spec.md (C17)"],
+        "respuesta_hallada_en": "No está escrito. Lo resolví con `node --experimental-strip-types -e` importando `hash/canonical.ts` y `redactor/explicacion.ts` y comparando con el literal del SQL: calza (710597f9…). El gate `test` no corre `supabase/functions/redactar/redactar.test.ts` (C17), así que el verde del gate por sí solo no lo probaba."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando una vuelta cambia el texto de un prompt sembrado en una migración, el revisor recalcula el hash con Node sobre HEAD en vez de confiar en el gate: el test que lo compara (C17) no entra en `pnpm test`.",
+      "sintoma": "La vuelta 2 cambió `SISTEMA_V1` (explicacion.ts:54) y el `$sistema$` de 0019 (:188) y puso un hash nuevo (:192). `04-gate.json` está en verde, pero su paso `test` no corre `supabase/functions/redactar/redactar.test.ts`, el único que compara texto y hash.",
+      "causa_raiz": "El gate del producto corre `pnpm test` por paquetes; los tests de `supabase/functions/**` solo corren con el comando explícito de C16/C17. Un hash viejo con texto nuevo rompería la trazabilidad RN-40 entre lo que mide la evaluación y lo que corre en vivo sin que nadie lo note.",
+      "solucion": "`node --experimental-strip-types -e` importando `canonicalHash` y `PROMPT_EXPLICACION_V1` de HEAD: el hash calculado es igual al literal de 0019:192 y el bloque `$sistema$` es idéntico al `system`. Sin hallazgo.",
+      "prevencion": "Si la spec de una RF deja un test fuera de `pnpm test` (lo dice en §6 Gate), el revisor-seguridad reproduce a mano el chequeo de integridad que ese test cubre (hash, firma, texto sembrado) y lo anota en `verificado_sin_hallazgo`.",
+      "firma": "secretos/hash-prompt-fuera-del-gate",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-27", "RN-40"],
+      "evidencia": [
+        { "ruta": "supabase/migrations/0019_radar_redactar.sql", "linea": 192 },
+        { "comando": "node --experimental-strip-types -e \"import canonicalHash y PROMPT_EXPLICACION_V1; comparar con el literal del SQL\"", "extracto": "hash calculado: 710597f9c43ae76b3c74de33876fcfef9c8b25dec69edda0ab82a0d867d63c27 · la migración lo contiene: true · system idéntico al de radar-core: true" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Sumar `pnpm exec vitest run supabase/functions` al paso `test` del gate (o un paso propio) para que C17 y los tests de las Edge Functions corran en la nube y no solo a mano.",
+      "severidad": "media",
+      "confianza": "alta"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Editar una migración ya commiteada en la rama es válido solo si no está en `origin/dev`: el revisor lo comprueba con `git log origin/dev -- supabase/migrations/` antes de aceptar el cambio.",
+      "sintoma": "La vuelta 2 edita `0019_radar_redactar.sql` en vez de crear `0020`. `docs/brain/ambientes.md` prohíbe editar una migración que llegó a `dev`.",
+      "causa_raiz": "La regla habla de «llegó a dev», no de «está commiteada»: la frontera es la rama de integración, no el historial de la rama de la tarea.",
+      "solucion": "Comprobado: en `origin/dev` la última migración es `0011`; 0019 nunca se aplicó en `iapro-dev`. Editarla es correcto y evita una versión 2 del prompt sin motivo de producto.",
+      "prevencion": "Al revisar un diff que modifica (no crea) un archivo de `supabase/migrations/`, mirar primero si existe en `origin/<integración>`; si existe, es hallazgo alto (la migración ya corrió en la base de pruebas).",
+      "firma": "git/migracion-editable-hasta-integracion",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["ADR-004", "RF-27"],
+      "evidencia": [
+        { "comando": "git diff 9688a93 90c5921 --stat", "extracto": "supabase/migrations/0019_radar_redactar.sql | 4 +-" },
+        { "ruta": "docs/brain/ambientes.md", "extracto": "Una migración que llegó a `dev` no se edita: el arreglo es otra migración (hacia adelante)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En `scripts/producto/supabase-validar.mjs` (o en el gate): fallar si `git diff origin/dev...HEAD --diff-filter=M -- supabase/migrations/` devuelve algún archivo que ya exista en `origin/dev`.",
+      "severidad": "media",
+      "confianza": "alta"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las Edge Functions con dependencias npm llevan `\"lock\": false` en su `deno.json`: versión exacta pero sin hash de integridad; deuda común de cuatro funciones, no de un bloque.",
+      "sintoma": "`supabase/functions/redactar/deno.json:5` trae `\"lock\": false` con `npm:@anthropic-ai/sdk@1.8.0`; `guardian`, `ingest` e `ingest-pushover` igual. El constructor lo hizo para que `pnpm deno:check` no deje un `deno.lock` sin seguimiento (lo cuenta en 03-construccion.md §Desvíos).",
+      "causa_raiz": "No hay decisión escrita sobre si las Edge Functions versionan su `deno.lock`; cada bloque copia el patrón del anterior.",
+      "solucion": "Hallazgo baja en 05-rev-seguridad.json con la sugerencia de decidirlo una vez (INT-1 o RF-39).",
+      "prevencion": "Un ADR o una línea en `docs/brain/supabase.md` que diga si las Edge Functions llevan `deno.lock` en el repo; `supabase-validar.mjs` lo comprueba para todas por igual.",
+      "firma": "secretos/deno-lock-false-edge-functions",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-27", "RF-39"],
+      "evidencia": [
+        { "ruta": "supabase/functions/redactar/deno.json", "linea": 5, "extracto": "\"lock\": false" },
+        { "comando": "for f in supabase/functions/*/deno.json; do cat $f; done", "extracto": "guardian, ingest, ingest-pushover y redactar: \"lock\": false; detectar sin la clave (y por eso deja un deno.lock suelto tras deno:check)" }
+      ],
+      "destino_sugerido": "adr",
+      "destino_ruta": "docs/brain/decisiones/",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -L '\"lock\"' supabase/functions/*/deno.json y, si se decide versionar, exigir `supabase/functions/<f>/deno.lock` por cada `deno.json` con imports npm.",
+      "severidad": "baja",
+      "confianza": "media"
+    }
+  ]
+}

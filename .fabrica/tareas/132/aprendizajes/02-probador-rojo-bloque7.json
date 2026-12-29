@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T07:17:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" },
+      { "ruta": "supabase/functions/guardian/guardian.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "El candado del probador-rojo bloquea un comando Bash que escribe en el scratchpad si la ruta va en una variable ($S/...): no puede saber que está fuera del repo, y el control de los tests contra una implementación desechable quedó sin hacer.",
+      "firma": "candado/ruta-en-variable-fuera-del-repo",
+      "evidencia": [
+        {
+          "comando": "cat > packages/radar-core/src/redactor/explicacion.ts <<'EOF' (tras cd $S, copia en el scratchpad)",
+          "extracto": "Bloqueado por el candado de probador-rojo: «$S/packages/radar-core/src/redactor/explicacion.ts» está fuera de lo que probador-rojo puede escribir"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda con un bloque PARCIAL, el número de migración que fijó la fase specs queda corrido: la spec de RF-27 dice 0020 y el siguiente libre es 0019.",
+      "firma": "tanda/numero-de-migracion-corrido",
+      "evidencia": [
+        {
+          "comando": "ls supabase/migrations | tail -2",
+          "extracto": "0017_radar_notificaciones.sql · 0018_radar_observabilidad.sql"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

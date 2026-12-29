@@ -1,0 +1,191 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T09:40:00Z",
+  "paso": "revision-bloque-8-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda (capturas con bloque y vuelta; revisión omitida en la vuelta 1) · §Escala de severidad · §Vueltas", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Interfaz · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-32 S6/S10 y C20/C21, RF-33 §6 seguridad y C1, RF-34 riesgo datos, RF-35 C1/C5 y §Seguridad, RF-36 C1/C2/C8 y riesgo seguridad; línea 1825 (botón visible al lector)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "Archivos, Pendientes y Desvíos de la vuelta 2 (0013, números 0020-0022, MOTIVOS_CIERRE, plantillas.ts)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "seccion": "sha 742f94e · 10 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "los dos pendientes de la vuelta 1 (integracion.test.tsx y 0013)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/issue.md", "seccion": "cabecera sin llave; sin adjuntos; sin Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "seccion": "tanda.bloques[8].archivos, bloque 7 commit ee4a81c", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/7/05-rev-seguridad.json · aprendizajes/05-revisor-seguridad-bloque7-vuelta2.json", "seccion": "formato del informe y lecciones previas", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Variables (publishable vs secret) · §Promoción y rollback", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila del dashboard: la capa de servidor sigue sin archivo propio en reglas/", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "plataformas (hosts_api, base_pruebas) · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "apps/dashboard/app/radar/** (layout, page, acciones, posiciones, journal, contador.csv/route, metricas, sistema, parametros)", "seccion": "enteros", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/** y components/ui/textarea.tsx", "seccion": "enteros", "util": "si" },
+      { "ruta": "apps/dashboard/lib/radar/** · lib/supabase/servidor.ts · navegador.ts · lib/formato.ts · lib/utils.ts · proxy.ts", "seccion": "enteros (proxy.ts: matcher y getUser)", "util": "si" },
+      { "ruta": "supabase/migrations/0020_radar_riesgo_abierto.sql · 0021_radar_sistema.sql · 0022_radar_parametros.sql", "seccion": "enteras", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql · 0017_radar_notificaciones.sql · 0002 · 0006", "seccion": "RLS, grants, política realtime.messages; avisar_n8n con Vault y HMAC", "util": "si" },
+      { "ruta": "supabase/tests/0020 · 0021 · 0022 · 0013 (diff) · 0017 (Vault)", "seccion": "begin/rollback, C1 de seguridad, inserts de parametros", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "seccion": "numeración única y correlativa", "util": "si" },
+      { "ruta": "scripts/n8n/plantillas.ts", "seccion": "sin imports ni process.env (entra al bundle del cliente)", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance · enum de confianza (medida|inferida)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué exige la factory a una página de App Router cuya sesión la comprueba solo el layout (RF-32 S10): basta la RLS como segunda capa o cada página repite `exigirSesion`?",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md §Pantalla y servidor", "docs/brain/INDICE.md (capa de servidor)", ".fabrica/tareas/132/01-spec.md RF-32 S10"],
+        "respuesta_hallada_en": "No está escrito: el INDICE dice que la capa de servidor «todavía no hay archivo de reglas propio». Lo resolví como hallazgo baja (las cinco páginas hermanas sí lo repiten; la RLS cubre la fuga)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "Un barrido de secretos con `grep -E` y `\\d` no falla: devuelve vacío. GNU grep no entiende `\\d` en ERE y el silencio se lee como «sin secretos».",
+      "sintoma": "El primer `git diff … | grep -E '^\\d*[:-]\\+'` del bloque salió sin ninguna línea, también para patrones que sí existían (`https://ejemplo.invalid`, `process.env`). Al cambiar `\\d` por `[0-9]` aparecieron 60 líneas.",
+      "causa_raiz": "En GNU grep `-E` (POSIX ERE) `\\d` no es una clase de dígitos; el patrón no calza nunca y el filtro vacía la salida sin error. Un revisor que confía en «sin salida = sin hallazgo» cierra el barrido en falso.",
+      "solucion": "Repetí los dos barridos (código y tests) con `[0-9]` y revisé la salida literal (FA-02); además usé `rg` (Grep) para los patrones de secretos en las rutas del bloque.",
+      "prevencion": "En un barrido de secretos, antes de dar por buena una salida vacía, probar el mismo filtro con un patrón que se sabe presente (control positivo); usar `[0-9]` o `rg -P` en vez de `\\d` con `grep -E`.",
+      "firma": "comandos/grep-ere-sin-d",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff ee4a81c...HEAD -- apps/dashboard supabase scripts | grep -n -i -E '<patrones>' | grep -E '^\\d*[:-]\\+'", "extracto": "(Bash completed with no output)" },
+        { "comando": "… | grep -E '^[0-9]+:\\+' | grep -v '^[0-9]+:\\+\\+\\+ '", "extracto": "216:+const URL_CSV = 'https://ejemplo.invalid/radar/journal/contador.csv' … 5728:+do $$ begin perform vault.create_secret('secreto-de-prueba-0021', 'n8n_webhook_secret'); end $$;  (60 líneas)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".fabrica/brain/reglas.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Control positivo en el barrido: la misma tubería con el patrón `process\\.env` debe devolver al menos una línea en un diff que toque `servidor.ts`; si no, el filtro está roto.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un índice único parcial nuevo (una sola fila `vigente`) solo rompe los pgTAP previos que insertan dos vigentes en el mismo archivo: cada pgTAP es su propia transacción y la semilla no trae filas.",
+      "sintoma": "El aprobador pidió arreglar solo 0013; quedaba la duda de si 0012, 0014, 0016, 0017 y 0020 (todos insertan `parametros` con `vigente = true`) también caerían con 23505 bajo `parametros_una_vigente` (0022:13).",
+      "causa_raiz": "Cada archivo de `supabase/tests/` corre entre `begin` y `rollback`, y `supabase/seed.sql` no inserta `parametros`; así, una fila vigente por archivo nunca choca. Solo 0013 insertaba una segunda vigente sin apagar la primera.",
+      "solucion": "Verificado con `grep -n 'insert into public.parametros' supabase/tests/*.sql` + lectura de cada punto: una por archivo salvo 0013 (ya corregido en :260 y :275); 0022 hace `delete from public.parametros` por criterio.",
+      "prevencion": "Cuando una migración agrega una restricción única (índice parcial, UNIQUE), el revisor recorre los pgTAP previos con un grep de los inserts a esa tabla y cuenta por archivo cuántos violan la condición; la semilla se revisa aparte porque sí persiste entre archivos.",
+      "firma": "tests/indice-unico-nuevo-vs-pgtap-previos",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-36"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -n -i parametros supabase/seed.sql; grep -n -E 'insert into public\\.parametros|set vigente = (false|true)' supabase/tests/*.sql", "extracto": "seed.sql: sin coincidencias · 0012:202, 0014:24, 0016:12, 0017:12, 0020:26 (una vigente cada uno) · 0013:19 y :261 con :260 `set vigente = false where vigente` y :275 `set vigente = true where motivo = 'prueba'` · 0022:46-50 tras `delete from public.parametros`" },
+        { "ruta": "supabase/migrations/0022_radar_parametros.sql", "linea": 13 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Script en `scripts/producto/`: por cada `create unique index … where <cond>` del diff de migraciones, contar en cada `supabase/tests/*.sql` los `insert into <tabla>` que cumplen `<cond>` sin un `update … set <col> = false` entre medio; > 1 por archivo = aviso.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La captura del revisor-seguridad del bloque 7 (vuelta 2) trae `confianza: alta|media`, fuera del enum del schema (`medida|inferida`): el bibliotecario la saltará.",
+      "sintoma": "`.fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque7-vuelta2.json` líneas 66 y 89 dicen `\"confianza\": \"alta\"` y la 112 `\"confianza\": \"media\"`; `.fabrica/aprendizajes.schema.json:171` solo admite `medida` o `inferida`.",
+      "causa_raiz": "El campo `confianza` se confunde con una escala de intensidad (alta/media/baja) cuando en el schema distingue el origen de la certeza (con comando y salida, o por razonamiento). Nada valida la captura al escribirla.",
+      "solucion": "Esta captura usa el enum correcto. La del bloque 7 ya está commiteada (`ee4a81c`); corregirla no es de este revisor (solo escribe lo suyo de esta vuelta).",
+      "prevencion": "Validar cada captura contra `aprendizajes.schema.json` antes de commitearla (un `*.check.mjs` de la factory o el propio `estado.mjs` al avanzar de etapa) y rechazar la etapa si no valida.",
+      "firma": "factory/captura-confianza-fuera-del-enum",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque7-vuelta2.json", "linea": 66, "extracto": "\"confianza\": \"alta\"" },
+        { "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque7-vuelta2.json", "linea": 112, "extracto": "\"confianza\": \"media\"" },
+        { "ruta": ".fabrica/aprendizajes.schema.json", "linea": 171, "extracto": "\"confianza\": { \"enum\": [\"medida\", \"inferida\"] …" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/estado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`node -e` que cargue el schema y cada `aprendizajes/*.json` de la tarea y falle si `items[].confianza` no está en el enum (o validación completa con un validador JSON Schema ya presente en la factory).",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "La clave `publishable` por props a un componente de cliente equivale a una `NEXT_PUBLIC_*`: la skill plataforma-datos lo permite; el revisor solo comprueba que no sea la secret.",
+      "sintoma": "RF-32 S6 manda la URL y la clave de Supabase al navegador por props (`page.tsx:15,20` → `senales-en-vivo.tsx:93`) para Realtime; a primera vista parece un secreto en el cliente.",
+      "causa_raiz": "La `publishable` es pública por diseño (RLS decide); la regla de la skill («nada sensible en NEXT_PUBLIC_* salvo la URL y la publishable key») aplica igual a cualquier otro canal hacia el navegador (props, RSC payload).",
+      "solucion": "Verificado que `configuracionPublica()` devuelve `configuracion()` (servidor.ts:23-25) con `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (:15-16) y nada más; `navegador.ts:8-10` usa `createBrowserClient` con esos dos valores; ningún archivo del bloque nombra `SUPABASE_SECRET_KEY` ni `service_role` (lo afirma además `servidor.test.ts` y `navegador.test.ts`).",
+      "prevencion": "Al revisar props que viajan a un `'use client'`, buscar el origen de cada valor hasta la variable de entorno y exigir que sea una de las dos públicas; cualquier otra variable de servidor en props es alta.",
+      "firma": "secretos/publishable-por-props-al-cliente",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-32"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/lib/supabase/servidor.ts", "linea": 23 },
+        { "ruta": "apps/dashboard/components/radar/senales-en-vivo.tsx", "linea": 93 },
+        { "comando": "rg -n 'SUPABASE_SECRET_KEY|service_role|NEXT_PUBLIC_' apps/dashboard/app/radar apps/dashboard/components/radar apps/dashboard/lib", "extracto": "solo en tests que afirman su ausencia (servidor.test.ts:52, navegador.test.ts)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test existente: `apps/dashboard/lib/supabase/navegador.test.ts` C20 y `servidor.test.ts` C20 (sin SECRET/service_role/NEXT_PUBLIC en los dos archivos).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El widget de TradingView se configura con `script.innerHTML = JSON.stringify(...)`: el navegador pasa un dato de la base por el parser de HTML; `script.text` lo evita sin cambiar el resultado.",
+      "sintoma": "`grafico-tradingview.tsx:56` asigna la configuración por `innerHTML` con `simbolo` de `activos.instrumento_vivo`.",
+      "causa_raiz": "Es el fragmento de embebido que publica TradingView, copiado tal cual; el proveedor asume texto fijo, no datos de una tabla.",
+      "solucion": "Hallazgo baja en 05-rev-seguridad.json: hoy la tabla la escriben solo migraciones, semilla y service role, y `JSON.stringify` escapa comillas; se sugiere `script.text`.",
+      "prevencion": "Al embeber un script de terceros con datos de la base, usar `text`/`textContent` para el contenido y una lista cerrada o regex para el valor (p. ej. `^[A-Z0-9_]+$` para un símbolo).",
+      "firma": "ui/script-innerhtml-widget-terceros",
+      "alcance": "plataforma:tradingview",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-32", "RF-33"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/grafico-tradingview.tsx", "linea": 56, "extracto": "script.innerHTML = JSON.stringify(configGrafico(simbolo, timeframe))" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n 'innerHTML' apps/dashboard --glob '!*.test.*' debe salir vacío.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-06",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Si la spec pone la sesión solo en el layout, la página raíz queda sin chequeo propio; en App Router el layout no se reejecuta en navegación suave y la RLS es lo que protege.",
+      "sintoma": "`app/radar/page.tsx` no llama a `exigirSesion`; las otras cinco páginas de `/radar/**` sí (p. ej. `posiciones/page.tsx:27`).",
+      "causa_raiz": "La spec de RF-32 asignó la sesión al layout y las specs hermanas (RF-33 a RF-36) la pidieron además en cada página; el constructor siguió cada spec al pie de la letra.",
+      "solucion": "Hallazgo baja con la sugerencia de repetir `exigirSesion` en `page.tsx`; sin fuga porque la lectura va bajo RLS con `es_lector()` y el fallo da el mensaje canónico.",
+      "prevencion": "El redactor-spec, al escribir la spec de la pantalla raíz de un grupo con layout, pide el chequeo de sesión también en la página (una línea), para que todas las páginas del grupo sean iguales y no dependan del ciclo de vida del layout.",
+      "firma": "api/sesion-solo-en-layout",
+      "alcance": "plataforma:nextjs",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-32"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "apps/dashboard/app/radar/page.tsx", "linea": 14 },
+        { "ruta": "apps/dashboard/app/radar/layout.tsx", "linea": 23 },
+        { "comando": "rg -n 'exigirSesion\\(' apps/dashboard/app/radar --glob '!*.test.*'", "extracto": "layout.tsx:23 · posiciones/page.tsx:27 · journal/page.tsx:53 · metricas/page.tsx:65 · sistema/page.tsx:27 · parametros/page.tsx:27 (page.tsx raíz: ninguna)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test de integración de IF-02 (INT-1): cada `page.tsx` bajo `app/radar/` contiene `exigirSesion(`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

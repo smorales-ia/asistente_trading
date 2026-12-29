@@ -29,7 +29,7 @@ on:
       bloque:
         description: Bloque de la matriz que se repite (RN-26)
         type: choice
-        required: true
+        required: false
         options: [base, gestion, veto, sesgo, robustez, no_vistos, portafolio, prueba]
       ambiente:
         description: Ambiente de Supabase (prd recién existe al pasar a producción)

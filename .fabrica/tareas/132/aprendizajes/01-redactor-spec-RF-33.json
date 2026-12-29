@@ -1,0 +1,132 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Bloques, Dudas, Pendiente para el redactor", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "§3 NO (riesgo_abierto → RF-33), §8 violaciones", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "seccion": "§3 NO, C9 (datos.r_flotante), S1, S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-26.md", "seccion": "§3 NO (Cerré → RF-33), firma, S6, S9, C12", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-29.md", "seccion": "S9, S10, P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "seccion": "S4, S6, S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-28.md", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-33, §4.3, §6.3, §8.1, §8.3", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4 (337-402), §6.3-§6.4 (697-731), §8.1-§8.3 (811-863), RN-04 (416)", "util": "si" },
+      { "ruta": "apps/dashboard/app/entrar/formulario-entrar.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/app/entrar/acciones.ts", "util": "si" },
+      { "ruta": "apps/dashboard/lib/supabase/servidor.ts", "util": "si" },
+      { "ruta": "apps/dashboard/lib/formato.ts", "util": "si" },
+      { "ruta": "apps/dashboard/app/backtest/combinaciones/page.test.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/package.json", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/tamano.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/escalera.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/financiacion.ts", "util": "si" },
+      { "ruta": "packages/backtest/config/params.yaml", "seccion": "capital, portafolio", "util": "si" },
+      { "ruta": "supabase/migrations/0002_backtest.sql", "seccion": "activos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿De dónde sale la financiación acumulada en R de una posición abierta (Spec §8.3)?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md §6.2, §6.3, §8.3", "supabase/migrations/", ".fabrica/tareas/132/01-spec-RF-24.md", ".fabrica/tareas/132/01-spec-RF-29.md"],
+        "respuesta_hallada_en": "Ninguna fuente: activos no guarda la clase que exige diasFinanciacion; la spec muestra «—» (S7, P2)"
+      },
+      {
+        "pregunta": "¿Qué tabla guarda la violación de mover_stop() y en qué sentido se mueve el stop?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md §6.3, §6.4, §1.5, §8.3"],
+        "respuesta_hallada_en": "Ninguna; §6.3 contradice «solo a favor» (P1)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§6.3 dice que el stop «solo baja (largo) o sube (corto)», contra «solo a favor» (§1.5, §8.3), y la tabla violaciones no existe: «Mover stop» queda fuera de RF-33 (P1).",
+      "firma": "spec/mover-stop-sentido-y-violaciones",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 707, "extracto": "el stop solo baja (largo) o sube (corto) con `mover_stop()`: en contra registra violación" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 724, "extracto": "mover_stop(posicion_id, nuevo_stop) | → posiciones | Solo a favor; en contra → violaciones" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 841, "extracto": "«Cerré» (precio, motivo, swap, captura) · «Mover stop» (solo a favor)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-33", "RN-04"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§8.3 pide «financiación acumulada en R» en Posiciones, pero nadie la calcula y activos no guarda la clase que exige diasFinanciacion; la spec muestra «—» (P2).",
+      "firma": "spec/financiacion-acumulada-posicion-abierta",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 841, "extracto": "días, R flotante, financiación acumulada en R, última regla del guardián" },
+        { "ruta": "packages/radar-core/src/motor/financiacion.ts", "linea": 17, "extracto": "export function diasFinanciacion(clase: Clase, llenadoUtc: string, salidaUtc: string): number" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-33", "RF-29", "RN-16"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no dice si el lector ve «Cerré» ni trae literales de motivos de cierre, reglas del guardián (salvo t15) y aviso de éxito; quedan como S5, S6 y S10 (P3, P4).",
+      "firma": "spec/if02-posiciones-textos-y-rol-lector",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 681, "extracto": "usuarios (id = auth.uid(), email, rol {dueno, lector}, creado_en)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 856, "extracto": "Regla: 15 días sin tocar +1R" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-33"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "spec-factory §4 no dice qué hacer si la parte sin dueño de una pantalla es además una decisión de producto abierta; se dejó en NO con su pregunta en vez de bloquear toda la RF.",
+      "firma": "factory/tanda-alcance-sin-dueno-con-decision-pendiente",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "no lo mandas al NO: va al SÍ si la Spec lo pide en esta pantalla, o bloqueas (§Bloquear, «alcance sin dueño»)" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-33.md", "extracto": "«Mover stop» y la RPC mover_stop() … Es la P1, para Sergio." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "factory",
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El dashboard no trae @base-ui/react ni diálogo o select en components/ui: un formulario de IF-02 usa elementos nativos o la spec pide la dependencia.",
+      "firma": "ui/dashboard-sin-base-ui-instalado",
+      "evidencia": [
+        { "ruta": "apps/dashboard/package.json", "extracto": "dependencies sin @base-ui/react" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "fuga": false
+    }
+  ]
+}

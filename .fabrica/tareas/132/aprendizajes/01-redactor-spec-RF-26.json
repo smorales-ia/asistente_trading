@@ -1,0 +1,103 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Bloques y Dudas", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-25.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "seccion": "§3 NO, S1, S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "seccion": "S4", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-26, §1.x, §4.3, §5.1, §6.3, §6.4, §7.7", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.1–§4.5, §5.1, §5.6, §6–§6.4, §7.7, §15 D-06", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "cerrar (131-169)", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/tipos.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/costos.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/financiacion.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/mod.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/clasificacion-fixture.test.ts", "util": "si" },
+      { "ruta": "supabase/tests/0004_backtests.test.sql", "seccion": "cabecera", "util": "si" },
+      { "ruta": "supabase/migrations/0002_backtest.sql", "seccion": "activos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué fórmula tienen r_planificado, slippage_r y costo_total_usd de posiciones?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md §4.3, §5.6, §6.3, §6.4", "packages/radar-core/src/motor/"],
+        "respuesta_hallada_en": "Ninguna fuente; la spec las fija como supuestos S4 y S5 a partir de simular.ts"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §6.3 lista r_planificado, slippage_r y costo_total_usd sin fórmula, y la Puerta 3 mide «slippage ≤ 0,1R»; la spec de RF-26 las fija como supuestos (S4, S5) para que Sergio las confirme.",
+      "firma": "spec/cierre-formulas-r-planificado-slippage-costo",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 365, "extracto": "cálculo en radar-core de R real, R planificado vs real, costo total, días en mercado" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 91, "extracto": "slippage ≤ 0,1R" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-26", "RN-32"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La firma de cerrar_posicion (§4.3, §6.4) no trae el dólar observado, pero D-06 manda ingresarlo a mano al cerrar; la spec agrega un sexto parámetro opcional.",
+      "firma": "spec/cerrar-posicion-sin-dolar-observado",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 723, "extracto": "cerrar_posicion(posicion_id, precio, motivo, swap_usd, captura_url)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 1159, "extracto": "dolar_observado se ingresa a mano al cerrar" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-26", "D-06", "RT-10"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no fija el signo de swap_usd que ingresa Sergio; la spec usa el del backtest (positivo = se pagó).",
+      "firma": "spec/signo-swap-usd",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/tipos.ts", "linea": 110, "extracto": "Positiva = se pagó; negativa = abono." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-26", "RF-33", "RN-16"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Una vista de Postgres sin security_invoker salta la RLS de sus tablas; toda vista del radar que lea la UI debe llevarla y su pgTAP probar al usuario ajeno.",
+      "firma": "plataforma/supabase-vista-security-invoker",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-26.md", "linea": 182, "extracto": "C13 · journal con security_invoker y solo lectura" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase",
+      "fuga": false
+    }
+  ]
+}

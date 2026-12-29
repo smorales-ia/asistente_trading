@@ -24,13 +24,12 @@ function senalEn(
   i: number,
 ): Senal | null {
   const v = velas[i] as Vela
-  const e20 = en(s.ema20, i)
   const e200 = en(s.ema200, i)
   const a = en(s.atr, i)
   const n = p.e2.ruptura_velas[timeframe]
   const techo = maximoPrevio(velas, i, n)
   const piso = minimoPrevio(velas, i, n)
-  if (!hayValores(e20, e200, a, techo, piso)) return null
+  if (!hayValores(e200, a, techo, piso)) return null
 
   // Tendencia y ruptura estrictas (S5, S6): el nivel roto es el máximo (o mínimo) de las N velas anteriores.
   let direccion: Direccion
@@ -39,7 +38,10 @@ function senalEn(
   else return null
 
   if (!(v.high - v.low >= p.e2.expansion_atr * a)) return null
-  if (!(Math.abs(v.close - e20) <= p.e2.extension_atr * a)) return null
+  // Sin filtro de extensión (RN-21, v1.2.4): medía la distancia a la EMA20, la media de las mismas 20 velas cuyo
+  // máximo se acaba de romper, así que contradecía la propia ruptura. La función anti-persecución la cumple el stop,
+  // anclado al nivel roto: un cierre más alejado da un stop más amplio, que achica el tamaño (RN-03) y, si supera el
+  // tope del activo, descarta la operación (RN-07).
   if (!enSesion(v, p, instrumento, timeframe)) return null
 
   // Entrada en el extremo de la vela de ruptura ± offset (S1); stop el más amplio entre el nivel roto y 1,5 ATR (S2).
@@ -77,7 +79,6 @@ export function e2(
 ): Senal[] {
   const cierres = velas.map((v) => v.close)
   const series: SeriesE2 = {
-    ema20: ema(cierres, params.e2.ema_extension),
     ema200: ema(cierres, params.e2.ema_tendencia),
     atr: atr(
       velas.map((v) => v.high),

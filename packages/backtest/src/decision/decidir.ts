@@ -5,11 +5,16 @@
 // Reglas (spec S2–S4). Faltar un dato no aprueba; la combinación es `activa` solo si se cumplen todas:
 //   R1 la fila `diseno` (E, A, T) tiene PF ≥ decision.activo_pf_min;
 //   R2 E cumple R1 en ≥ diseno.activos_pf_1_min activos distintos;
-//   R3 la fila agrupada `veto` elegida (mayor PF; con empate la de veto_macro true) está `aprobada`;
+//   R3 la fila agrupada `veto` elegida (mayor PF; con empate la de veto_macro true) está `aprobada`, salvo para la
+//      estrategia con puerta abierta pre-registrada (`excepciones.puerta_abierta`, RN-44; lista desde la v1.2.8), cuyo motivo lo dice;
 //   R4 hay robustez.variantes filas `robustez` (E, A, T) y todas están `aprobada`;
 //   R5 E tiene al menos una fila `no_visto`;
-//   R6 las filas `prueba` (E, A, T) están `aprobada`.
+//   R6 la fila `prueba` AGRUPADA de E (activo_id null) está `aprobada` (RN-29 juzga las operaciones agrupadas por
+//      estrategia, v1.2.7); las filas `prueba` por combinación solo dicen qué combinaciones se deciden (S1) e informan
+//      el PF por activo, no se juzgan solas.
 // El motivo de una descartada son las partes que fallan, en el orden R1…R6, unidas con « · ».
+
+import { puertaAbierta } from '../excepciones.ts'
 
 export interface FilaDecision {
   id: string
@@ -47,6 +52,9 @@ export interface ResultadoDecision {
 }
 
 export const MOTIVO_ACTIVA = 'criterios pre-registrados: diseño, robustez, no vistos y fuera de muestra aprobados'
+/** RN-44: activa por la puerta abierta; el diseño agrupado descartado queda dicho en el motivo. */
+export const MOTIVO_ACTIVA_PUERTA_ABIERTA =
+  'criterios pre-registrados: robustez, no vistos y fuera de muestra aprobados; diseño agrupado descartado, admitido por la puerta abierta pre-registrada (RN-44)'
 const SEPARADOR = ' · '
 
 const comparar = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
@@ -80,6 +88,7 @@ export function decidirCombinaciones(filas: readonly FilaDecision[], criterios: 
   const decisiones: DecisionCombinacion[] = []
   for (const { e, a, t } of claves.values()) {
     const partes: string[] = []
+    let porPuerta = false
 
     // R1
     const diseno = deCombinacion(e, a, t, 'diseno')
@@ -103,7 +112,10 @@ export function decidirCombinaciones(filas: readonly FilaDecision[], criterios: 
         if (pf(f) === pf(m) && f.metrics?.['veto_macro'] === true && m.metrics?.['veto_macro'] !== true) return f
         return m
       })
-      if (elegida.clasificacion !== 'aprobada') partes.push(`diseño agrupado: ${elegida.clasificacion ?? 'sin clasificación'}`)
+      if (elegida.clasificacion !== 'aprobada') {
+        if (puertaAbierta(criterios, e)) porPuerta = true
+        else partes.push(`diseño agrupado: ${elegida.clasificacion ?? 'sin clasificación'}`)
+      }
     }
 
     // R4
@@ -116,12 +128,13 @@ export function decidirCombinaciones(filas: readonly FilaDecision[], criterios: 
     if (de(e, 'no_visto').length === 0) partes.push('no vistos: sin corrida')
 
     // R6
-    const prueba = deCombinacion(e, a, t, 'prueba')
-    if (!prueba.every((f) => f.clasificacion === 'aprobada')) partes.push('fuera de muestra: descartada')
+    const pruebaAgrupada = de(e, 'prueba').filter((f) => f.activo_id === null)
+    if (pruebaAgrupada.length === 0) partes.push('fuera de muestra agrupado: sin corrida')
+    else if (!pruebaAgrupada.every((f) => f.clasificacion === 'aprobada')) partes.push('fuera de muestra agrupado: descartada')
 
     decisiones.push(
       partes.length === 0
-        ? { estrategia_id: e, activo_id: a, timeframe: t, decision: 'activa', motivo: MOTIVO_ACTIVA }
+        ? { estrategia_id: e, activo_id: a, timeframe: t, decision: 'activa', motivo: porPuerta ? MOTIVO_ACTIVA_PUERTA_ABIERTA : MOTIVO_ACTIVA }
         : { estrategia_id: e, activo_id: a, timeframe: t, decision: 'descartada', motivo: partes.join(SEPARADOR) },
     )
   }

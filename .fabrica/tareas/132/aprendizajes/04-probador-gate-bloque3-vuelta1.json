@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T05:12:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar en este repo · Comandos, tests y dependencias", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "Datos del entorno; pnpm install en la nube antes del gate", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "Estado y bloque 3/10 (RF-24)", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "job gate: pasos de gate.completo y gate.liviano", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

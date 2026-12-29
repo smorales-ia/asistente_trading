@@ -1,0 +1,93 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T00:00:00Z",
+  "paso": "auditoria-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA comunes · Candado · Carril · CE1–CE4", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-01 · RO-02 · marcas de bloque y requisitos", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-14 · §3.5 · §3.6 · §7.5 · RT-12", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "RF-14 (l.286) · §3.5 · §3.6 · §7.5 · RT-12", "util": "si" },
+      { "ruta": ".fabrica/plantillas/08-auditoria.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué bloques necesita cada uno en results/ (requisitos reales, no el orden de RN-26)?",
+        "donde_busco": ["docs/brain/reglas/corrida.md", "docs/brain/spec-mapa.md"],
+        "respuesta_hallada_en": "packages/backtest/src/matriz/correr.ts:132-136 (preparar) y orquestar.ts:62-71 (DEPENDEN_DE); corrida.md lo enuncia en prosa pero sin la tabla"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-01 cumplida: la subórden nueva no restaura, guarda ni borra marcas de bloque y no corre prueba; lo comprobé en el código, no solo en el test",
+      "firma": "tests/orden-sin-escrituras",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-01", "RF-14", "RN-26"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/orquestar.ts", "linea": 234, "extracto": "fixtures() llama firmaYDatos y paso(['correr','--bloque',b]) / paso(['fixtures']); no usa secuencia, bloquesYaCorridos ni guardarBloque" },
+        { "comando": "npx vitest run --reporter=verbose src/corrida/orquestar.test.ts src/corrida/workflow-fixtures.test.ts", "extracto": "12 casos «#134 · C1…C12» ✓ · Tests 47 passed (47)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test C3 de orquestar.test.ts (todas las llamadas GET; sin /corridas/ ni /rpc/)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "leccion",
+      "resumen": "Un test que llama console.warn y luego afirma sobre su propio espía cumple la letra del criterio pero no prueba nada: el criterio debería pedir el aviso del código, no del test",
+      "firma": "tests/aviso-tautologico",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/workflow-fixtures.test.ts", "linea": 152, "extracto": "console.warn('Falta copiar …'); expect(aviso).toHaveBeenCalledWith(expect.stringContaining('packages/backtest/ci/backtest-fixtures.yml'))" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "leccion",
+      "resumen": "brain:check devuelve 'sin errores' pero imprime un aviso [tamano] de .claude/agents/revisor-ux.md (61 líneas, máximo 60) heredado de dev; conviene recortarlo antes de que pase a error",
+      "firma": "brain/agente-sobre-tamano",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 134", "extracto": "CE3 OK · brain:check sin errores:   [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)" },
+        { "comando": "git diff --quiet origin/dev...HEAD -- .claude", "extracto": "sin cambios: el archivo viene así de dev" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm brain:check sin la línea [tamano]",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-04",
+      "tipo": "leccion",
+      "resumen": "Para auditar un orquestador que corre bloques con results/ vacío hay que leer los requisitos reales en matriz/correr.ts (preparar): corrida.md los enuncia en prosa y no basta para verificar el orden",
+      "firma": "brain/requisitos-de-bloques",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-01"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/matriz/correr.ts", "linea": 132, "extracto": "if (bloque === 'base' || bloque === 'gestion' || bloque === 'sesgo') return { ok: true, ctx: {} }; if (!hayBloque(results, 'gestion')) return falta('gestion') …" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/reglas/corrida.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,600 @@
+{
+  "name": "RD-notificar",
+  "id": "RDnotificar00001",
+  "active": false,
+  "nodes": [
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000001",
+      "name": "Webhook firmado",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "webhookId": "0a1f0f0f-0000-4000-8000-000000000001",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "prd/notificar",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000002",
+      "name": "Verificar firma",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto')\n// <rd-puro>\nconst PUSHOVER_URL = 'https://api.pushover.net/1/messages.json'\nconst PRIORIDADES = { normal: 0, alta: 1, emergency: 2 }\n\nfunction hmacHex(texto, secreto, crypto) {\n  return crypto.createHmac('sha256', secreto).update(texto).digest('hex')\n}\n\n/** ¿La firma es el HMAC-SHA256 hex del cuerpo crudo? Compara con `timingSafeEqual`; nunca lanza. */\nfunction verificarFirma({ cuerpo, firma, secreto, crypto }) {\n  try {\n    if (typeof cuerpo !== 'string' || typeof firma !== 'string' || firma === '') return false\n    if (typeof secreto !== 'string' || secreto === '') return false\n    const esperada = Buffer.from(hmacHex(cuerpo, secreto, crypto), 'utf8')\n    const recibida = Buffer.from(firma, 'utf8')\n    if (esperada.length !== recibida.length) return false\n    return crypto.timingSafeEqual(esperada, recibida)\n  } catch {\n    return false\n  }\n}\n\n/** `null` si la firma calza (sigue el flujo); si no, la respuesta 401 del webhook. */\nfunction respuestaFirma(entrada) {\n  return verificarFirma(entrada) ? null : { status: 401, cuerpo: { ok: false } }\n}\n\n/** Firma del callback de Pushover: HMAC-SHA256 hex del `id` de la notificación (spec RF-29 S7). */\nfunction firmarId(id, secreto, crypto) {\n  return hmacHex(String(id), secreto, crypto)\n}\n\nfunction cuerpoPushover({ id, prioridad, titulo, mensaje, urlBase, secreto, crypto }) {\n  const priority = PRIORIDADES[prioridad] ?? 0\n  const cuerpo = { title: titulo, message: mensaje, priority }\n  if (priority === 2) {\n    const base = String(urlBase).replace(/\\/+$/, '')\n    cuerpo.retry = 60\n    cuerpo.expire = 7200\n    cuerpo.callback =\n      `${base}/functions/v1/ingest-pushover?id=${encodeURIComponent(String(id))}` +\n      `&firma=${firmarId(id, secreto, crypto)}`\n  }\n  return cuerpo\n}\n\n/** Pedido completo a Pushover (con `token` y `user`): prioridad 0, 1 o 2; emergency con retry, expire y callback. */\nfunction armarPushover({ notificacion, asunto, texto, token, usuario, urlSupabase, secreto, crypto }) {\n  const cuerpo = cuerpoPushover({\n    id: notificacion.id,\n    prioridad: notificacion.prioridad,\n    titulo: asunto,\n    mensaje: texto,\n    urlBase: urlSupabase,\n    secreto,\n    crypto,\n  })\n  return { url: PUSHOVER_URL, cuerpo: { token, user: usuario, ...cuerpo } }\n}\n\n/**\n * Envío de una fila de `tomar_notificacion()`. En n8n el `token` y el `user` de Pushover y la clave de Resend los pone\n * la credencial del nodo HTTP (`RD-pushover`, `RD-resend`). Sin fila (ya enviada o fallida) o con un canal sin envío\n * (telegram, v2) devuelve `null` y no se manda nada (RNF-03).\n */\nfunction armarEnvio(fila, config, plantillas) {\n  if (fila === null || fila === undefined) return null\n  if (fila.canal === 'email') {\n    const m = plantillas.email(fila.tipo, fila.payload)\n    return {\n      canal: 'email',\n      notificacion_id: fila.id,\n      cuerpo: { from: config.de, to: [config.para], subject: m.asunto, html: m.html },\n    }\n  }\n  if (fila.canal === 'pushover') {\n    const m = plantillas.push(fila.tipo, fila.payload)\n    return {\n      canal: 'pushover',\n      notificacion_id: fila.id,\n      cuerpo: cuerpoPushover({\n        id: fila.id,\n        prioridad: fila.prioridad,\n        titulo: m.titulo,\n        mensaje: m.mensaje,\n        urlBase: config.urlBase,\n        secreto: config.secreto,\n        crypto: config.crypto,\n      }),\n    }\n  }\n  return null\n}\n\n/** Resultado del envío sin el cuerpo de la respuesta del servicio (RNF-06): `http_<código>` o `sin_respuesta`. */\nfunction resultadoEnvio(notificacionId, status, _cuerpo) {\n  if (typeof status !== 'number' || !Number.isFinite(status)) {\n    return { notificacion_id: notificacionId, ok: false, error: 'sin_respuesta' }\n  }\n  if (status >= 200 && status < 300) return { notificacion_id: notificacionId, ok: true, error: null }\n  return { notificacion_id: notificacionId, ok: false, error: `http_${status}` }\n}\n\n/** Argumentos de la RPC `marcar_notificacion(uuid, text, text)` de la base (spec RF-29 §3). */\nfunction argumentosMarca(resultado) {\n  return {\n    p_id: resultado.notificacion_id,\n    p_resultado: resultado.ok ? 'enviada' : 'fallida',\n    p_error: resultado.error,\n  }\n}\n// </rd-puro>\n\n// Cuerpo crudo del webhook (options.rawBody) y firma de la cabecera X-Radar-Signature (Spec §9.1).\nlet cuerpo = ''\ntry {\n  cuerpo = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8')\n} catch {\n  cuerpo = ''\n}\nconst cabeceras = $input.first().json.headers || {}\nconst rechazo = respuestaFirma({ cuerpo, firma: cabeceras['x-radar-signature'], secreto: $env.N8N_HMAC_SECRET, crypto })\nlet notificacionId = null\nif (rechazo === null) {\n  try {\n    notificacionId = JSON.parse(cuerpo).notificacion_id ?? null\n  } catch {\n    notificacionId = null\n  }\n}\nreturn [{ json: { valida: rechazo === null && typeof notificacionId === 'string', notificacion_id: notificacionId } }]"
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000003",
+      "name": "¿Firma válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0nd1c10-0000-4000-8000-000000000014",
+              "leftValue": "={{ $json.valida }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000004",
+      "name": "Responder 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000005",
+      "name": "Responder 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":true}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000006",
+      "name": "Jobs · inicio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/jobs_runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ job: 'RD-notificar', inicio: $now.toUTC().toISO() }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpCustomAuth": {
+          "name": "RD-supabase-service"
+        }
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000007",
+      "name": "Tomar notificación",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        0
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/rpc/tomar_notificacion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_id: $('Verificar firma').first().json.notificacion_id }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpCustomAuth": {
+          "name": "RD-supabase-service"
+        }
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000008",
+      "name": "Armar envío",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto')\n// <rd-puro>\nconst PUSHOVER_URL = 'https://api.pushover.net/1/messages.json'\nconst PRIORIDADES = { normal: 0, alta: 1, emergency: 2 }\n\nfunction hmacHex(texto, secreto, crypto) {\n  return crypto.createHmac('sha256', secreto).update(texto).digest('hex')\n}\n\n/** ¿La firma es el HMAC-SHA256 hex del cuerpo crudo? Compara con `timingSafeEqual`; nunca lanza. */\nfunction verificarFirma({ cuerpo, firma, secreto, crypto }) {\n  try {\n    if (typeof cuerpo !== 'string' || typeof firma !== 'string' || firma === '') return false\n    if (typeof secreto !== 'string' || secreto === '') return false\n    const esperada = Buffer.from(hmacHex(cuerpo, secreto, crypto), 'utf8')\n    const recibida = Buffer.from(firma, 'utf8')\n    if (esperada.length !== recibida.length) return false\n    return crypto.timingSafeEqual(esperada, recibida)\n  } catch {\n    return false\n  }\n}\n\n/** `null` si la firma calza (sigue el flujo); si no, la respuesta 401 del webhook. */\nfunction respuestaFirma(entrada) {\n  return verificarFirma(entrada) ? null : { status: 401, cuerpo: { ok: false } }\n}\n\n/** Firma del callback de Pushover: HMAC-SHA256 hex del `id` de la notificación (spec RF-29 S7). */\nfunction firmarId(id, secreto, crypto) {\n  return hmacHex(String(id), secreto, crypto)\n}\n\nfunction cuerpoPushover({ id, prioridad, titulo, mensaje, urlBase, secreto, crypto }) {\n  const priority = PRIORIDADES[prioridad] ?? 0\n  const cuerpo = { title: titulo, message: mensaje, priority }\n  if (priority === 2) {\n    const base = String(urlBase).replace(/\\/+$/, '')\n    cuerpo.retry = 60\n    cuerpo.expire = 7200\n    cuerpo.callback =\n      `${base}/functions/v1/ingest-pushover?id=${encodeURIComponent(String(id))}` +\n      `&firma=${firmarId(id, secreto, crypto)}`\n  }\n  return cuerpo\n}\n\n/** Pedido completo a Pushover (con `token` y `user`): prioridad 0, 1 o 2; emergency con retry, expire y callback. */\nfunction armarPushover({ notificacion, asunto, texto, token, usuario, urlSupabase, secreto, crypto }) {\n  const cuerpo = cuerpoPushover({\n    id: notificacion.id,\n    prioridad: notificacion.prioridad,\n    titulo: asunto,\n    mensaje: texto,\n    urlBase: urlSupabase,\n    secreto,\n    crypto,\n  })\n  return { url: PUSHOVER_URL, cuerpo: { token, user: usuario, ...cuerpo } }\n}\n\n/**\n * Envío de una fila de `tomar_notificacion()`. En n8n el `token` y el `user` de Pushover y la clave de Resend los pone\n * la credencial del nodo HTTP (`RD-pushover`, `RD-resend`). Sin fila (ya enviada o fallida) o con un canal sin envío\n * (telegram, v2) devuelve `null` y no se manda nada (RNF-03).\n */\nfunction armarEnvio(fila, config, plantillas) {\n  if (fila === null || fila === undefined) return null\n  if (fila.canal === 'email') {\n    const m = plantillas.email(fila.tipo, fila.payload)\n    return {\n      canal: 'email',\n      notificacion_id: fila.id,\n      cuerpo: { from: config.de, to: [config.para], subject: m.asunto, html: m.html },\n    }\n  }\n  if (fila.canal === 'pushover') {\n    const m = plantillas.push(fila.tipo, fila.payload)\n    return {\n      canal: 'pushover',\n      notificacion_id: fila.id,\n      cuerpo: cuerpoPushover({\n        id: fila.id,\n        prioridad: fila.prioridad,\n        titulo: m.titulo,\n        mensaje: m.mensaje,\n        urlBase: config.urlBase,\n        secreto: config.secreto,\n        crypto: config.crypto,\n      }),\n    }\n  }\n  return null\n}\n\n/** Resultado del envío sin el cuerpo de la respuesta del servicio (RNF-06): `http_<código>` o `sin_respuesta`. */\nfunction resultadoEnvio(notificacionId, status, _cuerpo) {\n  if (typeof status !== 'number' || !Number.isFinite(status)) {\n    return { notificacion_id: notificacionId, ok: false, error: 'sin_respuesta' }\n  }\n  if (status >= 200 && status < 300) return { notificacion_id: notificacionId, ok: true, error: null }\n  return { notificacion_id: notificacionId, ok: false, error: `http_${status}` }\n}\n\n/** Argumentos de la RPC `marcar_notificacion(uuid, text, text)` de la base (spec RF-29 §3). */\nfunction argumentosMarca(resultado) {\n  return {\n    p_id: resultado.notificacion_id,\n    p_resultado: resultado.ok ? 'enviada' : 'fallida',\n    p_error: resultado.error,\n  }\n}\n// </rd-puro>\n\n// <rd-plantillas> copia transpilada de scripts/n8n/plantillas.ts (RF-29); no se edita a mano\nconst MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];\nconst MESES_LARGOS = [\n    'enero',\n    'febrero',\n    'marzo',\n    'abril',\n    'mayo',\n    'junio',\n    'julio',\n    'agosto',\n    'septiembre',\n    'octubre',\n    'noviembre',\n    'diciembre',\n];\nconst esNumero = (v) => typeof v === 'number' && Number.isFinite(v);\nconst texto = (v) => (typeof v === 'string' && v !== '' ? v : null);\nfunction decimalesDe(n) {\n    const s = String(n);\n    if (s.includes('e-'))\n        return Number(s.split('e-')[1] ?? 0);\n    const punto = s.indexOf('.');\n    return punto === -1 ? 0 : s.length - punto - 1;\n}\nfunction numero(n, decimales) {\n    const [entero = '0', fraccion] = Math.abs(n).toFixed(decimales).split('.');\n    const agrupado = entero.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n    const cuerpo = fraccion === undefined ? agrupado : `${agrupado},${fraccion}`;\n    const cero = Number(Math.abs(n).toFixed(decimales)) === 0;\n    return n < 0 && !cero ? `-${cuerpo}` : cuerpo;\n}\nfunction conSigno(n, decimales) {\n    const s = numero(n, decimales);\n    return s.startsWith('-') ? s : `+${s}`;\n}\nfunction partesChile(iso) {\n    const fecha = new Date(iso);\n    if (Number.isNaN(fecha.getTime()))\n        return null;\n    const partes = new Intl.DateTimeFormat('en-US', {\n        timeZone: 'America/Santiago',\n        year: 'numeric',\n        month: 'numeric',\n        day: 'numeric',\n    }).formatToParts(fecha);\n    const valor = (tipo) => Number(partes.find((p) => p.type === tipo)?.value);\n    return { anio: valor('year'), mes: valor('month'), dia: valor('day') };\n}\nfunction diaMes(valor) {\n    const soloFecha = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(valor);\n    if (soloFecha)\n        return `${Number(soloFecha[3])} ${MESES[Number(soloFecha[2]) - 1] ?? ''}`.trim();\n    const p = partesChile(valor);\n    return p === null ? valor : `${p.dia} ${MESES[p.mes - 1] ?? ''}`;\n}\nfunction semanaIso(fecha) {\n    const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(fecha);\n    if (!m)\n        return null;\n    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));\n    const diaSemana = d.getUTCDay() === 0 ? 7 : d.getUTCDay();\n    d.setUTCDate(d.getUTCDate() + 4 - diaSemana);\n    const inicio = Date.UTC(d.getUTCFullYear(), 0, 1);\n    const n = Math.ceil(((d.getTime() - inicio) / 86_400_000 + 1) / 7);\n    return String(n).padStart(2, '0');\n}\nconst ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' };\nconst escapar = (s) => s.replace(/[&<>\"']/g, (c) => ESCAPES[c] ?? c);\nfunction mensaje(lineas) {\n    return { asunto: lineas[0] ?? '', texto: lineas.join('\\n'), html: lineas.map(escapar).join('<br>') };\n}\nfunction plantillaSenal({ senal, activo }) {\n    const d = Math.min(5, Math.max(1, ...[senal.entrada, senal.stop, senal.objetivo].map(decimalesDe)));\n    const orden = senal.lado === 'corto' ? 'sell-stop' : 'buy-stop';\n    const paso = esNumero(activo.paso) ? activo.paso : null;\n    const unidades = paso === null ? null : numero(senal.pasos * paso, decimalesDe(paso));\n    const unidad = texto(activo.unidad);\n    const tamano = unidades === null ? '' : ` (${unidad === null ? unidades : `${unidades} ${unidad}`})`;\n    const validaciones = Array.isArray(senal.validaciones) ? senal.validaciones : [];\n    const buenas = validaciones.filter((v) => v?.resultado === 'ok' || v?.resultado === 'no_aplica').length;\n    const marca = buenas === validaciones.length ? ' ✓' : '';\n    return mensaje([\n        `🟢 SEÑAL · ${activo.nombre.toUpperCase()} · ${senal.lado}`,\n        `Entrada ${numero(senal.entrada, d)} (${orden}) · Stop ${numero(senal.stop, d)} · Objetivo ${numero(senal.objetivo, d)}`,\n        `Tamaño ${numero(senal.pasos, decimalesDe(senal.pasos))} pasos${tamano} · riesgo ${numero(senal.riesgo_real_pct, 2)} % · Vence: próximo cierre`,\n        `Validaciones: ${buenas} de ${validaciones.length}${marca}`,\n    ]);\n}\nconst REGLAS = {\n    t15: '15 días sin tocar +1R',\n    t25: 'día 25',\n    ema50: 'cierre diario contra EMA50',\n    be: 'BE según la variante aprobada',\n    gap: 'stop con gap',\n};\nconst ACCIONES = {\n    cerrar: 'cerrar a mercado en tu ventana',\n    mover_stop_be: 'mover el stop a BE en tu ventana',\n};\nfunction plantillaCerrar({ activo, posicion, regla, accion, dias, evaluacion }) {\n    const tramos = [];\n    const flotante = evaluacion?.r_flotante;\n    if (esNumero(flotante))\n        tramos.push(`Flotante ${conSigno(flotante, 1)}R`);\n    const financiacion = evaluacion?.financiacion_r;\n    if (esNumero(financiacion))\n        tramos.push(`financiación ${numero(financiacion, 2)}R`);\n    tramos.push(`Acción: ${ACCIONES[accion] ?? `${accion} en tu ventana`}`);\n    return mensaje([\n        `🟠 CERRAR · ${activo.nombre.toUpperCase()} · día ${dias}`,\n        `Posición ${posicion.lado} del ${diaMes(posicion.abierta_en)} · Regla: ${REGLAS[regla] ?? regla}`,\n        tramos.join(' · '),\n    ]);\n}\nconst REVISA = 'Revisa el dashboard del radar';\nfunction plantillaSistema({ payload, datos }) {\n    const motivo = texto(payload['motivo']) ?? texto(payload['problema']) ?? 'otro';\n    const sujeto = texto(payload['symbol']) ?? texto(payload['sujeto']);\n    const de = sujeto === null ? '' : ` ${sujeto}`;\n    let lineas;\n    if (motivo === 'sin_latido') {\n        lineas = [\n            `🔴 SISTEMA · sin latido${de}`,\n            'La alerta de TradingView no llegó al cierre · Posibles causas: alerta expirada o pausada',\n        ];\n    }\n    else if (motivo === 'notificacion_fallida') {\n        const tipo = texto(payload['tipo_original']) ?? sujeto;\n        lineas = [\n            '🔴 SISTEMA · aviso no enviado',\n            `El aviso${tipo === null ? '' : ` ${tipo}`} no salió después de 3 intentos · ${REVISA}`,\n        ];\n    }\n    else if (motivo === 'job_sin_ok') {\n        lineas = [`🔴 SISTEMA · sin ok${de}`, `El trabajo${de} no terminó bien hoy · ${REVISA}`];\n    }\n    else if (motivo === 'alerta_por_expirar') {\n        lineas = [\n            `🔴 SISTEMA · alerta por expirar${de}`,\n            `La alerta${de} de TradingView vence en menos de 7 días · Renuévala en TradingView`,\n        ];\n    }\n    else {\n        lineas = [\n            `🔴 SISTEMA · ${texto(payload['asunto']) ?? `aviso del sistema${de}`}`,\n            texto(payload['detalle']) ?? REVISA,\n        ];\n    }\n    const abiertas = datos?.['posiciones_abiertas'];\n    if (esNumero(abiertas))\n        lineas.push(`Posiciones abiertas: ${abiertas} (stop en el broker ✓)`);\n    return mensaje(lineas);\n}\nfunction plantillaSemana(payload) {\n    const lunes = texto(payload['lunes']);\n    const semana = texto(payload['semana']);\n    const nn = (lunes === null ? null : semanaIso(lunes)) ?? (semana === null ? null : semanaIso(semana) ?? semana) ?? '—';\n    const escalon = payload['escalon_riesgo_pct'];\n    const drawdown = payload['drawdown_pct'];\n    const eventos = Array.isArray(payload['eventos']) ? payload['eventos'] : [];\n    const alertas = Array.isArray(payload['alertas_por_expirar']) ? payload['alertas_por_expirar'] : [];\n    const abiertas = payload['posiciones_abiertas'];\n    const lineas = [\n        `RADAR · Semana ${nn}`,\n        `Escalón de riesgo ${esNumero(escalon) ? `${numero(escalon, 2)} %` : 'sin dato'} · drawdown ${esNumero(drawdown) ? `${numero(drawdown, 1)} %` : 'sin dato'}`,\n        `Eventos de los próximos 8 días: ${eventos.length}`,\n    ];\n    for (const e of eventos) {\n        const fecha = texto(e['fecha_utc']);\n        lineas.push([fecha === null ? null : diaMes(fecha), texto(e['pais']), texto(e['evento'])].filter((x) => x !== null).join(' · '));\n    }\n    lineas.push(`Posiciones abiertas: ${esNumero(abiertas) ? abiertas : 0}`);\n    lineas.push(`Alertas de TradingView por expirar: ${alertas.length}`);\n    for (const a of alertas) {\n        if (typeof a === 'string') {\n            lineas.push(a);\n            continue;\n        }\n        const alerta = (a ?? {});\n        const vence = texto(alerta['vence_el']);\n        const nombre = texto(alerta['alert_name']) ?? 'alerta';\n        lineas.push(vence === null ? nombre : `${nombre} · vence el ${diaMes(vence)}`);\n    }\n    return mensaje(lineas);\n}\nfunction plantillaInforme(payload) {\n    const mes = /^(\\d{4})-(\\d{2})$/.exec(texto(payload['mes']) ?? '');\n    const titulo = mes ? `${MESES_LARGOS[Number(mes[2]) - 1] ?? ''} ${mes[1]}` : String(payload['mes'] ?? '');\n    const narrativa = texto(payload['narrativa']);\n    const cuerpo = narrativa === null\n        ? ['La narrativa de este mes no está disponible · Las métricas están en el dashboard del radar']\n        : narrativa.split('\\n');\n    return mensaje([`RADAR · Informe mensual · ${titulo}`, ...cuerpo]);\n}\nfunction renderizar(n) {\n    const payload = n.payload ?? {};\n    const datos = n.datos ?? {};\n    switch (n.tipo) {\n        case 'senal': {\n            const activo = datos['activo'];\n            return plantillaSenal({\n                senal: datos['senal'],\n                activo: { nombre: activo.nombre, paso: activo.paso ?? null, unidad: activo.unidad ?? null },\n            });\n        }\n        case 'cerrar':\n            return plantillaCerrar({\n                activo: datos['activo'],\n                posicion: datos['posicion'],\n                regla: String(payload['regla'] ?? ''),\n                accion: String(payload['accion'] ?? ''),\n                dias: Number(payload['dias']),\n                evaluacion: (datos['evaluacion'] ?? null),\n            });\n        case 'sistema':\n            return plantillaSistema({ payload, datos });\n        case 'semana':\n            return plantillaSemana(payload);\n        case 'informe':\n            return plantillaInforme(payload);\n        default:\n            throw new Error(`tipo de notificación desconocido: ${n.tipo}`);\n    }\n}\n// </rd-plantillas>\n\n// Fila de tomar_notificacion() (null si ya no está pendiente: no se envía, RNF-03) y adaptador de las plantillas.\nconst tomada = $('Tomar notificación').first().json\nconst fila = tomada && typeof tomada.id === 'string' ? tomada : null\nconst plantillas = {\n  email: (tipo, payload) => renderizar({ ...fila, tipo, payload }),\n  push: (tipo, payload) => {\n    const lineas = renderizar({ ...fila, tipo, payload }).texto.split('\\n')\n    return { titulo: lineas[0], mensaje: lineas.slice(1).join('\\n') || lineas[0] }\n  },\n}\nconst config = {\n  de: $env.RADAR_EMAIL_DE,\n  para: $env.RADAR_EMAIL_PARA,\n  urlBase: $env.SUPABASE_URL,\n  secreto: $env.N8N_HMAC_SECRET,\n  crypto,\n}\nconst notificacionId = fila ? fila.id : $('Verificar firma').first().json.notificacion_id\nreturn [{ json: { envio: armarEnvio(fila, config, plantillas), notificacion_id: notificacionId } }]"
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000009",
+      "name": "¿Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0nd1c10-0000-4000-8000-000000000007",
+              "leftValue": "={{ $json.envio ? $json.envio.canal : 'ninguno' }}",
+              "rightValue": "email",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000010",
+      "name": "¿Pushover?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0nd1c10-0000-4000-8000-000000000010",
+              "leftValue": "={{ $json.envio ? $json.envio.canal : 'ninguno' }}",
+              "rightValue": "pushover",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000011",
+      "name": "Enviar por Resend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.envio.cuerpo) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "RD-resend"
+        }
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000012",
+      "name": "Enviar por Pushover",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.pushover.net/1/messages.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.envio.cuerpo) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpCustomAuth": {
+          "name": "RD-pushover"
+        }
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000013",
+      "name": "Resultado del envío",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// <rd-puro>\nconst PUSHOVER_URL = 'https://api.pushover.net/1/messages.json'\nconst PRIORIDADES = { normal: 0, alta: 1, emergency: 2 }\n\nfunction hmacHex(texto, secreto, crypto) {\n  return crypto.createHmac('sha256', secreto).update(texto).digest('hex')\n}\n\n/** ¿La firma es el HMAC-SHA256 hex del cuerpo crudo? Compara con `timingSafeEqual`; nunca lanza. */\nfunction verificarFirma({ cuerpo, firma, secreto, crypto }) {\n  try {\n    if (typeof cuerpo !== 'string' || typeof firma !== 'string' || firma === '') return false\n    if (typeof secreto !== 'string' || secreto === '') return false\n    const esperada = Buffer.from(hmacHex(cuerpo, secreto, crypto), 'utf8')\n    const recibida = Buffer.from(firma, 'utf8')\n    if (esperada.length !== recibida.length) return false\n    return crypto.timingSafeEqual(esperada, recibida)\n  } catch {\n    return false\n  }\n}\n\n/** `null` si la firma calza (sigue el flujo); si no, la respuesta 401 del webhook. */\nfunction respuestaFirma(entrada) {\n  return verificarFirma(entrada) ? null : { status: 401, cuerpo: { ok: false } }\n}\n\n/** Firma del callback de Pushover: HMAC-SHA256 hex del `id` de la notificación (spec RF-29 S7). */\nfunction firmarId(id, secreto, crypto) {\n  return hmacHex(String(id), secreto, crypto)\n}\n\nfunction cuerpoPushover({ id, prioridad, titulo, mensaje, urlBase, secreto, crypto }) {\n  const priority = PRIORIDADES[prioridad] ?? 0\n  const cuerpo = { title: titulo, message: mensaje, priority }\n  if (priority === 2) {\n    const base = String(urlBase).replace(/\\/+$/, '')\n    cuerpo.retry = 60\n    cuerpo.expire = 7200\n    cuerpo.callback =\n      `${base}/functions/v1/ingest-pushover?id=${encodeURIComponent(String(id))}` +\n      `&firma=${firmarId(id, secreto, crypto)}`\n  }\n  return cuerpo\n}\n\n/** Pedido completo a Pushover (con `token` y `user`): prioridad 0, 1 o 2; emergency con retry, expire y callback. */\nfunction armarPushover({ notificacion, asunto, texto, token, usuario, urlSupabase, secreto, crypto }) {\n  const cuerpo = cuerpoPushover({\n    id: notificacion.id,\n    prioridad: notificacion.prioridad,\n    titulo: asunto,\n    mensaje: texto,\n    urlBase: urlSupabase,\n    secreto,\n    crypto,\n  })\n  return { url: PUSHOVER_URL, cuerpo: { token, user: usuario, ...cuerpo } }\n}\n\n/**\n * Envío de una fila de `tomar_notificacion()`. En n8n el `token` y el `user` de Pushover y la clave de Resend los pone\n * la credencial del nodo HTTP (`RD-pushover`, `RD-resend`). Sin fila (ya enviada o fallida) o con un canal sin envío\n * (telegram, v2) devuelve `null` y no se manda nada (RNF-03).\n */\nfunction armarEnvio(fila, config, plantillas) {\n  if (fila === null || fila === undefined) return null\n  if (fila.canal === 'email') {\n    const m = plantillas.email(fila.tipo, fila.payload)\n    return {\n      canal: 'email',\n      notificacion_id: fila.id,\n      cuerpo: { from: config.de, to: [config.para], subject: m.asunto, html: m.html },\n    }\n  }\n  if (fila.canal === 'pushover') {\n    const m = plantillas.push(fila.tipo, fila.payload)\n    return {\n      canal: 'pushover',\n      notificacion_id: fila.id,\n      cuerpo: cuerpoPushover({\n        id: fila.id,\n        prioridad: fila.prioridad,\n        titulo: m.titulo,\n        mensaje: m.mensaje,\n        urlBase: config.urlBase,\n        secreto: config.secreto,\n        crypto: config.crypto,\n      }),\n    }\n  }\n  return null\n}\n\n/** Resultado del envío sin el cuerpo de la respuesta del servicio (RNF-06): `http_<código>` o `sin_respuesta`. */\nfunction resultadoEnvio(notificacionId, status, _cuerpo) {\n  if (typeof status !== 'number' || !Number.isFinite(status)) {\n    return { notificacion_id: notificacionId, ok: false, error: 'sin_respuesta' }\n  }\n  if (status >= 200 && status < 300) return { notificacion_id: notificacionId, ok: true, error: null }\n  return { notificacion_id: notificacionId, ok: false, error: `http_${status}` }\n}\n\n/** Argumentos de la RPC `marcar_notificacion(uuid, text, text)` de la base (spec RF-29 §3). */\nfunction argumentosMarca(resultado) {\n  return {\n    p_id: resultado.notificacion_id,\n    p_resultado: resultado.ok ? 'enviada' : 'fallida',\n    p_error: resultado.error,\n  }\n}\n// </rd-puro>\n\n// Solo el código HTTP: el cuerpo de la respuesta del servicio no se guarda (RNF-06).\nconst respuesta = $input.first().json || {}\nconst resultado = resultadoEnvio($('Armar envío').first().json.notificacion_id, respuesta.statusCode, respuesta.body)\nreturn [{ json: { resultado, marca: argumentosMarca(resultado) } }]"
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000014",
+      "name": "Marcar notificación",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/rpc/marcar_notificacion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.marca) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpCustomAuth": {
+          "name": "RD-supabase-service"
+        }
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000015",
+      "name": "Jobs · fin",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3600,
+        0
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/jobs_runs?id=eq.{{ $('Jobs · inicio').first().json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fin: $now.toUTC().toISO(), estado: $('Resultado del envío').first().json.resultado.ok ? 'ok' : 'error', detalle: { notificacion_id: $('Resultado del envío').first().json.resultado.notificacion_id, error: $('Resultado del envío').first().json.resultado.error } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpCustomAuth": {
+          "name": "RD-supabase-service"
+        }
+      }
+    },
+    {
+      "id": "0a1f0001-0000-4000-8000-000000000016",
+      "name": "Jobs · fin sin envío",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        0
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/jobs_runs?id=eq.{{ $('Jobs · inicio').first().json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fin: $now.toUTC().toISO(), estado: 'omitido', detalle: { notificacion_id: $('Armar envío').first().json.notificacion_id, motivo: 'sin_fila_pendiente' } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpCustomAuth": {
+          "name": "RD-supabase-service"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook firmado": {
+      "main": [
+        [
+          {
+            "node": "Verificar firma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar firma": {
+      "main": [
+        [
+          {
+            "node": "¿Firma válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Firma válida?": {
+      "main": [
+        [
+          {
+            "node": "Responder 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder 200": {
+      "main": [
+        [
+          {
+            "node": "Jobs · inicio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobs · inicio": {
+      "main": [
+        [
+          {
+            "node": "Tomar notificación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tomar notificación": {
+      "main": [
+        [
+          {
+            "node": "Armar envío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar envío": {
+      "main": [
+        [
+          {
+            "node": "¿Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Email?": {
+      "main": [
+        [
+          {
+            "node": "Enviar por Resend",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Pushover?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pushover?": {
+      "main": [
+        [
+          {
+            "node": "Enviar por Pushover",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Jobs · fin sin envío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar por Resend": {
+      "main": [
+        [
+          {
+            "node": "Resultado del envío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar por Pushover": {
+      "main": [
+        [
+          {
+            "node": "Resultado del envío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado del envío": {
+      "main": [
+        [
+          {
+            "node": "Marcar notificación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar notificación": {
+      "main": [
+        [
+          {
+            "node": "Jobs · fin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Santiago",
+    "errorWorkflow": "RDerror000000001"
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T23:59:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Bloques y Dudas", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.2 Flujo D, §4.3 RF-24, §5.6 RN-32, §6.3, §6.4, §7.2, §7.5, §8.3", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/gestion.ts", "seccion": "gestionarPosicion, DIA_SIN_1R, DIA_MAX, orden de reglas", "util": "si" },
+      { "ruta": "packages/radar-core/src/estrategias/e5.ts", "seccion": "nivel = v.high + offset", "util": "si" },
+      { "ruta": "supabase/migrations/0002_backtest.sql", "seccion": "activos.horario_mercado", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "seccion": "numeración correlativa (línea 42)", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "seccion": "pnpm -r run test", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "seccion": "NO y S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-22.md", "seccion": "patrón Vault + pg_net, S1, S4", "util": "si" },
+      { "ruta": ".github/workflows/supabase-deploy.yml", "seccion": "functions deploy --yes", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿De dónde saca el guardián los precios diarios (cierre, EMA50, máximo y mínimo) de una posición abierta?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md §4.2, §6.3, §7.2", "docs/brain/supabase.md"],
+        "respuesta_hallada_en": "No está escrito; se infiere del JSON del Pine (RF-30) guardado en eventos_webhook (S2 de la spec)"
+      },
+      {
+        "pregunta": "¿Qué formato tiene activos.horario_mercado y quién lo llena?",
+        "donde_busco": ["Spec §6.2", "packages/backtest/config/instruments.yaml", "packages/backtest/src/subir.ts", "supabase/seed.sql"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-32 pide «stop ejecutado con gap → recalcular R real», pero el Pine no manda open y no hay API del broker: el guardián no puede detectarlo.",
+      "firma": "spec/rn-32-gap-sin-open",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 628, "extracto": "stop ejecutado con gap → recalcular R real y registrar slippage" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 369, "extracto": "v, s, sym, t, c, ema20, ema50, ema200, rsi14, atr14, hi, lo, k" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-32", "RF-24", "RF-26", "RF-30"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "activos.horario_mercado (lo exige RF-24) no tiene formato en la Spec y nadie lo llena: ni instruments.yaml ni subir.ts lo nombran.",
+      "firma": "spec/horario-mercado-sin-formato",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 363, "extracto": "con mercado cerrado no corre (`activos.horario_mercado`)" },
+        { "ruta": "supabase/migrations/0002_backtest.sql", "linea": 32, "extracto": "horario_mercado jsonb," }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El BE de RN-09 (entrada + costos + swap) no se puede calcular en vivo: activos no trae clase ni el costo con su unidad. Tampoco hay regla para trailing en vivo.",
+      "firma": "spec/be-en-vivo-sin-costos",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 421, "extracto": "BE = entrada + costos ida y vuelta + swap acumulado, nunca el precio exacto" },
+        { "ruta": "packages/backtest/config/instruments.yaml", "linea": 58, "extracto": "costo_por_operacion: {valor: 0.5, unidad: usd}" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-09", "RN-32"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El Flujo D dice que «Mantengo» exige motivo y cuenta como desviación (máximo una al mes), pero ninguna RF de §4.3 lo construye.",
+      "firma": "spec/mantengo-sin-rf",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 352, "extracto": "«Mantengo» exige motivo y cuenta como desviación (máximo una al mes)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RF-33"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "dato_brain_falso",
+      "resumen": "gestion.ts aplica la salida por EMA50 a toda estrategia que no sea E3 (incluye E4); RN-11 y RN-32 la listan solo para E1, E2 y E5.",
+      "firma": "spec/gestion-ema50-e4",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/gestion.ts", "linea": 102, "extracto": "if (e.estrategia !== 'E3' && ema !== null" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 423, "extracto": "Cierre diario contra la EMA50 → cerrar (E1, E2 y E5; no en E3)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-11", "RN-32"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El gate del producto (gate-paso.mjs) corre `pnpm -r run test` y `deno check` solo de radar-core: los tests de supabase/functions/** no entran al gate sin un cambio.",
+      "firma": "tests/edge-functions-fuera-del-gate",
+      "evidencia": [
+        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 49, "extracto": "{ comando: ['pnpm', '-r', '--if-present', 'run', paso] }" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-39"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "regla_aplicada",
+      "resumen": "Leer las specs hermanas antes de numerar evitó elegir una migración fuera de la secuencia: supabase-validar.mjs exige números correlativos.",
+      "firma": "factory/numeracion-migraciones-en-tanda",
+      "evidencia": [
+        { "ruta": "scripts/producto/supabase-validar.mjs", "linea": 42, "extracto": "numeración no correlativa: se esperaba" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "fuga": false
+    }
+  ]
+}

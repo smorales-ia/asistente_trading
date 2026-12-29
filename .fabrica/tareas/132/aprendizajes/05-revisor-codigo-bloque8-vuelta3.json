@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T09:40:00Z",
+  "paso": "revision",
+  "issue": 132,
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una Server Action llamada desde useActionState sin try/catch en el cliente deja un fallo de red sin mensaje canónico",
+      "causa_raiz": "El try/catch de la Server Action corre en el servidor; el rechazo del transporte solo se ve en el cliente y no hay error.tsx",
+      "solucion": "Envolver la acción en el cliente y devolver el estado de error canónico",
+      "firma": "ui/server-action-sin-catch-en-cliente",
+      "alcance": "plataforma:nextjs",
+      "evidencia": [{ "ruta": "apps/dashboard/components/radar/formulario-parametros.tsx", "linea": 134 }],
+      "destino_sugerido": "regla_nueva",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

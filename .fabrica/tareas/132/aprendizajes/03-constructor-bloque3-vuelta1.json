@@ -1,0 +1,110 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T05:10:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Contratos que fijan los tests", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/gestion.ts", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.ts", "util": "si" },
+      { "ruta": "supabase/functions/detectar/index.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0015_radar_lanzar_detectar.sql", "util": "si" },
+      { "ruta": "supabase/tests/0015_radar_lanzar_detectar.test.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "seccion": "tablas y permisos", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "seccion": "decidir", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el guardián reutiliza DIA_MAX, DIA_SIN_1R y el orden de gestionarPosicion, y compararSecreto de ingest para la 401, en vez de copiar números o escribir otra comparación.",
+      "firma": "metodo/reutilizar-radar-core",
+      "reglas_relacionadas": ["ADR-002", "RF-24", "RNF-02"],
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/guardian.ts", "extracto": "import { DIA_MAX, DIA_SIN_1R, type VarianteGestion } from './gestion.ts'" },
+        { "comando": "grep -nE \"Date\\.now|new Date\\(|Math\\.random|\\b(15|25)\\b\" packages/radar-core/src/motor/guardian.ts", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un grep de criterio que busca números «comentarios incluidos» atrapa también la prosa del comentario de cabecera: «día 25» en un comentario rompió C8 hasta nombrar la constante.",
+      "sintoma": "El grep de C8 devolvió la línea 3 del comentario con «día 25 → día sin +1R».",
+      "causa_raiz": "El criterio mide el archivo entero, no solo el código.",
+      "solucion": "Nombrar las constantes (`DIA_MAX`, `DIA_SIN_1R`) también en los comentarios.",
+      "prevencion": "Correr el grep del criterio sobre el archivo terminado, antes de cerrar.",
+      "firma": "criterio/grep-incluye-comentarios",
+      "evidencia": [
+        { "comando": "grep -nE \"…\\b(15|25)\\b\" packages/radar-core/src/motor/guardian.ts", "extracto": "3:// `gestionarPosicion` del backtest (día 25 → día sin +1R → EMA50 → BE)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Sin Docker, un pgTAP entero se puede medir en el Postgres 16 del sistema (pg_ctlcluster) con stubs de Vault, pg_net, pg_cron, las tablas y las funciones de pgTAP (plan, ok, is, has_function, throws_ok) pasados por stdin.",
+      "sintoma": "C14–C19 quedaban NO VERIFICABLE en la nube.",
+      "causa_raiz": "El Postgres 16 de la sesión no trae pgtap, pg_net, pg_cron ni supabase_vault; initdb en el scratchpad no sirve porque el usuario postgres no entra a una carpeta 700 de root, y un chmod de la carpeta padre lo frena el candado.",
+      "solucion": "pg_ctlcluster 16 main start, createdb desechable, stubs + migración sin `create extension` + el .test.sql por stdin a `su postgres -c psql`; dropdb y pg_ctlcluster stop al terminar.",
+      "prevencion": "Usar el clúster del sistema y stdin, no un initdb en el scratchpad; informar como humo, no como pgTAP verde.",
+      "firma": "nube/humo-pgtap-stub",
+      "evidencia": [
+        { "comando": "psql -d guardian_humo (stubs + 0016 + 0016_radar_guardian.test.sql)", "extracto": "1..49 … 49 líneas «ok - C1x · …», ninguna «not ok»" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RNF-04: ni jobs_runs.detalle, ni la respuesta 401/500, ni la migración llevan el texto de un error, la clave o una URL; Vault da URL y clave en tiempo de ejecución.",
+      "firma": "secretos/no-copiar-mensaje-de-error",
+      "reglas_relacionadas": ["RF-24", "RNF-04"],
+      "evidencia": [
+        { "comando": "grep -cE \"https?://|…|host\\.docker\\.internal\" supabase/migrations/0016_radar_guardian.sql", "extracto": "0" },
+        { "comando": "pnpm exec vitest run supabase/functions/guardian/guardian.test.ts", "extracto": "Tests 8 passed (8)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: todos los archivos del repo con Write/Edit; los stubs de SQL viven en el scratchpad y la migración se filtró por tubería, sin tocar el archivo.",
+      "firma": "candado/escribir-con-write-edit",
+      "reglas_relacionadas": ["FA-135", "FA-141"],
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "solo los 6 archivos de §4 y la carpeta de la tarea" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T03:25:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "En Postgres, `x <= 0` no rechaza un numeric NaN ni Infinity: una RPC que recibe números debe exigir que sean finitos.",
+      "solucion": "`not (x > 0 and x < 'Infinity'::numeric)` y un caso 'NaN' en el pgTAP de la RPC.",
+      "firma": "tests/numeric-nan-en-rpc",
+      "alcance": "plataforma:supabase",
+      "evidencia": [ { "ruta": "supabase/migrations/0014_radar_cerrar_posicion.sql", "linea": 57 } ],
+      "destino_sugerido": "regla_nueva",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pgTAP: throws_ok de cada RPC con parámetros numeric usando 'NaN'.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una regla de riesgo leída de un jsonb con coalesce a vacío queda apagada si falta la clave; debe dar error.",
+      "firma": "spec/parametros-jsonb-falla-en-abierto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-04", "RF-25"],
+      "evidencia": [ { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "linea": 41 } ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pgTAP con fila vigente de parametros sin `portafolio`: decidir_senal debe fallar.",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "nombre": "vencer-senales",
+    "fuente": ["vencer_senales"],
+    "job": "vencer_senales",
+    "cron": "*/15 * * * *",
+    "tz": "UTC",
+    "gracia_min": 10,
+    "variable": "HEALTHCHECKS_PING_VENCER_SENALES",
+    "vault": "healthchecks_vencer_senales"
+  },
+  {
+    "nombre": "guardian",
+    "fuente": ["lanzar_guardian_2110_utc", "lanzar_guardian_2210_utc"],
+    "job": "guardian",
+    "cron": "10 17 * * 1-5",
+    "tz": "America/New_York",
+    "gracia_min": 30,
+    "variable": "HEALTHCHECKS_PING_GUARDIAN",
+    "vault": "healthchecks_guardian"
+  },
+  {
+    "nombre": "refrescar-metricas",
+    "fuente": ["refrescar_metricas"],
+    "job": "refrescar_metricas",
+    "cron": "0 6 1 * *",
+    "tz": "UTC",
+    "gracia_min": 60,
+    "variable": "HEALTHCHECKS_PING_REFRESCAR_METRICAS",
+    "vault": "healthchecks_refrescar_metricas"
+  },
+  {
+    "nombre": "rd-watchdog",
+    "fuente": ["RD-watchdog"],
+    "job": null,
+    "cron": "*/15 19-21 * * 1-5",
+    "tz": "America/Santiago",
+    "gracia_min": 10,
+    "variable": "HEALTHCHECKS_PING_RD_WATCHDOG",
+    "vault": null
+  },
+  {
+    "nombre": "rd-semana",
+    "fuente": ["RD-semana"],
+    "job": null,
+    "cron": "30 19 * * 0",
+    "tz": "America/Santiago",
+    "gracia_min": 60,
+    "variable": "HEALTHCHECKS_PING_RD_SEMANA",
+    "vault": null
+  },
+  {
+    "nombre": "rd-informe",
+    "fuente": ["RD-informe"],
+    "job": null,
+    "cron": "0 7 1 * *",
+    "tz": "America/Santiago",
+    "gracia_min": 1500,
+    "variable": "HEALTHCHECKS_PING_RD_INFORME",
+    "vault": null
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T00:08:22Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-131 · comandos", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "datos del entorno y comandos", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "carril, escala y contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar y Comandos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

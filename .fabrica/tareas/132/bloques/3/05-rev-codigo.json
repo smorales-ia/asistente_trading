@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "supabase/functions/guardian/index.ts",
+      "linea": 8,
+      "detalle": "El cliente PostgREST (BASE, CLAVE, cabeceras() y pedir()) es copia casi literal del de supabase/functions/detectar/index.ts:9-50 (bloque 2): ya son dos fuentes de la autenticación y del manejo de errores contra PostgREST (FA-05). Tabla de severidad: duplicar algo que existe = media. No hay arreglo dentro de la tabla §4 de la spec: detectar/index.ts no se puede importar (ejecuta Deno.serve) y el módulo compartido sería un archivo fuera de la lista.",
+      "sugerencia": "No crear supabase/functions/_shared en este bloque. Anotarlo como pendiente para INT-1 (mover cabeceras() y pedir() a supabase/functions/_shared/postgrest.ts y usarlo desde detectar y guardian) y que el aprobador lo descarte aquí con la razón «fuera de la tabla de archivos de RF-24»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/guardian/guardian.ts",
+      "linea": 49,
+      "detalle": "ResultadoGuardian nombra dos tipos distintos: el de radar-core (regla, accion, dias…, motor/guardian.ts:35) y este ({ estado, resumen }). Además Fila (línea 17) y num (línea 62) repiten los de detectar/procesar.ts.",
+      "sugerencia": "Renombrar este a ResultadoCorrida. Opcional: `import type { Fila } from '../detectar/procesar.ts'`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/guardian/guardian.ts",
+      "linea": 163,
+      "detalle": "Una posición que falla solo suma en `errores`: jobs_runs no dice cuál quedó sin evaluar, y esa posición no recibe aviso de cierre ese día.",
+      "sugerencia": "Juntar los id que fallan y, solo si errores > 0, agregarlos al detalle (p. ej. `posiciones_con_error: [id]`), sin el texto del error. Con errores = 0 el detalle queda igual (C9)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/motor/guardian.ts",
+      "linea": 72,
+      "detalle": "Los días se cuentan desde la primera vela recibida (spec S3), no desde abierta_en. Si se pierde la alerta de las primeras velas (o llegan sin ema50 y la RPC las filtra), t15 y t25 se atrasan sin aviso, y RN-10 dice «desde el llenado». El código cumple la spec.",
+      "sugerencia": "Sin cambio en este bloque. Anotar para INT-1: comparar la fecha de velas[0] con abierta_en y dejarlo en jobs_runs si hay más de un día de mercado de diferencia, o decidir en la spec que los días salgan de abierta_en."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/motor/guardian.ts",
+      "linea": 84,
+      "detalle": "Con be_1r o be_1_5r el aviso `be` se repite cada día aunque Sergio ya haya movido el stop en el broker: ninguna RF trae cómo actualizar posiciones.stop_actual (mover_stop() está en el NO de la spec). El código cumple C5; el hueco es de la Spec.",
+      "sugerencia": "Sin cambio en este bloque. Sumarlo a los pendientes del PR para Sergio junto al de «Mantengo» (spec RF-24 §8)."
+    }
+  ]
+}

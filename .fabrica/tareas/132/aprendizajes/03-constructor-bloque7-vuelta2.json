@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T07:52:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "packages/radar-core/src/redactor/explicacion.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0019_radar_redactar.sql", "seccion": "prompts · versión 1", "util": "si" },
+      { "ruta": "supabase/functions/redactar/redactar.test.ts", "seccion": "C17", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: antes de editar una migración se midió que no estaba en la rama de integración (`git ls-tree origin/dev supabase/migrations/` termina en 0011); por eso se editó 0019 en vez de crear una versión 2 del prompt.",
+      "firma": "metodo/migracion-editable-solo-fuera-de-dev",
+      "reglas_relacionadas": ["FA-48"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "La migración no está en `origin/dev` (ahí la última es `0011`)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Una validación de «cifra en el input» no debe incluir códigos de dominio (como direccion = 1 o -1) entre los valores contra los que compara: un 1 inventado pasa siempre. Solo valen los números que la salida puede citar.",
+      "firma": "codigo/validador-cifras-excluye-codigos",
+      "reglas_relacionadas": ["RN-40", "RF-27"],
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/redactor/explicacion.ts", "extracto": "const { direccion: _codigo, ...citables } = entrada" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El hash sembrado en la migración se recalculó con el mismo `canonicalHash` de radar-core que usa el test C17 (node --experimental-strip-types), nunca a mano; y el `deno.lock` que vuelve a generar `pnpm deno:check` se borró antes de cerrar.",
+      "firma": "comandos/hash-con-la-funcion-del-test",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "ruta": "supabase/migrations/0019_radar_redactar.sql", "extracto": "'710597f9c43ae76b3c74de33876fcfef9c8b25dec69edda0ab82a0d867d63c27'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

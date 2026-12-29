@@ -1,0 +1,122 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T12:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Requisitos, Archivos probables, Riesgo", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-39, §12", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.3 (355-379), §4.5, §12.1-§12.4 (974-1026)", "util": "si" },
+      { "ruta": ".github/workflows/supabase-deploy.yml", "util": "si" },
+      { "ruta": ".github/workflows/supabase-test.yml", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "on: pull_request", "util": "si" },
+      { "ruta": ".claude/hooks/llave.mjs", "seccion": "NUCLEO y RUTAS_ABIERTAS", "util": "si" },
+      { "ruta": "scripts/producto/test-hooks.mjs", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "Cómo llega una migración", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-21.md", "seccion": "§2 premisa, §3 SÍ gate, S9", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-27.md", "seccion": "§3 NO", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué opciones acepta `supabase db lint` en la CLI 3.2.0 fijada en package.json?",
+        "donde_busco": ["package.json", "docs/brain/supabase.md", ".github/workflows/supabase-test.yml"],
+        "respuesta_hallada_en": "Ningún lado del repo; se usó lo conocido de la CLI 2.x (supuesto S1 de la spec)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Una RF cuyo único faltante vive en .github/workflows/ (fuera de fabrica-*.yml) no la abre ni la llave: la spec bloquea con el cambio exacto para el responsable.",
+      "firma": "factory/rf-en-github-sin-llave",
+      "evidencia": [
+        { "ruta": ".claude/hooks/llave.mjs", "linea": 64, "extracto": "'.github/workflows/fabrica-*.yml'," },
+        { "ruta": ".claude/skills/fabrica/referencia.md", "linea": 143, "extracto": "Ningún agente toca `.claude/`, `.github/` ni los tests de hooks o scripts de la factory (`*.check.mjs`): una tarea que lo pida queda `BLOQUEADO` para el responsable." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "La recepción da .github/workflows/supabase-deploy.yml «a crear» para RF-39; existe y cumple casi todo RF-39 (falta db lint y el filtro de rama).",
+      "firma": "factory/recepcion-premisa-archivo-existente",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/00-recepcion.md", "linea": 77, "extracto": "`.github/workflows/supabase-deploy.yml` | a crear | RF-39" },
+        { "ruta": ".github/workflows/supabase-deploy.yml", "linea": 55, "extracto": "if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Glob de cada ruta «a crear» de la recepción antes de escribirla",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": true,
+      "reglas_relacionadas": ["RF-39"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "docs/brain/supabase.md describe la validación del PR sin `supabase db lint`, que RF-39 (Spec §4.3) pide en su «Listo cuando».",
+      "firma": "brain/supabase-validar-sin-db-lint",
+      "evidencia": [
+        { "ruta": "docs/brain/supabase.md", "linea": 35, "extracto": "En el PR, `supabase-deploy.yml` job `validar` (sin red): numeración única y correlativa, SQL legible, `config.toml` presente." },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 378, "extracto": "Un PR solo valida (`supabase db lint`, `deno check`); el deploy corre solo desde `dev` y `main`" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C8 de 01-spec-RF-39.md: Grep `db lint` en docs/brain/supabase.md",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-39"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_contradictoria",
+      "resumen": "La spec RF-27 deja a RF-39 «un workflow que corra la evaluación» del redactor; RF-39 (Spec §4.3) no lo pide. Va a «Fuera de la Spec».",
+      "firma": "spec/rf-27-workflow-evaluacion-sin-dueno",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-27.md", "linea": 108, "extracto": "`supabase-deploy.yml`, un workflow que corra la evaluación o cualquier archivo de `.github/` (→ #132 · RF-39, bloque 9;" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 378, "extracto": "RF-39 · Supabase por Actions (`supabase-deploy.yml`): `supabase db push` y `functions deploy`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-27", "RF-39"],
+      "fuga": true
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene Bash ni Edit: los comandos de «Verifica» (C7, C8) no se corrieron (FA-16) y cada ajuste obliga a reescribir el archivo entero.",
+      "firma": "factory/redactor-sin-shell-fa-16",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo: un criterio es código y tiene bugs (FA-16)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/redactor-spec.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": false
+    }
+  ]
+}

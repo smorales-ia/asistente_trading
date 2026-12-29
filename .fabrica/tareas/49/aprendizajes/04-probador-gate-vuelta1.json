@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T02:50:47Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Comandos, tests y dependencias", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "Datos del entorno y pnpm", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138)", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de 04-gate.json", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "Pasos del job gate", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/01-spec.md", "seccion": "Criterios C1 a C6", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

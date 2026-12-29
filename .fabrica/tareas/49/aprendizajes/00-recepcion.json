@@ -1,0 +1,15 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "lecturas": [
+    { "archivo": "CLAUDE.md", "sirvio": true },
+    { "archivo": ".fabrica/tareas/49/issue.md", "sirvio": true },
+    { "archivo": "docs/brain/INDICE.md", "sirvio": true },
+    { "archivo": "docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md", "sirvio": true },
+    { "archivo": "docs/brain/decisiones/ADR-005-corrida-reanudable.md", "sirvio": false },
+    { "archivo": "docs/brain/spec-mapa.md", "sirvio": true },
+    { "archivo": "docs/_md/Radar_Especificacion_Proyecto_v1_2_11.md", "sirvio": true }
+  ],
+  "no_encontrado": [],
+  "alcance": "proyecto"
+}

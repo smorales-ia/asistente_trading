@@ -1,0 +1,55 @@
+//@version=6
+// E5 en vivo para el radar (RF-30 · Spec §4.3 · §7.2 · RT-06). Repite la regla de E5 de radar-core (RN-43, Spec §5.2):
+// el cierre supera el máximo de las velas anteriores de la ventana (largo) o cae bajo su mínimo (corto). La ventana es
+// copia de packages/backtest/config/params.yaml (e5.ventana_velas: 252 en diario, 1512 en 4 horas) y no cambia por
+// activo (RN-23). La entrada, el stop y el objetivo los calcula detectar con radar-core al recibir el aviso: este
+// archivo no los calcula ni pone órdenes (el sistema nunca ejecuta, Spec §1.5 regla 4).
+//
+// Al cierre confirmado de cada vela manda un aviso JSON a ingest, también sin señal (es el latido del Flujo B).
+// La clave del aviso (k) se pega en TradingView, en los ajustes del indicador: este archivo no trae ningún secreto.
+// Para la paridad (Spec §7.5): los plot() de abajo salen en «Export chart data…» y el log.info() de cada vela, en
+// Pine Logs; los compara pnpm radar paridad --pine <csv> con los fixtures del backtest.
+strategy("Radar E5 · máximo o mínimo de 52 semanas", overlay = true, calc_on_every_tick = false)
+
+clave = input.string("", "Clave del aviso (k)", tooltip = "La clave secreta de ingest. Se pega aquí, nunca en el archivo.")
+
+// Indicadores con las funciones de Pine (RN-18): la misma semilla que radar-core.
+ema20 = ta.ema(close, 20)
+ema50 = ta.ema(close, 50)
+ema200 = ta.ema(close, 200)
+rsi14 = ta.rsi(close, 14)
+atr14 = ta.atr(14)
+
+// Ventana de E5 (RN-43): 252 velas en diario y 1512 en 4 horas; en otro timeframe no corre.
+int ventana = timeframe.isdaily and timeframe.multiplier == 1 ? 252 : timeframe.period == "240" ? 1512 : 0
+if ventana == 0
+    runtime.error("E5 corre solo en diario (1D) o en 4 horas (240).")
+
+// Máximo de los high y mínimo de los low de las velas anteriores, sin la actual (maximoPrevio y minimoPrevio).
+float techo = ta.highest(high, ventana)[1]
+float piso = ta.lowest(low, ventana)[1]
+string s = close > techo ? "largo" : close < piso ? "corto" : "ninguna"
+
+// Tramo de la ruptura (RF-23 S1): en largo, del nivel roto (techo) al máximo de la vela; en corto, del mínimo de la
+// vela al nivel roto (piso); sin señal, el máximo y el mínimo de la vela.
+float hi = s == "corto" ? piso : high
+float lo = s == "largo" ? techo : low
+int senal = s == "largo" ? 1 : s == "corto" ? -1 : 0
+
+// Export para la paridad: t = cierre de la vela en milisegundos; senal 1 largo, -1 corto, 0 ninguna.
+plot(time_close, "t", display = display.data_window)
+plot(ema20, "ema20", color = color.new(color.teal, 0))
+plot(ema50, "ema50", color = color.new(color.orange, 0))
+plot(ema200, "ema200", color = color.new(color.gray, 0))
+plot(rsi14, "rsi14", display = display.data_window)
+plot(atr14, "atr14", display = display.data_window)
+plot(senal, "senal", display = display.data_window)
+plot(hi, "hi", display = display.data_window)
+plot(lo, "lo", display = display.data_window)
+
+if barstate.isconfirmed
+    // Números sin separador de miles y con hasta 10 decimales (spec RF-30 S2); t en milisegundos (RF-21).
+    string aviso = str.format("'{'\"v\":1,\"s\":\"{0}\",\"sym\":\"{1}\",\"t\":{2,number,#},\"c\":{3,number,#0.##########},\"ema20\":{4,number,#0.##########},\"ema50\":{5,number,#0.##########},\"ema200\":{6,number,#0.##########},\"rsi14\":{7,number,#0.##########},\"atr14\":{8,number,#0.##########},\"hi\":{9,number,#0.##########},\"lo\":{10,number,#0.##########},\"k\":\"{11}\"'}'", s, syminfo.ticker, time_close, close, ema20, ema50, ema200, rsi14, atr14, hi, lo, clave)
+    alert(aviso, alert.freq_once_per_bar_close)
+    // Fila del export por Pine Logs, con las columnas time,t,ema20,ema50,ema200,rsi14,atr14,senal,hi,lo (sin k).
+    log.info("{0,number,#},{1,number,#},{2,number,#0.##########},{3,number,#0.##########},{4,number,#0.##########},{5,number,#0.##########},{6,number,#0.##########},{7,number,#},{8,number,#0.##########},{9,number,#0.##########}", time, time_close, ema20, ema50, ema200, rsi14, atr14, senal, hi, lo)

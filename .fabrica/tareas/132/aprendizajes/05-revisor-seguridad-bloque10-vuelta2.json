@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T10:55:00Z",
+  "paso": "revision-bloque-10-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda · §Vueltas · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "INT-1 §3 NO (no tocar tests de otros bloques) · §4 · C9–C11 · §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "Archivos (solo 0012 pgTAP) · Pendientes del aprobador · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json · 06-aprobacion.json · 02-pruebas.md · contexto.md · issue.md", "seccion": "sha 3c2ac59 = último commit de código; pendiente único del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json (vuelta 1) · aprendizajes/05-revisor-seguridad-bloque10-vuelta1.json", "seccion": "la baja de procesar.ts:166 para confirmar si sigue", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md · DF-004-ambientes-dev-qa-prd.md · DF-001-airtable-cerebro-make-transporte.md", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Mapa · §Variables · §Reglas", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · plataformas.datos (refs públicos)", "util": "si" },
+      { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "seccion": "entero (único archivo de código tocado en la vuelta)", "util": "si" },
+      { "ruta": "supabase/migrations/0019_radar_redactar.sql", "seccion": "líneas 160–200: la semilla del prompt `explicacion` v1 que motivó el cambio (sin secretos: texto del system, esquema, modelo y hash)", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.ts", "seccion": "160–185: confirmar que la línea 166 no cambió", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta que solo toca un pgTAP de otro bloque, el revisor de seguridad confirma con `git diff <sha gate anterior>..HEAD` que nada más cambió y repite el barrido de secretos sobre todo el diff de la tanda.",
+      "sintoma": "La vuelta 2 del bloque 10 cambia 7 líneas de `supabase/tests/0012_radar_esquema.test.sql` (filtro por `id` en tres conteos de `prompts`); el resto del diff de la tanda son 175 archivos ya revisados por bloques.",
+      "causa_raiz": "Un informe `05-rev-seguridad.json` igual al anterior vale solo con su captura nueva (referencia §Vueltas), y la evidencia de que el veredicto sigue vigente es que el diff de código entre los dos gates no trae nada fuera del archivo que el constructor declara.",
+      "solucion": "`git diff --stat 36c84c5..HEAD` muestra solo el pgTAP y los informes de `.fabrica/`; el barrido de patrones (`sb_secret_`, `eyJ…`, `Bearer`, `x-api-key`, webhooks, refs de proyecto, `.env*` agregados, `.claude/`, `.github/`) sobre `origin/dev...HEAD` solo da aserciones con valores inventados y regex negativas. Veredicto aprobado con la baja de la vuelta 1 repetida.",
+      "prevencion": "Checklist de una vuelta K>1: (1) `git diff <sha de 04-gate.json de la vuelta K-1>..HEAD -- . ':(exclude).fabrica'` y comparar con la tabla «Archivos» de `03-construccion.md`; (2) rehacer el barrido de secretos sobre el diff completo; (3) confirmar que cada hallazgo abierto de la vuelta anterior sigue en la misma línea o anotar la nueva.",
+      "firma": "factory/vuelta-siguiente-diff-desde-gate-anterior",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff --stat 36c84c5..HEAD", "extracto": "supabase/tests/0012_radar_esquema.test.sql | 7 +- (el resto, .fabrica/tareas/132/**)" },
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "linea": 245, "extracto": "('prompts', (select count(*)::int from public.prompts where id = '00000000-0000-4000-8000-000000001212'))" },
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' ':(exclude)pnpm-lock.yaml' | grep '^+' | grep -Ei '<patrones de secretos>'", "extracto": "solo `Bearer clave-de-prueba-no-real` en aserciones pgTAP y la regex negativa de scripts/producto/tv-sim.check.mjs:241" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Cuando un arreglo acota un conteo de RLS a «solo la fila del test», revisar que la aserción del usuario sin permisos siga contando todas las filas: esa es la que prueba el aislamiento.",
+      "sintoma": "El aprobador pidió filtrar por `id` los conteos de `prompts` del dueño y del lector (0012:245, :263) y el `bool_and(activo)` de C12 (:344), porque la migración 0019 siembra el prompt `explicacion` v1 y los conteos daban 2.",
+      "causa_raiz": "Una migración posterior (bloque 7) siembra datos en una tabla que el pgTAP del bloque 1 contaba entera; el arreglo natural es acotar el conteo, pero acotarlo también en la aserción «ve 0» dejaría de probar que el usuario sin fila no ve la semilla.",
+      "solucion": "Verifiqué que la línea 281 («el usuario sin fila ve 0 en prompts») quedó sin filtro, que `anon` sigue recibiendo 42501 (289–294) y que el `UPDATE` del service role a `prompts` sigue probándose por 42501 (336): la cobertura de seguridad no bajó. Sin hallazgo.",
+      "prevencion": "Al revisar un cambio que agrega `where id = <fila del test>` a un conteo bajo RLS, comprobar que las aserciones negativas (usuario ajeno, anon) siguen sobre la tabla completa; si también se acotan, es hallazgo media (la prueba de aislamiento se vuelve trivial).",
+      "firma": "tests/pgtap-conteo-acotado-mantener-negativas",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-20"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "linea": 281, "extracto": "('prompts', (select count(*)::int from public.prompts))," },
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "linea": 336, "extracto": "($$update public.prompts set activo = false$$, 'sin UPDATE en prompts')," },
+        { "ruta": "supabase/migrations/0019_radar_redactar.sql", "linea": 174, "extracto": "insert into public.prompts (nombre, version, system, schema_json, modelo, effort, hash, activo)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Check sobre supabase/tests/*.test.sql: toda aserción cuyo nombre contenga «sin fila ve 0» o «anon no lee» no lleva `where id =` en su subconsulta.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La baja de la vuelta 1 (`activos.find` por `instrumento_vivo` sin UNIQUE, `activo_ambiguo`) sigue abierta: el aprobador no la pidió y el constructor la dejó anotada en FA-128.",
+      "sintoma": "procesar.ts:166 sin cambios entre 36c84c5 y HEAD; `03-construccion.md` §Notas lo declara.",
+      "causa_raiz": "Un hallazgo `baja` no obliga a otra vuelta; queda para un pedido aparte junto con la carga de `instrumento_vivo` (P1 a).",
+      "solucion": "Se repite en `05-rev-seguridad.json` con la misma línea y la nota de que la vuelta no tocó el archivo.",
+      "prevencion": "Cuando un bloque cierre con bajas abiertas que tocan la entrada de datos del exterior (símbolo del aviso), el director las lleva a «Pendientes» del PR para que no se pierdan al cerrar la tanda.",
+      "firma": "api/find-sin-unique-primera-fila",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-23", "D-13"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 166, "extracto": "const filaActivo = activos.find((a) => typeof sym === 'string' && a['instrumento_vivo'] === sym)" },
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "linea": 39, "extracto": "rev-seguridad: `activo_ambiguo`, cuando dos activos tienen el mismo `instrumento_vivo`." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test en procesar.test.ts: dos activos con el mismo instrumento_vivo → jobs_runs cierra error con motivo `activo_ambiguo` y no hay insert en senales.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

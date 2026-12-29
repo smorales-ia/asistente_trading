@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:10:00Z",
+  "paso": "spec",
+  "issue": 134,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente · Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-01 · RO-02", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-016-despues-de-la-puerta-1.md", "seccion": "Consecuencias", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§3.3 RF-14 · §3.5 · §3.6 · §7.5 · §11 RT-12", "util": "si" },
+      { "ruta": "packages/backtest/src/equivalencia/fixtures.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/orquestar.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "seccion": "C23 · C26", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "workflow_dispatch · DF-113", "util": "si" },
+      { "ruta": ".github/workflows/fabrica-actualizar.yml", "seccion": "permisos y ajuste de Actions", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cuántas operaciones trae E5 · btcusdt · 4h en la corrida veto del diseño?",
+        "donde_busco": ["docs/brain/decisiones/ADR-012-e5-nuevo-maximo-de-52-semanas.md", "docs/brain/decisiones/ADR-014-fuera-de-muestra-agrupado-y-rejuicio-de-e5.md", "docs/_md/ §3.6"],
+        "respuesta_hallada_en": "solo en el artefacto o el bucket de la corrida 51674129243; no se ve desde la nube"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-14 y §7.5 fijan 20 operaciones por combinación y no dicen qué pasa si una combinación activa (E5 BTC 4h) trae menos.",
+      "firma": "spec/fixtures-menos-de-20-operaciones",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 286, "extracto": "RF-14 · 20 operaciones por estrategia aprobada" },
+        { "ruta": "packages/backtest/src/equivalencia/fixtures.ts", "linea": 118, "extracto": "if (propias.length < OPERACIONES) throw ... se necesitan 20" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "D-13"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "corrida manual --bloque veto no sirve para generar fixtures: sube corridas y borra la marca de prueba; hace falta una subórden que no escriba.",
+      "firma": "backtest/fixtures-sin-escribir-bucket",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/orquestar.ts", "linea": 150, "extracto": "const caducan = dependientes(b) ... guardarBloque(reanudar, b, nuevas, caducan, ...)" },
+        { "ruta": "docs/brain/reglas/corrida.md", "linea": 58, "extracto": "borrarle la marca a prueba ... dejaría la corrida sin forma de terminar" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/corrida.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "orquestar.test.ts › «#134 · C3 · fixtures no escribe en la base ni en el bucket»",
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-01", "RO-02"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un workflow del producto se escribe en packages/backtest/ci/ y lo copia a .github/ una sesión con el OK del responsable; el test compara la copia.",
+      "firma": "factory/workflow-producto-fuera-de-github",
+      "evidencia": [
+        { "ruta": "packages/backtest/ci/backtest-corrida.yml", "linea": 3, "extracto": "Este archivo vive en packages/backtest/ci/ porque la fábrica no escribe .github/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:github-actions"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Un PR abierto con el token del workflow no dispara el gate: el workflow debe lanzar gate.yml por workflow_dispatch (estado del commit, DF-113).",
+      "firma": "git/pr-con-github-token-sin-gate",
+      "evidencia": [
+        { "ruta": ".github/workflows/gate.yml", "linea": 43, "extracto": "el PR abierto con el token recibe un run pull_request fantasma ... cada job publica su resultado como ESTADO DEL COMMIT" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:github-actions"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El chequeo FA-137 de la spec marca cualquier «git diff» sin exclusión de .fabrica, también cuando es texto que el test busca dentro de un YAML (no un comando del auditor); se evita nombrando solo la opción («--cached --quiet»).",
+      "firma": "factory/fa137-git-diff-literal-en-contenido",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/134/01-spec.md", "linea": 141, "extracto": "C10 · su run contiene ... la opción --cached --quiet (antes: git diff --cached --quiet, rechazado por FA-137)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

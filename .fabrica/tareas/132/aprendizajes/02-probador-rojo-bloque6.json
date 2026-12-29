@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T06:52:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/4/02-pruebas.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Al empezar un bloque de tanda, node_modules puede no traer lo que agregó un bloque anterior y typecheck sale rojo en archivos ajenos.",
+      "firma": "entorno/node-modules-atrasado-en-tanda",
+      "evidencia": [
+        {
+          "comando": "pnpm typecheck",
+          "extracto": "apps/dashboard typecheck: instrumentation.ts(5,25): error TS2307: Cannot find module '@sentry/nextjs'; tras pnpm install --frozen-lockfile: Done"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "reglas_relacionadas": [],
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Los tests rojos del bloque 6 pasan contra una implementación desechable en el scratchpad; en el repo fallan solo por los archivos que crea la spec.",
+      "firma": "tests/control-con-implementacion-desechable",
+      "evidencia": [
+        {
+          "comando": "vitest run packages/backtest/src/paridad (copia en el scratchpad)",
+          "extracto": "Test Files 2 passed (2) · Tests 12 passed (12)"
+        },
+        {
+          "comando": "pnpm exec vitest run packages/backtest/src/paridad",
+          "extracto": "Test Files 2 failed (2) · Tests 5 failed (5) · Cannot find module './pine.ts' · ENOENT pine/e5_radar.pine"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

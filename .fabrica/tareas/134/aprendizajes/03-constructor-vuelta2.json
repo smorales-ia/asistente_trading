@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:20:00Z",
+  "paso": "construccion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/134/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/orquestar.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "En un paso de Actions con set -euo pipefail, git add -- sobre una carpeta que puede no existir sale en 128; un mkdir -p previo deja el camino «sin cambios» en verde.",
+      "firma": "ci/git-add-carpeta-inexistente",
+      "alcance": "plataforma:github-actions",
+      "evidencia": [
+        {
+          "comando": "git add --dry-run -- packages/backtest/fixtures packages/radar-core/fixtures",
+          "extracto": "fatal: pathspec 'packages/backtest/fixtures' did not match any files · exit=128"
+        },
+        {
+          "comando": "mkdir -p … && git add -- … (repo de prueba en el scratchpad, set -euo pipefail)",
+          "extracto": "add exit=0 · sin cambios: exit 0"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'mkdir -p packages/backtest/fixtures packages/radar-core/fixtures' packages/backtest/ci/backtest-fixtures.yml antes de la línea del git add --",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-51: antes de afirmar en un comentario que una orden no escribe, buscar quién escribe por el camino que reutiliza (prepararDatos sube al bucket si falta el manifiesto).",
+      "firma": "metodo/comentario-afirma-lo-que-el-codigo-cumple",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-51", "RF-18"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/orquestar.ts", "extracto": "La única escritura posible es la heredada del paso de datos" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 49,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T03:05:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente · §Carril · §Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/01-spec.md", "seccion": "§3 alcance · §5 C1–C6 · §6 S1–S3", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-18 → línea 292 (§3.3)", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_11.md", "seccion": "RF-18 (línea 292)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · gate · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "leccion",
+      "resumen": "CE3 imprime «brain:check sin errores:» seguido de avisos [tamano] en la misma línea: se lee como error aunque brain:check salga en 0.",
+      "sintoma": "La salida de `alcance.mjs verificar 49` dice `CE3 OK · brain:check sin errores:   [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)`; un lector apurado lo toma por un error de CE3 o por un archivo tocado en la rama.",
+      "causa_raiz": "El verificador pega la última línea de la salida de brain:check al texto «sin errores», sin distinguir aviso de error ni decir que el archivo no está en el diff.",
+      "solucion": "Lo contrasté yo: `pnpm brain:check` sale con exit 0 (5 avisos [tamano] en .claude/agents/*.md) y `git diff origin/dev...HEAD -- .claude` está vacío.",
+      "prevencion": "Que CE3 imprima solo «OK · exit 0» y, si brain:check deja avisos, una línea aparte «avisos (no bloquean): N» para no mezclar.",
+      "firma": "factory/alcance-ce3-avisos-mezclados",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 49", "extracto": "CE3 OK · brain:check sin errores:   [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)" },
+        { "comando": "pnpm brain:check; echo exit=$?", "extracto": "[tamano] .claude/agents/recepcion.md — 62 líneas (máximo 60) … exit=0" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/alcance.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un *.check.mjs de alcance.mjs que, con un brain:check que devuelve avisos y exit 0, espere «CE3 OK» sin texto de aviso en la misma línea",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48 en la auditoría: el criterio «hoy ya pasa» (C4) se comprobó en el código (bandera → null, manual → fallo antes de la red), no solo en el verde del test.",
+      "causa_raiz": "Una guarda de regresión puede pasar por motivos ajenos al que la spec describe; leer `supabase.ts:206-211` y `orquestar.ts:205-208` confirma que el camino sin red existe de verdad.",
+      "prevencion": "Cuando una spec marca un Cn como «ya pasa», el auditor cita la línea del código que lo sostiene, no solo el caso verde.",
+      "firma": "metodo/auditor-criterio-ya-pasa",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/supabase.ts", "linea": 210, "extracto": "return v === undefined || v.trim() === '' || v.startsWith('--') ? null : v" },
+        { "ruta": "packages/backtest/src/corrida/orquestar.ts", "linea": 208, "extracto": "return fallo('', `manual: --bloque «${bloque ?? ''}» no es un bloque; válidos: ${BLOQUES.join(', ')}; no se hizo nada`)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "leccion",
+      "resumen": "La copia a .github/ la escribió una sesión Claude (commit 74066fc); el auditor ciego no puede ver el OK de Sergio que S1 exige y solo mide identidad byte a byte.",
+      "sintoma": "`git log origin/dev..HEAD -- .github/workflows/backtest-corrida.yml` → `74066fc Claude <noreply@anthropic.com> chore(backtest): copia el workflow …`; el OK vive en el issue o en contexto.md, que el auditor no lee.",
+      "causa_raiz": "S1 traslada a una sesión lo que el candado le niega a la fábrica; la evidencia del OK queda fuera de lo que el auditor puede leer.",
+      "prevencion": "Que el commit que copia a `.github/` cite en su mensaje dónde está el OK (p. ej. «OK de Sergio en el issue #49, comentario del DD-MM»), así queda en el historial de git que el auditor sí lee.",
+      "firma": "factory/copia-github-ok-en-commit",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git log --format='%h %an %s' origin/dev..HEAD -- .github/workflows/backtest-corrida.yml", "extracto": "74066fc Claude chore(backtest): copia el workflow de la corrida a .github (#49)" },
+        { "comando": "cmp .github/workflows/backtest-corrida.yml packages/backtest/ci/backtest-corrida.yml; echo exit=$?", "extracto": "exit=0" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

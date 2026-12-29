@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T06:30:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un nodo Code con copia transpilada de un .ts quedó sin test de identidad; se sumó el caso en workflows.test.mjs.",
+      "firma": "tests/copia-en-nodo-code-sin-test",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run scripts/n8n/workflows.test.mjs",
+          "extracto": "Test Files 1 passed (1) · Tests 10 passed (10)"
+        },
+        {
+          "comando": "node <scratchpad>/mut132.cjs",
+          "extracto": "vigente igual: true · con «día 26» igual: false"
+        }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "scripts/n8n/workflows.test.mjs",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El candado cortó un cp de la carpeta scripts/n8n hacia el scratchpad; el control del rojo se hizo en memoria con un script que solo lee.",
+      "firma": "factory/candado-carpeta-en-comando",
+      "evidencia": [
+        {
+          "comando": "cp -r scripts/n8n <scratchpad>/scripts/",
+          "extracto": "Bloqueado por el candado de probador-rojo: «scripts/n8n» es una carpeta con archivos que probador-rojo no puede escribir: nombra los archivos exactos."
+        }
+      ],
+      "fuga": true,
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

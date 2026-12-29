@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T03:35:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-25 §3, §5, §6 S5, §7 P3; RF-26 §5 C4/C11, §6 S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "seccion": "líneas 20-100 y 140-165", "util": "si" },
+      { "ruta": "supabase/migrations/0014_radar_cerrar_posicion.sql", "seccion": "líneas 40-120", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La vuelta 1 del bloque 1 vuelve porque cerrar_posicion y decidir_senal aceptan 'NaN' en sus parámetros numeric: `x <= 0` no lo rechaza y la posición queda cerrada con r_real NaN, sin RPC que la reabra.",
+      "sintoma": "0014:57/64/67 y 0013:155 validan con `is null or <= 0`; en Postgres NaN se ordena sobre todo número, así que la guarda no salta. calcularCierre (TS) sí lo rechaza con Number.isFinite: las dos copias de la fórmula no dicen lo mismo.",
+      "causa_raiz": "RF-26 S7 dice «dato imposible = error, nunca un número», pero los criterios C11 (0014) y C6 (0013) solo listan 0 y null; ningún criterio nombra NaN o Infinity, que existen en numeric y no en el tipo de TS.",
+      "solucion": "Guardas `not (x > 0 and x < 'Infinity'::numeric)` y casos 'NaN' en los pgTAP.",
+      "prevencion": "Redactor: toda RPC con parámetros numeric que un criterio valida «> 0» lleva también un caso 'NaN' en el criterio de rechazo.",
+      "firma": "tests/numeric-nan-en-rpc",
+      "alcance": "plataforma:supabase",
+      "reglas_relacionadas": ["RF-25", "RF-26"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/migrations/0014_radar_cerrar_posicion.sql", "linea": 57 },
+        { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "linea": 155 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pgTAP: throws_ok de cada RPC con parámetros numeric usando 'NaN'.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La misma vuelta corrige clusters_de: con una fila vigente de parametros sin `portafolio`, el límite de 1 por clúster (Spec §1.5 regla 5) quedaba apagado sin aviso.",
+      "sintoma": "0013:41 hace coalesce de portafolio.clusters a '{}' y el `if` de anti_usd_largos se salta si falta la clave; solo hay error cuando no hay fila vigente.",
+      "causa_raiz": "RF-25 S5 cubre «sin fila vigente» pero no «fila vigente sin las claves»; P3 (formato de la fila) quedó abierta y el constructor eligió el valor por defecto permisivo.",
+      "solucion": "Error P0001 `limite_posiciones: …` si falta alguna de las dos claves, con su pgTAP.",
+      "prevencion": "Una regla innegociable leída de un jsonb de configuración falla en cerrado: clave ausente = error, nunca coalesce a vacío.",
+      "firma": "spec/parametros-jsonb-falla-en-abierto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-04", "RF-25"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "linea": 41 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pgTAP con fila vigente de parametros sin `portafolio`: decidir_senal 'ejecutada' lanza '%limite_posiciones%'.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "Las 3 bajas de rev-codigo y las 3 de rev-seguridad quedan como deuda: orden del nombre de clúster, objetivo nulo en TS, SQLSTATE en C11 de 0014, captura_url sin validar, vence_en nulo y auditoría de quién decidió.",
+      "sintoma": "Ninguna rompe un Cn ni una regla innegociable; las de seguridad ya apuntan a RF-23 y RF-33 (bloques 2 y 8) o a una pregunta para Sergio en el informe final de la tanda.",
+      "solucion": "El director las lleva a «Pendientes» del PR o a las specs de los bloques 2 y 8.",
+      "firma": "factory/bajas-como-deuda-en-tanda",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "linea": 1 },
+        { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "linea": 1 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

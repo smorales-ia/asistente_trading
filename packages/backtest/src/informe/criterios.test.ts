@@ -160,6 +160,17 @@ describe('informe · evaluarEstrategia', () => {
     ]
     for (const [nombre, d] of casos) expect(evaluarEstrategia(d, CRITERIOS).decision, nombre).toBe('descartada')
 
+    // puerta abierta (RN-44): el diseño descartado no detiene a la estrategia declarada, y solo a esa
+    const conPuerta = (e: string) => ({ ...CRITERIOS, excepciones: { puerta_abierta: { estrategia: e } } })
+    const porPuerta = evaluarEstrategia(conDiseno({ t_stat: 1.9 }), conPuerta('E1'))
+    expect(porPuerta.decision).toBe('activa')
+    expect(porPuerta.puertaAbierta).toBe(true)
+    expect(evaluarEstrategia(conDiseno({ t_stat: 1.9 }), conPuerta('E2')).decision).toBe('descartada')
+    // con el diseño cumplido, la puerta no se usa
+    expect(evaluarEstrategia(aprueba(), conPuerta('E1')).puertaAbierta).toBe(false)
+    // la puerta no salva el fuera de muestra
+    expect(evaluarEstrategia(conPrueba(null), conPuerta('E1')).decision).toBe('descartada')
+
     // (f) las 9 filas de diseño con valor null y sin cumplir
     const f = evaluarEstrategia(casos[5]![1], CRITERIOS).filas
     for (const x of f.slice(0, 9)) {

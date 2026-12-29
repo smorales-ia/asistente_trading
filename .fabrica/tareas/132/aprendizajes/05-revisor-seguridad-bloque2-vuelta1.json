@@ -1,0 +1,131 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T05:15:00Z",
+  "paso": "revision-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda · §Escala de severidad · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-21 §3, C1-C13, S2-S5, §6 · RF-22 §3, C2, C5, S3, S5, §6 · RF-23 §3, C14-C21, §6 · RF-38 §3, C5-C8, C13-C14, S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "Archivos · Desvíos · Notas para INT-1 (detectar no revisa quién la llama)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "seccion": "sha 3879e35 · 9 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/issue.md", "seccion": "cabecera: sin adjuntos, sin llave de tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/1/05-rev-seguridad.json", "seccion": "formato y bajas del bloque 1 (no se repiten: son de migraciones 0013/0014, fuera de este bloque)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Mapa · §Variables (SUPABASE_SECRET_KEY es sb_secret_…, no JWT) · §Reglas", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "seccion": "RLS de eventos_webhook/jobs_runs/alertas_tv · grants a service_role (233-248) · alertas_tv sin UNIQUE", "util": "si" },
+      { "ruta": ".github/workflows/supabase-deploy.yml", "seccion": "114-115: functions deploy al llegar a dev", "util": "si" },
+      { "ruta": "supabase/config.toml", "seccion": "[functions.ingest] único bloque de funciones", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "plataformas.datos (refs a buscar) · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué cabecera entrega el gateway de las Edge Functions de Supabase con la IP real del cliente, y agrega o reemplaza `x-forwarded-for`?",
+        "donde_busco": ["docs/brain/supabase.md", "docs/brain/ambientes.md", ".claude/skills/plataforma-datos/SKILL.md"],
+        "respuesta_hallada_en": "No está en el brain ni en la Spec: la spec de RF-21 (S2) lo deja «por medir». Queda como hallazgo media y pendiente del PR."
+      },
+      {
+        "pregunta": "El agente pide leer «el archivo de docs/brain/reglas/ de la capa de servidor si el diff la toca»: ¿cuál es cuando la capa de servidor son Edge Functions y un trigger?",
+        "donde_busco": ["docs/brain/reglas/", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "Sigue sin existir (misma falta que en el bloque 1). Lo suplí con la skill plataforma-datos §Qué mira cada agente y con 0012_radar_esquema.sql."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una Edge Function que escribe con el service role y la llama un trigger debe comprobar ella misma el bearer: el verify_jwt de la plataforma acepta la clave anon y rechaza las sb_secret_ nuevas.",
+      "sintoma": "`supabase/functions/detectar/index.ts:71-83` solo revisa método, entorno y UUID; no compara `Authorization` con `SUPABASE_SERVICE_ROLE_KEY`. `config.toml` no trae `[functions.detectar]`. Cualquiera con la clave pública puede insertar filas en `jobs_runs` (procesar.ts:129 inserta antes de comprobar el evento, :142).",
+      "causa_raiz": "La spec de RF-23 fijó qué escribe `detectar` pero no quién puede llamarla; se confió en `verify_jwt`, que no distingue anon de service role y que no sirve con claves `sb_secret_…` (no son JWT), como ya advertía la spec de RF-22 §6.",
+      "prevencion": "Toda Edge Function que reciba un pedido de la base (pg_net con bearer de Vault) valida el bearer en tiempo constante contra la clave del entorno y responde 401 sin tocar la base; la spec la nombra en su §3 SÍ con un criterio y `config.toml` deja escrito su `verify_jwt`.",
+      "firma": "api/edge-function-bearer-service-role",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-23", "RF-22"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/index.ts", "linea": 71, "extracto": "Deno.serve(async (req: Request): Promise<Response> => { if (req.method !== 'POST') return responder(405); if (BASE === '' || CLAVE === '') return responder(500) …" },
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 129, "extracto": "const job = await db.insert('jobs_runs', { job: 'detectar', inicio: …, detalle: { evento_id: eventoId } })" },
+        { "comando": "grep -n -A3 '^\\[functions' supabase/config.toml", "extracto": "402:[functions.ingest]\n403-verify_jwt = false" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Por cada `supabase/functions/<f>/index.ts` sin `verify_jwt = true` explícito o llamada desde pg_net: `grep -c \"authorization\" -i supabase/functions/<f>/index.ts` ≥ 1 y un test que mande otro bearer y espere 401 sin escrituras.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un filtro de IP sobre el primer valor de x-forwarded-for no protege si el proxy agrega en vez de reemplazar; la herramienta de prueba de la misma tanda se apoya en ese hueco.",
+      "sintoma": "`ingest.ts:52` toma `split(',')[0]`; `tv-sim.ts:139,153` manda la cabecera inventada con `--ip` hacia `dev` (RF-38 C5). La spec de RF-21 S2 y §6 lo deja «por medir».",
+      "causa_raiz": "La Spec §4.3 RF-21 dice «cabecera verificada en local» sin nombrar cuál; la spec eligió el primer valor por convención y dejó la medición para después del merge.",
+      "prevencion": "Cuando un control de acceso depende de una cabecera que pone un proxy, la spec exige la medición antes de construir (FA-48) o declara en el PR que el control no cuenta como protección hasta medirlo; nunca se construye una herramienta que dependa de que el control falle.",
+      "firma": "api/ip-origen-x-forwarded-for-primer-valor",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-21", "RF-38"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/ingest/ingest.ts", "linea": 52, "extracto": "const primera = (cabecera.split(',')[0] ?? '').trim()" },
+        { "ruta": "scripts/tv-sim.ts", "linea": 139, "extracto": "const ip = o.ip ?? (o.destino === 'local' ? IP_TRADINGVIEW : null)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "La skill plataforma-datos (un secreto nunca vive en una tabla) ganó sobre la letra de RF-21 («payload crudo»): ingest guarda el payload sin k, detectar vuelve a filtrarlo y los tests lo miden.",
+      "sintoma": "`ingest.ts:107-108` quita `k` antes de insertar; `procesar.ts:85-89` (`sinSecreto`) lo quita otra vez del `input_snapshot`; C2, C9 (ingest) y C15, C20 (detectar) comprueban que ni la fila ni los logs lo traen. `compararSecreto` (ingest.ts:64-69) compara SHA-256 acumulando diferencias, sin salir antes. `0015` lee Vault, `search_path = ''`, `revoke` a anon/authenticated, sin URL ni ref.",
+      "causa_raiz": "La spec de RF-21 S5 reportó el choque y aplicó la skill; el constructor lo llevó también a `detectar` como defensa en profundidad.",
+      "prevencion": "Mantener la regla: el campo del secreto se quita en la entrada y se vuelve a quitar en cada escritura derivada; cada capa lo prueba con un espía de consola y un `not.toContain` del valor inventado.",
+      "firma": "secretos/payload-sin-secreto-en-tabla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-23"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/ingest/ingest.ts", "linea": 108, "extracto": "for (const [clave, valor] of Object.entries(datos)) if (clave !== 'k') payload[clave] = valor" },
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 87, "extracto": "for (const [c, v] of Object.entries(payload)) if (c !== 'k') out[c] = v" },
+        { "comando": "git diff e4b566c..HEAD ':(exclude).fabrica' | grep -E '^\\+' | grep -nEi 'sb_secret|sb_publishable|eyJ…|vhqszrayahmkgaeofhvr|dhlwmeqvybuzncdsmpxd|supabase\\.co'", "extracto": "una sola línea: la propia expresión de búsqueda de tv-sim.check.mjs C15 (no es un valor)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"'k'\" supabase/functions/*/procesar.ts supabase/functions/*/ingest.ts → cada archivo que lea el payload tiene su filtro; vitest con espías de console en cada función.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, el revisor de seguridad del bloque k lee los grants y la RLS del esquema que dejó el bloque anterior antes de juzgar las escrituras del bloque nuevo; el diff del bloque no los trae.",
+      "sintoma": "Para afirmar que `detectar` puede insertar en `jobs_runs`/`notificaciones` y hacer `PATCH` en `alertas_tv`, y que el trigger de 0015 inserta en `jobs_runs` como security definer, hubo que leer 0012:230-248 (grants a service_role) y 0012:47-56 (alertas_tv sin UNIQUE), que están en `bloques/1` y no en el diff del bloque 2.",
+      "causa_raiz": "La referencia pide leer «entero cada archivo tocado»; en una tanda los permisos de lo que se escribe viven en archivos de un bloque ya cerrado.",
+      "prevencion": "En modo tanda, el revisor de seguridad agrega a su lectura las migraciones de los bloques anteriores que definan las tablas que el bloque toca (grep `grant|revoke|create policy` sobre ellas) y lo anota en `lecturas.archivos`.",
+      "firma": "factory/tanda-revisor-lee-esquema-de-bloques-previos",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -nEi '^grant|^revoke|create policy' supabase/migrations/0012_radar_esquema.sql", "extracto": "244: grant insert on table public.senales, public.parametros, public.prompts to service_role; 246: grant insert, update, delete on table … public.alertas_tv, public.eventos_webhook, … public.notificaciones, public.jobs_runs … to service_role;" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
