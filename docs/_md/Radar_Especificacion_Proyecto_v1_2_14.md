@@ -1,4 +1,4 @@
-> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.13** · 25-dic-2026
+> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.14** · 29-dic-2026
 >
 > **Fuente única.** Este es el único documento normativo del producto. Lo que aquí no está, no se construye; lo que
 > aquí choca con otro archivo de la carpeta, manda este documento. Se escribió a partir de `chat_inicio.txt`,
@@ -33,6 +33,7 @@
 | 1.2.11 | 24-dic-2026 | Decisiones de Sergio del 24-dic-2026 sobre las preguntas pendientes, con la respuesta del equipo: **D-12 a D-16 resueltos** (§15): IF-02 la construye la fábrica directo; BTC 4h se construye y se vigila solo en papel; el costo se mide en demo y no se abre otro bróker; los cuatro activos no vistos entran solo en papel y solo en diario, como tarea posterior a la detección de la Tanda 2 y sin tocar el tope de posiciones; **E6 no se corre ahora**. **RN-47 nueva** (§5.5): todo intento posterior a E5 exige ≥ 250 operaciones fuera de muestra y, si solo compra en activos que suben, ganarle a entrar en fechas al azar; ninguno antes de la Puerta 2. §3.6 deja escrito que E1 a E4 quedan cerradas, que el PF por activo que manda es el de la combinación sola y que el fuera de muestra por activo informa y no juzga. RF-18, RF-03 y §7.1 recogen SC-01, SC-02 y SC-24 (issues 49 y 43), que ya estaban construidos. No toca `packages/backtest/config/**`: no hay re-firma ni corrida ([ADR-016](../brain/decisiones/ADR-016-despues-de-la-puerta-1.md)). |
 | 1.2.12 | 25-dic-2026 | Decisiones de Sergio del 25-dic-2026 sobre la fase «solo specs» de la Tanda 2 (issue 132), con la respuesta del equipo: **§4.6 nueva**, con las dos specs bloqueadas (RF-28 y RF-39) y las 96 preguntas respondidas una por una. Cambia la letra de: **RN-46** (la pausa es por combinación; la caída se mide desde el máximo de la combinación contra 1,5 veces la de su corrida de diseño y propone pausa sin mínimo de operaciones; la propuesta solo informa) y RF-28; **RN-34** (todo evento de alto impacto veta todos los activos; solo FOMC, CPI y NFP son «alto»); §6.3 (errata: el stop solo sube en largo y baja en corto; motivo de cierre `no_llenada`; latido con todo aviso; `emergencia` en `parametros`; cómo se guarda el aviso en `eventos_webhook`); §6.2 (`clase`, `stop_tope_pct` y `paso_unidad` en `activos`); §6.4 (`mover_stop` sin tabla `violaciones`; sexto dato de `cerrar_posicion`); RF-23, RF-26, RF-30, RF-33, RF-34 y RF-36; §7.6; §8.3; §9.2 (horario del watchdog); §12.3; y **D-13** (gráfico y vigencia de la señal de BTC 4h). La referencia de `parametros` a la pausa pasa de RN-43 a RN-46 (quedó sin corregir en la v1.2.10). **La construcción de la tanda partió antes, con los supuestos de sus specs**: lo que estas respuestas cambian entra por la reparación de los bloques 5 y 9 y por ajustes posteriores ([ADR-017](../brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md)). No toca ninguna regla del backtest ni `packages/backtest/config/**`: no hay re-firma ni corrida. |
 | 1.2.13 | 25-dic-2026 | Decisión de Sergio del 25-dic-2026, con la Tanda 2 ya en `dev`: lo que §4.6 cambia y RF-28 entran en **una tercera tanda de la fábrica** («Tanda: Ajustes del Radar»), no como tareas sueltas. **§4.7 nueva** (alcance, reglas y bloques de la Tanda 3) y su texto de issue en §16.4. La regla «una RF por tarea» suma esta tanda a sus excepciones (§16.2). No cambia ninguna regla de trading, parámetro ni criterio |
+| 1.2.14 | 29-dic-2026 | Decisión de Sergio del 29-dic-2026, antes de construir el bloque 4 de la Tanda 3, con la respuesta de tres revisiones independientes sobre RF-28: **el umbral de la pausa se acota al rango 3 %–8 % del capital** (RN-46), porque por debajo de 3 % lo dispara el ruido de dos o tres pérdidas seguidas y por encima de 8 % la escalera de RN-02 ya frenó la cuenta (6 % sin entradas, 10 % revisión). RN-46 suma además **cómo se mide la caída en vivo** (misma función y mismo capital base que la corrida de diseño; acumulada desde la primera operación cerrada de la combinación; **no se reinicia** con cada versión mensual de parámetros; estados `sin_datos` y `insuficiente` en vez de «0,0 %»; sin propuesta cuando falta la fila de diseño, y el informe lo dice). §4.6 deja escrito el marco: la rama del PF mensual es inalcanzable con este ritmo, RN-46 es un piso de seguridad y no un monitor, las dos cifras contrafactuales son cotas inferiores y las velas con señal quedan fuera de su cálculo. **Queda pendiente** si la vara se escala por la raíz de las operaciones. No toca `packages/backtest/config/**`: no hay re-firma ni corrida |
 
 ## Qué cambió frente a los archivos de origen
 
@@ -535,6 +536,31 @@ Tanda 3 (§4.7), junto con RF-28; RF-39 se completó fuera de la tanda (PR 142 y
   stop. Las dos cifras solo informan; no entran en la regla de pausa.
 - RF-28 · no estaba preguntado: en esta tanda la propuesta de pausa solo informa. Si Sergio la acepta, ignora las
   señales de esa combinación; que `detectar` las frene sola es un pedido aparte.
+- RF-28 · **29-dic-2026, antes de construir el bloque**: con las cuatro respuestas ya fijadas, tres revisiones
+  independientes (coherencia de la Spec, estadística y datos) encontraron que la regla, tal como quedaba escrita,
+  podía no proponer pausa nunca. Tres razones, y lo que se decidió:
+  - La rama del PF mensual es inalcanzable con este ritmo (6,4 operaciones al año entre las tres combinaciones; la
+    probabilidad de juntar 8 en un mes en una combinación es de 9 en 100 millones). Se deja escrito: en v1 la pausa es
+    en los hechos **solo una regla de caída**, y el bloque 4 de la Tanda 3 no puede dar por probada la rama del PF con
+    datos reales.
+  - La escalera de RN-02 ya frena la cuenta en 6 % y la apaga en 10 %, así que un umbral por encima de ~8 % llega
+    después de que el sistema se frenó solo. **Decisión de Sergio del 29-dic-2026: el umbral se acota al rango
+    3 %–8 %** (RN-46).
+  - La caída máxima crece con la raíz del número de operaciones, y la corrida de diseño cubre más operaciones de las
+    que la combinación junta en vivo por años: en los primeros años el «1,5 ×» exige de hecho ser ~4 veces peor que el
+    diseño. **Queda pendiente** si la vara se escala por `√(operaciones en vivo ÷ operaciones de diseño)`, con tope en
+    el 1,5 × original y piso de 5 operaciones cerradas; mientras no se decida, se asume por escrito que la regla es
+    poco sensible los primeros años, que EUR/USD 1d difícilmente la alcance y que en BTC 4h la rama de la caída es
+    inerte (1 operación en siete años).
+  - Marco honesto que el informe debe dejar claro: con ~6,4 operaciones al año harían falta ≈ 51 operaciones (≈ 8 años)
+    para detectar que la ventaja se dio vuelta. **RN-46 es un piso de seguridad, no un monitor**; una cifra mensual
+    mala no es un veredicto.
+  - La vara de diseño es la variante `sin_be` con veto macro, que no es necesariamente la gestión con la que la
+    combinación opera en vivo. La cifra sirve igual; queda escrito para que nadie la lea como equivalente.
+- RF-28 · P4, al construir: las dos cifras contrafactuales son **cotas inferiores** («al menos N»), no conteos, y el
+  informe publica aparte los empates sin resolver. Las velas que traen señal **no** traen el máximo y el mínimo reales
+  de la vela —en largo `lo` es el techo roto y en corto `hi` es el piso (`pine/e5_radar.pine`)—, así que quedan fuera
+  del cálculo contrafactual.
 
 **Bloque 6 · Pine (RF-30).**
 - RF-30 · P1: basta así. El Pine no manda «cerrar»: el cierre lo decide el guardián con el cierre y la EMA50 que ya
@@ -929,7 +955,7 @@ velas sin avance → cerrar (la versión de 10 velas se descarta de antemano). E
 | **RN-40** | Claude nunca decide: recibe solo el JSON numérico de una señal ya persistida y notificada; no puede cambiar ningún número; una cita que no coincide con el input se rechaza | `redactar` |
 | **RN-41** | Protocolo humano: ventana única 21:05–21:40 Chile; checklist de 5 puntos (activo, dirección, tamaño, stop puesto, objetivo puesto); anti-persecución: precio > 0,3 ATR sobre la entrada → `perdida_por_reapertura`; nunca a mercado desde el celular; dos errores operativos al mes → una semana sin operar; > 30 % de señales válidas ignoradas en 4 semanas → pausa y revisión del proceso | journal |
 | **RN-45** | (antes RN-42, número que ocupa E4; v1.2.10) Sesgo macro como etiqueta informativa (`usd_bias`, `rates_bias`, `risk_bias`) hasta que el backtest lo apruebe; nunca condición en v1 | D-01 |
-| **RN-46** | (antes RN-43, número que ocupa E5; v1.2.10) Pausa determinista mensual, **por combinación** (v1.2.12): PF del mes < 1,0 con ≥ 8 operaciones, o caída acumulada desde el máximo de capital de esa combinación > 1,5 × la caída máxima de su corrida de diseño (sin mínimo de operaciones) → `propuesta_pausa`. La propuesta solo informa: no frena a `detectar`; la aplica Sergio como versión nueva de parámetros | `metricas_mensuales` |
+| **RN-46** | (antes RN-43, número que ocupa E5; v1.2.10) Pausa determinista mensual, **por combinación** (v1.2.12): PF del mes < 1,0 con ≥ 8 operaciones, o caída acumulada desde el máximo de capital de esa combinación > 1,5 × la caída máxima de su corrida de diseño (sin mínimo de operaciones), con el umbral **acotado al rango 3 %–8 % del capital** (v1.2.14) → `propuesta_pausa`. La propuesta solo informa: no frena a `detectar`; la aplica Sergio como versión nueva de parámetros. **Cómo se mide la caída en vivo** (v1.2.14): con la misma función y el mismo capital base que la corrida de diseño, acumulada desde la primera operación cerrada de esa combinación en el radar, y **no se reinicia** con cada versión mensual de parámetros (solo cuando Sergio acepta una pausa y la combinación vuelve con otra regla). Con 0 operaciones cerradas el estado es `sin_datos`; con 1–4, `insuficiente`; nunca «0,0 %». En esos dos estados y cuando falta la fila de diseño de referencia no hay propuesta, y el informe lo dice | `metricas_mensuales` |
 
 ## 5.8 Errores que invalidan un backtest
 
