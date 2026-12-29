@@ -1,0 +1,24 @@
+{
+  "id": "152",
+  "titulo": "Tanda: C · Ajustes del Radar tras las respuestas de la fase specs (IF-02)",
+  "rama": "claude/152-ajustes-radar-respuestas-specs",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada (tanda)",
+      "fecha": "2026-12-29T19:12:14.402Z",
+      "sesion": "cse_012gisQLqyKRNSpwJrZWqLkK"
+    }
+  ],
+  "tanda": {
+    "fase": "specs",
+    "rfs": [],
+    "bloque_actual": 1,
+    "bloques": []
+  }
+}
