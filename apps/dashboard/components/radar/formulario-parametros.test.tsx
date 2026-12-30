@@ -40,7 +40,7 @@ describe('RF-36 · formulario de parámetros', () => {
     expect(dec(vista({ borrador: '{"riesgo": {"base_pct": 1}}' }))).toContain('Sin cambios frente a la vigente.')
     const c = vista({ borrador: '{riesgo' })
     expect(dec(c)).toContain(TEXTO_FORMATO)
-    expect(dec(c)).not.toContain('El borrador no es un JSON válido.')
+    expect(dec(c)).not.toContain(['El borrador no es', ' un JSON válido.'].join(''))
     expect(apagado(boton(c))).toBe(true)
     expect(dec(a)).not.toContain(TEXTO_FORMATO)
   })

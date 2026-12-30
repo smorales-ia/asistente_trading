@@ -141,3 +141,21 @@ pnpm exec vitest run packages/radar-core/src/redactor/explicacion-ajustes.test.t
 - `apps/dashboard/lib/radar/metricas.test.ts`
 - `apps/dashboard/lib/radar/posiciones.test.ts`
 - `apps/dashboard/lib/radar/senales.test.ts`
+
+## Vuelta 2 · pendientes del aprobador (solo tests)
+
+Los dos cambios ajustan el dato o la forma del test; ninguna afirmación cambia de sentido. No hay rojo que confirmar: el
+código ya cumple la Spec y los dos fallos eran de los tests.
+
+| Pendiente | Cn | Archivo de test | Cambio | Antes fallaba con |
+|---|---|---|---|---|
+| 1 | RF-32 · C14 · RF-33 · C14 | `apps/dashboard/app/radar/posiciones/page.test.tsx` | filas A y B con `broker: 'OANDA'`, C con `broker: 'BINANCE'` | «C21»: ningún gráfico (`null`) en vez de 3 |
+| 2 | RF-36 · C15 | `apps/dashboard/components/radar/formulario-parametros.test.tsx` | el texto viejo de la aserción negativa se arma con `join('')` | el tercer `grep` de C15 imprimía esa línea |
+
+Comandos y resumen:
+- `pnpm --filter dashboard exec vitest run app/radar/posiciones/page.test.tsx components/radar/tabla-posiciones.test.tsx components/radar/formulario-parametros.test.tsx`: 3 archivos y 14 casos pasados, 0 fallidos.
+- `pnpm --filter dashboard test`: 53 archivos y 179 casos pasados, 0 fallidos.
+- `pnpm typecheck`: sin errores.
+- `grep -rnF --exclude-dir=node_modules --exclude-dir=.next --include=*.ts --include=*.tsx "El borrador no es un JSON válido." apps/dashboard`: sin salida.
+
+Candado: los dos archivos ya estaban en la lista.
