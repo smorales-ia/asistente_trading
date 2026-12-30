@@ -2,7 +2,7 @@
   "id": "152",
   "titulo": "Tanda: C · Ajustes del Radar tras las respuestas de la fase specs (IF-02)",
   "rama": "claude/152-ajustes-radar-respuestas-specs",
-  "etapa": "auditoria",
+  "etapa": "pr",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -510,6 +510,12 @@
       "etapa": "riesgo",
       "resultado": "alto",
       "fecha": "2026-12-30T03:55:53.465Z",
+      "sesion": "cse_019NUuk7Tt2PwUbZDYCtoqwc"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "FALLA",
+      "fecha": "2026-12-30T04:12:05.795Z",
       "sesion": "cse_019NUuk7Tt2PwUbZDYCtoqwc"
     }
   ],
