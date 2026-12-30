@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T01:18:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "§3 a §6", "util": "si" },
+      { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "util": "si" },
+      { "ruta": "supabase/tests/0027_radar_metricas_mensuales.test.sql", "util": "si" },
+      { "ruta": "pine/e5_radar.pine", "seccion": "hi y lo de las velas con señal", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un refresco que se traga su error deja al flujo que lo lee mandando un informe sin métricas y marcado como correcto",
+      "causa_raiz": "El job de la base registra el error y no propaga, y el workflow que depende de él no anota cuántas filas leyó",
+      "solucion": "Anotar la cantidad de filas leídas en el detalle de jobs_runs del workflow",
+      "prevencion": "Un workflow que depende de un job previo deja en su jobs_runs cuántos datos recibió",
+      "firma": "api/informe-sin-datos-marcado-ok",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "n8n/workflows/pruebas/RD-informe.json", "linea": 290, "extracto": "estado: 'ok', detalle: { mes, narrativa }" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en scripts/n8n/informe.test.mjs que exija la cantidad de filas en el cuerpo de «Jobs · fin»",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

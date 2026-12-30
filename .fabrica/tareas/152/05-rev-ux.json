@@ -1,0 +1,48 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "supabase/migrations/0027_radar_metricas_mensuales.sql",
+      "linea": 375,
+      "detalle": "El prompt informe_mensual manda citar las cifras «copiadas tal cual», pero profit_factor, expectativa_r, acierto_pct y drawdown_max_pct salen de la vista sin redondear (líneas 177-194: divisiones y promedios numeric) y armarLote las envía así. La narrativa del correo puede decir «acierto 66,6666666666667 %» justo encima de la línea determinista que dice «acierto 66,7 %».",
+      "sugerencia": "Texto propuesto: «Reglas de las cifras: cita solo cifras que estén en el JSON, con coma decimal: profit_factor y expectativa_r redondeadas a 2 decimales; acierto_pct, drawdown_max_pct, drawdown_diseno_pct y umbral_caida_pct a 1 decimal. No calcules ni agregues otras cifras.» Recalcular el hash del prompt (canonicalHash) en la misma migración, que todavía no está en dev."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "scripts/n8n/plantillas.ts",
+      "linea": 324,
+      "detalle": "«Pausa propuesta: …» no dice que solo informa ni qué sigue (Spec §4.6 RF-28). Sin narrativa, el correo no lo aclara en ninguna parte y se puede entender que la combinación quedó frenada. El texto actual es el literal de C22, así que va con la pregunta P1 de la spec.",
+      "sugerencia": "«Pausa propuesta: <motivo> · Solo informa: la combinación sigue activa»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "scripts/n8n/plantillas.ts",
+      "linea": 339,
+      "detalle": "La fila se nombra con los identificadores internos («E5 · xauusd · 1d»), mientras los demás avisos usan el activo corto («ORO»). Coincide con /radar/metricas y con el literal de C22.",
+      "sugerencia": "Para P1: «E5 · ORO · 1d», cuando la vista o el payload traigan el nombre del activo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "scripts/n8n/plantillas.ts",
+      "linea": 363,
+      "detalle": "Con metricas vacío el correo solo trae el título, «Sin narrativa este mes.» y la línea de marco: no dice que no había combinaciones que informar.",
+      "sugerencia": "Agregar la línea «Sin combinaciones que informar este mes.» cuando no hay filas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "n8n/workflows/pruebas/RD-informe.json",
+      "linea": 1,
+      "detalle": "«Leer métricas» no pide orden, así que las combinaciones pueden salir en un orden distinto cada mes en el correo y en el informe guardado.",
+      "sugerencia": "Agregar &order=estrategia_id,activo_id,timeframe a la URL y regenerar prd."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0027_radar_metricas_mensuales.sql",
+      "linea": 378,
+      "detalle": "El prompt le entrega al modelo el término interno «sin_be», que puede aparecer en el correo.",
+      "sugerencia": "«La vara de diseño es la corrida de diseño sin mover el stop a la entrada y con veto macro, que no es necesariamente la gestión con que opera la combinación.»"
+    }
+  ]
+}

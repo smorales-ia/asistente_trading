@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 152,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T01:22:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-28 §3 SÍ (vista, refrescar_metricas, revoke, bucket, prompt) · §6 S1, S7 · C13–C18", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Archivos (vuelta 2) · Pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendientes vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/bloques/3/05-rev-seguridad.json", "seccion": "formato y deuda previa", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Reglas", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "revisor-seguridad · Cómo se escribe", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "seccion": "Secretos y errores · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Paquetes · revisor-seguridad", "util": "si" },
+      { "ruta": "supabase/migrations/0001_base.sql", "seccion": "es_dueno() · es_lector()", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "seccion": "jobs_runs · grants de parametros (línea 244)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de aceptar «revoke insert on parametros from service_role» se buscó quién insertaba con ese rol (FA-51): solo la RPC definer y la semilla de 0023; subir.ts no toca parametros",
+      "firma": "secretos/revoke-sin-escritor-huerfano",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "rg -n \"from\\('parametros'\\)|/rest/v1/parametros|into public\\.parametros|nueva_version_parametros\" --glob '!{node_modules,.fabrica,docs}/**'", "extracto": "supabase/migrations/0022_radar_parametros.sql:49 insert into public.parametros … (dentro de nueva_version_parametros, security definer) · supabase/migrations/0023_radar_esquema_ajustes.sql:44 insert into public.parametros (semilla v1) · apps/dashboard/lib/radar/parametros.ts:33 .from('parametros') (lectura) · packages/backtest/src/subir.ts: sin coincidencias" },
+        { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "linea": 351, "extracto": "revoke insert on table public.parametros from service_role;" }
+      ],
+      "reglas_relacionadas": ["RF-28", "RF-36"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pgTAP C14 (has_table_privilege service_role insert parametros = false) más el grep anterior vacío para `from('parametros').insert`",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "El guardia bloquea el comparador por nodo de un JSON de n8n si va como `node -e` con execSync o si la ruta del script usa una variable: hay que escribirlo en el scratchpad y llamarlo con la ruta literal",
+      "sintoma": "Dos bloqueos del guardia en la misma revisión: «código en línea que lanza otros procesos no está permitido» (node -e con execSync('git show …')) y «no puedo revisar un script cuya ruta usa variables («$S/diff-nodos.mjs»)».",
+      "causa_raiz": "El comparador necesita las dos versiones del JSON (git show) y el diff del jsCode; hacerlo todo en una línea de node lanza procesos, y abreviar la ruta larga del scratchpad con `$S` impide que el guardia lea el script.",
+      "solucion": "Tres pasos: `git show <sha>:<ruta> > <scratchpad>/viejo/…` en Bash; un `diff-nodos.mjs` en el scratchpad que solo lee archivos (node:fs) y escribe cada jsCode cambiado a `<nodo>.{viejo,nuevo}.js`; después `diff` en Bash. Rutas completas y literales en cada llamada.",
+      "prevencion": "Tener ese comparador como script del repo (`scripts/n8n/diff-code.mjs <json> <ref>`, propuesto ya en el bloque 3, vueltas 1 y 2): así el guardia lo revisa una vez y el revisor no lo reescribe en cada bloque.",
+      "firma": "make/diff-nodo-code",
+      "alcance": "plataforma:n8n",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "node -e '…execSync(`git show …`)…'", "extracto": "Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): código en línea que lanza otros procesos no está permitido: escríbelo en un archivo del repo y córrelo." },
+        { "comando": "S=…/scratchpad && node $S/diff-nodos.mjs …", "extracto": "Bloqueado por el guardia de comandos: no puedo revisar un script cuya ruta usa variables («$S/diff-nodos.mjs»): escribe la ruta completa, literal." },
+        { "comando": "node /tmp/…/scratchpad/diff-nodos.mjs /tmp/…/viejo/pruebas/RD-informe.json n8n/workflows/pruebas/RD-informe.json /tmp/…/nodos/pruebas_RD-informe", "extracto": "cambia nodo: Mes anterior · Leer métricas (url …-01) · Leer instrucciones (select=system,schema_json) · Armar lote · Estado del lote · Armar informe; connections sin cambio" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "scripts/n8n/diff-code.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un `scripts/n8n/diff-code.mjs <ruta-json> <ref-git>` de solo lectura que imprima, por nodo, el diff del jsCode y de los demás parámetros; el revisor-seguridad lo cita en la skill plataforma-automatizacion",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una vista materializada no admite RLS: el patrón seguro es revoke all sobre la materializada y una vista security_barrier que filtra por es_lector() o current_user = 'service_role', probado por rol en pgTAP",
+      "firma": "airtable/matview-sin-rls-vista-filtro",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "linea": 290, "extracto": "revoke all on table public.metricas_mensuales_datos from public, anon, authenticated, service_role;" },
+        { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "linea": 304, "extracto": "where current_user = 'service_role' or public.es_lector();" },
+        { "ruta": "supabase/tests/0027_radar_metricas_mensuales.test.sql", "linea": 267, "extracto": "throws_ok('select count(*) from public.metricas_mensuales_datos', '42501', …) · el ajeno ve 0 filas · anon sin select" }
+      ],
+      "reglas_relacionadas": ["RF-28"],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en el pgTAP de toda matview: has_table_privilege(r, matview, 'select') = false para anon, authenticated y service_role, y la vista de lectura con la prueba por rol",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "En RD-informe la credencial de Claude solo viaja a api.anthropic.com: «Estado del lote» marca error si results_url no empieza por https://api.anthropic.com/ antes de que «Bajar resultado» la use; se verificó intacto tras el cambio del nodo",
+      "firma": "make/credencial-solo-a-su-host",
+      "alcance": "plataforma:n8n",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "sed -n '/<\\/rd-puro>/,$p' …/nodos/pruebas_RD-informe/Estado_del_lote.nuevo.js", "extracto": "const confiable = resultados.startsWith('https://api.anthropic.com/') · return [{ json: { estado: estado === 'listo' && !confiable ? 'error' : estado, resultados } }]" },
+        { "ruta": "n8n/workflows/pruebas/RD-informe.json", "linea": 216, "extracto": "\"url\": \"={{ $json.resultados }}\" … \"credentials\": {\"httpCustomAuth\":{\"name\":\"RD-claude\"}}" }
+      ],
+      "reglas_relacionadas": ["RF-28", "RF-31"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un vitest que corra el nodo «Estado del lote» con results_url ajeno y espere estado 'error'",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
