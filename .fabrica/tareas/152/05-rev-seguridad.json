@@ -1,0 +1,30 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "5/7 · Pine y paridad (RF-30)",
+  "vuelta": 1,
+  "sha": "f6afef7",
+  "sha_gate": "6d2cf93456bbf05195a4f5d99f422c7c3488dc6f",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/deno.lock",
+      "linea": 1,
+      "detalle": "Archivo sin seguimiento en el árbol de trabajo (`git status --short` → `?? supabase/functions/detectar/deno.lock`). No está en ningún commit ni en el diff del bloque: lo dejó el `deno check` del gate. No es un secreto ni un riesgo de datos, pero un `git add -A` del siguiente commit de la factory lo metería al PR fuera de §4 de la spec (CE1) y fuera de lo que el gate probó.",
+      "sugerencia": "Que el director no lo agregue (o lo borre antes del commit de cierre del bloque). Si el proyecto quiere versionar los `deno.lock` de las Edge Functions, es una tarea aparte, no este bloque."
+    }
+  ],
+  "verificado": [
+    "Diff del bloque (b95d167 → HEAD f6afef7, sin .fabrica): 4 archivos, todos en §4 de la spec: packages/backtest/src/paridad/pine.ts (+148/−), pine.test.ts, pine-archivo.test.ts y pine/e5_radar.pine (+3/−2). Del `sha` del gate (6d2cf93) a HEAD solo cambian archivos de .fabrica/tareas/152/ (`git diff 6d2cf93..HEAD --stat -- . ':(exclude).fabrica'` vacío): el gate probó el código tal cual queda.",
+    "Secretos: barrido de las líneas agregadas del bloque con Bearer, x-api-key, api_key, secret, token, webhook, http(s)://, supabase.co, los refs vhqszrayahmkgaeofhvr y dhlwmeqvybuzncdsmpxd, sk_, JWT (eyJ…), process.env, TV_SECRET y clave: la única coincidencia es la aserción `expect(linea).not.toMatch(/\\bclave\\b/)` de pine-archivo.test.ts:152 (un test que prohíbe la clave en el log). Ningún `.env*` agregado en toda la rama (`git diff origin/dev...HEAD --name-status | grep -i .env` vacío).",
+    "Pine (pine/e5_radar.pine:54-56): el `log.info()` agrega high, low y close (precios públicos del gráfico) y sigue sin `clave`; la plantilla trae {0}…{12} y los 13 argumentos no incluyen `clave` ni `aviso`. El `str.format()` del aviso (línea 52) y el `alert()` (53) no cambian: `git diff -U0 origin/dev...HEAD -- pine/e5_radar.pine` filtrado por C11 no imprime nada (solo la línea del log.info y comentarios). Lo que reciben `ingest` y `detectar` queda igual. La clave sigue siendo un `input.string(\"\")` (línea 14) que se pega en TradingView: el archivo no trae ningún secreto.",
+    "Paridad (pine.ts, leído entero): solo lectura local. Imports `existsSync, readFileSync, statSync` de node:fs y `basename, join, resolve` de node:path; `grep -nE \"fetch\\(|writeFile|mkdirSync|appendFile|rmSync\" pine.ts` no imprime nada (C9). No lee `process.env`, no abre red, no toca Supabase ni n8n; `leerConfiguracion()` (config.ts) solo parsea los yaml de `packages/backtest/config/`. La ruta del CSV la da el operador por argv en su propia máquina (resolve + existsSync + isFile, líneas 155-156): no hay inyección de comando ni de consulta. Los fixtures se leen con JSON.parse y se validan por forma (leerFixture, 91-101).",
+    "Mensajes de error: `ejecutarParidad` atrapa y devuelve solo `(e as Error).message` (pine.ts:131-133), nunca la pila; `malDada` y `fallo` arman texto propio (44-45). C7 de pine.test.ts afirma que stderr no contiene `    at `. En stdout van fechas, nombres de indicador y números del CSV del propio usuario; sin rutas absolutas del sistema salvo la que él mismo pasó.",
+    "Datos y ambientes (DF-004, DF-005, docs/brain/ambientes.md): el bloque no toca supabase/**, n8n/**, scripts/** ni apps/dashboard; nada apunta a prd, a iapro-dev ni al viejo iapro-qa. Los tests escriben solo en una carpeta `mkdtempSync(tmpdir())` que borran en afterEach (pine.test.ts:92-106), con `fetch` stubeado a rechazo (99-100) y datos inventados (fechas sintéticas, precios 90+i). Ninguna escritura posible a producción.",
+    "Cliente y servidor: no aplica (CLI de Node en packages/backtest; sin componentes, sin Route Handlers, sin NEXT_PUBLIC_*, sin service role).",
+    "Permisos de la factory: `git diff origin/dev...HEAD --name-status -- .claude .github scripts/fabrica` vacío en toda la rama; ningún hook, guardia ni workflow cambia.",
+    "radar-core: el bloque no lo toca (`git diff b95d167..HEAD --stat -- packages/radar-core` vacío); pine.ts importa `atr, ema, maximoPrevio, minimoPrevio, rsi, type Vela` de 'radar-core' (línea 15), lo que pide C12. El aviso del constructor en 03-construccion.md («Tests que creo mal», C12 primer comando) es exacto: el diff de toda la rama sí nombra packages/radar-core por los bloques 2-4; no es de seguridad, lo decide el aprobador.",
+    "Adjuntos (FA-147): el pedido no trae (sin `<T>/adjuntos/`, sin `00-adjuntos.md`; la spec dice «Pedido: sin adjuntos»). Nada que revisar. Llave de tanda `radar-tanda3-20261229` en la cabecera del issue: los revisores trabajan igual (referencia.md §Con llave).",
+    "Choques spec/skill: ninguno. La spec cumple la skill stack-app (tests co-ubicados, sin red, DE-12) y plataforma-datos (sin tocar la base)."
+  ]
+}

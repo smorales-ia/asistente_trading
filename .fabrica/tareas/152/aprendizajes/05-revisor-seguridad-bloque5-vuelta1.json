@@ -1,0 +1,92 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 152,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T02:20:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Con llave", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-30 §3 SÍ/NO · §4 · C7 · C9 · C10 · C11 · §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Archivos · Desvíos · Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/152/bloques/4/05-rev-seguridad.json", "seccion": "formato del informe y barrido de secretos de la vuelta anterior", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Reglas · Nube", "util": "si" },
+      { "ruta": "packages/backtest/src/config.ts", "seccion": "leerConfiguracion", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo · riesgo.reglas_proyecto (pine/**)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Los `deno.lock` de las Edge Functions se versionan o se ignoran? El gate deja `supabase/functions/detectar/deno.lock` sin seguimiento y ningún .gitignore ni regla lo nombra.",
+        "donde_busco": ["docs/brain/INDICE.md", ".claude/skills/stack-app/SKILL.md", ".claude/skills/plataforma-datos/SKILL.md", ".gitignore"],
+        "respuesta_hallada_en": "sin respuesta; `git log -- supabase/functions/detectar/deno.lock` vacío y `git check-ignore` no lo ignora"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un export de diagnóstico (log.info del Pine) que gana columnas se revisa igual que el aviso: la clave sigue fuera y la plantilla no referencia el mensaje que ya la trae.",
+      "firma": "secretos/export-pine-sin-clave",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30"],
+      "evidencia": [
+        { "ruta": "pine/e5_radar.pine", "linea": 56, "extracto": "log.info(\"{0,number,#},…,{12,number,#0.##########}\", time, time_close, high, low, close, ema20, ema50, ema200, rsi14, atr14, senal, hi, lo)" },
+        { "ruta": "packages/backtest/src/paridad/pine-archivo.test.ts", "linea": 152, "extracto": "for (const linea of texto.split('\\n').filter((l) => l.includes('log.info('))) expect(linea).not.toMatch(/\\bclave\\b/)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El caso C5 y C10 de pine-archivo.test.ts ya lo cubren: los argumentos del log.info no contienen `clave` ni el nombre del mensaje del alert().",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "El gate en la nube deja un `deno.lock` sin seguimiento bajo supabase/functions/; conviene revisar `git status` antes del commit de cierre para que no entre al PR fuera de §4.",
+      "sintoma": "`git status --short` tras el gate del bloque 5 muestra `?? supabase/functions/detectar/deno.lock`; no está en ningún commit de la rama ni en .gitignore.",
+      "causa_raiz": "`deno check` genera el lockfile junto al deno.json de la función cuando no existe; el proyecto no decidió si se versiona o se ignora.",
+      "solucion": "Anotado como hallazgo `baja` para el director; no se toca en esta revisión.",
+      "prevencion": "Decidir en el proyecto: o un `supabase/functions/**/deno.lock` en .gitignore o versionar los lockfiles en una tarea propia; mientras tanto, el commit de cierre agrega solo los archivos de §4 y de la carpeta de la tarea.",
+      "firma": "git/lockfile-sin-seguimiento-tras-gate",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "?? supabase/functions/detectar/deno.lock" },
+        { "comando": "git log --oneline -1 -- supabase/functions/detectar/deno.lock; git check-ignore -v supabase/functions/detectar/deno.lock", "extracto": "(sin salida: no está versionado ni ignorado)" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`git status --porcelain -- supabase/functions` vacío antes del commit de cierre de un bloque, o la ruta en .gitignore.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una CLI que compara archivos locales se revisa por tres grep: sin fetch/escrituras, sin process.env y la pila fuera del stderr (solo `.message`).",
+      "firma": "tests/cli-solo-lectura-sin-pila",
+      "alcance": "plataforma:node",
+      "evidencia": [
+        { "comando": "grep -nE \"fetch\\(|writeFile|mkdirSync|appendFile|rmSync\" packages/backtest/src/paridad/pine.ts", "extracto": "(sin salida)" },
+        { "ruta": "packages/backtest/src/paridad/pine.ts", "linea": 132, "extracto": "return Promise.resolve(fallo((e as Error).message))" },
+        { "ruta": "packages/backtest/src/paridad/pine.test.ts", "linea": 273, "extracto": "expect(r.stderr).not.toContain('    at ')" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los tres comandos de arriba, con esa salida.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
