@@ -2,6 +2,20 @@
 
 Estado: ROJO confirmado. Los fallos son por el comportamiento o el archivo que la spec pide y todavía no existe.
 
+## Vuelta 2 · pendiente del aprobador
+
+Solo C2. En `caida-fixture.test.ts`, el mínimo `[100,-300,500,-200]` con 5000 pasa de `esperado: 5.769` a `5.882`:
+la caída es 300 ÷ 5100 (pico tras el +100) = 5,88235…; 5,769 era 300 ÷ 5200. El «≈ 5,769» de la spec (C2) es ese
+mismo error de cuenta; manda la parte normativa de C2 (`drawdownMaxPct` da `esperado`, diferencia < 1e-9).
+No hay rojo nuevo: el código ya está construido y la corrida queda en verde.
+
+```
+pnpm exec vitest run packages/radar-core/src/estadistica/caida-fixture.test.ts scripts/n8n/informe.test.mjs scripts/n8n/plantillas.test.ts
+```
+3 archivos, 27 pasados, 0 fallidos. `pnpm typecheck`: sin errores.
+
+Lo que sigue (tabla y corrida) es el rojo de la vuelta 1.
+
 ## Cn → test
 
 | Cn | Archivo de test | Caso | Falla con |

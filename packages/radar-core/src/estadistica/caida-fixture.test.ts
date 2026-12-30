@@ -9,7 +9,7 @@ const casos = casosJson as unknown as { id: string; capital: number; resultados:
 const MINIMOS = [
   { nombre: 'lista vacía', resultados: [] as number[], capital: null, esperado: 0 },
   { nombre: '[-100,-100,-50,-50,-50] con 5000', resultados: [-100, -100, -50, -50, -50], capital: 5000, esperado: 7 },
-  { nombre: '[100,-300,500,-200] con 5000', resultados: [100, -300, 500, -200], capital: 5000, esperado: 5.769 },
+  { nombre: '[100,-300,500,-200] con 5000', resultados: [100, -300, 500, -200], capital: 5000, esperado: 5.882 },
 ]
 
 describe('RF-28 · caida_maxima_pct y radar-core', () => {
