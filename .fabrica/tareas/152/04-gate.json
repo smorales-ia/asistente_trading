@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "sha": "0862099db0d77314d4d86d1de310fa2a8bd894df",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: OK" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: OK" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: OK, sin errores" },
+    { "nombre": "test", "ok": false, "resumen": "radar-core: 203/204 ok, 1 falla. packages/radar-core/src/estadistica/caida-fixture.test.ts:24 · C2 [100,-300,500,-200] con 5000: drawdownMaxPct da 5,882 y el fixture espera 5,769" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks: 0 fallas (fail 0)" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check supabase/functions/semana/index.ts: OK" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 1 aviso: .claude/agents/revisor-ux.md 61 líneas (máximo 60)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "154 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test portabilidad.check.mjs: OK" },
+    { "nombre": "build", "ok": true, "resumen": "apps/dashboard build: Done" }
+  ],
+  "fecha": "2026-12-30T01:01:00Z"
+}
