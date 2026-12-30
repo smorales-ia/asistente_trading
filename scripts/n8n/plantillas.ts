@@ -301,15 +301,72 @@ export function plantillaSemana(payload: Datos): Mensaje {
 }
 
 // ─────────────────────────────── informe mensual ───────────────────────────────
+// Tarea 152 · RF-28: tres líneas por fila de `metricas_mensuales` y la línea de marco honesto (Spec §4.6 RF-28, 29-dic).
+// La caída sin medir (`sin_datos`, `insuficiente`) nunca se escribe como «0,0 %» (RN-46); las cifras contrafactuales son
+// cotas inferiores («al menos N») y los empates van aparte (§4.6 RF-28 P4). Nada se recalcula: todo viene de la base.
+const SIN_NARRATIVA = 'Sin narrativa este mes.'
+const MARCO_HONESTO = 'RN-46 es un piso de seguridad, no un monitor; una cifra mensual mala no es un veredicto.'
+const SIN_PROPUESTA = 'Sin propuesta de pausa'
+
+const entero = (v: unknown): number => (esNumero(v) ? v : 0)
+const operaciones = (n: number): string => `${n} ${n === 1 ? 'operación' : 'operaciones'}`
+
+function caidaInforme(fila: Datos): string {
+  const estado = fila['estado_caida']
+  if (estado === 'sin_datos') return 'caída sin datos'
+  if (estado === 'insuficiente') return 'caída insuficiente'
+  const caida = fila['drawdown_max_pct']
+  return esNumero(caida) ? `caída ${numero(caida, 1)} %` : 'caída sin dato'
+}
+
+function pausaInforme(fila: Datos): string {
+  const motivo = texto(fila['motivo_pausa'])
+  if (fila['propuesta_pausa'] === true && motivo !== null) return `Pausa propuesta: ${motivo}`
+  const estado = fila['estado_caida']
+  if (estado === 'sin_datos') return `${SIN_PROPUESTA}: caída sin datos`
+  if (estado === 'insuficiente') {
+    const total = entero(fila['operaciones_cerradas_total'])
+    return `${SIN_PROPUESTA}: caída insuficiente (${total} ${total === 1 ? 'operación cerrada' : 'operaciones cerradas'})`
+  }
+  if (!esNumero(fila['drawdown_diseno_pct'])) return `${SIN_PROPUESTA}: falta la corrida de diseño de referencia`
+  return SIN_PROPUESTA
+}
+
+function lineasFilaInforme(fila: Datos): string[] {
+  const pf = fila['profit_factor']
+  const expectativa = fila['expectativa_r']
+  const acierto = fila['acierto_pct']
+  const nombre = [fila['estrategia_id'], fila['activo_id'], fila['timeframe']].map((v) => texto(v) ?? '—').join(' · ')
+  return [
+    [
+      nombre,
+      operaciones(entero(fila['operaciones'])),
+      `PF ${esNumero(pf) ? numero(pf, 2) : '—'}`,
+      caidaInforme(fila),
+      `expectativa ${esNumero(expectativa) ? `${numero(expectativa, 2)}R` : '—'}`,
+      `acierto ${esNumero(acierto) ? `${numero(acierto, 1)} %` : '—'}`,
+    ].join(' · '),
+    [
+      `Ignoradas que ganaron: al menos ${entero(fila['ignoradas_ganadoras'])}`,
+      `Salidas por regla dura que habrían llegado al objetivo: al menos ${entero(fila['salidas_regla_dura_al_objetivo'])}`,
+      `Empates sin resolver: ${entero(fila['empates_sin_resolver'])}`,
+    ].join(' · '),
+    pausaInforme(fila),
+  ]
+}
+
 export function plantillaInforme(payload: Datos): Mensaje {
   const mes = /^(\d{4})-(\d{2})$/.exec(texto(payload['mes']) ?? '')
   const titulo = mes ? `${MESES_LARGOS[Number(mes[2]) - 1] ?? ''} ${mes[1]}` : String(payload['mes'] ?? '')
   const narrativa = texto(payload['narrativa'])
-  const cuerpo =
-    narrativa === null
-      ? ['La narrativa de este mes no está disponible · Las métricas están en el dashboard del radar']
-      : narrativa.split('\n')
-  return mensaje([`RADAR · Informe mensual · ${titulo}`, ...cuerpo])
+  const metricas = Array.isArray(payload['metricas']) ? (payload['metricas'] as unknown[]) : []
+  const filas = metricas.flatMap((f) => (f !== null && typeof f === 'object' ? lineasFilaInforme(f as Datos) : []))
+  return mensaje([
+    `RADAR · Informe mensual · ${titulo}`,
+    ...(narrativa === null ? [SIN_NARRATIVA] : narrativa.split('\n')),
+    ...filas,
+    MARCO_HONESTO,
+  ])
 }
 
 // ─────────────────────────────── renderizar ───────────────────────────────
