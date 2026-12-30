@@ -6,7 +6,11 @@
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue la integración",
+    "desde": "2026-12-30T03:43:05.622Z",
+    "ultima": "2026-12-30T03:43:05.622Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -493,6 +497,12 @@
       "resultado": "tanda: bloques terminados, empieza la integración",
       "fecha": "2026-12-30T03:42:52.275Z",
       "sesion": "cse_019NUuk8PuwAD91xV5tiJajx"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "en espera: relevo de sesión: sigue la integración",
+      "fecha": "2026-12-30T03:43:05.622Z",
+      "sesion": "cse_019NUuk8PuwAD91xV5tiJajx"
     }
   ],
   "tanda": {
@@ -755,7 +765,7 @@
         "resultado": "listo",
         "vueltas": 1,
         "causa": null,
-        "commit": null,
+        "commit": "733326b5d916534e61b516032ae532d41cc80702",
         "archivos": [
           "apps/dashboard/app/radar/integracion-ajustes.test.tsx",
           "n8n/workflows/prd/RD-notificar.json",
