@@ -1,5 +1,6 @@
-// Vuelta del magic link (RF-15 S1 · DE-08): canjea `code` por la sesión y lleva a /backtest. Cualquier otro destino
-// de la URL (`next`, …) se ignora: sin redirección abierta. Si el enlace no sirve, vuelve a /entrar?error=1.
+// Vuelta del magic link (RF-15 S1 · DE-08): canjea `code` por la sesión y lleva a /radar (Spec §4.6 INT-1 P5; desde ahí
+// se enlaza la Consola de Backtest). Cualquier otro destino de la URL (`next`, …) se ignora: sin redirección abierta. Si
+// el enlace no sirve, vuelve a /entrar?error=1.
 import { NextResponse } from 'next/server'
 import { crearClienteServidor, RUTA_ENTRAR } from '../../../lib/supabase/servidor'
 
@@ -17,5 +18,5 @@ export async function GET(request: Request): Promise<Response> {
   } catch {
     return fallo()
   }
-  return NextResponse.redirect(new URL('/backtest', url.origin))
+  return NextResponse.redirect(new URL('/radar', url.origin))
 }

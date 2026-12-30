@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T03:10:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-27, RF-32, RF-33, RF-34, RF-36", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "seccion": "Contratos que fijan los tests", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "scripts/n8n/plantillas.ts", "seccion": "numero, activoCorto, plantillaSenal", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "seccion": "numeración correlativa", "util": "si" },
+      { "ruta": "supabase/migrations/0022_radar_parametros.sql", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la cabecera y el precio de la tarjeta reutilizan activoCorto() y numero() de scripts/n8n/plantillas.ts en vez de otra copia; así la tarjeta y el correo dicen lo mismo por construcción.",
+      "firma": "ui/un-solo-formato-de-precios",
+      "evidencia": [
+        { "comando": "pnpm --filter dashboard exec vitest run components/radar lib", "extracto": "RF-32 · C1 y C3 (tarjeta y lib/formato) en verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: medí la numeración real antes de crear la migración; la spec suponía 0030 y el siguiente libre era 0028, que exige supabase-validar.mjs (correlativa sin huecos).",
+      "firma": "spec/numero-de-migracion-supuesto",
+      "evidencia": [
+        { "comando": "node scripts/producto/supabase-validar.mjs", "extracto": "OK · supabase/: 28 migración(es) bien formadas, con RLS y sin secretos" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Si la spec pone una condición nueva para pintar algo (sin broker no hay gráfico), los fixtures de los tests viejos que cuentan ese elemento deben sumar el campo, o quedan rojos.",
+      "sintoma": "C21 de Posiciones espera 3 gráficos con filas sin broker, y C10 de RF-32 exige ningún gráfico sin broker.",
+      "causa_raiz": "El probador ajustó los literales de C21 pero no su fixture fila() con el campo nuevo.",
+      "prevencion": "Al pedir una condición nueva de render, la spec lista los fixtures existentes que cuentan ese elemento.",
+      "firma": "tests/fixture-sin-campo-nuevo",
+      "evidencia": [
+        { "ruta": "apps/dashboard/app/radar/posiciones/page.test.tsx", "comando": "pnpm --filter dashboard test", "extracto": "× C21 · un Cerré y un gráfico por fila; sin escrituras ni Radix · AssertionError: Target cannot be null or undefined." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Un criterio «grep -r <texto viejo> apps/… no imprime nada» choca con un test que afirma la ausencia de ese texto: el grep debe excluir *.test.*.",
+      "firma": "spec/grep-de-ausencia-ve-los-tests",
+      "evidencia": [
+        { "comando": "grep -rnF --include=*.ts --include=*.tsx \"El borrador no es un JSON válido.\" apps/dashboard", "extracto": "apps/dashboard/components/radar/formulario-parametros.test.tsx:43" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

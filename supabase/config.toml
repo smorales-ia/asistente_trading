@@ -417,6 +417,11 @@ verify_jwt = false
 [functions.semana]
 verify_jwt = false
 
+# Redactor de la explicación de una señal (Spec §4.3 RF-27, §4.6 RF-39 P2): lo llama `lanzar_redactar()` por pg_net; la
+# función valida ella misma la clave del service role (`Authorization: Bearer …`, en tiempo constante).
+[functions.redactar]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

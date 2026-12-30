@@ -1,6 +1,7 @@
 // Formato de números y fechas de la consola (RF-15 S14 · RF-16 S13 · RF-17 S5 · RNF-07): una sola implementación
 // para todas las pantallas. Números con `Intl.NumberFormat('es-CL')`; un valor que falta se muestra «—». La base
 // guarda todo en UTC; en pantalla, la hora de Chile (America/Santiago, con su cambio de horario).
+import { numero as numeroPlantilla } from '../../../scripts/n8n/plantillas'
 
 export const SIN_DATO = '—'
 
@@ -82,14 +83,17 @@ export function decimalesDe(n: number): number {
   return punto === -1 ? 0 : s.length - punto - 1
 }
 
-/** Decimales de los precios de una señal: los del más largo, entre 1 y 5 (misma regla que la plantilla 🟢, RF-29 S9). */
+/** Decimales de los precios de una señal: los del más largo, entre 1 y 5. Es la segunda copia de la regla de la línea 2
+ *  del 🟢 (`plantillaSenal`, que no la exporta); la prueba RF-32 · C3 de la tarjeta exige el mismo resultado (Spec §4.6
+ *  RF-32 P3). */
 export function decimalesPrecio(precios: readonly (number | null | undefined)[]): number {
   const escritos = precios.filter(esNumero).map(decimalesDe)
   return Math.min(5, Math.max(1, ...escritos))
 }
 
-/** Precio con `decimales` fijos: «4.021,0». Sin número, «—». */
+/** Precio con `decimales` fijos: «4.021,0». Sin número, «—». Un solo formato de precios (Spec §4.6 RF-32 P3): es
+ *  `numero()` de las plantillas del correo, no otra fórmula. */
 export function precio(n: number | null | undefined, decimales: number): string {
   if (!esNumero(n)) return SIN_DATO
-  return new Intl.NumberFormat('es-CL', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(n)
+  return numeroPlantilla(n, decimales)
 }

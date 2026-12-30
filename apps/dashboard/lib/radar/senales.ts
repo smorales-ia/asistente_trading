@@ -42,7 +42,11 @@ export interface ActivoSenal {
   id: string
   nombre: string
   paso: number | null
+  /** Unidad del paso («oz», «BTC»; Spec §4.6 RF-29 P3): la tarjeta la muestra junto a las unidades. */
+  paso_unidad?: string | null
   instrumento_vivo: string | null
+  /** Broker del gráfico (`OANDA`, `BINANCE`; Spec §4.6 INT-1 P1): sin él no se pinta el gráfico. */
+  broker?: string | null
 }
 
 export interface EstadoSenales {
@@ -113,7 +117,7 @@ export async function cargarSenales(cliente: ClienteLecturaSenales, ahora: Date)
       .not('estado', 'in', `(${ESTADOS_ACTIVOS.join(',')})`)
       .gte('creado_en', inicio)
       .order('creado_en', { ascending: false }),
-    cliente.from('activos').select('id, nombre, paso, instrumento_vivo'),
+    cliente.from('activos').select('id, nombre, paso, paso_unidad, instrumento_vivo, broker'),
   ])
   if (activas.error || historial.error || activos.error) throw new Error('No se pudieron leer las señales')
   const porId: Record<string, ActivoSenal> = {}

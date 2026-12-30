@@ -4,8 +4,10 @@
 // dólar observado (opcional, D-06). Lo envía la Server Action `cerrarPosicion`, que llama a `cerrar_posicion`; la base
 // decide y calcula. Regla D: en vuelo, botón y campos deshabilitados con Loader2 y «Guardando…»; resultado por toast y,
 // si falla, también por Alert destructive. `VistaFormularioCierre` es la vista sin estado.
+// Tanda 3 (Spec §4.6 RF-33 P4 y RF-26 «no estaba preguntado»): el motivo «No se llenó» cierra sin precio ni swap, así que
+// con ese motivo esos dos campos quedan deshabilitados y sin `required`. Es validación del formulario: la RPC decide.
 import { Loader2 } from 'lucide-react'
-import { startTransition, useActionState, type ReactNode } from 'react'
+import { startTransition, useActionState, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { cerrarPosicion, type EstadoCierre } from '../../app/radar/posiciones/acciones'
 import { cn, MENSAJE_ERROR } from '../../lib/utils'
@@ -27,7 +29,11 @@ export const MOTIVOS_CIERRE: readonly { valor: string; rotulo: string }[] = [
   { valor: 'ema50', rotulo: 'Cierre contra EMA50' },
   { valor: 'gap', rotulo: 'Stop con gap' },
   { valor: 'manual', rotulo: 'Manual' },
+  { valor: 'no_llenada', rotulo: 'No se llenó' },
 ]
+
+/** Motivo de la orden que nunca se activó: la posición se cierra sin precio ni swap (RF-26). */
+const SIN_LLENAR = 'no_llenada'
 
 function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
@@ -43,12 +49,18 @@ export function VistaFormularioCierre({
   pendiente,
   estado,
   accion,
+  motivo,
+  alCambiarMotivo,
 }: {
   posicionId: string
   pendiente: boolean
   estado: EstadoCierre
   accion?: (datos: FormData) => void
+  /** Motivo elegido en el `<select>` (lo guarda `FormularioCierre`). */
+  motivo?: string
+  alCambiarMotivo?: (motivo: string) => void
 }) {
+  const sinLlenar = motivo === SIN_LLENAR
   return (
     <form
       onSubmit={(e) => {
@@ -59,7 +71,16 @@ export function VistaFormularioCierre({
     >
       <input type="hidden" name="posicion_id" value={posicionId} disabled={pendiente} />
       <Campo rotulo="Precio de cierre">
-        <Input type="number" name="precio" step="any" min="0" inputMode="decimal" required disabled={pendiente} className="h-11" />
+        <Input
+          type="number"
+          name="precio"
+          step="any"
+          min="0"
+          inputMode="decimal"
+          required={!sinLlenar}
+          disabled={pendiente || sinLlenar}
+          className="h-11"
+        />
       </Campo>
       <Campo rotulo="Motivo">
         <select
@@ -67,6 +88,7 @@ export function VistaFormularioCierre({
           required
           defaultValue=""
           disabled={pendiente}
+          onChange={(e) => alCambiarMotivo?.(e.currentTarget.value)}
           className={cn(
             'h-11 w-full rounded-md border border-neutral-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-acento',
             pendiente && 'cursor-not-allowed opacity-60',
@@ -83,7 +105,15 @@ export function VistaFormularioCierre({
         </select>
       </Campo>
       <Campo rotulo="Swap (USD)">
-        <Input type="number" name="swap_usd" step="any" inputMode="decimal" required disabled={pendiente} className="h-11" />
+        <Input
+          type="number"
+          name="swap_usd"
+          step="any"
+          inputMode="decimal"
+          required={!sinLlenar}
+          disabled={pendiente || sinLlenar}
+          className="h-11"
+        />
         <span className="text-xs text-neutral-600">Positivo si pagaste el swap; negativo si te lo abonaron.</span>
       </Campo>
       <Campo rotulo="Captura (enlace)">
@@ -133,5 +163,15 @@ export function FormularioCierre({ posicionId }: { posicionId: string }) {
   // El FormData se lee en el evento de envío (antes de que los campos queden `disabled`) y, sin `<form action>`, React no
   // reinicia el formulario: tras un error, precio, motivo y swap se conservan.
   const accion = (datos: FormData): void => startTransition(() => despachar(datos))
-  return <VistaFormularioCierre posicionId={posicionId} pendiente={pendiente} estado={estado} accion={accion} />
+  const [motivo, setMotivo] = useState('')
+  return (
+    <VistaFormularioCierre
+      posicionId={posicionId}
+      pendiente={pendiente}
+      estado={estado}
+      accion={accion}
+      motivo={motivo}
+      alCambiarMotivo={setMotivo}
+    />
+  )
 }

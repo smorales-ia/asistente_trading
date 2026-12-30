@@ -5,10 +5,13 @@
 // 5 puntos, gráfico y los formularios «Ejecuté» / «Ignoré». La decisión la toma `decidir_senal` en la base; la tarjeta
 // solo captura (Spec §1.5 regla 10). Regla D: en vuelo, botones y campos deshabilitados con Loader2 y «Guardando…».
 // La vista sin estado (`VistaTarjetaSenal`) se separa para probarla pintando HTML.
-import { Loader2 } from 'lucide-react'
+// Tanda 3 (Spec §4.6 RF-29 P1 y P3, RF-32 P3 y P4, RF-27 P3, INT-1 P1): cabecera con el activo corto de la plantilla,
+// unidad del paso, precios con el formato del correo, validaciones con su nombre, incoherencias del redactor en ámbar
+// bajo la explicación y gráfico con el broker del activo.
+import { Loader2, TriangleAlert } from 'lucide-react'
 import { startTransition, useActionState, useState } from 'react'
 import { toast } from 'sonner'
-import { plantillaSenal, type SenalPlantilla } from '../../../../scripts/n8n/plantillas'
+import { activoCorto, plantillaSenal, type SenalPlantilla } from '../../../../scripts/n8n/plantillas'
 import { decidirSenal, type DecisionSenal, type EstadoDecision } from '../../app/radar/acciones'
 import { decimalesDe, decimalesPrecio, horaDeChile, horaDeNuevaYork, precio, SIN_DATO } from '../../lib/formato'
 import { resumenValidaciones, type ActivoSenal, type Senal } from '../../lib/radar/senales'
@@ -29,6 +32,25 @@ const CHECKLIST = ['Activo', 'Dirección', 'Tamaño', 'Stop puesto', 'Objetivo p
 
 const ICONO: Readonly<Record<string, string>> = { ok: '✓', falla: '✗' }
 
+/** Nombre legible de cada validación de `detectar` (Spec §4.6 RF-32 P4, en el orden de RF-23 P2). Una clave que no está
+ *  aquí se muestra tal cual, para no esconder un dato. */
+const NOMBRE_VALIDACION: Readonly<Record<string, string>> = {
+  mismo_activo: 'Sin posición abierta en el activo',
+  viernes: 'Fin de semana',
+  veto_macro: 'Veto macro',
+  direccion: 'Dirección permitida',
+  escalera: 'Escalón de riesgo y topes',
+  tamano: 'Tamaño ejecutable',
+  portafolio: 'Clúster y riesgo abierto',
+}
+
+/** Incoherencias que anotó el redactor (Spec §4.6 RF-27 P3): solo los textos de una explicación de Claude aceptada. */
+function incoherencias(senal: Senal): string[] {
+  const e = senal.explicacion
+  if (!e || senal.llm_rechazado || !Array.isArray(e.incoherencias)) return []
+  return e.incoherencias.filter((x): x is string => typeof x === 'string' && x.trim() !== '')
+}
+
 function Cifra({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <div className="flex flex-col">
@@ -42,7 +64,10 @@ function lineasExplicacion(senal: Senal, activo: ActivoSenal | undefined): strin
   const e = senal.explicacion
   if (e && !senal.llm_rechazado) return [e.linea_1, e.linea_2, e.linea_3, e.linea_4, e.linea_5]
   const nombre = activo?.nombre ?? senal.activo_id ?? SIN_DATO
-  return plantillaSenal({ senal: senal as unknown as SenalPlantilla, activo: { nombre, paso: activo?.paso ?? null } }).texto.split('\n')
+  return plantillaSenal({
+    senal: senal as unknown as SenalPlantilla,
+    activo: { nombre, paso: activo?.paso ?? null, unidad: activo?.paso_unidad ?? null },
+  }).texto.split('\n')
 }
 
 export function VistaTarjetaSenal({
@@ -60,15 +85,18 @@ export function VistaTarjetaSenal({
   alEjecutar?: (datos: FormData) => void
   alIgnorar?: (datos: FormData) => void
 }) {
-  const nombre = (activo?.nombre ?? senal.activo_id ?? SIN_DATO).toUpperCase()
+  const nombre = activoCorto(activo?.nombre ?? senal.activo_id ?? SIN_DATO)
   const d = decimalesPrecio([senal.entrada, senal.stop, senal.objetivo])
   const orden = senal.lado === 'corto' ? 'sell-stop' : 'buy-stop'
   const paso = typeof activo?.paso === 'number' ? activo.paso : null
+  const unidad = typeof activo?.paso_unidad === 'string' && activo.paso_unidad !== '' ? activo.paso_unidad : null
   const pasos = typeof senal.pasos === 'number' ? senal.pasos : null
+  const unidades = pasos === null || paso === null ? null : precio(pasos * paso, decimalesDe(paso))
   const tamano =
     pasos === null
       ? SIN_DATO
-      : `${precio(pasos, decimalesDe(pasos))} pasos${paso === null ? '' : ` (${precio(pasos * paso, decimalesDe(paso))})`}`
+      : `${precio(pasos, decimalesDe(pasos))} pasos${unidades === null ? '' : ` (${unidad === null ? unidades : `${unidades} ${unidad}`})`}`
+  const notas = incoherencias(senal)
   const riesgo = typeof senal.riesgo_real_pct === 'number' ? `${precio(senal.riesgo_real_pct, 2)} %` : SIN_DATO
   const validaciones = Array.isArray(senal.validaciones) ? senal.validaciones : []
   const resumen = resumenValidaciones(validaciones)
@@ -100,7 +128,8 @@ export function VistaTarjetaSenal({
         <ul className="flex flex-col gap-0.5">
           {validaciones.map((v) => (
             <li key={v.regla} className={v.resultado === 'falla' ? 'text-semaforo-rojo' : 'text-neutral-700'}>
-              <span aria-hidden="true">{ICONO[v.resultado] ?? SIN_DATO}</span> {v.regla} {String(v.resultado ?? '').replaceAll('_', ' ')}
+              <span aria-hidden="true">{ICONO[v.resultado] ?? SIN_DATO}</span> {NOMBRE_VALIDACION[v.regla] ?? v.regla}{' '}
+              {String(v.resultado ?? '').replaceAll('_', ' ')}
             </li>
           ))}
         </ul>
@@ -112,6 +141,20 @@ export function VistaTarjetaSenal({
           <p key={i}>{linea}</p>
         ))}
       </section>
+
+      {notas.length > 0 ? (
+        <section aria-label="Incoherencias" className="flex flex-col gap-1 text-sm text-semaforo-ambar">
+          <h3 className="flex items-center gap-2 font-medium">
+            <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+            Incoherencias
+          </h3>
+          <ul className="flex flex-col gap-0.5">
+            {notas.map((nota, i) => (
+              <li key={i}>{nota}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section aria-label="Checklist" className="flex flex-col gap-1 text-sm">
         <h3 className="font-medium">Checklist de 5 puntos</h3>
@@ -125,7 +168,9 @@ export function VistaTarjetaSenal({
         </div>
       </section>
 
-      {activo?.instrumento_vivo ? <GraficoTradingView simbolo={activo.instrumento_vivo} timeframe="1d" /> : null}
+      {activo?.instrumento_vivo && activo.broker ? (
+        <GraficoTradingView simbolo={activo.instrumento_vivo} broker={activo.broker} timeframe="1d" />
+      ) : null}
 
       {decidible ? (
         <div className="grid gap-4 sm:grid-cols-2">

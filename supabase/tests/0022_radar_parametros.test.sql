@@ -1,7 +1,8 @@
 -- pgTAP · 0022_radar_parametros (RF-36 · C1 a C9 · Spec §6.3 `parametros` · §6.4 · §1.5 regla 9). Corre con
 -- `pnpm supabase test db` contra la base local (migraciones + semilla), dentro de una transacción que se deshace al
 -- final. Datos inventados, insertados como postgres; correos @ejemplo.invalid. Cada criterio parte con `parametros`
--- vacía salvo lo que nombra su «Dado». INICIO_MES = primer instante del mes calendario UTC en curso.
+-- vacía salvo lo que nombra su «Dado». INICIO_MES = primer instante del mes calendario en curso en hora de Chile
+-- (America/Santiago): desde 0028_radar_parametros_mes_chile la RPC cuenta el mes así (Spec §4.6 RF-36 P1).
 begin;
 select plan(34);
 
@@ -15,7 +16,7 @@ insert into public.usuarios (id, email, rol) values
   ('00000000-0000-4000-8000-000000002202', 'lector-parametros@ejemplo.invalid', 'lector');
 
 create function pg_temp.inicio_mes() returns timestamptz language sql stable as $$
-  select date_trunc('month', now() at time zone 'UTC') at time zone 'UTC'
+  select date_trunc('month', now() at time zone 'America/Santiago') at time zone 'America/Santiago'
 $$;
 
 -- Sesión del dueño (el rol se pone y se saca en cada criterio).
@@ -67,7 +68,7 @@ select ok(
   'C3 · primera versión · vigente, contenido, motivo, sin emergencia, creado_por = el dueño y creado_en'
 );
 
--- ─────────────────────────────── C4 · nuevo mes UTC: versión nueva y la anterior deja de ser vigente ───────────────────────────────
+-- ─────────────────────────────── C4 · nuevo mes de Chile: versión nueva y la anterior deja de ser vigente ───────────────────────────────
 delete from public.parametros;
 insert into public.parametros (contenido, motivo, vigente, creado_por, creado_en)
   values ('{"riesgo": {"base_pct": 1}}', 'Versión de prueba', true, 'pgtap-a', pg_temp.inicio_mes() - interval '1 second');
@@ -75,22 +76,22 @@ create temporary table a_c4 on commit drop as
   select p.version, p.contenido, p.motivo, p.creado_en, p.creado_por from public.parametros p;
 set local role authenticated;
 select lives_ok($$select public.nueva_version_parametros('{"riesgo": {"base_pct": 0.75}}', 'Ajuste del informe mensual', false)$$,
-                'C4 · nuevo mes UTC: versión nueva y la anterior deja de ser vigente · el dueño publica');
+                'C4 · nuevo mes de Chile: versión nueva y la anterior deja de ser vigente · el dueño publica');
 reset role;
 select ok(
   (select count(*) = 1 and bool_and(p.vigente and p.contenido = '{"riesgo": {"base_pct": 0.75}}'::jsonb
                                       and p.motivo = 'Ajuste del informe mensual')
      from public.parametros p where p.version > (select version from a_c4)),
-  'C4 · nuevo mes UTC: versión nueva y la anterior deja de ser vigente · B con version mayor, vigente y ese contenido y motivo'
+  'C4 · nuevo mes de Chile: versión nueva y la anterior deja de ser vigente · B con version mayor, vigente y ese contenido y motivo'
 );
 select ok(
   (select not p.vigente and p.contenido = a.contenido and p.motivo = a.motivo and p.creado_en = a.creado_en
           and p.creado_por = a.creado_por
      from public.parametros p join a_c4 a on a.version = p.version),
-  'C4 · nuevo mes UTC: versión nueva y la anterior deja de ser vigente · A deja de ser vigente y lo demás queda igual'
+  'C4 · nuevo mes de Chile: versión nueva y la anterior deja de ser vigente · A deja de ser vigente y lo demás queda igual'
 );
 select is((select count(*)::int from public.parametros where vigente), 1,
-          'C4 · nuevo mes UTC: versión nueva y la anterior deja de ser vigente · exactamente 1 fila vigente');
+          'C4 · nuevo mes de Chile: versión nueva y la anterior deja de ser vigente · exactamente 1 fila vigente');
 
 -- ─────────────────────────────── C5 · dos cambios en el mismo mes → una_vez_al_mes ───────────────────────────────
 delete from public.parametros;

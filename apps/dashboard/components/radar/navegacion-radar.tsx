@@ -13,20 +13,28 @@ const PANTALLAS = [
 ] as const
 
 export function NavegacionRadar() {
+  // El enlace a la otra consola (Spec §4.6 INT-1 P5) va fuera del `<nav>`: el menú sigue con sus seis pantallas.
   return (
-    <nav aria-label="Dashboard del Radar" className="border-b border-neutral-200 bg-white">
-      <ul className="mx-auto flex max-w-7xl flex-wrap gap-x-6 px-4 text-sm sm:px-6">
-        {PANTALLAS.map((p) => (
-          <li key={p.href}>
-            <Link
-              href={p.href}
-              className="flex min-h-11 items-center font-medium text-neutral-700 hover:text-acento-hover hover:underline"
-            >
-              {p.rotulo}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div className="border-b border-neutral-200 bg-white">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-4 text-sm sm:px-6">
+        <nav aria-label="Dashboard del Radar">
+          <ul className="flex flex-wrap gap-x-6">
+            {PANTALLAS.map((p) => (
+              <li key={p.href}>
+                <Link
+                  href={p.href}
+                  className="flex min-h-11 items-center font-medium text-neutral-700 hover:text-acento-hover hover:underline"
+                >
+                  {p.rotulo}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <Link href="/backtest" className="flex min-h-11 items-center text-acento hover:text-acento-hover hover:underline">
+          Consola de Backtest
+        </Link>
+      </div>
+    </div>
   )
 }

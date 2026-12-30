@@ -18,8 +18,9 @@ export const COLUMNAS_JOURNAL = [
   'notas',
 ] as const
 
-/** Columnas del CSV del contador (Spec §7.7: fecha, resultado USD, dólar observado y swap). */
-export const COLUMNAS_CSV_CONTADOR = ['cerrada_en', 'resultado_usd', 'dolar_observado', 'swap_usd'] as const
+/** Columnas del CSV del contador (Spec §7.7 y §4.6 RF-34 P2: fecha, activo, resultado USD, dólar observado, resultado
+ *  CLP y swap). */
+export const COLUMNAS_CSV_CONTADOR = ['cerrada_en', 'activo_id', 'resultado_usd', 'dolar_observado', 'resultado_clp', 'swap_usd'] as const
 
 export interface FilaJournal {
   senal_id: string
@@ -35,8 +36,11 @@ export interface FilaJournal {
 
 export interface FilaContador {
   cerrada_en: string | null
+  activo_id: string | null
   resultado_usd: number | null
   dolar_observado: number | null
+  resultado_clp: number | null
+  /** Positivo si se pagó (Spec §4.6 RF-26 P4), ya descontado del resultado. */
   swap_usd: number | null
 }
 
@@ -91,9 +95,18 @@ export function decimalChile(n: number | null | undefined): string {
 
 /** CSV del contador: una línea por operación cerrada, para Excel en Chile (S4). */
 export function csvContador(filas: readonly FilaContador[]): string {
-  const lineas = ['Fecha;Resultado USD;Dólar observado;Swap USD']
+  const lineas = ['Fecha;Activo;Resultado USD;Dólar observado;Resultado CLP;Swap pagado USD (ya descontado del resultado)']
   for (const f of filas) {
-    lineas.push([fechaDeChile(f.cerrada_en), decimalChile(f.resultado_usd), decimalChile(f.dolar_observado), decimalChile(f.swap_usd)].join(';'))
+    lineas.push(
+      [
+        fechaDeChile(f.cerrada_en),
+        f.activo_id ?? '',
+        decimalChile(f.resultado_usd),
+        decimalChile(f.dolar_observado),
+        decimalChile(f.resultado_clp),
+        decimalChile(f.swap_usd),
+      ].join(';'),
+    )
   }
   return `\uFEFF${lineas.join('\r\n')}\r\n`
 }

@@ -3,13 +3,14 @@
 // Formulario de Parámetros (RF-36 · Spec §8.3 Parámetros · §8.1 Regla D): borrador como texto JSON (S6), diff en vivo
 // frente a la vigente, motivo, casilla de emergencia y «Publicar versión». La RPC decide si se puede publicar; aquí solo
 // se captura. En vuelo: botón y campos deshabilitados con Loader2 y «Publicando…»; resultado por toast y, si falla,
-// también por Alert destructive con el mensaje canónico. `VistaFormularioParametros` es la vista sin estado.
+// también por Alert destructive con el mensaje que devuelve la acción (el canónico, o uno de los dos textos propios de
+// Spec §4.6 RF-36 P3). El motivo es obligatorio siempre (P6). `VistaFormularioParametros` es la vista sin estado.
 import { Loader2 } from 'lucide-react'
 import { startTransition, useActionState, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { publicarVersion, type EstadoPublicar } from '../../app/radar/parametros/acciones'
 import { SIN_DATO } from '../../lib/formato'
-import { diffParametros, leerBorrador } from '../../lib/radar/parametros'
+import { diffParametros, leerBorrador, TEXTO_ERROR_FORMATO } from '../../lib/radar/parametros'
 import { Alert } from '../ui/alert'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
@@ -67,7 +68,7 @@ export function VistaFormularioParametros({
       <section aria-label="Cambios frente a la vigente" className="flex flex-col gap-2 text-sm">
         <h2 className="text-base font-semibold">Cambios frente a la vigente</h2>
         {!leido.ok ? (
-          <p className="text-semaforo-rojo">El borrador no es un JSON válido.</p>
+          <p className="text-semaforo-rojo">{TEXTO_ERROR_FORMATO}</p>
         ) : cambios.length === 0 ? (
           <p className="text-neutral-700">Sin cambios frente a la vigente.</p>
         ) : (
@@ -99,6 +100,7 @@ export function VistaFormularioParametros({
           name="motivo"
           value={motivo}
           onChange={(e) => alCambiarMotivo(e.target.value)}
+          required
           disabled={pendiente}
           className="h-11"
         />

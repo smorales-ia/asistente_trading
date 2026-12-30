@@ -1,11 +1,14 @@
 // Vista de Posiciones (RF-33 · Spec §8.3 Posiciones · RN-04): barra de riesgo abierto contra el límite, apalancamiento
 // efectivo, margen libre y la tabla de posiciones abiertas, con «Cerré» y el gráfico por fila. Muestra lo que calculó la
 // base en `riesgo_abierto` y `riesgo_abierto_total`; no hace ninguna cuenta de negocio. Server Component, sin estado.
+// Tanda 3 (Spec §4.6 RF-33 P1, P2 y P4, INT-1 P1): «Mover stop» antes de «Cerré» en cada fila, la financiación estimada
+// que guardó el guardián y el gráfico con el broker del activo.
 import { fechaSola, numero, porcentaje, SIN_DATO } from '../../lib/formato'
 import { TEXTO_REGLA, type FilaRiesgoAbierto, type TotalRiesgoAbierto } from '../../lib/radar/posiciones'
 import { Card } from '../ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 import { FormularioCierre } from './formulario-cierre'
+import { FormularioMoverStop } from './formulario-mover-stop'
 import { GraficoTradingView } from './grafico-tradingview'
 
 const ENCABEZADOS = [
@@ -17,7 +20,7 @@ const ENCABEZADOS = [
   'Pasos',
   'Días',
   'R flotante',
-  'Financiación (R)',
+  'Financiación estimada (R)',
   'Última regla del guardián',
 ] as const
 
@@ -31,6 +34,11 @@ const precioLibre = (n: number | null): string => (esNumero(n) ? formatoPrecio.f
 function rFlotante(r: number | null): string {
   if (!esNumero(r)) return SIN_DATO
   return `${r > 0 ? '+' : ''}${numero(r)}R`
+}
+
+/** Financiación estimada en R, sin «+» (spec RF-33 S5): «0,17R», «-0,05R»; sin dato, «—». */
+function financiacion(r: number | null | undefined): string {
+  return esNumero(r) ? `${numero(r)}R` : SIN_DATO
 }
 
 /** «15 días sin tocar +1R · 17-03-2026» (S5); sin evaluación, «—». */
@@ -95,16 +103,22 @@ export function TablaPosiciones({ posiciones, total }: { posiciones: FilaRiesgoA
                 <TableCell className="tabular-nums">{numero(p.pasos)}</TableCell>
                 <TableCell className="tabular-nums">{numero(p.dias)}</TableCell>
                 <TableCell className="tabular-nums">{rFlotante(p.r_flotante)}</TableCell>
-                <TableCell>{SIN_DATO}</TableCell>
+                <TableCell className="tabular-nums">{financiacion(p.financiacion_r)}</TableCell>
                 <TableCell>{ultimaRegla(p.ultima_regla, p.ultimo_dia)}</TableCell>
               </TableRow>,
               <TableRow key={`${p.posicion_id}-acciones`}>
                 <TableCell colSpan={ENCABEZADOS.length} className="pb-4">
                   <details className="mb-3 rounded-md border border-neutral-200 p-3">
+                    <summary className="flex min-h-11 cursor-pointer items-center font-medium">Mover stop</summary>
+                    <FormularioMoverStop posicionId={p.posicion_id} />
+                  </details>
+                  <details className="mb-3 rounded-md border border-neutral-200 p-3">
                     <summary className="flex min-h-11 cursor-pointer items-center font-medium">Cerré</summary>
                     <FormularioCierre posicionId={p.posicion_id} />
                   </details>
-                  {p.instrumento_vivo ? <GraficoTradingView simbolo={p.instrumento_vivo} timeframe={p.timeframe} /> : null}
+                  {p.instrumento_vivo && p.broker ? (
+                    <GraficoTradingView simbolo={p.instrumento_vivo} broker={p.broker} timeframe={p.timeframe} />
+                  ) : null}
                 </TableCell>
               </TableRow>,
             ])}
