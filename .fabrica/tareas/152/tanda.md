@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 5/7 «Pine y paridad»
+- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 5/7 «Pine y paridad»
 - **Bloques:** 7 · listos 4 · parciales 0 · bloqueados 0 · por hacer 3
 
 ## Bloques
@@ -12,7 +12,7 @@
 | 2 | ingesta y detección | RF-21, RF-23 | sí | cerrada | listo | 3 | — |
 | 3 | guardián, notificaciones y n8n | RF-24, RF-29, RF-31, RF-37 | no | cerrada | listo | 2 | — |
 | 4 | informe mensual y regla de pausa | RF-28 | no | cerrada | listo | 3 | — |
-| 5 | Pine y paridad | RF-30 | no | construccion | — | 1 | — |
+| 5 | Pine y paridad | RF-30 | no | gate | — | 1 | — |
 | 6 | redactor y pantallas | RF-27, RF-32, RF-33, RF-34, RF-36 | no | spec | — | 0 | — |
 | 7 | integración | INT-1 | no | spec | — | 0 | — |
 

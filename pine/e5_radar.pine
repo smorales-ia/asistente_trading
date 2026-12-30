@@ -51,5 +51,6 @@ if barstate.isconfirmed
     // Números sin separador de miles y con hasta 10 decimales (spec RF-30 S2); t en milisegundos (RF-21).
     string aviso = str.format("'{'\"v\":1,\"s\":\"{0}\",\"sym\":\"{1}\",\"t\":{2,number,#},\"c\":{3,number,#0.##########},\"ema20\":{4,number,#0.##########},\"ema50\":{5,number,#0.##########},\"ema200\":{6,number,#0.##########},\"rsi14\":{7,number,#0.##########},\"atr14\":{8,number,#0.##########},\"hi\":{9,number,#0.##########},\"lo\":{10,number,#0.##########},\"k\":\"{11}\"'}'", s, syminfo.ticker, time_close, close, ema20, ema50, ema200, rsi14, atr14, hi, lo, clave)
     alert(aviso, alert.freq_once_per_bar_close)
-    // Fila del export por Pine Logs, con las columnas time,t,ema20,ema50,ema200,rsi14,atr14,senal,hi,lo (sin k).
-    log.info("{0,number,#},{1,number,#},{2,number,#0.##########},{3,number,#0.##########},{4,number,#0.##########},{5,number,#0.##########},{6,number,#0.##########},{7,number,#},{8,number,#0.##########},{9,number,#0.##########}", time, time_close, ema20, ema50, ema200, rsi14, atr14, senal, hi, lo)
+    // Fila del export por Pine Logs, con las columnas time,t,high,low,close,ema20,ema50,ema200,rsi14,atr14,senal,hi,lo
+    // (sin k): con high, low y close, la paridad calcula radar-core sobre estas mismas velas (RF-30 P3).
+    log.info("{0,number,#},{1,number,#},{2,number,#0.##########},{3,number,#0.##########},{4,number,#0.##########},{5,number,#0.##########},{6,number,#0.##########},{7,number,#0.##########},{8,number,#0.##########},{9,number,#0.##########},{10,number,#},{11,number,#0.##########},{12,number,#0.##########}", time, time_close, high, low, close, ema20, ema50, ema200, rsi14, atr14, senal, hi, lo)
