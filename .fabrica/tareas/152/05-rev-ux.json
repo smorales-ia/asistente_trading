@@ -1,20 +1,13 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "alta",
-      "archivo": "scripts/n8n/plantillas.ts",
-      "linea": 207,
-      "detalle": "Con accion = 'mover_stop_trail' (nueva en este bloque: guardian.ts y la migración 0025 la producen y encolan el 🟠) el aviso se titula «🟠 CERRAR», dice «Regla: BE según la variante aprobada» y «Acción: mover_stop_trail en tu ventana», sin el stop propuesto. Sergio puede cerrar una posición cuando solo debía mover el stop, ve una palabra interna y no sabe a qué precio moverlo (contra Spec §4.6 RF-24 P4 y RF-29 P1: mover el stop no se titula CERRAR; reglas-proyecto §Mensajes). Solo ocurre si una combinación activa usa trailing_2atr_tras_1r. INT-1 P1 ya lo anota y lo deja sin texto.",
-      "sugerencia": "En plantillaCerrar (y su copia en los JSON de RD-notificar) tratar 'mover_stop_trail' como mover stop. Texto propuesto, a confirmar por Sergio (mismo trato que los textos no literales de §8.3): «🟠 MOVER STOP · ORO · día 12» / «Posición largo del 29 oct · Regla: trailing tras +1R» / «Flotante +1,0R · financiación estimada 0,05R · Acción: mover el stop a 4.100,25 en tu ventana»; sin stop_propuesto: «Acción: mover el stop en tu ventana». Sumar la prueba en plantillas.test.ts. La regla se distingue por la acción, porque llega como regla = 'be'."
-    },
     {
       "severidad": "baja",
       "archivo": "scripts/n8n/plantillas.ts",
-      "linea": 161,
-      "detalle": "El stop propuesto ahora es un número calculado (BE exacto o trailing) y arrastra ruido de coma flotante: 4075.6000000000004 sale «4.075,60000» en el aviso de BE.",
-      "sugerencia": "Redondear a 5 decimales antes de contarlos: const d = decimalesDe(Number(n.toFixed(5))), para que el texto quede «4.075,6»."
+      "linea": 162,
+      "detalle": "El stop del aviso 🟠 «MOVER STOP» (BE exacto o trailing) sale con hasta 5 decimales aunque el activo se cotice con menos (p. ej. en oro «4.089,73219»). Cumple la regla de formato de la spec (RF-29 S6, máximo 5) y el ruido de coma flotante de la vuelta 1 quedó resuelto; es más dígitos de los que Sergio escribe en el bróker.",
+      "sugerencia": "Sin cambio en este bloque. Si más adelante hay dato de decimales de cotización por activo, redondear el stop a esos decimales, sin dejarlo del lado de la pérdida respecto del BE."
     }
   ]
 }

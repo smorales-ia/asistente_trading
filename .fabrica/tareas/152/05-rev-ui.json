@@ -6,7 +6,7 @@
       "severidad": "baja",
       "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
       "linea": 63,
-      "detalle": "Con el activo corto de las plantillas (RF-29), la tarjeta de Señales queda con dos nombres cuando no hay explicación de Claude o fue rechazada: el título dice «ORO (XAU/USD)» (línea 63, armado en la tarjeta) y la primera línea de «Explicación» dice «ORO» (líneas 44-45, plantillaSenal). La spec de RF-29 da por hecho que la tarjeta entera muestra «🟢 SEÑAL · ORO · largo», y el test cambiado pasa por la línea de la explicación, no por el título. No rompe un criterio de este bloque: RF-32 (bloque 6, C1) corrige el título.",
+      "detalle": "Sigue igual que en la vuelta 1. Sin explicación de Claude, o con la explicación rechazada, la tarjeta de Señales muestra dos nombres del activo: el título dice «ORO (XAU/USD)» (línea 63) y la primera línea de «Explicación» dice «ORO» (líneas 44-45, plantillaSenal). No rompe un criterio de este bloque: RF-32 (bloque 6, C1) corrige el título.",
       "sugerencia": "No cambiar nada en este bloque. Confirmar en el bloque 6 que RF-32 C1 afirma el texto del <h2>; si ese bloque queda parcial, anotarlo en los pendientes del PR."
     }
   ]

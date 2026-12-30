@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 152,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T00:45:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-24 §3 (trailing, mover_stop_trail) · RF-29 §3 y NO (aviso de trailing)", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Archivos (vuelta 2) · Pendientes atendidos", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendientes · choque_spec_skill · deuda", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-seguridad.json", "seccion": "vuelta 1 (hallazgos y verificado)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Reglas", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "seccion": "Secretos y errores · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Paquetes · radar-core sin node: ni process.env", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En la vuelta 2 el jsCode de RD-notificar se volvió a comparar por nodo (vuelta 1 vs HEAD y pruebas vs prd): solo cambió la plantilla, la firma HMAC sigue igual",
+      "firma": "make/diff-nodo-code",
+      "alcance": "plataforma:n8n",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "diff <(jsCode de 8185f7d) <(jsCode de HEAD) · n8n/workflows/pruebas/RD-notificar.json", "extracto": "325c325 const precio = … decimalesDe(Number(n.toFixed(5))) · 364c364,371 const trailing = accion === 'mover_stop_trail' … · 367,368c375,376 `🟠 ${moverBe || trailing ? 'MOVER STOP' : 'CERRAR'}` — sin cambios en verificarFirma, respuestaFirma ni PUSHOVER_URL" },
+        { "comando": "diff <(jsCode pruebas/RD-notificar.json) <(jsCode prd/RD-notificar.json)", "extracto": "(vacío) jsCode idéntico pruebas/prd" }
+      ],
+      "reglas_relacionadas": ["RF-29", "RF-31"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/n8n/derivar-prd.mjs --check más un diff por nodo del jsCode contra el commit de la vuelta anterior",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "El barrido de secretos con grep sobre el diff de un JSON de n8n da falso positivo: la línea jsCode entera calza con «webhook» o «https://» de un comentario; hay que barrer el TS aparte y el JSON por nodo",
+      "sintoma": "grep -Ei 'webhook|https?://' sobre `git diff 8185f7d HEAD | grep ^+` devolvió las 2 líneas `jsCode` completas (miles de caracteres) y escondió si había o no un hallazgo real.",
+      "causa_raiz": "El nodo Code vive en una sola línea JSON; cualquier palabra del patrón dentro de un comentario (`/** … la respuesta 401 del webhook */`) marca toda la línea.",
+      "solucion": "Dos barridos: `git diff … -- packages scripts` con los patrones (vacío) y, para los JSON, el diff del `jsCode` extraído por nodo más `grep -v jsCode` sobre las líneas agregadas (vacío).",
+      "prevencion": "En la lista de comprobación del revisor-seguridad para n8n: barrer el JSON por nodo, nunca la línea `jsCode` entera.",
+      "firma": "secretos/grep-jscode-falso-positivo",
+      "alcance": "plataforma:n8n",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "git diff 8185f7d HEAD -- packages scripts | grep '^+' | grep -Ei '<patrones de secretos y hosts>'", "extracto": "(vacío, salida 1)" },
+        { "comando": "git diff 8185f7d HEAD -- n8n | grep '^+' | grep -v jsCode | grep -v '^+++'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-automatizacion/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un script de lectura `scripts/n8n/diff-code.mjs <json> <ref>` que imprima el diff del jsCode por nodo (misma propuesta que la vuelta 1)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Los hallazgos bajos de la vuelta 1 que el diff de la vuelta 2 no toca se repiten en el 05 nuevo marcados «sin cambio», para que al sobrescribirse el informe no se pierdan de la deuda del aprobador",
+      "firma": "metodo/hallazgos-previos-en-vuelta-nueva",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".claude/skills/fabrica/referencia.md", "linea": 66, "extracto": "Los informes 03–06 se sobrescriben en cada vuelta (la historia queda en los commits)" },
+        { "comando": "git diff --name-only 8185f7d HEAD -- supabase/functions/semana n8n/workflows/pruebas/RD-despertador.json", "extracto": "(vacío: los dos archivos de los hallazgos bajos no cambian en la vuelta 2)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
