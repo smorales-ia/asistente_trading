@@ -2,7 +2,7 @@
   "id": "152",
   "titulo": "Tanda: C · Ajustes del Radar tras las respuestas de la fase specs (IF-02)",
   "rama": "claude/152-ajustes-radar-respuestas-specs",
-  "etapa": "gate",
+  "etapa": "revision",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -349,6 +349,12 @@
       "resultado": "ok",
       "fecha": "2026-12-30T01:59:15.362Z",
       "sesion": "cse_019NUuk8PuwAD91xV5tiJajx"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-30T02:06:58.654Z",
+      "sesion": "cse_019NUuk8PuwAD91xV5tiJajx"
     }
   ],
   "tanda": {
@@ -521,7 +527,7 @@
           "RF-30"
         ],
         "base": false,
-        "etapa": "gate",
+        "etapa": "revision",
         "resultado": null,
         "vueltas": 1,
         "causa": null,
