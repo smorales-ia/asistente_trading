@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión: sigue bloque 5/7 «Pine y paridad»",
+    "desde": "2026-12-30T01:40:13.145Z",
+    "ultima": "2026-12-30T01:40:13.145Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -325,6 +329,12 @@
       "resultado": "bloque 5/7 «Pine y paridad»: empieza",
       "fecha": "2026-12-30T01:40:00.672Z",
       "sesion": "cse_019NUuk7upFPq3TJWUY9K8gz"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión: sigue bloque 5/7 «Pine y paridad»",
+      "fecha": "2026-12-30T01:40:13.145Z",
+      "sesion": "cse_019NUuk7upFPq3TJWUY9K8gz"
     }
   ],
   "tanda": {
@@ -471,7 +481,7 @@
         "resultado": "listo",
         "vueltas": 3,
         "causa": null,
-        "commit": null,
+        "commit": "b95d16701f5dcc7eb6bf96065a62b28253adf95f",
         "archivos": [
           "n8n/workflows/prd/RD-informe.json",
           "n8n/workflows/prd/RD-notificar.json",
