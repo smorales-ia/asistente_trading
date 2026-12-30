@@ -1,284 +1,306 @@
-# Spec · bloque 4/7 · informe mensual y regla de pausa (tarea 152)
+# Spec · bloque 5/7 · Pine y paridad (tarea 152)
 
 Estado: LISTA
 <!-- La compone scripts/fabrica/estado.mjs al empezar el bloque con las specs de la fase specs; no se edita a mano.
-     Con varias RF, los criterios se citan con su RF: «RF-28 · C1». -->
+     Con varias RF, los criterios se citan con su RF: «RF-30 · C1». -->
 
-- **Bloque:** 4/7 · **RF:** RF-28 · **Base:** no
+- **Bloque:** 5/7 · **RF:** RF-30 · **Base:** no
 
 ---
 
-<!-- 01-spec-RF-28.md -->
-# Spec · tarea 152 · RF-28 · Informe mensual, `metricas_mensuales` y regla de pausa RN-46
+<!-- 01-spec-RF-30.md -->
+# Spec · tarea 152 · RF-30 · Paridad del Pine en dos partes (bloque 5 de la Tanda 3)
 
 Estado: LISTA
 
-- **Interfaz:** transversal (Supabase y n8n de IF-02, Flujo C mensual; sin pantalla) · **Tipo:** feat · **Scope:** radar · **Issue:** #152 · **Bloque:** 4/7 (informe mensual y regla de pausa)
+- **Interfaz:** IF-02 (transversal: TradingView y CLI del producto) · **Tipo:** feat · **Scope:** radar · **Issue:** #152
 
 ## 1. Objetivo
-RF-28 se construye completa (estaba bloqueada en la Tanda 2). Cada mes la base calcula, por combinación, las métricas del
-radar en vivo y la propuesta de pausa de RN-46; `RD-informe` pide a Claude la narrativa, guarda el informe en el bucket
-`informes` y lo encola por correo, también sin narrativa. Para Sergio: un informe honesto que nunca escribe en
-`combinaciones` ni en `parametros` y cuya propuesta solo informa (Spec §1.5 reglas 9 y 10).
+`pnpm radar paridad --pine <csv>` deja de comparar los indicadores del Pine con la serie del backtest. Desde ahora los
+compara con radar-core calculado sobre las mismas velas que exporta TradingView (a 1e-6). La señal se sigue comparando
+con los fixtures (90 % o más). La diferencia de precios entre TradingView y el backtest se informa y no decide el
+resultado. Para Sergio: la paridad mide si el Pine calcula lo mismo que radar-core, aunque OANDA y la fuente del
+backtest no tengan precios idénticos (Spec §4.6 RF-30 P3).
 
 ## 2. Contexto (fuentes)
-- **Spec §4.3 RF-28** (⚠ del mapa: fila de §4.3 y fila de la guía §4.7; no chocan, manda §4.6). Listo cuando: el
-  informe no escribe en `combinaciones` ni `parametros` (sin permisos); con < 8 operaciones no propone pausa por PF; la
-  caída la propone sin mínimo de operaciones.
-- **Spec §5.7 RN-46** (v1.2.14): pausa por combinación si PF del mes < 1,0 con ≥ 8 operaciones, o caída > 1,5 × la caída
-  máxima de su corrida de diseño, umbral acotado a 3 %–8 % del capital. Caída en vivo con la misma función y el mismo
-  capital base que la corrida de diseño, acumulada desde la primera operación cerrada, sin reinicio por versión de
-  parámetros. 0 cerradas = `sin_datos`, 1–4 = `insuficiente`, nunca «0,0 %»; en esos estados y sin fila de diseño no hay
-  propuesta y el informe lo dice.
-- **Spec §4.6 bloque 5** (manda): RF-28 P1 (caída sin mínimo; 8 solo para PF), P2 (vara = caída máxima de la corrida de
-  diseño de esa combinación), P3 (por combinación, propuesta por fila), P4 (contrafactuales: 25 días; vela que toca stop y
-  objetivo cuenta como stop; solo informan), «no estaba preguntado» (la propuesta solo informa; frenar `detectar` es otro
-  pedido), 29-dic (rama PF inalcanzable con datos reales; umbral 3 %–8 %; vara `√` pendiente; «RN-46 es un piso de
-  seguridad, no un monitor; una cifra mensual mala no es un veredicto»; vara de diseño = `sin_be` con veto), P4 al
-  construir (cifras contrafactuales = cotas inferiores «al menos N», empates aparte, velas con señal fuera del cálculo).
-- **Spec §4.6 otras RF que asignan a RF-28:** RF-31 P1 (bucket `informes` es de RF-28), RF-31 P6 (el informe sale igual
-  con las métricas y la línea «Sin narrativa este mes.»), RF-37 P3 (el cron de RF-28 se llama `refrescar_metricas` y
-  escribe `jobs_runs` con ese nombre). El coordinador confirma que las specs de RF-31 y RF-37 de #152 dejan a esta RF
-  «Sin narrativa este mes.» y el cron `refrescar_metricas`.
-- **Spec §4.7**: fila RF-28 («toda la RF: vista, propuesta por combinación, bucket `informes`, `RD-informe` y el informe
-  sin narrativa si Claude falla»); migraciones 0001–0022 no se editan; ninguna regla de trading ni parámetro cambia.
-- **Spec §6.3** (vista materializada `metricas_mensuales`, refresh el día 1; `no_llenada` fuera de las métricas) · **§6.4**
-  (`refrescar_metricas()`, pg_cron `0 6 1 * *`) · **§9.2** (`RD-informe` `0 7 1 * *`) · **§7.8** (Sonnet vía Batch, sin
-  `temperature`, `effort: "low"`, salida estructurada `json_schema` con `additionalProperties: false`, datos escapados) ·
-  **§4.2 Flujo C** · **RN-40** · **RN-32** (día 25 calendario).
-- **Código medido (FA-48):** no existe `metricas_mensuales`, `refrescar_metricas`, el bucket `informes` ni el prompt
-  `informe_mensual` (Grep en `supabase/`). Ya existen y se ajustan: `scripts/n8n/informe.mjs` (lote sin `output_config`,
-  línea sin narrativa distinta), `n8n/workflows/pruebas/RD-informe.json` (filtra `mes=eq.AAAA-MM` contra una columna fecha;
-  lee solo `system`), `scripts/n8n/plantillas.ts` `plantillaInforme` (sin métricas; texto «La narrativa de este mes no está
-  disponible…»). `drawdownMaxPct(resultados, capitalInicial)` en `packages/radar-core/src/estadistica/montecarlo.ts:11`;
-  la corrida de diseño usa `capital.base_usd` de `params.yaml` (`packages/backtest/src/matriz/corrida.ts:260`). La corrida
-  de diseño por combinación es `periodo = 'diseno'`, `variante = 'base'` (`corrida.test.ts:56`), dentro de
-  `combinaciones.backtests_ids` (`0006_combinaciones.sql:139`). `service_role` ya no tiene permisos en `combinaciones`
-  (`0006…:65`) pero sí `insert` en `parametros` (`0012_radar_esquema.sql:244`). La pantalla `/radar/metricas` ya lee 11
-  columnas (`apps/dashboard/lib/radar/metricas.ts:5-17`). El inventario de healthchecks ya espera el cron
-  `refrescar_metricas` (`scripts/producto/healthchecks.check.mjs:65`). Precedente de copia SQL atada por fixture:
-  `0014_radar_cerrar_posicion.sql:4-5` (Spec §6.4 «misma fórmula; test de igualdad»).
-- **Specs hermanas:** `01-spec-RF-26.md` (#152) deja a esta RF «`no_llenada` fuera de `metricas_mensuales`» (está en el
-  SÍ). `01-spec-RF-23.md` deja frenar señales con pausa a otro pedido (§4.6). Spec de la Tanda 2:
-  `.fabrica/tareas/132/01-spec-RF-28.md` (bloqueada; sus definiciones de P4 son las que §4.6 aceptó).
-- Pedido: sin adjuntos. Respuestas del issue: las de §4.6 y las del 29-dic-2026, aplicadas abajo.
+- **Spec §4.7** fila RF-30 («paridad en dos partes: indicadores a 1e-6 sobre las velas de TradingView; señal contra los
+  fixtures»). Regla de la tanda: «`pine/e5_radar.pine` solo se toca si una respuesta de §4.6 lo pide para esa RF»; lo
+  que ya cumple no se toca y sus pruebas siguen pasando.
+- **Spec §4.6 bloque 6**, que manda sobre los supuestos de la spec de la Tanda 2 (`.fabrica/tareas/132/01-spec-RF-30.md`):
+  - P1: el Pine no manda «cerrar». **Ya cumple**: `pine/e5_radar.pine:31`, `s` es `largo`, `corto` o `ninguna`.
+  - P2: sin órdenes simuladas. **Ya cumple**: el archivo no trae `strategy.entry`, `strategy.order`, `strategy.exit` ni
+    `strategy.close`. Lo prueba `pine-archivo.test.ts` › «C1 · …».
+  - **P3: en dos partes. Es lo único que falta.** Hoy `packages/backtest/src/paridad/pine.ts:176-194` compara los
+    indicadores del CSV con la serie del backtest (`fixtures/series/<activo>_<tf>_indicadores.json`, filas con
+    `warmup` = 0). Además juzga `hi` y `lo` contra el tramo de esa misma serie (`pine.ts:227-240`). El CSV que lee no
+    trae precios (`COLUMNAS`, `pine.ts:24`), y el `log.info()` del Pine tampoco los exporta (`pine/e5_radar.pine:55`).
+    Por eso, con Pine Logs, radar-core no puede calcular sobre las velas de TradingView.
+  - P4: nadie registra el hash; la versión viaja en `v`. **Ya cumple**: `"v":1` en el `str.format()` del aviso
+    (`pine/e5_radar.pine:52`).
+  - P5: `t` es el cierre en milisegundos UTC, `sym` es el ticker sin prefijo y `hi`/`lo` siguen el S1 de la spec de
+    la Tanda 2. **Ya cumple**: `time_close` con `#`, `syminfo.ticker`, `hi`/`lo` en `pine/e5_radar.pine:35-36,52`.
+    Lo prueban «C3 · …» y «C4 · …» de `pine-archivo.test.ts`.
+- **Spec §4.3 RF-30** (⚠ en el mapa: también la fila de §4.7). El «Listo cuando» de §4.3 ya trae las dos partes, con
+  «export de TradingView o Pine Logs». No chocan: §4.7 solo ubica y §4.6 manda.
+- **Spec §4.6 «Para todas las RF»**: el aviso queda con los 13 campos de RF-30, sin agregar ninguno.
+- **RNF-01** (Spec §10: ≥ 90 % de coincidencia exacta en la señal del Pine; `pnpm radar paridad`) · **RN-18** (Spec
+  §5.1: semilla de Pine, tolerancia 1e-6 relativa tras el warmup) · **Spec §7.5** (export de Pine con
+  `plot()` y «Export chart data…» (plan pago) o `log.info()` por vela) · **RT-06** · **RT-12** · DE-12 (sin red).
+- **ADR-017** («Pine: la paridad se mide en dos partes») · ADR-002 (un solo motor, radar-core).
+- Código medido (FA-48):
+  - radar-core ya exporta `ema`, `rsi`, `atr`, `maximoPrevio` y `minimoPrevio` (`packages/radar-core/src/mod.ts:3,63`),
+    con la semilla de Pine (`indicadores.ts:40-104`). No hay que cambiar radar-core.
+  - `pnpm radar` ya existe (`package.json:22`, `packages/backtest/src/radar.ts`).
+  - Los tests de la Tanda 2 existen: `pine.test.ts` (casos C6–C12) y `pine-archivo.test.ts` (casos C1–C5).
+- Specs hermanas de #152: las de RF-21, RF-23 y RF-24 dicen que `pine/**` no se toca para ellas. No leen el CSV de la
+  paridad ni el `log.info()`. Grep `→ #152` en las specs de la tanda: ninguna deja trabajo a RF-30.
+- Pedido: sin adjuntos. Las «Respuestas» del issue remiten a §4.6, que es lo aplicado arriba.
 
 ## 3. Alcance
 **SÍ**
-- Función SQL `public.caida_maxima_pct(resultados numeric[], capital numeric)`, `immutable`, copia de `drawdownMaxPct` de
-  radar-core, atada por un fixture común `packages/radar-core/fixtures/caida/casos.json` probado por vitest y por pgTAP.
-- `metricas_mensuales` (datos materializados, una fila por combinación y mes UTC) con las 11 columnas que ya lee la
-  pantalla más: `estrategia_id`, `activo_id`, `timeframe`, `operaciones_cerradas_total`, `estado_caida`
-  (`sin_datos`|`insuficiente`|`medida`), `drawdown_diseno_pct`, `umbral_caida_pct`, `empates_sin_resolver`.
-  - Filas: cada combinación `activa` o con alguna posición cerrada, cada mes desde el mes UTC de su `decidido_en` (o de su
-    primera posición, el anterior de los dos) hasta el mes anterior al del refresco. `mes` es `date` (día 1).
-  - Del mes (posiciones `cerrada` con `cerrada_en` en el mes, por `senales.combinacion_id`, sin `no_llenada`):
-    `operaciones`; `profit_factor` = Σ `resultado_usd` > 0 ÷ |Σ `resultado_usd` < 0| (null sin perdedoras);
-    `expectativa_r` = promedio de `r_real`; `acierto_pct` = ganadoras ÷ operaciones × 100 (null con 0).
-  - Caída (RN-46): `drawdown_max_pct` = `caida_maxima_pct` de los `resultado_usd` de todas las cerradas de la combinación
-    hasta el fin del mes (orden `cerrada_en`, `id`), con capital = `parametros` versión 1 `contenido.capital.base_usd`;
-    null si `estado_caida` no es `medida`. `operaciones_cerradas_total` = esas cerradas.
-  - Vara: `drawdown_diseno_pct` = `drawdown_max_pct` de la única fila de `backtests` con id en `backtests_ids`,
-    `periodo = 'diseno'`, `variante = 'base'` (null con 0 o más de una); `umbral_caida_pct` = mín(8, máx(3, 1,5 ×
-    `drawdown_diseno_pct`)).
-  - `propuesta_pausa` = `estado_caida = 'medida'` y vara no nula y (PF < 1,0 con `operaciones` ≥ 8, o `drawdown_max_pct` >
-    `umbral_caida_pct`). `motivo_pausa` (solo con propuesta, si no null): «PF del mes <pf> con <n> operaciones» y/o
-    «Caída <c> % sobre el umbral de <u> %», unidas por « · »; `pf` con 2 decimales, % con 1, coma decimal.
-  - Contrafactuales (cotas inferiores; velas = `eventos_webhook` con `symbol = activos.instrumento_vivo`, una por
-    `bar_time`, sin las de `payload->>'s'` en `largo`/`corto`):
-    - `ignoradas_ganadoras` (mes de `senales.creado_en`): señal `ignorada` cuya entrada se toca (largo `hi ≥ entrada`,
-      corto `lo ≤ entrada`) en una vela con `bar_time` posterior al de su evento y ≤ ese + 25 días; desde la vela del
-      llenado, la primera vela que toca objetivo o stop decide; objetivo = cuenta.
-    - `salidas_regla_dura_al_objetivo` (mes de `cerrada_en`): cerrada por `t15`, `t25` o `ema50`; velas con `bar_time` >
-      `cerrada_en` y ≤ `abierta_en` + 25 días; con `stop_actual` y `objetivo`, la primera que toca decide.
-    - Una vela que toca stop y objetivo cuenta como stop y suma 1 a `empates_sin_resolver`.
-  - Lectura: dueño, lector y `service_role` leen; otro `authenticated` obtiene 0 filas; `anon`, nada. Nadie escribe.
-- `public.refrescar_metricas()` `security definer`, `set search_path = ''`: `jobs_runs` (`refrescar_metricas`) al empezar,
-  refresca y cierra `ok`; con error, `error` con solo el SQLSTATE, sin propagar. pg_cron `refrescar_metricas`,
-  `0 6 1 * *`. Sin `execute` para `anon`, `authenticated` ni `service_role`.
-- `revoke insert on public.parametros from service_role` (RF-28 «sin permisos»; nada lo usa: escribe
-  `nueva_version_parametros`, `security definer`).
-- Bucket `informes` privado, lectura para `authenticated` con `es_lector()`, sin políticas de escritura.
-- Prompt `informe_mensual` versión 1 en `prompts` (modelo `claude-sonnet-5-5`, `effort` `low`, `activo`, `schema_json`
-  `{narrativa: string}` con `additionalProperties: false`).
-- `RD-informe`: filtra `mes=eq.<AAAA-MM>-01`; lee `system` y `schema_json`; el lote lleva `output_config` (`effort: 'low'`,
-  `json_schema`); la narrativa es el campo `narrativa` del JSON; el markdown de Storage trae la narrativa o «Sin narrativa
-  este mes.», la línea de marco honesto y las métricas.
-- `plantillaInforme`: título, narrativa o «Sin narrativa este mes.», tres líneas por fila y la línea de marco honesto.
-  Copia transpilada en `RD-notificar.json` y `prd/` regenerado.
+- **Indicadores contra radar-core sobre las velas del CSV (P3, parte 1).** La paridad lee del CSV las columnas
+  `high`, `low` y `close`. Con ellas, en el orden de las filas, calcula con radar-core `ema(close, 20)`,
+  `ema(close, 50)`, `ema(close, 200)`, `rsi(close, 14)` y `atr(high, low, close, 14)`. Compara cada fila desde la 2.001
+  con las columnas `ema20`, `ema50`, `ema200`, `rsi14` y `atr14` del CSV, con error relativo ≤ 1e-6 contra el valor de
+  radar-core. Los indicadores de la serie del backtest dejan de usarse.
+- **La señal contra los fixtures (P3, parte 2):** sin cambios. Mínimo 90 % de las operaciones de
+  `e5_<activo>_<tf>_trades.json` con la misma dirección en la fila cuyo `t` es `signal_ts`.
+- **`hi` y `lo` contra el tramo de E5 sobre las velas del CSV (P3 + P5, S1).** En cada operación con señal exacta, el
+  valor esperado sale de `maximoPrevio` y `minimoPrevio` de radar-core aplicados a las velas del CSV (la ventana sigue
+  saliendo de `params.yaml`). En largo, `hi` es el `high` de la fila. En corto, `lo` es el `low` de la fila.
+- **La diferencia de precios con el backtest se informa y no decide (P3).** Una línea de la salida compara `high`,
+  `low` y `close` del CSV con la serie del backtest, en las filas cuyo `time` es el `ts_utc` de una fila de la serie.
+  Dice cuántas velas calzan por fecha y la diferencia relativa máxima. Esa línea no cambia el código de salida.
+- **Columnas nuevas obligatorias.** Un CSV sin `high`, `low` o `close` es una orden mal dada (código 2), con el nombre
+  de la columna en el mensaje.
+- **El `log.info()` del Pine exporta las velas.** Es lo único que cambia en `pine/e5_radar.pine`: así la vía Pine Logs
+  de RF-30 puede cumplir P3. La fila pasa a ser `time,t,high,low,close,ema20,ema50,ema200,rsi14,atr14,senal,hi,lo`, y el
+  comentario que la describe se actualiza.
+- Actualizar a lo anterior los casos de `pine.test.ts` que cambian y sumar los nuevos. Sumar un caso en
+  `pine-archivo.test.ts`.
 
 **NO**
-- Escalar la vara por `√(operaciones en vivo ÷ de diseño)`: pendiente de Sergio (§4.6 29-dic); va a pendientes del PR.
-- Que `detectar` frene las señales de una combinación con propuesta (§4.6 RF-28 «no estaba preguntado»: pedido aparte).
-- Reiniciar la curva cuando Sergio acepta una pausa: la Spec no dice cómo se registra (ver P2 y §8).
-- Mostrar en `/radar/metricas` las columnas nuevas o los estados (→ #152 · RF-34 · Spec §4.7 fila RF-34).
-- Validar las cifras de la narrativa como RF-27: la Spec no lo pide para el informe (§8).
-- Tocar `packages/radar-core/src/**` salvo el test nuevo, `apps/dashboard/**`, `.github/**`, `package.json`,
-  `infra/healthchecks/checks.json` (ya trae el check) o editar las migraciones 0001–0022.
-- Cambiar otros textos de `plantillas.ts` (son de RF-29) ni los demás `RD-*.json`.
+- El aviso JSON (`alert()`, `str.format()` con los 13 campos), los `plot()`, la regla de E5, los indicadores de Pine y el
+  `strategy()` de `pine/e5_radar.pine`: §4.6 P1, P2, P4 y P5 ya los cumplen y §4.6 «Para todas las RF» fija los 13 campos.
+- Cambios en `packages/radar-core/**` (los indicadores y el tramo ya existen) o en `packages/backtest/config/**`
+  (pre-registro, Spec §4.7: «no cambia ninguna regla de trading, parámetro pre-registrado ni criterio»).
+- El umbral de la señal (90 %), la tolerancia (1e-6), el warmup de 2.000 filas, la lectura de `time` (S4 de la Tanda 2) o
+  los mensajes de orden mal dada que ya existen.
+- Generar fixtures (`pnpm backtest fixtures`, RT-12) o correr la paridad con datos reales de TradingView: lo hace Sergio
+  fuera de la nube (pendiente del PR, §6).
+- Registrar cada alerta con su hash y su vencimiento en `alertas_tv` (Spec §4.6 RF-30 P4: «es un pedido aparte»).
+- `supabase/**`, `ingest`, `detectar` y `guardian`: esta RF no lee ni escribe la base.
+- Dependencias nuevas; cambios en `package.json`, `packages/backtest/src/radar.ts`, `pnpm-lock.yaml`, `tsconfig*`,
+  `vitest.config.*`, `factory.config.json` o `.github/**`.
 
 ## 4. Archivos a tocar
 | Ruta | Acción | Qué |
 |---|---|---|
-| `supabase/migrations/0029_radar_metricas_mensuales.sql` | crear | `caida_maxima_pct`, `metricas_mensuales`, `refrescar_metricas` y cron, revoke en `parametros`, bucket, prompt (número: S1) |
-| `supabase/tests/0029_radar_metricas_mensuales.test.sql` | crear | pgTAP de C1, C3–C17 |
-| `packages/radar-core/fixtures/caida/casos.json` | crear | casos `{id, capital, resultados[], esperado}` |
-| `packages/radar-core/src/estadistica/caida-fixture.test.ts` | crear | C2 |
-| `scripts/n8n/informe.mjs` | modificar | `armarLote` con `output_config`, `leerResultado` JSON, `armarMarkdown` |
-| `scripts/n8n/informe.test.mjs` | modificar | C18–C21 |
-| `n8n/workflows/pruebas/RD-informe.json` | modificar | tramo `<rd-puro>`, URL de métricas, lectura del prompt, nodo «Armar informe» |
-| `n8n/workflows/prd/RD-informe.json` | modificar | regenerado con `node scripts/n8n/derivar-prd.mjs` |
-| `scripts/n8n/plantillas.ts` | modificar | solo `plantillaInforme` |
-| `scripts/n8n/plantillas.test.ts` | modificar | C22–C23; actualiza la aserción de la línea 134 |
-| `n8n/workflows/pruebas/RD-notificar.json` | modificar | tramo `<rd-plantillas>` = transpilación nueva |
-| `n8n/workflows/prd/RD-notificar.json` | modificar | regenerado con `derivar-prd.mjs`; parte de la vigente en `origin/dev` |
+| `packages/backtest/src/paridad/pine.ts` | modificar | indicadores y `hi`/`lo` sobre las velas del CSV; línea de precios que informa; columnas `high`, `low`, `close` obligatorias |
+| `packages/backtest/src/paridad/pine.test.ts` | modificar | C1–C9 (los casos de la Tanda 2 que cambian se rehacen y se renumeran) |
+| `pine/e5_radar.pine` | modificar | solo el `log.info()` y su comentario: suma `high`, `low` y `close` |
+| `packages/backtest/src/paridad/pine-archivo.test.ts` | modificar | C10 (caso nuevo); C1–C5 de la Tanda 2 quedan iguales |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 152`; no se repiten abajo):
-CE1 el diff solo trae archivos de §4 y de `.fabrica/tareas/152/` · CE2 ninguna línea agregada con un secreto · CE3
-`brain:check` sin errores · CE4 `n8n/workflows/prd/RD-informe.json` y `RD-notificar.json` parten de la vigente en `dev`.
+CE1 el diff solo trae archivos de §4 y de la carpeta de la tarea · CE2 ninguna línea agregada con un secreto ·
+CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción).
 
-**Del cambio.** Datos inventados. En el pgTAP: activo `pruebam` con `instrumento_vivo = 'PRUEBAM'`; `parametros` versión 1
-con `{"capital":{"base_usd":5000}}` y versión 2 vigente con `base_usd` 10000; combinaciones `activa` con `decidido_en =
-2026-09-01` y su fila de diseño (`diseno`/`base`) en `backtests_ids` con la caída indicada. Todo `refrescar_metricas()`
-corre como `postgres`.
+No hay pantalla ni botón, así que no aplican la Regla D ni el mensaje canónico de la UI. El camino de error es el
+código de salida y el texto de la CLI.
 
-- **C1** · Dado `packages/radar-core/fixtures/caida/casos.json` · Cuando el pgTAP evalúa `public.caida_maxima_pct` con el
-  `capital` y los `resultados` de cada caso · Entonces cada resultado difiere de `esperado` en menos de 1e-9
-  · **Verifica:** `supabase/tests/0029_radar_metricas_mensuales.test.sql` › «C1 · caida_maxima_pct igual a radar-core»
-- **C2** · Dado el mismo fixture, con al menos estos casos: lista vacía (0), solo ganancias (0), `[-100,-100,-50,-50,-50]`
-  con 5000 (7), `[100,-300,500,-200]` con 5000 (≈ 5,769) · Cuando corre vitest · Entonces `drawdownMaxPct` da `esperado`
-  (diferencia < 1e-9) en cada caso · **Verifica:** `packages/radar-core/src/estadistica/caida-fixture.test.ts` › «C2 · el fixture es drawdownMaxPct»
-- **C3** · Dado la base local con la migración · Cuando se leen las columnas de `public.metricas_mensuales` · Entonces trae
-  las 11 de `COLUMNAS_METRICAS` (`metricas.ts:5-17`) y las 8 nuevas del SÍ, y `mes` es `date`
-  · **Verifica:** pgTAP › «C3 · columnas de metricas_mensuales»
-- **C4** · Dado la combinación A con cerradas en octubre 2026 (`resultado_usd`/`r_real`): 100/1,0 · −50/−0,5 · 50/0,5, una
-  `no_llenada` en octubre y una cerrada en noviembre · Cuando corre `refrescar_metricas()` · Entonces la fila (A,
-  2026-10-01) trae `operaciones` 3, `profit_factor` 3, `expectativa_r` ≈ 0,3333, `acierto_pct` ≈ 66,67 y la `no_llenada`
-  no cuenta · **Verifica:** pgTAP › «C4 · métricas del mes sin no_llenada»
-- **C5** · Dado la combinación B sin cerradas y la C con 4 cerradas en octubre de −200 cada una · Cuando se refresca ·
-  Entonces (B, 2026-10-01) trae `operaciones` 0, `estado_caida = 'sin_datos'`, `drawdown_max_pct` null y `propuesta_pausa`
-  false; (C, 2026-10-01) trae `'insuficiente'`, `drawdown_max_pct` null y `propuesta_pausa` false
-  · **Verifica:** pgTAP › «C5 · sin_datos e insuficiente, nunca 0,0»
-- **C6** · Dado la combinación D con diseño 4,5 y cerradas en octubre −100, −100, −50, −50, −50 · Cuando se refresca ·
-  Entonces la fila trae `estado_caida = 'medida'`, `drawdown_max_pct` 7, `umbral_caida_pct` 6,75, `propuesta_pausa` true
-  y `motivo_pausa = 'Caída 7,0 % sobre el umbral de 6,8 %'` (5 operaciones: sin mínimo, RN-46)
-  · **Verifica:** pgTAP › «C6 · la caída propone sin mínimo de operaciones»
-- **C7** · Dado combinaciones con diseño 1,0, 4,0 y 6,0 · Cuando se refresca · Entonces `umbral_caida_pct` es 3, 6 y 8
-  · **Verifica:** pgTAP › «C7 · umbral acotado a 3 %–8 %»
-- **C8** · Dado la combinación E con diseño 6,0 y en octubre +50 ×3 y luego −40 ×5 (8 operaciones), y la F con diseño 6,0 y
-  +50 ×3 y −40 ×4 (7) · Cuando se refresca · Entonces E trae `profit_factor` 0,75, `propuesta_pausa` true y
-  `motivo_pausa = 'PF del mes 0,75 con 8 operaciones'`; F trae `propuesta_pausa` false y `motivo_pausa` null
-  · **Verifica:** pgTAP › «C8 · la rama PF exige 8 operaciones»
-- **C9** · Dado la combinación G sin fila de diseño en `backtests_ids` y 5 cerradas de −200 en octubre · Cuando se refresca
-  · Entonces `drawdown_max_pct` 20, `drawdown_diseno_pct` y `umbral_caida_pct` null y `propuesta_pausa` false
-  · **Verifica:** pgTAP › «C9 · sin fila de diseño no hay propuesta»
-- **C10** · Dado la combinación H con cerradas −150, −150 en septiembre y −50 ×3 en octubre, y `parametros` versión 2
-  vigente con capital 10000 · Cuando se refresca · Entonces (H, 2026-09-01) es `insuficiente` y (H, 2026-10-01) trae
-  `operaciones_cerradas_total` 5 y `drawdown_max_pct` 9 (capital de la versión 1, sin reinicio)
-  · **Verifica:** pgTAP › «C10 · caída acumulada, capital de diseño, sin reinicio»
-- **C11** · Dado tres señales `ignorada` largo de la combinación A (entrada 100, stop 90, objetivo 120) con eventos del
-  2026-10-05 y velas de `PRUEBAM`: (1) 10-06 `ninguna` hi 101 lo 95, 10-07 `largo` hi 130 lo 80, 10-08 `ninguna` hi 121 lo
-  96; (2) llenado y luego una vela hi 125 lo 85; (3) llenado y objetivo recién el día 26 · Cuando se refresca · Entonces
-  (A, 2026-10-01) trae `ignoradas_ganadoras` 1 y `empates_sin_resolver` ≥ 1 por la (2)
-  · **Verifica:** pgTAP › «C11 · ignoradas que ganaron, cota inferior»
-- **C12** · Dado dos posiciones largo de la combinación B abiertas el 2026-10-01 (stop_actual 90, objetivo 120), una cerrada
-  `t15` y otra `stop` el 2026-10-16, y una vela `ninguna` del 2026-10-20 con hi 121 lo 95 · Cuando se refresca · Entonces
-  (B, 2026-10-01) trae `salidas_regla_dura_al_objetivo` 1 · **Verifica:** pgTAP › «C12 · salidas por regla dura»
-- **C13** · Dado filas en la vista · Cuando leen el dueño, el lector, un `authenticated` sin fila en `usuarios` y
-  `service_role` · Entonces el dueño, el lector y `service_role` cuentan > 0 filas, el ajeno 0, y
-  `has_table_privilege('anon', 'public.metricas_mensuales', 'select')` es false
-  · **Verifica:** pgTAP › «C13 · solo dueño, lector y service_role leen»
-- **C14** · Dado la migración aplicada · Cuando se consultan privilegios · Entonces `has_table_privilege` da false para
-  `insert`, `update` y `delete` de `anon`, `authenticated` y `service_role` en `metricas_mensuales`, y de `service_role` en
-  `combinaciones` y `parametros`; y
-  `grep -ciE "(insert into|update|delete from) +public\.(combinaciones|parametros)" supabase/migrations/0029_radar_metricas_mensuales.sql`
-  imprime `0` · **Verifica:** pgTAP › «C14 · el informe no escribe en combinaciones ni parametros» y ese comando
-- **C15** · Dado (A, 2026-10-01) con `operaciones` 3 · Cuando se inserta otra cerrada de A en octubre, se lee, y luego
-  corre `select public.refrescar_metricas()` · Entonces antes del refresco sigue 3 y después 4, y `jobs_runs` tiene una fila
-  `job = 'refrescar_metricas'`, `estado = 'ok'`, `fin` no nulo · **Verifica:** pgTAP › «C15 · refresco materializado con jobs_runs»
-- **C16** · Dado la migración · Cuando se inspecciona `refrescar_metricas` · Entonces es `security definer` con
-  `search_path=""`, `anon`, `authenticated` y `service_role` no la ejecutan, y `cron.job` trae `jobname =
-  'refrescar_metricas'` con `schedule = '0 6 1 * *'`; y `node --test scripts/producto/healthchecks.check.mjs` termina con 0
-  · **Verifica:** pgTAP › «C16 · seguridad y cron de refrescar_metricas» y ese comando
-- **C17** · Dado la migración · Cuando se consulta `storage.buckets`, sus políticas y `prompts` · Entonces `informes` existe
-  con `public = false`, hay política `select` para `authenticated` con `es_lector()` y ninguna de escritura; y hay una
-  fila `prompts` `nombre = 'informe_mensual'`, `version = 1`, `modelo = 'claude-sonnet-5-5'`, `effort = 'low'`, `activo`,
-  `schema_json -> 'additionalProperties' = 'false'` y `system` con «piso de seguridad, no un monitor»
-  · **Verifica:** pgTAP › «C17 · bucket informes y prompt del informe»
-- **C18** · Dado `n8n/workflows/pruebas/RD-informe.json` · Cuando se lee · Entonces el nodo «Leer métricas» usa
-  `mes=eq.{{ $json.mes }}-01`, «Leer instrucciones» pide `system` y `schema_json`, y ninguna URL nombra
-  `/rest/v1/combinaciones` ni `/rest/v1/parametros` · **Verifica:** `scripts/n8n/informe.test.mjs` › «RF-28 · C18 · RD-informe lee el mes y no toca combinaciones ni parametros»
-- **C19** · Dado filas y `{ system, schema, mes: '2026-10' }` · Cuando `armarLote` · Entonces `params` trae `model:
-  'claude-sonnet-5-5'`, `output_config: { effort: 'low', format: { type: 'json_schema', schema } }`, mensaje
-  `JSON.stringify(filas)` y no trae `temperature` · **Verifica:** `scripts/n8n/informe.test.mjs` › «RF-28 · C19 · lote con salida estructurada»
-- **C20** · Dado un JSONL `succeeded` cuyo texto es `{"narrativa":"Texto de prueba"}`, otro con texto no JSON y otro
-  `errored` · Cuando `leerResultado` · Entonces da «Texto de prueba», `null` y `null`
-  · **Verifica:** `scripts/n8n/informe.test.mjs` › «RF-28 · C20 · narrativa del JSON o null»
-- **C21** · Dado `armarMarkdown({ mes: '2026-10', filas, narrativa: null })` y con `narrativa: 'Texto de prueba'` ·
-  Entonces el primero contiene la línea «Sin narrativa este mes.», los dos contienen «RN-46 es un piso de seguridad, no un
-  monitor; una cifra mensual mala no es un veredicto.» y `## Métricas` con las filas; y el tramo `<rd-puro>` del JSON es
-  idéntico al módulo (`scripts/n8n/workflows.test.mjs` › «RF-31 · C18 · el bloque rd-puro…» pasa)
-  · **Verifica:** `scripts/n8n/informe.test.mjs` › «RF-28 · C21 · informe en Storage sin y con narrativa»
-- **C22** · Dado `plantillaInforme({ mes: '2026-10', narrativa: null, metricas: [fila] })` con `fila` = E5 · pruebam · 1d,
-  `operaciones` 5, `profit_factor` null, `drawdown_max_pct` 7, `estado_caida` `medida`, `expectativa_r` −0,7,
-  `acierto_pct` 0, `ignoradas_ganadoras` 1, `salidas_regla_dura_al_objetivo` 0, `empates_sin_resolver` 2,
-  `propuesta_pausa` true, `motivo_pausa` 'Caída 7,0 % sobre el umbral de 6,8 %' · Entonces `texto` es exactamente:
-  ```
-  RADAR · Informe mensual · octubre 2026
-  Sin narrativa este mes.
-  E5 · pruebam · 1d · 5 operaciones · PF — · caída 7,0 % · expectativa -0,70R · acierto 0,0 %
-  Ignoradas que ganaron: al menos 1 · Salidas por regla dura que habrían llegado al objetivo: al menos 0 · Empates sin resolver: 2
-  Pausa propuesta: Caída 7,0 % sobre el umbral de 6,8 %
-  RN-46 es un piso de seguridad, no un monitor; una cifra mensual mala no es un veredicto.
-  ```
-  · **Verifica:** `scripts/n8n/plantillas.test.ts` › «RF-28 · C22 · informe con métricas y sin narrativa»
-- **C23** · Dado filas con `estado_caida` `sin_datos`, `insuficiente` (`operaciones_cerradas_total` 3), `medida` sin
-  propuesta y `medida` con `drawdown_diseno_pct` null · Cuando `plantillaInforme` · Entonces sus líneas de caída y pausa
-  dicen «caída sin datos» / «Sin propuesta de pausa: caída sin datos», «caída insuficiente» / «Sin propuesta de pausa: caída
-  insuficiente (3 operaciones cerradas)», «Sin propuesta de pausa» y «Sin propuesta de pausa: falta la corrida de diseño de
-  referencia»; ningún texto contiene «0,0 %» en la caída de los dos primeros, ni `undefined`, `null` o `NaN`
-  · **Verifica:** `scripts/n8n/plantillas.test.ts` › «RF-28 · C23 · estados de la caída en el informe»
-- **C24** · Dado la rama · Cuando corren `node scripts/n8n/derivar-prd.mjs --check` y
-  `pnpm vitest run scripts/n8n/workflows.test.mjs` · Entonces los dos terminan con 0 (prd al día y el tramo
-  `<rd-plantillas>` de `RD-notificar.json` igual a la transpilación de `plantillas.ts`)
-  · **Verifica:** esos comandos, con esa salida.
+**Nombres de los casos.** `pine-archivo.test.ts` ya trae los casos «C1 · …» a «C5 · …» de la Tanda 2. No se renombran
+y siguen pasando (C11). Los de `pine.test.ts` llevan los números de esta spec. Un criterio se cita con su archivo.
+
+**Datos de la paridad** (inventados, en una carpeta temporal `raiz` que se pasa como `raizRadarCore`; en el texto los
+decimales van con coma y en el código con punto). Con `i` de 0 a 2.299:
+- **Serie** `raiz/fixtures/series/xauusd_1d_indicadores.json` (2.300 filas), igual a la de la Tanda 2:
+  - `ts_utc` = `2016-01-04T22:00:00.000Z` + `i` días;
+  - `open` 95 + `i`, `high` 100 + `i`, `low` 90 + `i`, `close` 95 + `i`, `volume` 0;
+  - `ema20` 1.000 + `i`, `ema50` 2.000 + `i`, `ema200` 3.000 + `i`, `rsi14` 50, `atr14` 5. Son valores que radar-core
+    no da con esas velas: así se prueba que la paridad ya no los usa;
+  - `bb_mid`, `bb_up` y `bb_lo` 0; `warmup` 1 si `i` < 2.000 y 0 si no.
+- **Operaciones** `raiz/fixtures/e5/e5_xauusd_1d_trades.json` (20 filas), iguales a las de la Tanda 2:
+  - `trade_id` 1 a 20, en las velas `i` = 2.279 + `trade_id`;
+  - `signal_ts` = `ts_utc` de esa vela + 24 h;
+  - `side` es `largo` si `trade_id` es impar y `corto` si es par.
+- **CSV base** `raiz/e5_xauusd_1d_pine.csv`. Cabecera `time,t,high,low,close,ema20,ema50,ema200,rsi14,atr14,senal,hi,lo`
+  y 2.300 filas en el orden de la serie:
+  - `time` = `ts_utc` en milisegundos y `t` = `time` + 86.400.000;
+  - `high`, `low` y `close` iguales a los de la serie;
+  - `ema20`, `ema50`, `ema200`, `rsi14` y `atr14` = lo que dan `ema`, `rsi` y `atr` de radar-core sobre esas
+    2.300 velas (la columna entera, en el orden de las filas);
+  - `senal` = 1 en las velas de operaciones `largo`, −1 en las `corto` y 0 en las demás;
+  - `hi`/`lo`:
+    - en `largo`, `high` y 99 + `i` (el máximo de los 252 `high` anteriores);
+    - en `corto`, `i` − 162 (el mínimo de los 252 `low` anteriores) y `low`;
+    - en las demás, `high` y `low`.
+- **CSV escalado**: el CSV base con `high`, `low` y `close` de todas las filas por 1,01. Los cinco indicadores y `hi`/`lo`
+  se rehacen con la misma regla sobre esas velas escaladas. `time`, `t` y `senal` no cambian.
+- La ventana sale de `params.yaml` (252) con `leerConfiguracion()`. La orden es siempre
+  `ejecutarParidad({ argv: ['--pine', '<raiz>/e5_xauusd_1d_pine.csv'], raizRadarCore: raiz })`.
+
+**La paridad** (`packages/backtest/src/paridad/pine.test.ts`):
+
+- **C1** · Dado la serie, las operaciones y el CSV base · Cuando se corre la orden · Entonces:
+  - `codigo` es 0;
+  - `stdout` contiene `300 velas comparadas`, `radar-core sobre las velas del CSV`, `20/20` y `20 operaciones con hi/lo`;
+  - la última línea de `stdout` es `paridad E5 xauusd 1d: PASA`;
+  - el `fetch` simulado no se llamó.
+  · **Verifica:** `packages/backtest/src/paridad/pine.test.ts` › «C1 · indicadores contra radar-core sobre las velas del CSV → PASA»
+
+- **C2** · Dado el CSV base con `ema50` de la fila `i` = 2.150 multiplicado por 1,000002 · Cuando se corre la orden ·
+  Entonces:
+  - `codigo` es 1;
+  - la salida nombra `ema50` y la fecha de esa vela, `2021-11-23T22:00:00.000Z`;
+  - la última línea de `stdout` es `paridad E5 xauusd 1d: FALLA`.
+
+  Los demás casos:
+  - con el factor 1,0000005 da `codigo` 0;
+  - con `ema200` = 0 en la fila `i` = 10 da `codigo` 0;
+  - cada uno de `ema20`, `ema50`, `ema200`, `rsi14` y `atr14` por 1,000002 en la fila 2.150 da `codigo` 1, y la salida
+    nombra el indicador;
+  - `ema20` por 1,000002 en la fila `i` = 2.000 da `codigo` 1, y en la fila `i` = 1.999 da `codigo` 0;
+  - el CSV base recortado a sus primeras 2.000 filas da `codigo` 1, y `stdout` contiene `0 velas comparadas`.
+  · **Verifica:** `pine.test.ts` › «C2 · indicador fuera de 1e-6 tras el warmup → FALLA»
+
+- **C3** · Dado el CSV base, pero con `ema20`, `ema50`, `ema200`, `rsi14` y `atr14` de cada fila copiados de la serie
+  (1.000 + `i`, 2.000 + `i`, 3.000 + `i`, 50 y 5) · Cuando se corre la orden · Entonces `codigo` es 1 y la última
+  línea de `stdout` es `paridad E5 xauusd 1d: FALLA`. La vara son los indicadores de radar-core sobre las velas del
+  CSV, no los del backtest (Spec §4.6 RF-30 P3).
+  · **Verifica:** `pine.test.ts` › «C3 · los indicadores del backtest ya no son la vara»
+
+- **C4** · Dado el CSV base · Cuando se corre la orden · Entonces:
+  - `stdout` tiene una línea que empieza con `precios contra el backtest:`;
+  - esa línea contiene `2300 velas con la misma fecha`, `diferencia relativa máxima en high, low y close 0.0e+0` y
+    `(se informa, no decide)`.
+
+  Los demás casos:
+  - con el CSV escalado, esa línea contiene `1.0e-2` (número con `toExponential(1)`), `codigo` es 0 y la última línea
+    es `paridad E5 xauusd 1d: PASA`;
+  - con el CSV base y `time` + 3.600.000 en todas las filas, esa línea contiene `ninguna vela del CSV calza por fecha
+    con la serie del backtest`, `codigo` es 0 y la última línea es `paridad E5 xauusd 1d: PASA`.
+
+  Fuente: Spec §4.6 RF-30 P3 y §4.3 RF-30 («se informa y no juzga»).
+  · **Verifica:** `pine.test.ts` › «C4 · la diferencia de precios con el backtest se informa y no decide»
+
+- **C5** · Dado el CSV base con `lo` de la vela de `trade_id` 1 (`largo`) aumentado en 0,01 · Cuando se corre la orden ·
+  Entonces `codigo` es 1 y la salida nombra `trade_id 1` y `lo`.
+
+  Los demás casos:
+  - con `hi` de la vela de `trade_id` 2 (`corto`) aumentado en 0,01, `codigo` es 1 y la salida nombra `trade_id 2`
+    y `hi`;
+  - si además la vela de `trade_id` 1 tiene `senal` = 0, `stdout` contiene `19 operaciones con hi/lo` y `codigo` es 0;
+  - con el CSV escalado, pero `hi` y `lo` sin escalar (los del CSV base, que calzan con la serie del backtest), `codigo`
+    es 1 y la salida nombra `hi` o `lo`. El tramo esperado sale de las velas del CSV (S1).
+  · **Verifica:** `pine.test.ts` › «C5 · hi/lo contra el tramo de E5 sobre las velas del CSV»
+
+- **C6** · Dado el CSV base con `senal` = 0 en las velas de `trade_id` 1 y 2 · Cuando se corre la orden · Entonces
+  `codigo` es 0 y `stdout` contiene `18/20`. Esta parte no cambia: es el caso C8 de la Tanda 2, renumerado.
+
+  Los demás casos dan `codigo` 1 y `17/20`:
+  - `senal` = 0 también en la de `trade_id` 3;
+  - el CSV base sin las filas de `trade_id` 1, 2 y 3;
+  - `senal` al revés en las de `trade_id` 1, 2 y 3.
+  · **Verifica:** `pine.test.ts` › «C6 · señal exacta ≥ 90 % de las operaciones (RNF-01)»
+
+- **C7** · Dado la misma `raiz` · Cuando se llama a `ejecutarParidad` con cada caso · Entonces:
+  - `[]` → `codigo` 2 y `stderr` contiene `paridad: falta --pine <csv>`;
+  - una ruta que no existe → `codigo` 2 y `no existe`;
+  - `pine.csv` → `codigo` 2 y `<estrategia>_<activo>_<tf>`;
+  - `e1_xauusd_1d_pine.csv` → `codigo` 2 y `solo E5`;
+  - el CSV base sin la columna `senal` → `codigo` 2 y `senal`;
+  - **el CSV base sin la columna `close`** → `codigo` 2 y `close` (sin `high` → `high`; sin `low` → `low`);
+  - el CSV base con `raizRadarCore` = una carpeta vacía → `codigo` 1, `faltan los fixtures` y `RT-12`.
+
+  En ninguno, `stderr` contiene `    at ` (una traza de pila).
+  · **Verifica:** `pine.test.ts` › «C7 · orden mal dada, columnas que faltan o sin fixtures»
+
+- **C8** · Dado el CSV base con `time` en segundos Unix (`time` ÷ 1.000) y, en otro caso, en ISO-8601 (el `ts_utc` de la
+  serie) · Cuando se corre la orden · Entonces los dos dan `codigo` 0 y el mismo `stdout` que C1.
+  · **Verifica:** `pine.test.ts` › «C8 · time en milisegundos, segundos o ISO»
+
+- **C9** · Dado el caso de C1 · Cuando se corre dos veces · Entonces los dos resultados son iguales con
+  `toStrictEqual`, los archivos de `raiz` no cambian y el `fetch` simulado no se llamó. Además,
+  `grep -nE "fetch\(|writeFile|mkdirSync|appendFile|rmSync" packages/backtest/src/paridad/pine.ts` no imprime nada.
+  · **Verifica:** `pine.test.ts` › «C9 · determinista y solo lectura», y el `grep` sin salida.
+
+**El Pine** (`packages/backtest/src/paridad/pine-archivo.test.ts`, con las funciones `sinComentarios` y `llamadas` que
+el archivo ya trae):
+
+- **C10** · Dado `pine/e5_radar.pine` · Cuando el test toma las llamadas `log.info(` del código sin comentarios ·
+  Entonces:
+  - hay exactamente una;
+  - sus argumentos después del primero son, en este orden: `time`, `time_close`, `high`, `low`, `close`, `ema20`,
+    `ema50`, `ema200`, `rsi14`, `atr14`, `senal`, `hi`, `lo`;
+  - su primer argumento (la plantilla) trae los marcadores `{0` a `{12` y ninguno `{13`;
+  - en la plantilla, los marcadores `{2`, `{3` y `{4` van seguidos de `,number,#0.`, para que los precios no lleven
+    separador de miles (S2 de la Tanda 2);
+  - ninguna línea con `log.info(` nombra `clave`;
+  - el archivo contiene el comentario con la cabecera
+    `time,t,high,low,close,ema20,ema50,ema200,rsi14,atr14,senal,hi,lo`.
+  · **Verifica:** `packages/backtest/src/paridad/pine-archivo.test.ts` › «C10 · el log.info exporta high, low y close para la paridad»
+
+- **C11** · Dado el Pine cambiado · Cuando se mira qué cambió y se corren las pruebas del archivo · Entonces:
+  - `git diff -U0 origin/dev...HEAD -- 'pine/e5_radar.pine' ':(exclude).fabrica' | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' | grep -vE 'log\.info\(|^[+-][[:space:]]*//'`
+    no imprime nada: solo cambian la línea del `log.info()` y comentarios;
+  - los casos «C1 · …» a «C5 · …» de `pine-archivo.test.ts` siguen en verde sin cambios: aviso de 13 campos,
+    `strategy()`, regla de E5, `hi`/`lo` y secreto (Spec §4.6 P1, P2, P4 y P5).
+  · **Verifica:** el comando, sin salida, y `pnpm --filter backtest test` en verde.
+
+**Sin tocar el núcleo** (comandos):
+
+- **C12** · Dado el diff de la tarea · Cuando se corren estos comandos desde la raíz del repo · Entonces:
+  - `git diff --stat origin/dev...HEAD -- 'packages/radar-core' 'packages/backtest/config' 'package.json' 'packages/backtest/src/radar.ts' ':(exclude).fabrica'`
+    no imprime nada;
+  - `grep -n "from 'radar-core'" packages/backtest/src/paridad/pine.ts` imprime una línea que nombra `ema`, `rsi`,
+    `atr`, `maximoPrevio` y `minimoPrevio`;
+  - `pnpm --filter backtest test` y `pnpm --filter backtest typecheck` terminan con código 0;
+  - `pnpm radar paridad` (sin `--pine`) termina con código 2 e imprime `paridad: falta --pine <csv>`.
+  · **Verifica:** los comandos, con esa salida y ese código.
 
 ## 6. Riesgos y supuestos
-- **Riesgo · nivel esperado: alto.** Lo suben `supabase/migrations/0029_radar_metricas_mensuales.sql`
-  (`riesgo.reglas_proyecto`, skill `plataforma-datos`) y `n8n/workflows/prd/RD-informe.json` / `RD-notificar.json`
-  (`n8n/workflows/prd/**`). `packages/radar-core/**` (solo un test y un fixture) y `scripts/n8n/**` son bajos o medios.
-- **Escritura irreversible:** al llegar a `dev`, `supabase-deploy.yml` aplica la migración en `iapro-dev`: crea la vista,
-  el bucket, el prompt, el cron mensual y quita `insert` en `parametros` a `service_role`. No borra datos. El JSON de
-  `prd/` llega a n8n-prd solo por Actions al llegar a `main` y con `N8N_PRD_APLICAR_HABILITADO=true`; la copia del repo
-  puede estar atrasada respecto de producción (aviso CE4, a «Pendientes» del PR). Ningún test llama a Claude, n8n,
-  Resend ni a un proyecto remoto (RT-08).
-- **S1** · Número `0029`, suponiendo que los bloques 1–3 usan 0023–0028. El constructor usa el siguiente libre
-  (`supabase-validar.mjs:42`), renombra migración y pgTAP con el sufijo `_radar_metricas_mensuales`, corrige C14 y lo anota.
-- **S2** · «La misma función» de RN-46 en una vista SQL = copia `caida_maxima_pct` atada a `drawdownMaxPct` por el
-  fixture (C1, C2), como Spec §6.4 permite para `cerrar_posicion`. Fuente: §6.3 (vista materializada), §6.4.
-- **S3** · Capital base = `parametros` versión 1 (copia exacta de `params.yaml`, §6.3; RF-20 de #152), que es el
-  `capital.base_usd` de la corrida de diseño (`corrida.ts:260`). Sin ese dato, `drawdown_max_pct` null y sin propuesta.
-- **S4** · Ventanas contrafactuales: la de la ignorada cuenta 25 días calendario desde la vela de la señal; la de la
-  regla dura, desde `abierta_en` (spec 132 P4 aceptada en §4.6 RF-28 P4; RN-32). El stop de la regla dura es `stop_actual`.
-- **S5** · Meses en UTC (Spec §6 convenciones); `mes` = día 1, como lo lee la pantalla (`metricas.ts:56-61`).
-- **S6** · Textos del informe que §8.3 no trae literales (C6, C8, C22, C23) siguen las palabras de RN-46 y §4.6 («caída»,
-  «sin datos», «insuficiente», «al menos N», «empates»); la línea de marco honesto es literal de §4.6. Ver P1.
-- **S7** · Lectura por roles: la vista materializada no admite RLS; el constructor la filtra (p. ej. datos en una
-  relación sin `grant` y `metricas_mensuales` con `es_lector()` o `service_role`). C13 fija el resultado, no el cómo.
+- **Riesgo de datos:** ninguno. La paridad solo lee archivos locales y no escribe en la base ni en n8n. El cambio del
+  Pine llega a TradingView solo cuando Sergio pega el archivo a mano (Spec §12.4). El aviso que reciben `ingest` y
+  `detectar` no cambia, porque `alert()` y su `str.format()` quedan iguales (C11).
+- **Riesgo de seguridad:** el `log.info()` sigue sin la clave `k` (C10). Las columnas nuevas son precios públicos.
+- **Nivel esperado: alto.** Lo da `pine/**` (`riesgo.reglas_proyecto`: «lo que dispara la alerta en vivo»). La tanda
+  ya es alta por `supabase/migrations/**` (bloque 1). `packages/backtest/src/paridad/**` es bajo. Lo subiría aún más
+  tocar `packages/backtest/config/**` (pre-registro).
+- **Pendiente del PR para Sergio (fuera de la nube):**
+  - con los fixtures de E5 generados (RF-14, en Actions o en el PC), exportar el Pine de cada gráfico (OANDA XAUUSD 1D,
+    EURUSD 1D y el BTC en 4h) con «Export chart data…» o Pine Logs;
+  - correr `pnpm radar paridad --pine <archivo>.csv` por cada uno: es el «Listo cuando» de RF-30 con datos reales;
+  - para la vía Pine Logs, pegar de nuevo `pine/e5_radar.pine` en TradingView (el `log.info()` trae ahora las velas).
+    Las alertas creadas siguen mandando el mismo JSON.
+- **S1 · `hi` y `lo` contra las velas del CSV.** P5 confirma qué son `hi` y `lo` (el S1 de la Tanda 2). P3 manda comparar
+  lo que calcula el Pine con radar-core «sobre las mismas velas que exporta TradingView». También dice que la diferencia
+  de precios con el backtest «se informa». `hi` y `lo` son precios que el Pine calcula. Si se comparan contra la serie
+  del backtest, la paridad juzgaría por la diferencia de precios, que P3 no deja juzgar. Por eso el tramo esperado
+  sale de las velas del CSV con `maximoPrevio`/`minimoPrevio`. Fuente: Spec §4.6 RF-30 P3 y P5. Ver P1.
+- **S2 · Columnas de precio del CSV.** «Export chart data…» de TradingView trae las columnas `time`, `open`, `high`,
+  `low` y `close` antes de las de cada `plot()`. Para Pine Logs, la cabecera es la de C10, y se copian las filas del
+  `log.info()` sin la hora que agrega TradingView (S4 de la Tanda 2). `open` no se usa: ningún indicador de RN-18 que
+  compara RF-30 lo lee. Fuente: Spec §7.5; `indicadores.ts:66-104`.
+- **S3 · Orden y warmup.** Las filas del CSV van en orden de tiempo, como las exporta TradingView, y la paridad no las
+  reordena. Las primeras 2.000 filas no se comparan en indicadores (S5 de la Tanda 2). Pine siembra sus medias en la
+  primera vela que carga TradingView. Si el CSV empieza más tarde (Pine Logs guarda una parte), radar-core siembra en la
+  primera fila del CSV. En 2.000 velas esa diferencia de semilla queda muy por debajo de 1e-6: la EMA200 la multiplica
+  por (199/201)^2000 ≈ 2·10⁻⁹. Fuente: RN-18 («tras el warmup»).
+- **S4 · La serie del backtest sigue siendo obligatoria.** Sin ella no hay con qué informar la diferencia de precios.
+  El mensaje «faltan los fixtures» (C7) queda igual. Fuente: código actual `pine.ts:150-161`, Spec §4.7 (lo que ya cumple
+  no se toca).
+- **No corrido por el redactor:** esta sesión no tiene `Bash`. Los comandos de C9, C11 y C12 no se corrieron.
+  - El `grep` de C9 lo revisé leyendo `pine.ts`: no trae ninguna de esas llamadas.
+  - El `git diff` de C11 lo escribí con la forma que usa la spec de RF-24 de esta tanda.
+  - El probador y el auditor lo corren tal cual.
 
 ## 7. Preguntas abiertas
-- P1 · ¿Confirmas los textos del informe y de `motivo_pausa` de C6, C8, C22 y C23? · **Bloquea:** no · **Se resuelve
-  con:** respuesta de Sergio (precedente: §4.6 RF-29 P1 aceptó los textos propuestos).
-- P2 · RN-46 dice que la curva se reinicia «cuando Sergio acepta una pausa y la combinación vuelve con otra regla», pero
-  la Spec no dice dónde queda esa aceptación: aquí la curva va por `combinacion_id` y no se reinicia · **Bloquea:** no ·
-  **Se resuelve con:** Spec §5.7 RN-46 y el pedido aparte de §4.6 RF-28 («que detectar las frene sola»).
-- P3 · «En esos dos estados y cuando falta la fila de diseño no hay propuesta» se aplica también a la rama PF (C9). Es
-  inalcanzable en la práctica (§4.6 29-dic) · **Bloquea:** no · **Se resuelve con:** Spec §5.7 RN-46.
-- P4 · Sacar las velas con señal puede hacer que una cifra contrafactual cuente un objetivo tras un stop no visto: la
-  «cota inferior» no es estricta en ese caso · **Bloquea:** no · **Se resuelve con:** Spec §4.6 RF-28 P4 al construir.
+- P1 · Esta spec compara `hi` y `lo` del Pine contra el tramo calculado sobre las velas de TradingView, y lo juzga a 1e-6
+  (S1). La otra lectura de §4.6 P3 es comparar `hi`/`lo` contra la serie del backtest y solo informar la diferencia.
+  ¿Te sirve así? · **Bloquea:** no · **Se resuelve con:** Spec §4.6 RF-30 P3 y P5
 
 ## 8. Fuera de la Spec
-- Escalar la vara por la raíz de las operaciones (pendiente del PR, según el issue).
-- Registrar la aceptación de una pausa y frenar `detectar` (pedido aparte, §4.6).
-- Validar las cifras de la narrativa del informe contra la vista (RN-40 lo pide solo para `redactar`).
+- El formato de la línea de precios (`toExponential(1)`, «se informa, no decide») y la cabecera exacta del `log.info()`.
+  La Spec pide informar la diferencia y exportar con Pine Logs, pero no fija el texto ni las columnas.
+- Escalar la vara por la raíz de las operaciones: el issue lo deja pendiente y esta RF no lo usa.

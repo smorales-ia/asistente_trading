@@ -1,8 +1,0 @@
-{
-  "decision": "otra_vuelta",
-  "vuelta": 2,
-  "pendientes": [
-    "[rev-ux] supabase/migrations/0027_radar_metricas_mensuales.sql:375 — en el `system` del prompt `informe_mensual`, reemplazar la línea «Reglas de las cifras: cita solo cifras que estén en el JSON, copiadas tal cual, con coma decimal. No calcules ni agregues otras cifras.» por «Reglas de las cifras: cita solo cifras que estén en el JSON, con coma decimal: profit_factor y expectativa_r redondeadas a 2 decimales; acierto_pct, drawdown_max_pct, drawdown_diseno_pct y umbral_caida_pct a 1 decimal. No calcules ni agregues otras cifras.» (la vista entrega `acierto_pct` = ganadoras * 100.0 / operaciones y `expectativa_r` = avg(r_real) sin redondear, líneas 177-194, y C19 obliga a mandar `JSON.stringify(filas)` tal cual; los decimales son los que ya usan `motivo_pausa` en el SÍ y `plantillaInforme` en C22); no cambiar nada más del texto (C17 exige «piso de seguridad, no un monitor») y recalcular en la misma migración el `hash` de la línea 383 con `canonicalHash` de packages/radar-core/src/hash/canonical.ts sobre { nombre, version, system, schema_json, modelo, effort } (la migración aún no está en origin/dev, se puede editar) — verifica: `grep -c 'redondeadas a 2 decimales' supabase/migrations/0027_radar_metricas_mensuales.sql` imprime 1, `grep -c 'copiadas tal cual' …0027…sql` imprime 0, y `node --experimental-strip-types` con un script que importe `canonicalHash`, extraiga `system` (entre `$sistema$`) y `schema_json` (entre `$esquema$`) de la migración da exactamente el hash nuevo de la línea 383 (con el texto actual ese método da 1a38d9df…cbfd, el valor de hoy); gate verde"
-  ],
-  "descartes": []
-}
