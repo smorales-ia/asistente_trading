@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "sha": "d27d8de967294518ca995d644ccafa4f102d4925",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: lockfile al día, sin cambios" },
+    { "nombre": "typecheck", "ok": true, "resumen": "apps/dashboard, radar-core y backtest sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores de lint" },
+    { "nombre": "test", "ok": false, "resumen": "dashboard 178/179 (radar-core 206/206); falla RF-33 C21 en app/radar/posiciones/page.test.tsx:118: html.match(/class=\"[^\"]*tradingview-widget-container.../g) es null, se esperaban 3 gráficos (AssertionError: Target cannot be null)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1056 ok, 0 fallidos, 27 omitidos de 1083 (node --test)" },
+    { "nombre": "deno:check", "ok": true, "resumen": "radar-core y las 6 funciones de supabase/functions sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 38 avisos (excepcion-nucleo, tamano) van al resumen" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 727a0a7e43420427); 154 archivos, 0 errores, 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "2/2 pruebas ok" },
+    { "nombre": "build", "ok": true, "resumen": "next build compilado, TypeScript y 17 rutas generadas sin error" }
+  ],
+  "fecha": "2026-12-30T02:50:00Z"
+}

@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-30T02:50:00Z",
+  "paso": "gate",
+  "issue": 152,
+  "bloque": 6,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "instalación en la nube (FA-138)", "util": "si" },
+      { "ruta": ".fabrica/referencia.md", "seccion": "§Dónde se compila · escala", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "El test del gate falla: RF-33 C21 espera 3 gráficos en Posiciones y el HTML no trae ninguno.",
+      "sintoma": "pnpm run test (vitest en apps/dashboard): 1 fallido de 179. AssertionError: Target cannot be null or undefined en page.test.tsx:118.",
+      "causa_raiz": "El HTML de la página Posiciones no contiene la clase tradingview-widget-container con las filas de prueba; la regla del test espera un gráfico por fila. No se investigó más allá del extracto.",
+      "solucion": "Lo decide el constructor: revisar si las filas de prueba traen broker e instrumento_vivo (RF-32 C8) o si el test debe esperar otra cosa.",
+      "firma": "tests/vitest-grafico-posiciones",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-33", "RF-32"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "apps/dashboard/app/radar/posiciones/page.test.tsx",
+          "linea": 118,
+          "comando": "pnpm run test",
+          "extracto": "FAIL app/radar/posiciones/page.test.tsx > RF-33 · pantalla Posiciones > C21 · un Cerré y un gráfico por fila; sin escrituras ni Radix. AssertionError: Target cannot be null or undefined. Tests 1 failed | 178 passed (179)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter dashboard exec vitest run app/radar/posiciones/page.test.tsx",
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}
