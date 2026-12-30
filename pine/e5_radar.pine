@@ -8,7 +8,8 @@
 // Al cierre confirmado de cada vela manda un aviso JSON a ingest, también sin señal (es el latido del Flujo B).
 // La clave del aviso (k) se pega en TradingView, en los ajustes del indicador: este archivo no trae ningún secreto.
 // Para la paridad (Spec §7.5): los plot() de abajo salen en «Export chart data…» y el log.info() de cada vela, en
-// Pine Logs; los compara pnpm radar paridad --pine <csv> con los fixtures del backtest.
+// Pine Logs; pnpm radar paridad --pine <csv> compara los indicadores y hi/lo con radar-core sobre estas velas, y la
+// señal con los fixtures del backtest.
 strategy("Radar E5 · máximo o mínimo de 52 semanas", overlay = true, calc_on_every_tick = false)
 
 clave = input.string("", "Clave del aviso (k)", tooltip = "La clave secreta de ingest. Se pega aquí, nunca en el archivo.")

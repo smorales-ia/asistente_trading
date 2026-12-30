@@ -221,6 +221,7 @@ function paridad({ argv, raizRadarCore }: OpcionesParidad): Resultado {
   }))
   let exactas = 0
   let conHiLo = 0
+  let sinHistoria = 0
   const sinSenal: string[] = []
   const fueraHiLo: string[] = []
   for (const op of trades) {
@@ -238,6 +239,11 @@ function paridad({ argv, raizRadarCore }: OpcionesParidad): Resultado {
       continue
     }
     exactas++
+    // Sin `ventana` velas previas en el CSV (Pine Logs guarda una parte, S3) el tramo no se puede rehacer: no se juzga.
+    if (k < ventana) {
+      sinHistoria++
+      continue
+    }
     conHiLo++
     const techo = maximoPrevio(velas, k, ventana)
     const piso = minimoPrevio(velas, k, ventana)
@@ -285,11 +291,13 @@ function paridad({ argv, raizRadarCore }: OpcionesParidad): Resultado {
     `paridad ${ident}: ${archivo} contra radar-core, fixtures/${nombreTrades} (señal) y fixtures/${nombreSerie} ` +
       `(precios) · ventana ${ventana}`,
     `indicadores: ${comparadas} velas comparadas tras el warmup contra radar-core sobre las velas del CSV ` +
-      `(${INDICADORES.join(', ')}; error relativo ≤ 1e-6) · ${fueraIndicadores.length} fuera de tolerancia`,
+      `(${INDICADORES.join(', ')}; error relativo ≤ 1e-6) · ${fueraIndicadores.length} fuera de tolerancia` +
+      (comparadas === 0 ? ` · el CSV necesita más de 2.000 velas para comparar los indicadores` : ''),
     ...detalle(fueraIndicadores),
     `señal: ${exactas}/${total} operaciones con la misma dirección (${porcentaje(exactas, total)} %; mínimo 90 %)`,
     ...detalle(sinSenal),
-    `hi/lo: ${conHiLo} operaciones con hi/lo comparadas contra el tramo de E5 de las velas del CSV · ${fueraHiLo.length} distintas`,
+    `hi/lo: ${conHiLo} operaciones con hi/lo comparadas contra el tramo de E5 de las velas del CSV · ${fueraHiLo.length} distintas` +
+      (sinHistoria > 0 ? ` · ${sinHistoria} sin historia suficiente en el CSV (no se comparan)` : ''),
     ...detalle(fueraHiLo),
     `precios contra el backtest: ${precios} (se informa, no decide)`,
     `paridad ${ident}: ${okIndicadores && okSenal && okHiLo ? 'PASA' : 'FALLA'}`,
