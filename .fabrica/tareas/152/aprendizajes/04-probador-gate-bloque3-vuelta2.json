@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-30T00:25:00Z",
+  "paso": "gate",
+  "issue": 152,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-131 · FA-138 · FA-141", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "bloque 3/7 (RF-24, RF-29, RF-31, RF-37)", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "En la nube, antes de medir el gate", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}
