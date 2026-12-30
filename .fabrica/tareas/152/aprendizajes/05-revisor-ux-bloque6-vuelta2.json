@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T03:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "§Interfaz", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El texto en ámbar #D97706 sobre blanco no llega al contraste de texto pequeño, y las specs piden esa clase en el texto.",
+      "sintoma": "Incoherencias y «Pausa propuesta» se leen en ámbar en letra chica.",
+      "prevencion": "Que las specs pidan el ámbar en icono o borde y el texto en color neutro.",
+      "firma": "ui/contraste-ambar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "linea": 146 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

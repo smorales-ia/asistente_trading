@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/config.toml",
+      "linea": 420,
+      "detalle": "`[functions.redactar]` con `verify_jwt = false` quita la verificación de JWT de la plataforma delante de la función; desde que la tanda llegue a dev, la única barrera es la comparación del `Authorization: Bearer` con `SUPABASE_SERVICE_ROLE_KEY`. Verificado el control compensatorio: `supabase/functions/redactar/redactar.ts:142` compara en tiempo constante (`compararSecreto`) y responde 401 sin tocar la base ni Claude; lo pide Spec §4.6 RF-39 P2 y la spec RF-27 C4. No es un hallazgo que corregir en este bloque: queda anotado porque es una superficie nueva sin JWT.",
+      "sugerencia": "Dejar en «Pendientes» del PR la prueba en vivo de `redactar` con `verify_jwt = false` contra `iapro-dev` (RF-39 P2: «INT-1 lo prueba en vivo»), confirmando que una clave distinta recibe 401 y que la de Vault y la del runtime son la misma (spec RF-27 S1)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
+      "linea": 134,
+      "detalle": "`NOMBRE_VALIDACION[v.regla] ?? v.regla` busca en un objeto plano (`:76-84`). Si `senal.validaciones[].regla` trajera el nombre de una propiedad heredada (`constructor`, `toString`, `__proto__`), la búsqueda devolvería una función u objeto y React fallaría al pintar la tarjeta. Hoy ese dato lo escribe `detectar` con las 7 claves de `ReglaValidacion` (service role, no el usuario), así que no es explotable desde el navegador; es robustez de la pantalla ante un dato raro. El mismo patrón ya existía en `ICONO[v.resultado]` y `TEXTO_REGLA[regla]`.",
+      "sugerencia": "Usar `Object.hasOwn(NOMBRE_VALIDACION, v.regla) ? NOMBRE_VALIDACION[v.regla] : v.regla`, o declarar la tabla como `Map<string, string>` / objeto con prototipo nulo. Opcional; no bloquea."
+    }
+  ]
+}
