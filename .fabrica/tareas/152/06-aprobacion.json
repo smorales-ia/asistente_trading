@@ -1,0 +1,29 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-codigo] packages/backtest/src/paridad/pine.ts:242 — una operación con señal exacta cuya fila del CSV no tiene `ventana` velas previas (k < ventana; Pine Logs guarda solo una parte, spec S3) hoy da maximoPrevio/minimoPrevio = NaN, errorRelativo = Infinity y FALLA aunque el Pine esté bien. Después de `exactas++` y antes de `conHiLo++`: si `k < ventana`, sumar a un contador `sinHistoria` y `continue`; en la línea `hi/lo:` agregar ` · N sin historia suficiente en el CSV (no se comparan)` solo cuando N > 0. No cambiar el texto de la línea cuando N = 0 (C1 «20 operaciones con hi/lo» y C5 «19 operaciones con hi/lo» siguen iguales, sus operaciones están desde la fila 2.280) — verifica: `grep -n \"sin historia suficiente en el CSV\" packages/backtest/src/paridad/pine.ts` imprime una línea, `grep -n \"k < ventana\" packages/backtest/src/paridad/pine.ts` imprime una línea antes de `conHiLo++`, y `pnpm exec vitest run packages/backtest/src/paridad/pine.test.ts packages/backtest/src/paridad/pine-archivo.test.ts` sigue 15/15 en verde"
+  ],
+  "descartes": [
+    {
+      "origen": "C12",
+      "hallazgo": "el primer comando de RF-30 · C12 (`git diff --stat origin/dev...HEAD -- 'packages/radar-core' 'packages/backtest/config' 'package.json' 'packages/backtest/src/radar.ts' ':(exclude).fabrica'`) imprime 11 archivos de packages/radar-core (aviso del constructor en 03-construccion.md «Tests que creo mal»)",
+      "razon": "en modo tanda el diff contra origin/dev junta los bloques 2–4, que cambiaron radar-core con sus propias RF (RF-23, RF-24 y RF-29). La intención de C12 es que RF-30 no toque el núcleo: medido sobre el bloque, `git diff --stat b95d167..HEAD -- . ':(exclude).fabrica'` trae solo pine.ts, pine.test.ts, pine-archivo.test.ts y pine/e5_radar.pine (los 4 de §4). Doy C12 por cumplido con esa medida; no es un test de la etapa 2 ni un pendiente del constructor. El auditor debe medir C12 sobre el bloque 5, no sobre la rama entera"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "pine/e5_radar.pine:11 — el comentario de cabecera todavía dice que la paridad compara «con los fixtures del backtest» (baja)",
+      "razon": "baja: queda como deuda. Si el constructor la arregla de paso en esta vuelta, el filtro de C11 deja pasar comentarios"
+    },
+    {
+      "origen": "rev-ux",
+      "hallazgo": "packages/backtest/src/paridad/pine.ts:287 — con 2.000 filas o menos la salida dice «0 velas comparadas … · 0 fuera de tolerancia» y FALLA sin decir la causa (baja)",
+      "razon": "baja: queda como deuda. C2 solo exige que stdout contenga `0 velas comparadas`; agregar la causa al final de la línea no rompe el test si el constructor quiere hacerlo de paso"
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "supabase/functions/detectar/deno.lock sin seguimiento en el árbol de trabajo (baja)",
+      "razon": "baja y fuera del código del bloque: no está en ningún commit del bloque 5. Es para el director: no agregarlo con `git add -A` al commit del bloque"
+    }
+  ]
+}
