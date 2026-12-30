@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** revision · **Bloque en curso:** 6/7 «redactor y pantallas»
+- **Fase:** construccion · **Etapa:** aprobacion · **Bloque en curso:** 6/7 «redactor y pantallas»
 - **Bloques:** 7 · listos 5 · parciales 0 · bloqueados 0 · por hacer 2
 
 ## Bloques
@@ -13,7 +13,7 @@
 | 3 | guardián, notificaciones y n8n | RF-24, RF-29, RF-31, RF-37 | no | cerrada | listo | 2 | — |
 | 4 | informe mensual y regla de pausa | RF-28 | no | cerrada | listo | 3 | — |
 | 5 | Pine y paridad | RF-30 | no | cerrada | listo | 2 | — |
-| 6 | redactor y pantallas | RF-27, RF-32, RF-33, RF-34, RF-36 | no | revision | — | 1 | — |
+| 6 | redactor y pantallas | RF-27, RF-32, RF-33, RF-34, RF-36 | no | aprobacion | — | 1 | — |
 | 7 | integración | INT-1 | no | spec | — | 0 | — |
 
 ## Specs de la fase «solo specs»
