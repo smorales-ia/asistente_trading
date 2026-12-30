@@ -1,17 +1,17 @@
 {
   "ok": true,
-  "sha": "408b0814056949cc2f4b4c8ad5541ae0ffb18925",
+  "sha": "e74bd40e83ac577e91b62108bf372de09891f0e5",
   "pasos": [
-    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: OK, lockfile al día" },
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: OK, sin errores" },
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: OK, lockfile al día (4 proyectos)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "gate-paso typecheck: radar-core, dashboard (typegen + tsc) y backtest sin errores" },
     { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: OK, sin errores" },
-    { "nombre": "test", "ok": true, "resumen": "130/130 tests en verde (10 + 8 archivos); incluye caida-fixture.test.ts (C2) en verde" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "pass 1056, fail 0" },
-    { "nombre": "deno:check", "ok": true, "resumen": "pnpm run deno:check: OK" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); sin errores, avisos no cuentan" },
-    { "nombre": "spec:check", "ok": true, "resumen": "154 archivos revisados · 0 errores · 0 avisos" },
-    { "nombre": "portabilidad:check", "ok": true, "resumen": "pass 2, fail 0" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm run build: OK (sin variables de gate.entorno en la config)" }
+    { "nombre": "test", "ok": true, "resumen": "radar-core 204/204 (34 archivos); dashboard 144/144 (49); backtest 447 ok + 1 omitido (57); supabase/functions 75/75 (10); scripts/n8n 55/55 (8)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1083 tests, pass 1056, fail 0, skipped 27" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check radar-core/mod.ts y 6 funciones de supabase/functions: OK" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 38 avisos (no cuentan): enlaces y citas ADR en .claude/hooks/CLAUDE.md (núcleo) y tamaño de agentes" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 727a0a7e43420427); 154 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test portabilidad.check.mjs: pass 2, fail 0" },
+    { "nombre": "build", "ok": true, "resumen": "next build apps/dashboard: compiló y generó todas las rutas; sin variables de gate.entorno en la config" }
   ],
-  "fecha": "2026-12-30T01:14:00Z"
+  "fecha": "2026-12-30T01:30:00Z"
 }
