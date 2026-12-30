@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión: sigue bloque 5/7 «Pine y paridad»",
-    "desde": "2026-12-30T01:40:13.145Z",
-    "ultima": "2026-12-30T01:40:13.145Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -335,6 +331,12 @@
       "resultado": "en espera: relevo de sesión: sigue bloque 5/7 «Pine y paridad»",
       "fecha": "2026-12-30T01:40:13.145Z",
       "sesion": "cse_019NUuk7upFPq3TJWUY9K8gz"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-30T01:52:52.756Z",
+      "sesion": "cse_019NUuk8PuwAD91xV5tiJajx"
     }
   ],
   "tanda": {
