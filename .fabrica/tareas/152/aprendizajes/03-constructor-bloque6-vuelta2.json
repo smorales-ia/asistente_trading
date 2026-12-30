@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T02:56:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/aprendizajes/06-aprobador-bloque6-vuelta1.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "seccion": "Vuelta 2 · pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-36.md", "seccion": "C15", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48 / FA-111: con pendientes solo para el probador-rojo, se midió primero que el commit del probador ya los cerraba (suite y grep de C15) antes de tocar código; no hizo falta ningún cambio de la app y el informe lo dice.",
+      "firma": "fabrica/vuelta-con-pendientes-solo-del-probador-se-verifica-sin-tocar-codigo",
+      "evidencia": [
+        { "comando": "pnpm --filter dashboard test", "extracto": "Test Files  53 passed (53) · Tests  179 passed (179)" },
+        { "comando": "grep -rnF --exclude-dir=node_modules --exclude-dir=.next --include=*.ts --include=*.tsx \"El borrador no es un JSON válido.\" apps/dashboard", "extracto": "sin salida (código 1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "base-vigente.mjs revisar se corrió sin redirigir la salida a un archivo (con `| tail`), como dejó la captura del bloque 5: el candado lee `>` junto a scripts/fabrica/** como escritura.",
+      "firma": "fabrica/candado-redireccion-con-script-de-fabrica",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/152/01-spec.md 2>&1 | tail -5", "extracto": "OK · 3 plantilla(s) sin borrados fuera de alcance" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

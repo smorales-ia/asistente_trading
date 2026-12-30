@@ -1,5 +1,17 @@
-# Construcción · tarea 152 · bloque 6/7 «redactor y pantallas» · vuelta 1
+# Construcción · tarea 152 · bloque 6/7 «redactor y pantallas» · vuelta 2
 Estado: LISTA
+
+Vuelta 2: los dos pendientes de `06-aprobacion.json` son del probador-rojo (tests) y ya están en `298b5fb`. En esta
+vuelta **no cambié ningún archivo de código**: solo verifiqué y actualicé este informe. La tabla «Archivos» es la de
+la vuelta 1 (lo que el bloque cambió frente a `origin/dev`), sin cambios.
+
+## Vuelta 2 · verificación
+- `pnpm --filter dashboard exec vitest run app/radar/posiciones/page.test.tsx components/radar/tabla-posiciones.test.tsx components/radar/formulario-parametros.test.tsx` → 3 archivos, 14 casos pasan.
+- `pnpm --filter dashboard test` → 53 archivos, **179/179** pasan (en la vuelta 1, 178/179).
+- `pnpm typecheck` → código 0.
+- RF-36 · C15: el primero y el segundo `grep -rlF` imprimen `lib/radar/parametros.ts`, `app/radar/parametros/acciones.test.ts` y `components/radar/formulario-parametros.test.tsx`; el tercero (`grep -rnF … "El borrador no es un JSON válido."`) **no imprime nada** (código 1).
+- `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/152/01-spec.md` → código 0 («OK · 3 plantilla(s) sin borrados fuera de alcance»; los avisos son de `n8n/workflows/prd/*`, de los bloques 3 y 4).
+- `git status`: solo cambia este informe.
 
 Rutas sin prefijo: `apps/dashboard/`. RF del bloque: RF-27, RF-32, RF-33, RF-34 y RF-36.
 
@@ -31,7 +43,7 @@ Rutas sin prefijo: `apps/dashboard/`. RF del bloque: RF-27, RF-32, RF-33, RF-34 
 | `supabase/tests/0022_radar_parametros.test.sql` | M | RF-36 · C6: `pg_temp.inicio_mes()` en hora de Chile y los textos «mes UTC» → «mes de Chile»; sigue con `plan(34)`. |
 
 ## Criterios → test que lo cubre
-Corridas locales: `pnpm --filter dashboard exec vitest run components/radar components/backtest app/radar app/backtest app/auth lib` → 48 archivos y 172 casos pasan, 1 falla (ver «Tests que creo mal»). `pnpm --filter dashboard test` → 178 pasan, 1 falla (el mismo). `pnpm typecheck`, `pnpm lint`, `pnpm deno:check`, `pnpm brain:check` y `pnpm portabilidad:check` con código 0.
+Corridas locales (vuelta 1): `pnpm --filter dashboard exec vitest run components/radar components/backtest app/radar app/backtest app/auth lib` → 48 archivos y 172 casos pasan, 1 falla (ver «Tests que creo mal»). `pnpm --filter dashboard test` → 178 pasan, 1 falla (el mismo). **Vuelta 2: 179/179** (ver «Vuelta 2 · verificación»); C14 de RF-32 y RF-33 y C15 de RF-36 quedan verdes. `pnpm typecheck`, `pnpm lint`, `pnpm deno:check`, `pnpm brain:check` y `pnpm portabilidad:check` con código 0.
 
 - **RF-27** · C1, C2 → `explicacion-ajustes.test.ts`; C3 → `redactar-ajustes.test.ts` (verdes de entrada; `pnpm exec vitest run …` 3 archivos, 15 casos). C4 → `grep -c` imprime `1`; `grep -n -A1` imprime `[functions.redactar]` y `verify_jwt = false`; el de `ingest` imprime `2`. C5 → los cuatro `grep` dan la salida pedida (no cambié esos archivos). C6 → el `git diff … --stat` sale vacío; `pnpm --filter radar-core test` 206 pasan, `vitest run supabase/functions/redactar` verde, `evaluar.test.ts` 7 pasan, `pnpm deno:check` 0.
 - **RF-32** · C1, C2, C3, C4, C5, C6, C8 → `tarjeta-senal.test.tsx` (verdes). C3 además → `lib/formato.test.ts` y los dos `grep` (`minimumFractionDigits: decimales` sin salida; `scripts/n8n/plantillas` = 1). C7 → `grafico-tradingview.test.tsx` y `grep -c "OANDA"` = 0. C9 → `lib/radar/senales.test.ts`. C10 → `lib/radar/posiciones.test.ts` y `tabla-posiciones.test.tsx`. C11 → `app/auth/confirmar/route.test.ts`. C12 → `navegacion-radar.test.tsx` (y `app/radar/layout.test.tsx`, `app/radar/integracion.test.tsx` sin cambios, verdes). C13 → `navegacion-backtest.test.tsx` (y `app/backtest/integracion.test.tsx`, verde). C14 → la corrida de arriba: roja solo por C21 de Posiciones (ver abajo); `pnpm --filter dashboard typecheck` 0.
@@ -41,15 +53,18 @@ Corridas locales: `pnpm --filter dashboard exec vitest run components/radar comp
 - `node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/152/01-spec.md` → código 0 («OK · 3 plantilla(s) sin borrados fuera de alcance»; los avisos son de `n8n/workflows/prd/*` de los bloques 3 y 4).
 
 ## Pendientes del aprobador (vuelta 2 o 3)
-- No aplica: vuelta 1.
+- **1 · [probador-rojo] `app/radar/posiciones/page.test.tsx`, `broker` en A, B y C** → lo hizo el probador en `298b5fb` (A y B `OANDA`, C `BINANCE`, sin cambiar afirmaciones). Sin cambio de código: `tabla-posiciones.tsx` ya pinta el gráfico solo con `instrumento_vivo && broker`. Verificado: «C21» verde, `tabla-posiciones.test.tsx` › «RF-32 · C10» verde y la suite 179/179. Cierra RF-32 · C14 y RF-33 · C14.
+- **2 · [probador-rojo] `components/radar/formulario-parametros.test.tsx:43`, literal partido** → lo hizo el probador en `298b5fb` (`join('')`). Verificado: el tercer `grep` de RF-36 · C15 sale vacío y el archivo pasa. El desvío de C15 de la vuelta 1 queda cerrado.
+- Descarte CE1 (migración `0028` frente a `0030` de §4): el aprobador lo dejó para el director o INT-1; sin acción del constructor.
 
 ## Desvíos
 - **Número de migración: `0028`, no `0030`.** La spec (RF-36 S1) manda usar el siguiente número libre si al construir es otro: en la rama la última es `0027_radar_metricas_mensuales.sql` y `supabase-validar.mjs` exige numeración correlativa. Por eso son `supabase/migrations/0028_radar_parametros_mes_chile.sql` y `supabase/tests/0028_radar_parametros_mes_chile.test.sql`. La tabla §4 de la spec (y `archivos` del bloque en `estado.json`) los nombran `0030`: CE1 puede marcarlos; va a los pendientes del PR. Los `grep` de RF-36 C7 se corrieron sobre la ruta real.
-- **RF-36 C15, tercer `grep`:** «El borrador no es un JSON válido.» ya no aparece en ningún archivo de la app, pero el comando imprime `apps/dashboard/components/radar/formulario-parametros.test.tsx:43`. Es la afirmación negativa que escribió el probador (`expect(dec(c)).not.toContain('El borrador no es un JSON válido.')`), un test del candado. La intención de C15 se cumple; el criterio tal como está escrito no puede dar vacío mientras exista esa afirmación. Propuesta para la auditoría: leerlo con `--exclude=*.test.ts --exclude=*.test.tsx`.
+- ~~RF-36 C15, tercer `grep`~~ (vuelta 1): el comando imprimía la afirmación negativa del test. **Cerrado en la vuelta 2** con el pendiente 2: ahora sale vacío.
 - `supabase/functions/detectar/deno.lock` lo genera `pnpm deno:check` y no está en `origin/dev`: lo borré para no sumarlo al diff.
 
 ## Tests que creo mal (no los toqué: decide el aprobador)
-- **`app/radar/posiciones/page.test.tsx` › «C21 · un Cerré y un gráfico por fila; sin escrituras ni Radix».** Falla en `expect(html.match(/…tradingview-widget-container…/g)).toHaveLength(3)` («Target cannot be null or undefined»): las filas A, B y C de ese archivo (constructor `fila()`) no traen `broker`, y RF-32 manda no pintar el gráfico sin broker (spec RF-32 §3 SÍ «Sin `broker` o sin `instrumento_vivo`, la pantalla no pinta el gráfico», S6, e INT-1 P1 prohíbe «OANDA» fijo). El test hermano `components/radar/tabla-posiciones.test.tsx` › «RF-32 · C10» exige justamente eso (fila con `broker: null` → ningún gráfico), y lo cumple. El código no puede dejar verdes los dos sin inventar un broker por defecto. El resto de C21 (los seis `<summary>`, la lista de archivos con `formulario-mover-stop.tsx`, sin Radix, `asChild`, hex, escrituras ni `es_dueno`, `.rpc(` solo en `acciones.ts`) lo revisé con `grep` sobre los 7 archivos y cumple. **Propuesta:** que el probador agregue `broker` a A, B y C en `fila()` (por ejemplo `broker: 'OANDA'` en A y B, `broker: 'BINANCE'` en C), sin cambiar ninguna afirmación. Con eso C21 pasa y C14 de RF-32 y RF-33 queda verde.
+- Vuelta 2: **ninguno**. El de la vuelta 1 (abajo) lo corrigió el probador con el pendiente 1 y pasa.
+- (vuelta 1) **`app/radar/posiciones/page.test.tsx` › «C21 · un Cerré y un gráfico por fila; sin escrituras ni Radix».** Fallaba en `expect(html.match(/…tradingview-widget-container…/g)).toHaveLength(3)` («Target cannot be null or undefined»): las filas A, B y C de ese archivo (constructor `fila()`) no traen `broker`, y RF-32 manda no pintar el gráfico sin broker (spec RF-32 §3 SÍ «Sin `broker` o sin `instrumento_vivo`, la pantalla no pinta el gráfico», S6, e INT-1 P1 prohíbe «OANDA» fijo). El test hermano `components/radar/tabla-posiciones.test.tsx` › «RF-32 · C10» exige justamente eso (fila con `broker: null` → ningún gráfico), y lo cumple. El código no puede dejar verdes los dos sin inventar un broker por defecto. El resto de C21 (los seis `<summary>`, la lista de archivos con `formulario-mover-stop.tsx`, sin Radix, `asChild`, hex, escrituras ni `es_dueno`, `.rpc(` solo en `acciones.ts`) lo revisé con `grep` sobre los 7 archivos y cumple. **Propuesta:** que el probador agregue `broker` a A, B y C en `fila()` (por ejemplo `broker: 'OANDA'` en A y B, `broker: 'BINANCE'` en C), sin cambiar ninguna afirmación. Con eso C21 pasa y C14 de RF-32 y RF-33 queda verde.
 
 ## Notas fuera de alcance (FA-128)
 - `scripts/n8n/plantillas.ts` (`REGLAS.be`) sigue diciendo «BE según la variante aprobada» en el 🟠 del correo; RF-33 C4 mide solo `apps/dashboard`. Lo de la plantilla es de RF-29 (bloque 3), que esta spec deja fuera.
