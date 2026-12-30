@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T02:27:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/estado.json", "seccion": "historial y tanda.bloques[4]", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "§5 C1–C12", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-ui.json", "util": "no" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine.ts", "seccion": "líneas 218-305", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El pendiente de la vuelta 1, con la verificación por grep escrita, se cerró en una vuelta y se comprobó en el disco sin releer los informes",
+      "sintoma": "vuelta 2: los cuatro revisores aprueban, solo bajas; gate verde en ae5031e y sin cambios de código después",
+      "causa_raiz": "El pendiente nombró la línea, el cambio exacto y los grep que lo prueban",
+      "solucion": "listo: C9, C11 y C12 medidos en el disco (grep y git diff sin salida; import de radar-core en la línea 15), guardia `k < ventana` antes de `conHiLo++`",
+      "prevencion": "Cada pendiente del aprobador lleva un «verifica» medible con un comando",
+      "firma": "factory/pendiente-con-verificacion-medible",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/paridad/pine.ts", "linea": 243, "extracto": "if (k < ventana) {" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
