@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T01:40:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda y severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "§3, C17-C23, P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendientes de la vuelta 2", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

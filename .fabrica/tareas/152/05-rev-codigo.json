@@ -4,10 +4,17 @@
   "hallazgos": [
     {
       "severidad": "baja",
+      "archivo": "supabase/migrations/0027_radar_metricas_mensuales.sql",
+      "linea": 383,
+      "detalle": "El hash del prompt informe_mensual está bien (recalculado con canonicalHash: coincide), pero ninguna prueba lo ata a su texto: C17 solo mira el formato de 64 hexadecimales, así que un cambio de texto sin recalcular pasaría sin aviso.",
+      "sugerencia": "No cambiar nada en este bloque. En una tarea con probador, sumar un vitest que lea system y schema_json de la migración y compare canonicalHash con el hash escrito."
+    },
+    {
+      "severidad": "baja",
       "archivo": "n8n/workflows/pruebas/RD-informe.json",
       "linea": 290,
-      "detalle": "Si refrescar_metricas() falla, no propaga el error (así lo pide la spec): a las 07:00 RD-informe no encuentra filas del mes, manda el informe sin métricas y cierra jobs_runs en 'ok'. El detalle no distingue ese caso de un mes sin combinaciones.",
-      "sugerencia": "Agregar al detalle de «Jobs · fin» la cantidad de filas (filas: $('Armar lote').first().json.filas.length) y regenerar prd/. No cambia ningún texto que lea Sergio."
+      "detalle": "Si refrescar_metricas() falla no propaga el error (lo pide la spec): RD-informe no encuentra filas del mes, manda el informe sin métricas y cierra jobs_runs en 'ok'. El detalle no distingue ese caso de un mes sin combinaciones.",
+      "sugerencia": "Agregar al detalle de «Jobs · fin» la cantidad de filas (filas: $('Armar lote').first().json.filas.length) y regenerar prd/."
     },
     {
       "severidad": "baja",
@@ -20,7 +27,7 @@
       "severidad": "baja",
       "archivo": "scripts/n8n/plantillas.ts",
       "linea": 307,
-      "detalle": "SIN_NARRATIVA y MARCO_HONESTO tienen dos fuentes (también scripts/n8n/informe.mjs:12-13), porque van a dos nodos Code distintos (FA-55). Hoy las atan solo los literales repetidos de cada test.",
+      "detalle": "SIN_NARRATIVA y MARCO_HONESTO tienen dos fuentes (también scripts/n8n/informe.mjs:12-13) porque van a dos nodos Code distintos (FA-55); solo los atan los literales repetidos en cada test.",
       "sugerencia": "Dejarlo así por ahora o, en una tarea con probador, sumar un caso que compare armarMarkdown y plantillaInforme contra las mismas dos líneas."
     },
     {

@@ -1,14 +1,7 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "supabase/migrations/0027_radar_metricas_mensuales.sql",
-      "linea": 375,
-      "detalle": "El prompt informe_mensual manda citar las cifras «copiadas tal cual», pero profit_factor, expectativa_r, acierto_pct y drawdown_max_pct salen de la vista sin redondear (líneas 177-194: divisiones y promedios numeric) y armarLote las envía así. La narrativa del correo puede decir «acierto 66,6666666666667 %» justo encima de la línea determinista que dice «acierto 66,7 %».",
-      "sugerencia": "Texto propuesto: «Reglas de las cifras: cita solo cifras que estén en el JSON, con coma decimal: profit_factor y expectativa_r redondeadas a 2 decimales; acierto_pct, drawdown_max_pct, drawdown_diseno_pct y umbral_caida_pct a 1 decimal. No calcules ni agregues otras cifras.» Recalcular el hash del prompt (canonicalHash) en la misma migración, que todavía no está en dev."
-    },
     {
       "severidad": "baja",
       "archivo": "scripts/n8n/plantillas.ts",
@@ -36,6 +29,13 @@
       "linea": 1,
       "detalle": "«Leer métricas» no pide orden, así que las combinaciones pueden salir en un orden distinto cada mes en el correo y en el informe guardado.",
       "sugerencia": "Agregar &order=estrategia_id,activo_id,timeframe a la URL y regenerar prd."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0027_radar_metricas_mensuales.sql",
+      "linea": 376,
+      "detalle": "El prompt dice qué hacer si falta la caída o la corrida de diseño, pero no si profit_factor o acierto_pct vienen nulos (mes sin pérdidas o sin operaciones). La narrativa podría escribir «null» o un 0.",
+      "sugerencia": "«Si profit_factor o acierto_pct vienen vacíos, di que este mes no se pueden calcular; nunca los escribas como 0.»"
     },
     {
       "severidad": "baja",
