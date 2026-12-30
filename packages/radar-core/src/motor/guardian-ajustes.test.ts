@@ -145,4 +145,44 @@ describe('Tanda 3 · RF-24 · evaluarGuardian', () => {
       accion: 'mover_stop_be',
     })
   })
+
+  it('RF-24 · BE con el swap hasta el toque: al día siguiente con el stop ya en el BE devuelve ninguna', () => {
+    for (const [variante, toque] of [
+      ['be_1r', 105],
+      ['be_1_5r', 107.5],
+    ] as const) {
+      // La serie de C1 más la vela 2026-03-05 (high 104, low 96, close 101, ema50 98).
+      const serie = velas('2026-03-05', { '2026-03-04': { high: toque, close: 102 } })
+      const r = (stopActual: number, s = serie) => evaluarGuardian(P(s, { variante, costos: K, stopActual }))
+
+      expect(r(100.62), variante).toMatchObject({ regla: 'ninguna', accion: 'ninguna', stopPropuesto: null })
+      const sinMover = r(95)
+      expect(sinMover, variante).toMatchObject({ regla: 'be', accion: 'mover_stop_be' })
+      expect(sinMover.stopPropuesto, variante).toBeCloseTo(100.62, 9)
+      // La financiación estimada que se devuelve sigue hasta la última vela (lunes a jueves; el oro cobra triple el miércoles).
+      expect(sinMover.financiacionUsd, variante).toBeCloseTo(0.1, 9)
+      expect(sinMover.financiacionR, variante).toBeCloseTo(0.01, 9)
+      // Manda la primera vela que tocó: volver a tocar al día siguiente no cambia el BE.
+      const otroToque = velas('2026-03-05', { '2026-03-04': { high: toque }, '2026-03-05': { high: toque + 1 } })
+      expect(r(100.62, otroToque), variante).toMatchObject({ regla: 'ninguna', accion: 'ninguna' })
+
+      // El mismo BE que fija gestionarPosicion en la vela del toque.
+      const backtest = gestionarPosicion({
+        variante,
+        estrategia: 'E5',
+        direccion: 'largo',
+        entrada: 100,
+        stopInicial: 95,
+        objetivo: 110,
+        velas: serie.map((v) => ({ ts: v.ts, high: v.high, low: v.low, close: v.close, open: 101 })),
+        ema50: serie.map((v) => v.ema50),
+        atr14: serie.map(() => 1.5),
+        swapAcumuladoPrecio: serie.map(
+          (v) => financiacionUsd({ clase: 'oro', nocional: 200, tasaPct: 3.65, llenadoUtc: serie[0]!.ts, salidaUtc: v.ts }) / 2,
+        ),
+        costoIdaVueltaPrecio: 0.6,
+      })
+      expect(sinMover.stopPropuesto, variante).toBeCloseTo(backtest.stops[2]!, 9)
+    }
+  })
 })

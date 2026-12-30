@@ -248,10 +248,42 @@ describe('Tanda 3 · RF-29 · plantillas', () => {
     expect(linea(plantillaCerrar({ ...base, evaluacion: { r_flotante: 1, financiacion_r: 0.05 } }), 2)).toMatch(
       /· Acción: mover el stop a BE en tu ventana$/,
     )
+    // El ruido de coma flotante del BE no suma decimales.
+    expect(linea(plantillaCerrar({ ...base, evaluacion: { ...evaluacion, stop_propuesto: 100.62000000000002 } }), 2)).toContain(
+      'mover el stop a BE (100,62) en tu ventana',
+    )
     const tomada = {
       id: 'n-2',
       tipo: 'cerrar',
       payload: { regla: 'be', accion: 'mover_stop_be', dias: 12 },
+      datos: { ...posicionOro, evaluacion },
+    }
+    expect(renderizar(tomada).texto).toBe(m.texto)
+  })
+
+  it('RF-24 · P4 · el aviso de trailing se titula MOVER STOP y trae el stop', () => {
+    const base = { ...posicionOro, dias: 12, regla: 'be', accion: 'mover_stop_trail' }
+    const evaluacion = { r_flotante: 1, financiacion_r: 0.05, stop_propuesto: 4100.250000000001 }
+    const m = plantillaCerrar({ ...base, evaluacion })
+    expect(m.texto).toBe(
+      [
+        '🟠 MOVER STOP · ORO · día 12',
+        'Posición largo del 29 oct · Regla: trailing según la variante aprobada',
+        'Flotante +1,0R · financiación estimada 0,05R · Acción: mover el stop a 4.100,25 en tu ventana',
+      ].join('\n'),
+    )
+    const sinStop = plantillaCerrar({ ...base, evaluacion: { r_flotante: 1, financiacion_r: 0.05 } })
+    expect(linea(sinStop, 2)).toMatch(/· Acción: mover el stop en tu ventana$/)
+    for (const aviso of [m, sinStop]) {
+      for (const salida of [aviso.asunto, aviso.texto, aviso.html]) {
+        expect(salida).not.toContain('mover_stop_trail')
+        expect(salida).not.toContain('CERRAR')
+      }
+    }
+    const tomada = {
+      id: 'n-3',
+      tipo: 'cerrar',
+      payload: { regla: 'be', accion: 'mover_stop_trail', dias: 12 },
       datos: { ...posicionOro, evaluacion },
     }
     expect(renderizar(tomada).texto).toBe(m.texto)

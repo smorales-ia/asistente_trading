@@ -91,6 +91,27 @@ acción existiera). Con la plantilla actual el aviso sale «🟠 CERRAR … Acci
 cerrar cuando hay que mover el stop y muestra una palabra interna (contra §4.6 RF-29 P1 y `reglas-proyecto`). El texto es
 de producto; no lo fijé en un test.
 
+**Vuelta 2:** el aprobador lo dejó como pendiente con el texto fijado (`06-aprobacion.json`); ahora tiene test (abajo).
+El texto del aviso de trailing queda para que Sergio lo confirme (va en las notas del PR).
+
+## Vuelta 2 · pendientes [probador-rojo] de `06-aprobacion.json`
+
+| Cn | Archivo de test | Caso | Falla con (código de `8185f7d`) |
+|---|---|---|---|
+| RF-24 · BE | `packages/radar-core/src/motor/guardian-ajustes.test.ts` | «RF-24 · BE con el swap hasta el toque: al día siguiente con el stop ya en el BE devuelve ninguna» | `be_1r`: `regla 'be'`, `stopPropuesto 100.65` en vez de `'ninguna'` |
+| RF-24 · P4 | `scripts/n8n/plantillas.test.ts` | «RF-24 · P4 · el aviso de trailing se titula MOVER STOP y trae el stop» | `🟠 CERRAR … Acción: mover_stop_trail en tu ventana` |
+| RF-29 · C9 | ídem | «C9 · el aviso de BE se titula MOVER STOP» (una aserción más) | `(100,62000)` en vez de `(100,62)` |
+
+- El caso del guardián barre `be_1r` (toque 105) y `be_1_5r` (toque 107,5), comprueba que volver a tocar al día siguiente
+  no cambia el BE y lo compara con `stops[2]` de `gestionarPosicion`.
+- La financiación que se devuelve el 2026-03-05 es 0,10 USD (0,01R): de lunes a jueves, con el triple del miércoles del oro.
+  El BE fijado en el toque sigue siendo 100,62.
+
+```
+pnpm exec vitest run packages/radar-core/src/motor/guardian scripts/n8n/plantillas.test.ts
+```
+3 fallidos, 25 pasados (28). `pnpm typecheck`: en verde.
+
 ## Candado
 
 El constructor no puede editar:
