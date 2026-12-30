@@ -157,8 +157,9 @@ export function activoCorto(nombre: string): string {
   return (i === -1 ? nombre : nombre.slice(0, i)).trim().toUpperCase()
 }
 
-/** Precio con la regla de los precios del 🟢 (spec RF-29 S6): al menos 1 y a lo sumo 5 decimales. */
-const precio = (n: number): string => numero(n, Math.min(5, Math.max(1, decimalesDe(n))))
+/** Precio con la regla de los precios del 🟢 (spec RF-29 S6): al menos 1 y a lo sumo 5 decimales. Redondea a 5 antes de
+ * contar los decimales, para que el ruido de coma flotante (100.62000000000002) no los sume. */
+const precio = (n: number): string => numero(n, Math.min(5, Math.max(1, decimalesDe(Number(n.toFixed(5))))))
 
 // ─────────────────────────────── 🟢 señal ───────────────────────────────
 export function plantillaSenal({ senal, activo }: EntradaSenal): Mensaje {
@@ -200,12 +201,20 @@ export function plantillaCerrar({ activo, posicion, regla, accion, dias, evaluac
   if (esNumero(financiacion)) tramos.push(`financiación estimada ${numero(financiacion, 2)}R`)
   const stop = evaluacion?.stop_propuesto
   const moverBe = accion === 'mover_stop_be'
-  const accionTexto =
-    moverBe && esNumero(stop) ? `mover el stop a BE (${precio(stop)}) en tu ventana` : (ACCIONES[accion] ?? `${accion} en tu ventana`)
+  // El trailing llega con regla = 'be' (spec RF-24 S3); se distingue por la acción (Spec §4.6 RF-24 P4).
+  const trailing = accion === 'mover_stop_trail'
+  const accionTexto = trailing
+    ? esNumero(stop)
+      ? `mover el stop a ${precio(stop)} en tu ventana`
+      : 'mover el stop en tu ventana'
+    : moverBe && esNumero(stop)
+      ? `mover el stop a BE (${precio(stop)}) en tu ventana`
+      : (ACCIONES[accion] ?? `${accion} en tu ventana`)
   tramos.push(`Acción: ${accionTexto}`)
+  const reglaTexto = trailing ? 'trailing según la variante aprobada' : (REGLAS[regla] ?? regla)
   return mensaje([
-    `🟠 ${moverBe ? 'MOVER STOP' : 'CERRAR'} · ${activoCorto(activo.nombre)} · día ${dias}`,
-    `Posición ${posicion.lado} del ${diaMes(posicion.abierta_en)} · Regla: ${REGLAS[regla] ?? regla}`,
+    `🟠 ${moverBe || trailing ? 'MOVER STOP' : 'CERRAR'} · ${activoCorto(activo.nombre)} · día ${dias}`,
+    `Posición ${posicion.lado} del ${diaMes(posicion.abierta_en)} · Regla: ${reglaTexto}`,
     tramos.join(' · '),
   ])
 }

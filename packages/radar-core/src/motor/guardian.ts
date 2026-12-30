@@ -90,13 +90,15 @@ export function evaluarGuardian(e: EntradaGuardian): ResultadoGuardian {
   const ultima = e.velas[e.velas.length - 1]
   if (primera === undefined || ultima === undefined) throw new Error('evaluarGuardian: sin velas desde el llenado')
 
-  let tocado1R = false
-  let tocado15R = false
+  // `ts` de la primera vela que tocó +1R / +1,5R: el BE se fija con el swap hasta ahí, como `gestionarPosicion`.
+  let toque1R: string | null = null
+  let toque15R: string | null = null
   for (const v of e.velas) {
     const extremo = s === 1 ? v.high : v.low
-    if (s * (extremo - (e.entrada + s * R)) >= 0) tocado1R = true
-    if (s * (extremo - (e.entrada + s * 1.5 * R)) >= 0) tocado15R = true
+    if (toque1R === null && s * (extremo - (e.entrada + s * R)) >= 0) toque1R = v.ts
+    if (toque15R === null && s * (extremo - (e.entrada + s * 1.5 * R)) >= 0) toque15R = v.ts
   }
+  const tocado1R = toque1R !== null
 
   const dias = diaUtc(ultima.ts) - diaUtc(primera.ts)
   const rFlotante = (s * (ultima.close - e.entrada)) / R
@@ -131,13 +133,20 @@ export function evaluarGuardian(e: EntradaGuardian): ResultadoGuardian {
   if (diarias && ESTRATEGIAS_EMA50.includes(e.estrategia) && ema !== null && Number.isFinite(ema) && s * (ultima.close - ema) < 0) {
     return con('ema50', 'cerrar')
   }
-  // BE exacto de la variante aprobada (RN-09): entrada + costos ida y vuelta + swap, como `simular.ts`. Se avisa solo si
-  // el stop sigue del lado de la pérdida respecto de ese BE.
-  const pideBe = (e.variante === 'be_1r' && tocado1R) || (e.variante === 'be_1_5r' && tocado15R)
-  if (pideBe) {
+  // BE exacto de la variante aprobada (RN-09): entrada + costos ida y vuelta + swap acumulado hasta la vela del toque,
+  // como `gestionarPosicion` (beHecho fija el BE una vez). Se avisa solo si el stop sigue del lado de la pérdida.
+  const toqueBe = e.variante === 'be_1r' ? toque1R : e.variante === 'be_1_5r' ? toque15R : null
+  if (toqueBe !== null) {
     if (k === null || finUsd === null) throw new Error('evaluarGuardian: el BE exacto necesita los costos del activo')
     const costoIdaVuelta = 2 * costoPorLadoPrecio(k.costo, e.entrada)
-    const swap = finUsd / (k.pasos * k.valorPorPaso)
+    const swapUsd = financiacionUsd({
+      clase: k.clase,
+      nocional: k.pasos * k.valorPorPaso * e.entrada,
+      tasaPct: k.tasaPct,
+      llenadoUtc: primera.ts,
+      salidaUtc: toqueBe,
+    })
+    const swap = swapUsd / (k.pasos * k.valorPorPaso)
     const be = precioBreakEven(e.direccion, e.entrada, costoIdaVuelta, swap)
     if (s * (be - e.stopActual) > 0) return con('be', 'mover_stop_be', be)
     return con('ninguna', 'ninguna')
