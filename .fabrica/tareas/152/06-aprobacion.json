@@ -1,0 +1,8 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] packages/radar-core/src/estadistica/caida-fixture.test.ts:12 — en MINIMOS, el caso «[100,-300,500,-200] con 5000» pasa de `esperado: 5.769` a `esperado: 5.882`: drawdownMaxPct (montecarlo.ts:11) da 300 ÷ 5100 × 100 = 5,88235… (pico 5100 tras +100, cae a 4800); 5,769 = 300 ÷ 5200 es un error de cuenta del «≈» de C2, y la parte normativa de C2 (RN-46, «drawdownMaxPct da esperado, diferencia < 1e-9») exige 5,882; el fixture (casos.json «sube-y-cae») y el pgTAP de C1 (0027…test.sql:26) ya traen 5.882352941176471 y no cambian — verifica: `pnpm exec vitest run packages/radar-core/src/estadistica/caida-fixture.test.ts` en verde y el paso `test` de 04-gate.json con `ok: true`; el constructor no toca código en esta vuelta (nada suyo falla)"
+  ],
+  "descartes": []
+}
