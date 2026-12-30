@@ -10,6 +10,14 @@ import { plantillaSenal } from '../../../../scripts/n8n/plantillas.ts'
 // 'ejecutada' | 'ignorada'; `estado` = { estado: 'inicial' } | { estado: 'error', mensaje }; las demás props, opcionales).
 vi.mock('../../lib/supabase/servidor.ts', () => ({ crearClienteServidor: async () => ({}), exigirSesion: async () => ({}) }))
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
+// El gráfico se simula para registrar sus props (RF-32 · C8 de la tanda 152).
+const grafico = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }))
+vi.mock('./grafico-tradingview.tsx', () => ({
+  GraficoTradingView: (p: Record<string, unknown>) => {
+    grafico.props.push(p)
+    return null
+  },
+}))
 
 import { VistaTarjetaSenal } from './tarjeta-senal.tsx'
 
@@ -26,7 +34,12 @@ const A = {
   creado_en: '2026-03-03T22:01:00Z', validaciones: validaciones(), explicacion: null as unknown, llm_rechazado: false,
   motivo_rechazo: null,
 }
-const ORO = { id: 'xauusd', nombre: 'Oro (XAU/USD)', paso: 0.1, instrumento_vivo: 'XAUUSD' }
+const ORO = { id: 'xauusd', nombre: 'Oro (XAU/USD)', paso: 0.1, paso_unidad: 'oz', instrumento_vivo: 'XAUUSD', broker: 'OANDA' }
+const NOMBRES: Record<string, string> = {
+  mismo_activo: 'Sin posición abierta en el activo', viernes: 'Fin de semana', veto_macro: 'Veto macro',
+  direccion: 'Dirección permitida', escalera: 'Escalón de riesgo y topes', tamano: 'Tamaño ejecutable',
+  portafolio: 'Clúster y riesgo abierto',
+}
 const vista = (senal: Record<string, unknown> = A, extra: Record<string, unknown> = {}): string =>
   renderToStaticMarkup(createElement(VistaTarjetaSenal as never, { senal, activo: ORO, enVuelo: null, estado: { estado: 'inicial' }, ...extra } as never))
 
@@ -44,10 +57,10 @@ describe('RF-32 · tarjeta de señal', () => {
     const t = dec(html)
     for (const x of [
       '🟢 SEÑAL · ORO · largo', 'Entrada 4.088,5 (buy-stop)', 'Stop 4.021,0', 'Objetivo 4.223,5',
-      'Tamaño 6 pasos (0,6)', 'Riesgo real 0,95 %', 'Vence 04-03-2026 19:00 hora de Chile · 17:00 hora de Nueva York',
+      'Tamaño 6 pasos (0,6 oz)', 'Riesgo real 0,95 %', 'Vence 04-03-2026 19:00 hora de Chile · 17:00 hora de Nueva York',
       'Validaciones: 7 de 7 ✓',
     ]) expect(t).toContain(x)
-    const filas = REGLAS.map((r) => (r === 'veto_macro' ? '— veto_macro no aplica' : `✓ ${r} ok`))
+    const filas = REGLAS.map((r) => (r === 'veto_macro' ? `— ${NOMBRES[r]} no aplica` : `✓ ${NOMBRES[r]} ok`))
     let desde = 0
     for (const f of filas) {
       const i = t.indexOf(f, desde)
@@ -61,7 +74,7 @@ describe('RF-32 · tarjeta de señal', () => {
     expect(corto).toContain('🟢 SEÑAL · ORO · corto')
     expect(corto).toContain('(sell-stop)')
     const falla = dec(vista({ ...A, validaciones: validaciones({ portafolio: 'falla' }) }))
-    expect(falla).toContain('✗ portafolio falla')
+    expect(falla).toContain('✗ Clúster y riesgo abierto falla')
     expect(falla).toContain('Validaciones: 6 de 7')
   })
 
@@ -73,7 +86,7 @@ describe('RF-32 · tarjeta de señal', () => {
     const claude = seccion({ ...A, explicacion })
     for (const l of lineas) expect(claude).toContain(l)
     expect(claude).not.toContain('(buy-stop)')
-    const plantilla = plantillaSenal({ senal: A, activo: ORO }).texto.split('\n')
+    const plantilla = plantillaSenal({ senal: A, activo: { ...ORO, unidad: ORO.paso_unidad } }).texto.split('\n')
     expect(plantilla).toHaveLength(4)
     for (const s of [A, { ...A, explicacion, llm_rechazado: true }]) {
       const t = seccion(s)
@@ -162,5 +175,127 @@ describe('RF-32 · tarjeta de señal', () => {
     expect(visibles).toHaveLength(2)
     expect(rotulos).toHaveLength(5)
     for (const x of [...botones(html), ...visibles, ...rotulos]) expect(alto(x), x).toBe(true)
+  })
+})
+
+// Tanda 152 · RF-32 · ajustes de §4.6.
+describe('Tanda 152 · RF-32 · ajustes de la tarjeta', () => {
+  const titulo = (h: string): string => dec(/<h2\b[^>]*>[\s\S]*?<\/h2>/.exec(h)?.[0] ?? '')
+  const seccion = (h: string, nombre: string): string =>
+    new RegExp(`<section\\b[^>]*aria-label="${nombre}"[^>]*>[\\s\\S]*?</section>`).exec(h)?.[0] ?? ''
+  const claude = (incoherencias?: unknown[]) => ({
+    linea_1: 'Línea uno de prueba', linea_2: 'Línea dos de prueba', linea_3: 'Línea tres de prueba',
+    linea_4: 'Línea cuatro de prueba', linea_5: 'Línea cinco de prueba', ...(incoherencias ? { incoherencias } : {}),
+  })
+  const DOS = ['El stop queda sobre la entrada en una compra', 'El riesgo pasa de 1,1 %']
+
+  it('RF-32 · C1 · cabecera con el activo corto, igual a la plantilla', () => {
+    const casos = [
+      ['Oro (XAU/USD)', 'largo', '🟢 SEÑAL · ORO · largo'],
+      ['Oro (XAU/USD)', 'corto', '🟢 SEÑAL · ORO · corto'],
+      ['Bitcoin (spot, solo largos)', 'largo', '🟢 SEÑAL · BITCOIN · largo'],
+      ['EUR/USD', 'largo', '🟢 SEÑAL · EUR/USD · largo'],
+      ['Nasdaq 100', 'largo', '🟢 SEÑAL · NASDAQ 100 · largo'],
+    ] as const
+    for (const [nombre, lado, esperado] of casos) {
+      const senal = { ...A, lado }
+      const html = vista(senal, { activo: { ...ORO, nombre } })
+      expect(titulo(html)).toBe(esperado)
+      expect(titulo(html)).toBe(plantillaSenal({ senal, activo: { nombre, paso: ORO.paso, unidad: ORO.paso_unidad } }).texto.split('\n')[0])
+      expect(titulo(html)).not.toMatch(/\(XAU\/USD\)|\(SPOT/)
+    }
+    const vencida = vista({ ...A, estado: 'vencida' })
+    expect(titulo(vencida)).toBe('🟢 SEÑAL · ORO · largo')
+    expect(botones(vencida)).toEqual([])
+  })
+
+  it('RF-32 · C2 · tamaño con la unidad del paso', () => {
+    const con = vista()
+    expect(dec(con)).toContain('Tamaño 6 pasos (0,6 oz)')
+    expect(dec(seccion(con, 'Explicación'))).toContain('Tamaño 6 pasos (0,6 oz) · riesgo 0,95 % · Vence: próximo cierre')
+    expect(dec(vista(A, { activo: { ...ORO, paso_unidad: null } }))).toContain('Tamaño 6 pasos (0,6)')
+    const sinPaso = dec(vista(A, { activo: { ...ORO, paso: null } }))
+    expect(sinPaso).toContain('Tamaño 6 pasos')
+    expect(sinPaso).not.toContain('6 pasos (')
+  })
+
+  it('RF-32 · C3 · precios con el formato del correo', () => {
+    const casos = [
+      [[4088.5, 4021, 4223.5], ['4.088,5', '4.021,0', '4.223,5']],
+      [[1.08512, 1.0791, 1.0973], ['1,08512', '1,07910', '1,09730']],
+      [[64250, 62000.25, 68750], ['64.250,00', '62.000,25', '68.750,00']],
+    ] as const
+    for (const [[entrada, stop, objetivo], [e, s, o]] of casos) {
+      const senal = { ...A, entrada, stop, objetivo }
+      const t = dec(vista(senal))
+      for (const x of [`Entrada ${e} (buy-stop)`, `Stop ${s}`, `Objetivo ${o}`]) expect(t).toContain(x)
+      expect(plantillaSenal({ senal, activo: ORO }).texto.split('\n')[1]).toBe(`Entrada ${e} (buy-stop) · Stop ${s} · Objetivo ${o}`)
+    }
+  })
+
+  it('RF-32 · C4 · validaciones con su nombre de §4.6', () => {
+    const bloque = seccion(vista(), 'Validaciones')
+    const t = dec(bloque)
+    expect(t).toContain('Validaciones: 7 de 7 ✓')
+    let desde = 0
+    for (const regla of REGLAS) {
+      const f = regla === 'veto_macro' ? `— ${NOMBRES[regla]} no aplica` : `✓ ${NOMBRES[regla]} ok`
+      const i = t.indexOf(f, desde)
+      expect(i, f).toBeGreaterThanOrEqual(0)
+      desde = i + f.length
+    }
+    for (const regla of REGLAS) expect(t).not.toMatch(new RegExp(`(^|\\s)${regla}(\\s|$)`))
+    const falla = dec(seccion(vista({ ...A, validaciones: validaciones({ portafolio: 'falla' }) }), 'Validaciones'))
+    expect(falla).toContain('✗ Clúster y riesgo abierto falla')
+    expect(falla).toContain('Validaciones: 6 de 7')
+    const extra = [...validaciones(), { regla: 'regla_de_prueba', resultado: 'ok' }]
+    expect(dec(seccion(vista({ ...A, validaciones: extra }), 'Validaciones'))).toContain('✓ regla_de_prueba ok')
+  })
+
+  it('RF-32 · C5 · incoherencias en ámbar bajo la explicación', () => {
+    const html = vista({ ...A, explicacion: claude(DOS) })
+    const bloque = seccion(html, 'Incoherencias')
+    expect(bloque).not.toBe('')
+    const i = html.indexOf(bloque)
+    expect(i).toBeGreaterThan(html.indexOf(seccion(html, 'Explicación')))
+    expect(i).toBeLessThan(html.indexOf(seccion(html, 'Checklist')))
+    expect(dec(bloque).startsWith('Incoherencias')).toBe(true)
+    const items = (b: string): string[] => [...b.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => dec(m[1]!))
+    expect(items(bloque)).toEqual(DOS)
+    expect(bloque).toMatch(/<(section|ul)\b[^>]*class="[^"]*text-semaforo-ambar/)
+    expect(bloque).toMatch(/<svg[^>]*aria-hidden="true"/)
+    const sucio = seccion(vista({ ...A, explicacion: claude(['Texto de prueba', 7, null]) }), 'Incoherencias')
+    expect(items(sucio)).toEqual(['Texto de prueba'])
+  })
+
+  it('RF-32 · C6 · sin incoherencias no hay sección ámbar', () => {
+    // Gemelo de presencia: con incoherencias la sección sí sale.
+    expect(vista({ ...A, explicacion: claude(DOS) })).toContain('aria-label="Incoherencias"')
+    const casos = [
+      { ...A, explicacion: null },
+      { ...A, explicacion: claude([]) },
+      { ...A, explicacion: claude() },
+      { ...A, explicacion: claude(DOS), llm_rechazado: true },
+    ]
+    for (const senal of casos) {
+      const html = vista(senal)
+      expect(html).not.toContain('aria-label="Incoherencias"')
+      expect(html).not.toContain('text-semaforo-ambar')
+    }
+  })
+
+  it('RF-32 · C8 · la tarjeta pasa el broker del activo al gráfico', () => {
+    const btc = { id: 'btcusdt', nombre: 'Bitcoin (spot, solo largos)', paso: 0.001, paso_unidad: 'BTC', instrumento_vivo: 'BTCUSDT', broker: 'BINANCE' }
+    for (const [activo, simbolo, broker] of [[ORO, 'XAUUSD', 'OANDA'], [btc, 'BTCUSDT', 'BINANCE']] as const) {
+      grafico.props.length = 0
+      vista(A, { activo })
+      expect(grafico.props).toHaveLength(1)
+      expect(grafico.props[0]).toMatchObject({ simbolo, broker })
+    }
+    for (const activo of [{ ...ORO, broker: null }, { ...ORO, instrumento_vivo: null }]) {
+      grafico.props.length = 0
+      vista(A, { activo })
+      expect(grafico.props).toEqual([])
+    }
   })
 })

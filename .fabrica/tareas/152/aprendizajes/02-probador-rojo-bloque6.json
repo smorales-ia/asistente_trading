@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T02:35:00Z",
+  "paso": "pruebas",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una aserción de texto sobre toda la tarjeta pasa en verde si la plantilla de la explicación ya trae ese texto: hay que afirmarla sobre el elemento (h2).",
+      "firma": "tests/asercion-sobre-todo-el-html",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run app/radar/page.test.tsx components/radar/senales-en-vivo.test.tsx app/radar/integracion.test.tsx app/radar/layout.test.tsx app/backtest", "extracto": "Test Files 11 passed (11) · Tests 44 passed (44), con los literales ya cambiados a «SEÑAL · ORO · largo» y la cabecera sin cambiar." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El candado bloqueó un comando que redirigía la salida a un archivo del scratchpad; se corrió sin redirección y el hook de resumen guardó la salida.",
+      "firma": "factory/candado-redireccion",
+      "fuga": true,
+      "evidencia": [
+        { "comando": "pnpm typecheck > <scratchpad>/tc.txt 2>&1", "extracto": "Bloqueado por el candado de probador-rojo (.claude/hooks/candado.mjs): ese comando escribe archivos." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

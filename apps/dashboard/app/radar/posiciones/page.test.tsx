@@ -22,6 +22,7 @@ vi.mock('next/navigation', () => ({
   },
 }))
 
+import { TEXTO_REGLA } from '../../../lib/radar/posiciones.ts'
 import Page from './page.tsx'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -38,7 +39,7 @@ const A = fila({ posicion_id: '11111111-1111-4111-8111-111111111111', activo_id:
 const B = fila({ posicion_id: '22222222-2222-4222-8222-222222222222', activo_id: 'pruebab', activo_nombre: 'Prueba B', instrumento_vivo: 'EURUSD', lado: 'corto', entrada_real: 100, stop_actual: 100, objetivo: 80, pasos: 5, dias: 3, estado: 'breakeven' })
 const C = fila({ posicion_id: '33333333-3333-4333-8333-333333333333', activo_id: 'pruebac', activo_nombre: 'Prueba C', instrumento_vivo: 'BTCUSD', lado: 'largo', entrada_real: 5000, stop_actual: 5050, objetivo: 5300, pasos: 100, dias: 20, timeframe: '4h', estado: 'reducida' })
 const TOTAL = { posiciones_abiertas: 3, riesgo_abierto_usd: 30, capital_usd: 6000, riesgo_abierto_pct: 0.5, limite_pct: 3, nocional_usd: 7500, apalancamiento_x: 1.25, margen_usado_usd: 400, margen_libre_usd: 5600, margen_libre_pct: 93.333333 }
-const ENCABEZADOS = ['Activo', 'Lado', 'Entrada', 'Stop actual', 'Objetivo', 'Pasos', 'Días', 'R flotante', 'Financiación (R)', 'Última regla del guardián']
+const ENCABEZADOS = ['Activo', 'Lado', 'Entrada', 'Stop actual', 'Objetivo', 'Pasos', 'Días', 'R flotante', 'Financiación estimada (R)', 'Última regla del guardián']
 const sirve = (posiciones: unknown[], total: unknown = TOTAL): void => {
   estado.leer.mockResolvedValue({ ok: true, datos: { posiciones, total } })
 }
@@ -113,9 +114,9 @@ describe('RF-33 · pantalla Posiciones', () => {
     sirve([A, B, C])
     const html = await pintar()
     const resumenes = [...html.matchAll(/<summary\b[^>]*>([\s\S]*?)<\/summary>/g)].map((m) => dec(m[1]!))
-    expect(resumenes).toEqual(['Cerré', 'Cerré', 'Cerré'])
+    expect(resumenes).toEqual(['Mover stop', 'Cerré', 'Mover stop', 'Cerré', 'Mover stop', 'Cerré'])
     expect(html.match(/class="[^"]*tradingview-widget-container(?![-\w_])/g)).toHaveLength(3)
-    const archivos = ['lib/radar/posiciones.ts', 'app/radar/posiciones/page.tsx', 'app/radar/posiciones/acciones.ts', 'components/radar/tabla-posiciones.tsx', 'components/radar/formulario-cierre.tsx', 'components/radar/grafico-tradingview.tsx']
+    const archivos = ['lib/radar/posiciones.ts', 'app/radar/posiciones/page.tsx', 'app/radar/posiciones/acciones.ts', 'components/radar/tabla-posiciones.tsx', 'components/radar/formulario-cierre.tsx', 'components/radar/formulario-mover-stop.tsx', 'components/radar/grafico-tradingview.tsx']
     const prohibido = new RegExp([['@radix', '-ui'].join(''), ['as', 'Child'].join(''), '#[0-9A-Fa-f]{6}', "\\.from\\(['\"]posiciones['\"]\\)", '\\.(update|insert|upsert|delete)\\(', 'es_dueno'].join('|'))
     for (const a of archivos) {
       expect(existsSync(join(APP, a)), a).toBe(true)
@@ -126,6 +127,42 @@ describe('RF-33 · pantalla Posiciones', () => {
     }
     for (const a of ['app/radar/posiciones/page.tsx', 'components/radar/tabla-posiciones.tsx']) {
       expect(readFileSync(join(APP, a), 'utf8'), a).not.toMatch(/['"]use client['"]/)
+    }
+  })
+})
+
+describe('Tanda 3 · RF-33 · pantalla Posiciones', () => {
+  const COLUMNA = 'Financiación estimada (R)'
+
+  it('Tanda 3 · RF-33 · C3 · financiación estimada en R, o — sin dato', async () => {
+    sirve([{ ...A, financiacion_r: 0.17 }, { ...B, financiacion_r: null }, { ...C, financiacion_r: -0.05 }])
+    const html = await pintar()
+    const ths = [...html.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)].map((m) => dec(m[1]!))
+    expect(ths).toEqual(ENCABEZADOS)
+    expect(ths).not.toContain('Financiación (R)')
+    const i = ENCABEZADOS.indexOf(COLUMNA)
+    expect(['Prueba A', 'Prueba B', 'Prueba C'].map((n) => filaDe(html, n)[i])).toEqual(['0,17R', '—', '-0,05R'])
+  })
+
+  it('Tanda 3 · RF-33 · C4 · la regla BE dice Mover el stop a breakeven (BE)', async () => {
+    sirve([{ ...A, ultima_regla: 'be', ultima_accion: 'mover_stop_be', ultimo_dia: '2026-03-17' }])
+    const html = await pintar()
+    expect(filaDe(html, 'Prueba A')).toContain('Mover el stop a breakeven (BE) · 17-03-2026')
+    expect(TEXTO_REGLA['be']).toBe('Mover el stop a breakeven (BE)')
+  })
+
+  it('Tanda 3 · RF-33 · C5 · Mover stop y Cerré en cada fila', async () => {
+    sirve([A, B, C])
+    const html = await pintar()
+    const resumenes = [...html.matchAll(/<summary\b[^>]*>([\s\S]*?)<\/summary>/g)].map((m) => dec(m[1]!))
+    expect(resumenes).toEqual(['Mover stop', 'Cerré', 'Mover stop', 'Cerré', 'Mover stop', 'Cerré'])
+    const mover = (html.match(/<details\b[\s\S]*?<\/details>/g) ?? []).filter((d) => dec(/<summary\b[\s\S]*?<\/summary>/.exec(d)?.[0] ?? '') === 'Mover stop')
+    expect(mover).toHaveLength(3)
+    for (const [i, fila] of [A, B, C].entries()) {
+      const oculto = (mover[i]!.match(/<input\b[^>]*>/g) ?? []).find((t) => t.includes('name="posicion_id"')) ?? ''
+      expect(oculto).toContain('type="hidden"')
+      expect(oculto).toContain(`value="${(fila as Record<string, unknown>)['posicion_id'] as string}"`)
+      expect(mover[i]).toMatch(/<input\b[^>]*name="nuevo_stop"/)
     }
   })
 })

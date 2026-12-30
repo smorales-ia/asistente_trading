@@ -16,6 +16,7 @@ const AQUI = dirname(fileURLToPath(import.meta.url))
 const CANONICO = 'No pudimos completar la acción. Intenta nuevamente en unos segundos.'
 const dec = (s: string): string => s.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 const BORRADOR = '{"riesgo": {"base_pct": 0.75}}'
+const TEXTO_FORMATO = 'El borrador tiene un error de formato. Revisa comas, comillas y llaves.'
 const vista = (extra: Record<string, unknown> = {}): string =>
   renderToStaticMarkup(createElement(VistaFormularioParametros as never, {
     vigente: { riesgo: { base_pct: 1 } }, borrador: BORRADOR, motivo: '', emergencia: false, pendiente: false, estado: { estado: 'inicial' }, ...extra,
@@ -38,8 +39,10 @@ describe('RF-36 · formulario de parámetros', () => {
     expect(filas).toContainEqual(['riesgo.base_pct', '1', '0.75'])
     expect(dec(vista({ borrador: '{"riesgo": {"base_pct": 1}}' }))).toContain('Sin cambios frente a la vigente.')
     const c = vista({ borrador: '{riesgo' })
-    expect(dec(c)).toContain('El borrador no es un JSON válido.')
+    expect(dec(c)).toContain(TEXTO_FORMATO)
+    expect(dec(c)).not.toContain('El borrador no es un JSON válido.')
     expect(apagado(boton(c))).toBe(true)
+    expect(dec(a)).not.toContain(TEXTO_FORMATO)
   })
 
   it('C18 · Regla D en Publicar versión', () => {
@@ -62,5 +65,24 @@ describe('RF-36 · formulario de parámetros', () => {
     const f = readFileSync(join(AQUI, 'formulario-parametros.tsx'), 'utf8')
     for (const x of ['useActionState', 'toast.success(', 'toast.error(']) expect(f).toContain(x)
     expect(f).toMatch(/import\s*\{[^}]*Textarea[^}]*\}\s*from\s*['"]\.\.\/ui\/textarea(\.tsx)?['"]/)
+  })
+
+  it('RF-36 · C12 · aviso de una versión por mes', () => {
+    const mensaje = 'Ya publicaste una versión este mes. Si es una emergencia, marca Emergencia y escribe el motivo.'
+    const h = vista({ estado: { estado: 'error', mensaje } })
+    const alerta = /<([a-z]+)\b[^>]*role="alert"[^>]*>([\s\S]*?)<\/\1>/.exec(h)?.[2] ?? ''
+    expect(dec(alerta)).toBe(mensaje)
+    expect(dec(boton(h))).toBe('Publicar versión')
+    expect(apagado(boton(h))).toBe(false)
+  })
+
+  it('RF-36 · C13 · motivo obligatorio en una línea', () => {
+    const b = vista({ motivo: '' })
+    const motivo = campos(b)[1]!
+    expect(motivo).toContain('type="text"')
+    expect(motivo).toContain('required=""')
+    expect(b).not.toMatch(/<textarea\b[^>]*name="motivo"/)
+    expect(dec(b)).toContain('Motivo')
+    expect(apagado(campos(vista({ pendiente: true }))[1]!)).toBe(true)
   })
 })

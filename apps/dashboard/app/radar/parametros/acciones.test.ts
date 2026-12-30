@@ -19,6 +19,8 @@ import { publicarVersion } from './acciones.ts'
 
 const publicar = publicarVersion as unknown as (previo: unknown, f: FormData) => Promise<unknown>
 const CANONICO = 'No pudimos completar la acción. Intenta nuevamente en unos segundos.'
+const TEXTO_MES = 'Ya publicaste una versión este mes. Si es una emergencia, marca Emergencia y escribe el motivo.'
+const TEXTO_FORMATO = 'El borrador tiene un error de formato. Revisa comas, comillas y llaves.'
 const rpc = vi.fn()
 // Sin `from`: cualquier escritura directa en tablas revienta la prueba.
 const cliente = { rpc, auth: { getUser: async () => ({ data: { user: { id: 'u' } }, error: null }) } }
@@ -51,15 +53,35 @@ describe('RF-36 · acción publicarVersion', () => {
 
   it('C20 · camino de error con el mensaje canónico', async () => {
     const esperado = { estado: 'error', mensaje: CANONICO }
-    rpc.mockResolvedValue({ data: null, error: { message: 'una_vez_al_mes' } })
-    expect(await llamar()).toEqual(esperado)
+    const errores = [
+      { message: 'otra cosa', code: 'P0001' },
+      { message: 'permission denied for function nueva_version_parametros', code: '42501' },
+      { message: 'nueva_version_parametros: el motivo es obligatorio', code: '22023' },
+    ]
+    for (const error of errores) {
+      rpc.mockResolvedValue({ data: null, error })
+      const r = await llamar()
+      expect(r).toEqual(esperado)
+      expect(JSON.stringify(r)).not.toMatch(/una_vez_al_mes|42501|22023/)
+    }
     rpc.mockRejectedValue(new Error('una_vez_al_mes'))
     expect(await llamar()).toEqual(esperado)
     estado.crear.mockRejectedValue(new Error('sin configuración'))
     expect(await llamar()).toEqual(esperado)
-    estado.crear.mockResolvedValue(cliente)
-    rpc.mockClear()
-    expect(await llamar({ contenido: '{riesgo' })).toEqual(esperado)
+    expect(estado.revalidar).not.toHaveBeenCalled()
+  })
+
+  it('RF-36 · C8 · ya publicaste este mes', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'una_vez_al_mes: ya hay una versión de parámetros este mes', code: 'P0001' } })
+    expect(await llamar()).toEqual({ estado: 'error', mensaje: TEXTO_MES })
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(estado.revalidar).not.toHaveBeenCalled()
+  })
+
+  it('RF-36 · C10 · error de formato del borrador', async () => {
+    for (const contenido of ['{riesgo', '[]', '']) {
+      expect(await llamar({ contenido }), contenido).toEqual({ estado: 'error', mensaje: TEXTO_FORMATO })
+    }
     expect(rpc).not.toHaveBeenCalled()
     expect(estado.revalidar).not.toHaveBeenCalled()
   })

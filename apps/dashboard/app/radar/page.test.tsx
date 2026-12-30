@@ -68,7 +68,7 @@ beforeEach(() => {
 describe('RF-32 · página /radar', () => {
   it('C4 · /radar lee con la sesión y muestra el canónico si falla', async () => {
     const html = await pintar()
-    expect(dec(html)).toContain('🟢 SEÑAL · ORO (XAU/USD) · largo')
+    expect(dec(html)).toContain('🟢 SEÑAL · ORO · largo')
     expect(estado.cargar).toHaveBeenCalledTimes(1)
     expect(estado.props.at(-1)).toMatchObject({ url: 'https://ejemplo.invalid', clave: 'clave-publica-de-prueba' })
     expect(html).not.toContain('SUPABASE')
