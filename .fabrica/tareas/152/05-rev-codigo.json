@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "scripts/n8n/plantillas.ts",
+      "linea": 202,
+      "detalle": "Con `accion = 'mover_stop_trail'`, que este mismo bloque agrega (guardian.ts y 0025), el aviso sale titulado «🟠 CERRAR», con «Regla: BE según la variante aprobada» y «Acción: mover_stop_trail en tu ventana», sin el precio. Sergio puede cerrar una posición a la que solo había que moverle el stop, lee una palabra interna y no recibe el stop que §4.6 RF-24 P4 pide proponer. La spec de RF-29 lo dejó en su NO suponiendo que no habría `accion` nueva; con RF-24 ese supuesto es falso, y gana la skill reglas-proyecto §Mensajes (se reporta el choque entre specs hermanas).",
+      "sugerencia": "En `plantillaCerrar`, tratar `mover_stop_trail` como movimiento de stop: título «🟠 MOVER STOP», acción «mover el stop a <precio(stop_propuesto)> (trailing) en tu ventana» (sin precio: «mover el stop en tu ventana») y regla «trailing según la variante aprobada» cuando `accion` es `mover_stop_trail`. Volver a transpilar el tramo <rd-plantillas> de pruebas/RD-notificar.json, correr derivar-prd.mjs y pedir al probador el caso en plantillas.test.ts. El texto exacto queda como pendiente del PR para que Sergio lo confirme (RF-29 P2)."
+    },
+    {
+      "severidad": "alta",
+      "archivo": "packages/radar-core/src/motor/guardian.ts",
+      "linea": 141,
+      "detalle": "El BE se recalcula cada día con el swap acumulado hasta la última vela. Con tasa positiva sube día a día (bajista en un corto), así que después de que Sergio mueve el stop al BE propuesto, al día siguiente `be > stopActual` y sale otro «MOVER STOP» por email y Pushover, hasta t25. Con los datos de C1: el 04-03 propone 100,62; con el stop en 100,62, el 05-03 el swap es 0,03 y propone 100,63. El backtest mueve el BE una sola vez (`beHecho` en gestion.ts:106, con el swap de la vela del toque), por lo que no se opera lo que se probó (Spec §1.5 reglas 2 y 8). C2 y C5 solo miran el primer aviso.",
+      "sugerencia": "Calcular el BE con el swap hasta la primera vela que tocó +1R o +1,5R según la variante: guardar su `ts` al calcular `tocado1R`/`tocado15R` y usarlo como `salidaUtc` en la financiación del BE. `financiacionUsd` y `financiacionR` que se devuelven siguen hasta la última vela. C1, C2, C5, C7 y C17 siguen iguales porque en ellos el toque es la última vela o el primer aviso. Pedir al probador el caso «día siguiente con el stop ya en el BE devuelve ninguna»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "scripts/n8n/plantillas.ts",
+      "linea": 161,
+      "detalle": "`stop_propuesto` llega como float del cálculo (p. ej. 100,61999999999999 o 100,62000000000002); `decimalesDe` da más de 5 y el aviso muestra «100,62000» en vez de «100,62». C9 usa un número limpio y no lo ve.",
+      "sugerencia": "En `precio`, limpiar antes de contar decimales: `const v = Number(n.toFixed(5)); return numero(v, Math.min(5, Math.max(1, decimalesDe(v))))`. Volver a transpilar el tramo y derivar prd."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/semana/semana.ts",
+      "linea": 61,
+      "detalle": "El armado de cierres y llenados desde `posiciones` es una segunda copia del de `detectar/procesar.ts` (líneas 236-250), y `lunesSiguiente` (línea 44) repite `lunesYSemana` de scripts/n8n/semana.mjs (FA-05). Se deja en baja porque la spec de RF-31 excluye cambiar procesar.ts; si una copia cambia, el escalón del correo semanal se separa del de la señal.",
+      "sugerencia": "En INT-1 o en una tarea aparte, mover `cierresYLlenados(filas)` a radar-core y usarlo en `detectar` y `semana`. En este bloque, dejarlo anotado en los pendientes del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/motor/guardian.ts",
+      "linea": 152,
+      "detalle": "El trailing compara la propuesta de hoy solo con `stopActual`. `gestionarPosicion` conserva el máximo de las propuestas anteriores: si Sergio no movió el stop un día, al siguiente se le puede proponer uno más flojo que el que tendría el backtest. La fórmula es la que pide la spec de RF-24.",
+      "sugerencia": "No bloquea este bloque. Anotarlo en los pendientes del PR, o proponer el máximo (mínimo en corto) de `close - s * ATR_TRAILING * atr14` desde la vela del toque de +1R."
+    }
+  ]
+}

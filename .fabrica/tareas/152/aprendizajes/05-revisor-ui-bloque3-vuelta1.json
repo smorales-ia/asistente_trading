@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T23:59:50Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda · §Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "seccion": "§2 · §3 · P3", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-32.md", "seccion": "§2 · C1", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un test que busca el título en todo el HTML pasa por el texto de la explicación aunque el título de la tarjeta siga con el nombre largo",
+      "causa_raiz": "La spec supuso que el título de la tarjeta salía de la plantilla compartida; se arma aparte en el componente",
+      "solucion": "Afirmar el título dentro del <h2> (RF-32 C1, bloque 6)",
+      "prevencion": "Al cambiar un texto compartido, medir qué elemento de la pantalla lo pinta y acotar la aserción a ese elemento",
+      "firma": "tests/asercion-sobre-todo-el-html",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "linea": 63, "extracto": "const nombre = (activo?.nombre ?? senal.activo_id ?? SIN_DATO).toUpperCase()" },
+        { "ruta": "apps/dashboard/components/radar/tarjeta-senal.test.tsx", "linea": 46, "extracto": "'🟢 SEÑAL · ORO · largo' buscado con expect(t).toContain(x) sobre todo el HTML" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

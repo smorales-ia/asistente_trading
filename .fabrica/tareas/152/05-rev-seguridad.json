@@ -1,0 +1,36 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "3/7 · guardián, notificaciones y n8n (RF-24, RF-29, RF-31, RF-37)",
+  "vuelta": 1,
+  "sha": "8185f7d2c37b8eed76fd476798525d5351217082",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/semana/index.ts",
+      "linea": 37,
+      "detalle": "La lectura de `posiciones` va sin paginar y PostgREST corta en `max_rows = 1000` (supabase/config.toml:23). Con más de 1.000 posiciones, los cierres más antiguos quedan fuera sin aviso y el escalón de riesgo y la caída de la semana se calculan sobre un conjunto parcial (RO-04: una regla de riesgo leída de datos debe fallar en cerrado, no seguir con un dato incompleto). Mitiga: es el mismo patrón de `detectar` (`supabase/functions/detectar/index.ts:24-29`), el orden `abierta_en.desc` conserva lo reciente y `parametros_semana` es una foto informativa que ninguna lógica lee (RF-23 P3). No hay fuga ni escritura indebida.",
+      "sugerencia": "Sin cambio en este bloque. Anotar en los pendientes del PR: cuando `posiciones` se acerque a `max_rows`, paginar con `Range` o filtrar `cerrada_en`/`estado` en `semana` y en `detectar` a la vez, para que la escalera siga viendo todos los cierres."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "n8n/workflows/pruebas/RD-despertador.json",
+      "linea": 29,
+      "detalle": "Trae el ref y el host del proyecto Supabase de dev fijos en el JSON (skill `plataforma-datos`: la URL sale de una variable, nunca fija en el código). No es de este bloque: el archivo no está en el diff de 671bef5...HEAD y ya viene así en `origin/dev` (`git show origin/dev:n8n/workflows/pruebas/RD-despertador.json | grep -c vhqszrayahmkgaeofhvr` = 1); la spec de RF-37 lo deja fuera (§4.6 RF-37 P1: `RD-despertador` se mueve en una tarea aparte). Es el ref de dev, que no es secreto (docs/brain/ambientes.md).",
+      "sugerencia": "Descartar para este bloque con la razón «ya existía en la rama de integración y fuera del alcance». Llevarlo a los pendientes del PR para la tarea que mueva `RD-despertador` a n8n-pruebas: leer `$env.SUPABASE_URL` como los otros cinco workflows."
+    }
+  ],
+  "verificado": [
+    "Secretos: barrido de las líneas agregadas del bloque (git diff 671bef5...HEAD, sin .fabrica) con patrones de claves Supabase (`sb_secret_`, `sb_publishable_`), JWT, `Bearer <token>`, `x-api-key`, Resend (`re_`), Anthropic (`sk-ant`), AWS, webhooks, refs `vhqszrayahmkgaeofhvr`/`dhlwmeqvybuzncdsmpxd` y hosts `supabase.co`/`railway.app`: sin resultados. Únicas URL agregadas: `api.pushover.net` (constante preexistente del bloque `<rd-puro>`, línea reescrita por la transpilación) y `http://localhost/...` en un test. Ningún `.env*`, ningún cambio en `.claude/`, `.github/` ni hooks.",
+    "Migración 0025: `posiciones_guardian()` se borra y recrea con `security definer`, `set search_path = ''`, `revoke ... from public, anon, authenticated` y `grant ... to service_role` (líneas 41-42, 97-98), igual que 0016; `registrar_evaluacion_guardian()` conserva la lista cerrada de acciones (solo suma `mover_stop_trail`, línea 121) y los mismos permisos (162-163). Sin URL ni ref (grep = 0).",
+    "Migración 0026: `marcar_notificacion` y `tomar_notificacion` mantienen `security definer`, `search_path = ''` y permisos solo a `service_role` (145-148). El único `UPDATE` a `senales` (41-44) vive dentro de la RPC, exige `estado = 'nueva'` y valida el uuid con regex antes del cast (40); cumple «estados por RPC, nunca UPDATE directo». `tomar_notificacion` es idéntico a 0017 salvo `unidad` (101). Sin URL ni ref (grep = 0).",
+    "Edge Function `semana`: exige la clave del service role con `compararSecreto` (tiempo constante, `ingest.ts:64-69`) antes de tocar la base (semana.ts:93-95); sin clave responde 500 sin consultar; errores en 500 con `{\"error\":\"semana_fallo\"}` sin texto interno (99-101); `index.ts` toma `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` del runtime (12-13) y descarta el cuerpo de una respuesta fallida (24). `verify_jwt = false` en config.toml es lo que pide RF-39 P2 y la función valida ella misma. Grep de `senales|evaluaciones_guardian|notificaciones|combinaciones|SUPABASE_SECRET_KEY|https?://` en semana/*: vacío.",
+    "Edge Function `guardian`: valida `clase` y `costo_unidad` contra listas cerradas (guardian.ts:79-80, 100-101); un error por posición no filtra texto (213-216).",
+    "radar-core: `guardian.ts` y `semana.ts` sin `node:`, `Date.now`, `Math.random`, `process.env` ni `Deno.` (grep vacío); `deno:check` verde en el gate.",
+    "n8n: en `RD-notificar.json` (pruebas y prd) se extrajo el `jsCode` de los nodos Code del commit base y de HEAD y se compararon: solo cambian las líneas de plantillas (`activoCorto`, `precio`, «MOVER STOP», «estimada», `AVISOS`, «caída»); la verificación de firma HMAC con `timingSafeEqual` queda intacta. `RD-watchdog.json` solo cambia los tres crones. `node scripts/n8n/derivar-prd.mjs --check` → OK (5 workflows iguales a su derivación). Ningún JSON de `pruebas/` o `prd/` trae host de `radar-n8n-prd`, `railway.app` ni credenciales con valor.",
+    "README nuevos: `infra/n8n/README.md` trae valor solo para 6 variables no secretas y nombra el resto sin valor (prueba C9 lo fija); `n8n/datos/README.md` solo fechas de 2099 marcadas «(ejemplo)». `infra/healthchecks/checks.json` sin `http`, `hc-ping`, Pushover ni UUID (prueba RF-37 C1).",
+    "Datos de producción: los pgTAP corren dentro de `begin … rollback` y el job `pgtap` de `.github/workflows/supabase-test.yml` usa `supabase start` + `db reset` + `test db` locales (líneas 69-85, «Nunca toca un proyecto remoto»). Los Vitest usan mocks (`vi.fn`) y datos inventados. Nada apunta a prd ni al viejo `iapro-qa`.",
+    "Cliente: el único archivo de `apps/dashboard` tocado es un test (`tarjeta-senal.test.tsx`, literales «ORO»); sin `NEXT_PUBLIC_*`, sin `\"use client\"`, sin service role en pantalla.",
+    "Adjuntos: el pedido no trae (issue.md sin «adjunto», sin `<T>/adjuntos/` ni `00-adjuntos.md`). Ningún dato real de cliente en el diff: posiciones, señales y uuids inventados (`00000000-0000-4000-8000-…`, `xauusd`, `btcusdt`)."
+  ]
+}
