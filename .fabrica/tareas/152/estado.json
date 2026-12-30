@@ -2,8 +2,8 @@
   "id": "152",
   "titulo": "Tanda: C · Ajustes del Radar tras las respuestas de la fase specs (IF-02)",
   "rama": "claude/152-ajustes-radar-respuestas-specs",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -241,6 +241,12 @@
       "resultado": "bloque 4/7 «informe mensual y regla de pausa»: empieza",
       "fecha": "2026-12-30T00:29:48.315Z",
       "sesion": "cse_019NUuk7upFPq3TJWUY9K8gz"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-30T00:32:04.216Z",
+      "sesion": "cse_019NUuk7upFPq3TJWUY9K8gz"
     }
   ],
   "tanda": {
@@ -334,7 +340,7 @@
         "resultado": "listo",
         "vueltas": 2,
         "causa": null,
-        "commit": null,
+        "commit": "85c01c3413f77a0e32a15c7b430b8a2b2898dfad",
         "archivos": [
           "apps/dashboard/components/radar/tarjeta-senal.test.tsx",
           "infra/healthchecks/checks.json",
@@ -383,9 +389,9 @@
           "RF-28"
         ],
         "base": false,
-        "etapa": "pruebas",
+        "etapa": "construccion",
         "resultado": null,
-        "vueltas": 0,
+        "vueltas": 1,
         "causa": null,
         "commit": null,
         "archivos": [
