@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T02:22:24Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "§3 a §6", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-05", "util": "parcial" },
+      { "ruta": "packages/radar-core/src/estrategias/comun.ts", "seccion": "maximoPrevio · minimoPrevio", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La rama que salta operaciones sin historia en el CSV quedó sin prueba en el repo: solo se probó con un script suelto",
+      "causa_raiz": "El pendiente del aprobador se verificó con grep y con los tests existentes, que no llegan a la rama nueva",
+      "solucion": "Sumar en la etapa de pruebas un caso con una operación antes de la fila de la ventana",
+      "prevencion": "Un pendiente que agrega una rama de comportamiento pide también su caso de prueba",
+      "firma": "tests/rama-nueva-sin-caso",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/paridad/pine.ts", "linea": 243, "extracto": "if (k < ventana) {" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

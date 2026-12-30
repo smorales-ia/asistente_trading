@@ -1,20 +1,20 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "packages/backtest/src/paridad/pine.ts",
-      "linea": 242,
-      "detalle": "hi/lo se calcula ahora sobre las velas del CSV. Si el CSV empieza más tarde que la historia que vio el Pine (Pine Logs guarda solo una parte, caso que la spec S3 contempla), una operación con señal exacta en las primeras `ventana` filas (252 en 1d, 1512 en 4h) no tiene velas previas suficientes: maximoPrevio/minimoPrevio devuelven NaN, errorRelativo da Infinity y la paridad sale FALLA aunque el Pine esté bien. Antes el tramo salía de la serie completa del backtest, así que este caso no existía.",
-      "sugerencia": "No juzgar hi/lo cuando no hay historia en el CSV: después de `exactas++`, si `k < ventana`, sumar a un contador `sinHistoria` y hacer `continue` (antes de `conHiLo++`). Agregar ` · N sin historia suficiente en el CSV (no se comparan)` a la línea `hi/lo:` solo cuando N > 0. C1 (`20 operaciones con hi/lo`) y C5 no cambian, porque sus operaciones están desde la fila 2.280."
+      "linea": 243,
+      "detalle": "La rama nueva `k < ventana` (operación exacta sin historia en el CSV) y su texto `sin historia suficiente en el CSV` no tienen prueba en el repo: C1 a C9 solo usan operaciones desde la fila 2.280, y el constructor la probó con un script suelto. Si alguien la borra o corre el límite, los 15 casos siguen en verde.",
+      "sugerencia": "Deuda para la etapa 2 (commit `test(radar): …`; el constructor no toca el candado): en `pine.test.ts`, mover una operación y su fila a un índice menor que la ventana y esperar `19 operaciones con hi/lo` y `1 sin historia suficiente en el CSV`."
     },
     {
       "severidad": "baja",
-      "archivo": "pine/e5_radar.pine",
-      "linea": 11,
-      "detalle": "El comentario de cabecera quedó falso: dice que `pnpm radar paridad` compara el export «con los fixtures del backtest», y los indicadores y hi/lo ahora se comparan con radar-core sobre las velas exportadas.",
-      "sugerencia": "Cambiar las líneas 10-11 a: «…Pine Logs; pnpm radar paridad --pine <csv> compara los indicadores y hi/lo con radar-core sobre estas velas, y la señal con los fixtures del backtest.» Es solo comentario: el filtro de C11 lo deja pasar."
+      "archivo": "packages/backtest/src/paridad/pine.ts",
+      "linea": 295,
+      "detalle": "El mensaje escribe `2.000` a mano, y el valor ya está en la constante FILAS_WARMUP (línea 33): dos fuentes. La línea usa además comillas invertidas sin interpolar nada.",
+      "sugerencia": "Usar `el CSV necesita más de ${FILAS_WARMUP} velas para comparar los indicadores` (imprime 2000 y no depende del ICU)."
     }
   ]
 }

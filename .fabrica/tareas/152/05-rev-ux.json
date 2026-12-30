@@ -5,9 +5,9 @@
     {
       "severidad": "baja",
       "archivo": "packages/backtest/src/paridad/pine.ts",
-      "linea": 287,
-      "detalle": "Si el CSV trae 2.000 filas o menos (puede pasar con Pine Logs, que guarda solo una parte), la salida dice «0 velas comparadas tras el warmup … · 0 fuera de tolerancia» y termina en FALLA sin decir la causa ni qué hacer. La versión anterior agregaba una frase cuando no había filas que comparar.",
-      "sugerencia": "Cuando comparadas sea 0, agregar al final de esa línea: « · el CSV necesita más de 2.000 velas para comparar los indicadores»."
+      "linea": 300,
+      "detalle": "Con una sola operación sin historia, la línea hi/lo dice «1 sin historia suficiente en el CSV (no se comparan)»: el verbo queda en plural. No cambia el sentido ni el resultado.",
+      "sugerencia": "Usar «(no se compara)» cuando sinHistoria sea 1, o una forma sin verbo conjugado: « · N sin historia suficiente en el CSV (sin comparar)»."
     }
   ]
 }
