@@ -2,8 +2,8 @@
   "id": "152",
   "titulo": "Tanda: C · Ajustes del Radar tras las respuestas de la fase specs (IF-02)",
   "rama": "claude/152-ajustes-radar-respuestas-specs",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "pruebas",
+  "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -445,6 +445,18 @@
       "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
       "fecha": "2026-12-30T03:07:55.040Z",
       "sesion": "cse_019NUuk8PuwAD91xV5tiJajx"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-30T03:08:57.899Z",
+      "sesion": "cse_019NUuk8PuwAD91xV5tiJajx"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "bloque 7/7 «integración»: empieza",
+      "fecha": "2026-12-30T03:08:57.914Z",
+      "sesion": "cse_019NUuk8PuwAD91xV5tiJajx"
     }
   ],
   "tanda": {
@@ -467,7 +479,7 @@
       "RF-36",
       "INT-1"
     ],
-    "bloque_actual": 6,
+    "bloque_actual": 7,
     "bloques": [
       {
         "k": 1,
@@ -640,8 +652,8 @@
           "RF-36"
         ],
         "base": false,
-        "etapa": "aprobacion",
-        "resultado": null,
+        "etapa": "cerrada",
+        "resultado": "listo",
         "vueltas": 2,
         "causa": null,
         "commit": null,
@@ -689,8 +701,10 @@
           "packages/radar-core/src/redactor/explicacion-ajustes.test.ts",
           "supabase/config.toml",
           "supabase/functions/redactar/redactar-ajustes.test.ts",
+          "supabase/migrations/0028_radar_parametros_mes_chile.sql",
           "supabase/migrations/0030_radar_parametros_mes_chile.sql",
           "supabase/tests/0022_radar_parametros.test.sql",
+          "supabase/tests/0028_radar_parametros_mes_chile.test.sql",
           "supabase/tests/0030_radar_parametros_mes_chile.test.sql"
         ]
       },
@@ -701,12 +715,21 @@
           "INT-1"
         ],
         "base": false,
-        "etapa": "spec",
+        "etapa": "pruebas",
         "resultado": null,
         "vueltas": 0,
         "causa": null,
         "commit": null,
-        "archivos": []
+        "archivos": [
+          "apps/dashboard/app/radar/integracion-ajustes.test.tsx",
+          "n8n/workflows/prd/RD-notificar.json",
+          "n8n/workflows/pruebas/RD-notificar.json",
+          "scripts/n8n/plantillas.test.ts",
+          "scripts/n8n/plantillas.ts",
+          "supabase/config.toml",
+          "supabase/functions/_integracion/flujo-ajustes.test.ts",
+          "supabase/tests/integracion_radar_ajustes.test.sql"
+        ]
       }
     ]
   },
