@@ -2,7 +2,7 @@
 
 <!-- Lo escribe scripts/fabrica/estado.mjs en cada paso de la tanda (DF-041): no se edita a mano. -->
 
-- **Fase:** construccion · **Etapa:** construccion · **Bloque en curso:** 7/7 «integración»
+- **Fase:** construccion · **Etapa:** gate · **Bloque en curso:** 7/7 «integración»
 - **Bloques:** 7 · listos 6 · parciales 0 · bloqueados 0 · por hacer 1
 
 ## Bloques
@@ -14,7 +14,7 @@
 | 4 | informe mensual y regla de pausa | RF-28 | no | cerrada | listo | 3 | — |
 | 5 | Pine y paridad | RF-30 | no | cerrada | listo | 2 | — |
 | 6 | redactor y pantallas | RF-27, RF-32, RF-33, RF-34, RF-36 | no | cerrada | listo | 2 | — |
-| 7 | integración | INT-1 | no | construccion | — | 1 | — |
+| 7 | integración | INT-1 | no | gate | — | 1 | — |
 
 ## Specs de la fase «solo specs»
 | RF | Bloque | Spec | Causa |

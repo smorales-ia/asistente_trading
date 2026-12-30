@@ -407,6 +407,12 @@ verify_jwt = false
 [functions.ingest-pushover]
 verify_jwt = false
 
+# Detección de la señal (Spec §4.3 RF-23, §4.6 RF-39 P2): la lanza el trigger `lanzar_detectar()` por pg_net con
+# `{ "evento_id": … }`; la función valida ella misma la clave del service role (`Authorization: Bearer …`, en tiempo
+# constante, `compararSecreto`).
+[functions.detectar]
+verify_jwt = false
+
 # Guardián de las 17:10 de Nueva York (Spec §4.3 RF-24, §4.6 RF-39 P2): lo llama `lanzar_guardian()` por pg_net; la
 # función valida ella misma la clave del service role (`Authorization: Bearer …`, en tiempo constante).
 [functions.guardian]
