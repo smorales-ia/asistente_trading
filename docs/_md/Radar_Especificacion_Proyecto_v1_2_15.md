@@ -1,4 +1,4 @@
-> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.14** · 29-dic-2026
+> **Radar de Oportunidades · Especificación del Proyecto** · **v1.2.15** · 1-ene-2027
 >
 > **Fuente única.** Este es el único documento normativo del producto. Lo que aquí no está, no se construye; lo que
 > aquí choca con otro archivo de la carpeta, manda este documento. Se escribió a partir de `chat_inicio.txt`,
@@ -34,6 +34,7 @@
 | 1.2.12 | 25-dic-2026 | Decisiones de Sergio del 25-dic-2026 sobre la fase «solo specs» de la Tanda 2 (issue 132), con la respuesta del equipo: **§4.6 nueva**, con las dos specs bloqueadas (RF-28 y RF-39) y las 96 preguntas respondidas una por una. Cambia la letra de: **RN-46** (la pausa es por combinación; la caída se mide desde el máximo de la combinación contra 1,5 veces la de su corrida de diseño y propone pausa sin mínimo de operaciones; la propuesta solo informa) y RF-28; **RN-34** (todo evento de alto impacto veta todos los activos; solo FOMC, CPI y NFP son «alto»); §6.3 (errata: el stop solo sube en largo y baja en corto; motivo de cierre `no_llenada`; latido con todo aviso; `emergencia` en `parametros`; cómo se guarda el aviso en `eventos_webhook`); §6.2 (`clase`, `stop_tope_pct` y `paso_unidad` en `activos`); §6.4 (`mover_stop` sin tabla `violaciones`; sexto dato de `cerrar_posicion`); RF-23, RF-26, RF-30, RF-33, RF-34 y RF-36; §7.6; §8.3; §9.2 (horario del watchdog); §12.3; y **D-13** (gráfico y vigencia de la señal de BTC 4h). La referencia de `parametros` a la pausa pasa de RN-43 a RN-46 (quedó sin corregir en la v1.2.10). **La construcción de la tanda partió antes, con los supuestos de sus specs**: lo que estas respuestas cambian entra por la reparación de los bloques 5 y 9 y por ajustes posteriores ([ADR-017](../brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md)). No toca ninguna regla del backtest ni `packages/backtest/config/**`: no hay re-firma ni corrida. |
 | 1.2.13 | 25-dic-2026 | Decisión de Sergio del 25-dic-2026, con la Tanda 2 ya en `dev`: lo que §4.6 cambia y RF-28 entran en **una tercera tanda de la fábrica** («Tanda: Ajustes del Radar»), no como tareas sueltas. **§4.7 nueva** (alcance, reglas y bloques de la Tanda 3) y su texto de issue en §16.4. La regla «una RF por tarea» suma esta tanda a sus excepciones (§16.2). No cambia ninguna regla de trading, parámetro ni criterio |
 | 1.2.14 | 29-dic-2026 | Decisión de Sergio del 29-dic-2026, antes de construir el bloque 4 de la Tanda 3, con la respuesta de tres revisiones independientes sobre RF-28: **el umbral de la pausa se acota al rango 3 %–8 % del capital** (RN-46), porque por debajo de 3 % lo dispara el ruido de dos o tres pérdidas seguidas y por encima de 8 % la escalera de RN-02 ya frenó la cuenta (6 % sin entradas, 10 % revisión). RN-46 suma además **cómo se mide la caída en vivo** (misma función y mismo capital base que la corrida de diseño; acumulada desde la primera operación cerrada de la combinación; **no se reinicia** con cada versión mensual de parámetros; estados `sin_datos` y `insuficiente` en vez de «0,0 %»; sin propuesta cuando falta la fila de diseño, y el informe lo dice). §4.6 deja escrito el marco: la rama del PF mensual es inalcanzable con este ritmo, RN-46 es un piso de seguridad y no un monitor, las dos cifras contrafactuales son cotas inferiores y las velas con señal quedan fuera de su cálculo. **Queda pendiente** si la vara se escala por la raíz de las operaciones. No toca `packages/backtest/config/**`: no hay re-firma ni corrida |
+| 1.2.15 | 1-ene-2027 | Decisiones de Sergio del 1-ene-2027 sobre los issues 144 y 145 y la lectura del rango ejecutable, con la respuesta de un equipo de tres revisiones (método, Spec contra código y riesgo). **Aclaraciones que dejan la Spec igual a lo que el código ya hace:** (1) RN-26 cuenta las corridas con una fórmula (estrategias × combinaciones con datos; S&P y Nasdaq solo en diario, decisión de la tarea 29; hoy 5 × 8 = 40 en `base`) en vez de «3 × 5 × 2 = 30», y gestión, veto y sesgo pasan de «× 3» a «× estrategias» (issue 144; el bloque sesgo hoy no arma corridas en el código, y eso queda como está); (2) RN-24 y §3.6: el fuera de muestra de BTC va de 2022-01-01 a 2026-11-01, el día siguiente al fin de su diseño, como corrió la Puerta 1 del 24-dic-2026 (la regla está en el código desde el 28-nov-2026; diseño y prueba nunca se solapan; issue 145, SE-11); (3) RN-03 y RN-38: el rango 0,7–1,1 % se lee como 70 %–110 % del riesgo del escalón vigente de RN-02 (supuesto S6 del código, SE-08). **No cambia ninguna regla de trading, parámetro ni criterio; `prereg.md` no se toca (su firma queda igual) y no hay corrida.** |
 
 ## Qué cambió frente a los archivos de origen
 
@@ -323,7 +324,7 @@ Esta tabla va tal cual al issue «Tanda: Backtest» (§16.4). «Base» = sin ese
 ## 3.6 Resultado de la Puerta 1 (24-dic-2026)
 
 **Puerta 1: sí, con E5** (RN-43), juzgada por los criterios pre-registrados en la corrida 51674129243 (pre-registro
-`826298af`, issue 130). Fuera de muestra agrupado (2019-01-01 a 2026-11-01): 50 operaciones, PF 1,59, +0,263R por
+`826298af`, issue 130). Fuera de muestra agrupado (2019-01-01 a 2026-11-01; BTC desde 2022-01-01, RN-24): 50 operaciones, PF 1,59, +0,263R por
 operación, caída máxima 4,5 %, neto 13,2 %. Sergio confirmó la puerta y dio el vamos a la Tanda 2 el 24-dic-2026.
 
 | Combinación `activa` | Fuera de muestra, sola | Qué la condiciona en vivo |
@@ -711,7 +712,7 @@ una versión nueva de parámetros.
 |---|---|---|---|
 | **RN-01** | Capital simulado y real | 5.000 USD (cómodo); 3.000 USD mínimo. El backtest repite la corrida base con 3.000 para ver qué deja de ser ejecutable | Decisión del 13-nov; con 2.000 el oro deja de ser ejecutable al 1 % |
 | **RN-02** | Riesgo por operación con escalera por drawdown | 1 % del capital. DD 0–4 % → 1 % · 4–6 % → 0,75 % · 6–8 % → 0,5 % y sin entradas el resto del mes · ≥ 10 % → cero y revisión. Se sube un escalón cuando el DD vuelve al umbral anterior y hay ≥ 5 operaciones cerradas en el escalón. 3 pérdidas seguidas → 0,5 % hasta 2 ganancias; 5 → una semana de pausa. Semana a −3 % → sin entradas. Máximo 2 entradas por día y 4 por semana | Es la regla que se operará |
-| **RN-03** | Tamaño en pasos del broker | `pasos = floor(riesgo ÷ (distancia × valor_por_paso))` con los pasos reales de OANDA (índices 0,01 USD/pt; oro 0,1 oz; EUR/USD 1 unidad o 0,01 lote según D-02). La operación se **salta** si el riesgo real queda fuera de 0,7–1,1 % o el margen supera 25 % del capital libre | Lo no ejecutable no se cuenta como operado |
+| **RN-03** | Tamaño en pasos del broker | `pasos = floor(riesgo ÷ (distancia × valor_por_paso))` con los pasos reales de OANDA (índices 0,01 USD/pt; oro 0,1 oz; EUR/USD 1 unidad o 0,01 lote según D-02). La operación se **salta** si el riesgo real queda fuera de 0,7–1,1 % (se lee como 70 %–110 % del riesgo del escalón vigente de RN-02; v1.2.15) o el margen supera 25 % del capital libre | Lo no ejecutable no se cuenta como operado |
 | **RN-04** | Posiciones y clústeres | Máximo 3 posiciones; 1 por clúster en la misma dirección. Clústeres: `risk_on = {S&P, Nasdaq, BTC}`, `anti_usd = {EUR/USD largo, oro largo, largos risk-on}`. Riesgo abierto (con el stop actual; BE aporta 0) + 1 % ≤ 3 %. Riesgo neto en dirección USD ≤ 2 %. Margen usado ≤ 30 % del capital; nocional total ≤ 3× | Curva de portafolio, no 15 curvas sueltas |
 | **RN-05** | Timeframe | Diario es el principal. El 4h gana solo si `Score_4h ≥ 1,5 × Score_diario` **y** PF neto ≥ 1,3 con entradas retrasadas a la siguiente ventana operable **y** DD P95 ≤ 25 % **y** rutina de ≤ 2 ventanas al día. `Score = expectativa neta (R) × operaciones/año × fracción ejecutable ÷ horas/año` | Una ventana al día es lo compatible con un empleo |
 | **RN-06** | Entrada | Buy-stop (sell-stop) en el máximo (mínimo) del tramo ± 0,1 ATR, válida hasta el próximo cierre; llenado al nivel, o al open si hay gap | Igual que la orden bracket en vivo |
@@ -844,7 +845,7 @@ clúster; mover el stop en contra; cambiar de parámetros según el activo.
 
 | ID | Regla |
 |---|---|
-| **RN-24** | **Períodos.** Diseño (in-sample): 2005-01-01 a 2018-12-31 (BTC 2017–2021): único lugar donde se tocan parámetros declarados. Prueba (out-of-sample): 2019-01-01 a 2026-11-01, **una sola corrida**, incluye 2020 y 2022. No vistos: todo el histórico disponible de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros |
+| **RN-24** | **Períodos.** Diseño (in-sample): 2005-01-01 a 2018-12-31 (BTC 2017–2021): único lugar donde se tocan parámetros declarados. Prueba (out-of-sample): 2019-01-01 a 2026-11-01 (**BTC: 2022-01-01 a 2026-11-01**, el día siguiente al fin de su diseño: diseño y prueba nunca se solapan; v1.2.15), **una sola corrida**, incluye 2020 y 2022. No vistos: todo el histórico disponible de DAX, USD/JPY, ETH/USDT y plata con los mismos parámetros |
 | **RN-25** | **Pre-registro.** Antes de la primera corrida: `params.yaml`, `criteria.yaml`, `instruments.yaml` y `prereg.md` (reglas exactas, variantes permitidas, criterios, expectativa a 6 meses) congelados con `canonical_hash`, tag `prereg-AAAA-MM-DD` y fila en `preregistros`. El bloque «prueba» se niega a correr si no hay pre-registro firmado y se niega a correr **dos veces** (`oos_corrido`). Un fuera de muestra negativo descarta sin discusión. **Re-firma declarada (v1.2.6):** la firma se repite **solo** si `criteria.yaml` declara en `excepciones.refirma` el hash firmado que reemplaza y el motivo, por decisión de Sergio escrita en esta Spec; la ejecuta una vez el workflow al llegar el merge a `dev` (`refirmar_preregistro`, §6.4), nunca si el fuera de muestra ya corrió con el pre-registro vigente, salvo que la declaración traiga `rejuzga_fuera_de_muestra: true` (v1.2.7: para re-juzgar las mismas operaciones con una regla corregida; v1.2.8: también para abrir el fuera de muestra a otra estrategia declarada en RN-44 sin tocar lo ya juzgado; queda anotado en `rejuzga_oos`), y el anterior queda en la tabla, no vigente |
 
 ## 5.4 Matriz de corridas y métricas
@@ -853,13 +854,13 @@ clúster; mover el stop en contra; cambiar de parámetros según el activo.
 
 | Bloque | Corridas | Descripción |
 |---|---|---|
-| base | 3 estrategias × 5 activos × 2 timeframes = 30 | Parámetros base, diseño 2005–2018 |
-| gestion | 4 variantes × 3 estrategias (agrupado) = 12 | Elegir la variante de gestión por estrategia (RN-09) |
-| veto | con / sin × 3 = 6 | Decide si el veto macro queda (RN-13) |
-| sesgo | con / sin × 3 = 6 | Solo si D-01 está resuelto; `usd_bias`, `rates_bias`, `risk_bias` como filtro; queda solo si mejora PF sin subir DD |
+| base | estrategias × combinaciones con datos (5 activos × 2 timeframes, S&P y Nasdaq solo en diario: 8 por estrategia); hoy 5 × 8 = 40 (v1.2.15) | Parámetros base, diseño 2005–2018 (BTC 2017–2021) |
+| gestion | 4 variantes × estrategias (agrupado); hoy 4 × 5 = 20 | Elegir la variante de gestión por estrategia (RN-09) |
+| veto | con / sin × estrategias; hoy 2 × 5 = 10 | Decide si el veto macro queda (RN-13) |
+| sesgo | con / sin × estrategias | Solo si D-01 está resuelto; `usd_bias`, `rates_bias`, `risk_bias` como filtro; queda solo si mejora PF sin subir DD |
 | robustez | 6 variantes ±20 % × combinaciones vivas | Pasa / no pasa; nunca se adopta una variante |
 | no_vistos | 4 activos × estrategias vivas | Todo el histórico |
-| prueba | 1 por combinación viva | Una sola vez, 2019–2026 |
+| prueba | 1 por combinación viva | Una sola vez, 2019–2026 (BTC 2022–2026, RN-24) |
 | portafolio | 1 por estrategia viva | Curva combinada con 3 posiciones y 1 por clúster; Monte Carlo 1.000 remuestreos |
 | guardian (Fase 3, después del mes 4) | 5 reglas × combinaciones activas | RN-33 |
 
@@ -950,7 +951,7 @@ velas sin avance → cerrar (la versión de 10 velas se descarta de antemano). E
 | **RN-35** | Clústeres: máximo 1 por clúster en la misma dirección; riesgo neto en dirección USD ≤ 2 % | `posiciones` abiertas |
 | **RN-36** | Riesgo abierto con el stop actual + 1 % ≤ 3 %; máximo 3 posiciones | `posiciones` |
 | **RN-37** | Fin de semana: índices, oro y plata no se llenan el viernes; riesgo cruzando fin de semana ≤ 2 %; la señal del jueves no se coloca; la del viernes se coloca el domingo 20:00–21:00 y vale hasta el cierre del lunes | calendario |
-| **RN-38** | Tamaño ejecutable: riesgo real 0,7–1,1 % y margen ≤ 25 % del capital libre; si no, `no_ejecutable` con motivo | `activos` |
+| **RN-38** | Tamaño ejecutable: riesgo real 0,7–1,1 % (70 %–110 % del riesgo del escalón vigente, como RN-03) y margen ≤ 25 % del capital libre; si no, `no_ejecutable` con motivo | `activos` |
 | **RN-39** | Escalón de riesgo de la semana (RN-02) y topes de 2 entradas por día y 4 por semana | `parametros_semana` |
 | **RN-40** | Claude nunca decide: recibe solo el JSON numérico de una señal ya persistida y notificada; no puede cambiar ningún número; una cita que no coincide con el input se rechaza | `redactar` |
 | **RN-41** | Protocolo humano: ventana única 21:05–21:40 Chile; checklist de 5 puntos (activo, dirección, tamaño, stop puesto, objetivo puesto); anti-persecución: precio > 0,3 ATR sobre la entrada → `perdida_por_reapertura`; nunca a mercado desde el celular; dos errores operativos al mes → una semana sin operar; > 30 % de señales válidas ignoradas en 4 semanas → pausa y revisión del proceso | journal |
@@ -965,7 +966,7 @@ velas sin avance → cerrar (la versión de 10 velas se descarta de antemano). E
 | Costos irreales | PF alto con muchas operaciones pequeñas | RN-15 por instrumento; nunca un 0,05 % genérico |
 | Financiación ausente | Aprobada que pierde en real | RN-16 por día; límite 0,20R (RN-10) |
 | Tamaño no ejecutable | El 1 % es 0,5 % o 2 % | RN-03 con pasos reales; saltar fuera de 0,7–1,1 % |
-| Elegir el mejor de muchos | 30 corridas, se toma la mejor | RN-28 agrupado; Monte Carlo; no vistos; robustez pasa/no pasa |
+| Elegir el mejor de muchos | Decenas de corridas (40 en `base`), se toma la mejor | RN-28 agrupado; Monte Carlo; no vistos; robustez pasa/no pasa |
 | Fuera de muestra no ciego | Diseñar sabiendo que oro y BTC subieron | RN-25 pre-registro con hash; una sola corrida (bloqueo en el código) |
 | Ajustar hasta que funcione | Parámetros raros | Parámetros redondos; RN-31 |
 | Sin curva de portafolio | 15 curvas sueltas | Bloque `portafolio` |
