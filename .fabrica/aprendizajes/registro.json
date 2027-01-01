@@ -7103,6 +7103,7 @@
       "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
     },
     "radar/paridad-backtest-vivo": {
+      "ro": "RO-06",
       "alcance": "proyecto",
       "critica": false,
       "origen": "barrido",
