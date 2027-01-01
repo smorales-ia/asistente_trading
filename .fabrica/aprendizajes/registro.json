@@ -6263,6 +6263,7 @@
       "nota": "#132: motivo de la vuelta 1 del aprobador en el bloque 4: la copia transpilada de plantillas.ts dentro del nodo Code de RD-notificar quedó sin test de identidad, que la skill plataforma-automatizacion ya pide (§Dónde viven). Fuga de la skill (1). Se sumó el caso en workflows.test.mjs."
     },
     "redactor/cifras-citables-y-contexto-del-motor": {
+      "ro": "RO-08",
       "alcance": "proyecto",
       "critica": false,
       "origen": "barrido",
