@@ -7845,7 +7845,7 @@
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
-      "destino_actual": "propuesta 3 de «Aprendizajes · reglas» (la skill plataforma-automatizacion se alinea con la Spec §9.2 y §4.6 RF-28)",
+      "destino_actual": "propuesta 4 de «Aprendizajes · reglas»: el índice manda a la Spec §9.2; cambiar la skill plataforma-automatizacion quedó negado en la nube (.claude/ sin permiso): duda para Sergio",
       "nota": "Nace en #152: la skill plataforma-automatizacion (.claude/skills/plataforma-automatizacion/SKILL.md:52-53) marca como hallazgo un nodo de n8n que llame a Claude o a Supabase con service role, pero la Spec diseña RD-informe con Claude Batch y la credencial RD-supabase-service (§4.6 RF-28, §9.2 línea 1215). Manda la Spec: se corrige la skill (08-auditor-ciego items[5])."
     }
   },
