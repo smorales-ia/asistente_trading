@@ -564,3 +564,42 @@ vigilancia, revisar que su umbral quede bajo el punto donde otra regla ya frena 
 (`spec/regla-de-vigilancia-inerte`); (3) leer el Pine antes de usar `eventos_webhook` como serie de velas
 (`radar/pine-hi-lo-nivel-roto`; la prueba entra con la construcción de RF-28). La captura trae un alcance fuera del
 esquema («proyecto:asistente_trading» en vez de `proyecto`): se leyó como `proyecto` y nada viaja al buzón.
+
+### 2027-01-01 — #152 (Tanda 3, IF-02): los ajustes del radar en 7 bloques; la paridad con el backtest costó tres vueltas
+**Contexto:** barrido completo con la tarea #152 (ajustes del radar tras las respuestas de la fase specs: RF-20, RF-21,
+RF-23, RF-24, RF-26 a RF-34, RF-36, RF-37 e INT-1; PR 155, ya en `dev`). `recolectar-senales.mjs tarea 152`: 1 vuelta,
+12 gates verdes y 2 rojos, 7 pedidos de otra vuelta del aprobador entre los bloques, riesgo alto, auditoría FALLA,
+543 min, director sin relanzamientos, 108 capturas válidas, 221 ítems, 1 fuga y 21 lecturas sin encontrar. Se
+saltaron cinco capturas del probador-gate (cuatro sin «issue» y `04-probador-gate-bloque2-vuelta3.json` con lecturas vacías).
+**Inconveniente:** (1) lo que el radar calcula en vivo se desvió tres veces de lo que simula el backtest: la vela de
+llenado de 4h por calendario, el guardián que volvía a avisar cada día con un BE que subía y una paridad del Pine que
+fallaba en las primeras filas del CSV (vueltas de los bloques 2, 3 y 5); (2) las specs de la fase «solo specs»
+reservaron otra vez el mismo número de migración (0025 en RF-24 y RF-29) y CE1 falló bloque tras bloque por el
+renumerado que las propias specs autorizaban; (3) un valor nuevo o cambiado sin repasar quién lo lee (`no_llenada` en
+detectar, la vigencia de 4h en la regla del viernes); (4) el prompt del informe pedía copiar cifras que la vista entrega
+sin redondear; (5) 50 criterios pgTAP quedaron sin verificar en la auditoría porque el job corre solo con el PR abierto;
+(6) el ámbar `#D97706` como texto chico no llega al contraste AA; (7) la skill `plataforma-automatizacion` prohíbe que
+n8n llame a Claude, pero la Spec diseña `RD-informe` con Claude Batch.
+**Causa raíz:** (1) las specs pedían «la misma regla» sin decir contra qué vela ni durante cuánto tiempo se compara;
+(2) cada spec de la tanda mira solo su §4; (3) las specs no listan quién más lee el valor que cambian; (4) el prompt
+confiaba en la base para el formato; (5) `supabase-test.yml` solo corre en `pull_request`; (6) la paleta de §8.1 no
+distingue texto de icono; (7) la skill se escribió antes de §9.2.
+**Solución aplicada:** cada bloque volvió con su arreglo (vela real siguiente, BE fijado en el primer toque, tramo
+saltado si no hay historia, el prompt fija los decimales de cada cifra); el director arrastró el CE1 hasta la auditoría; los pgTAP
+pasaron en el PR.
+**Prevención futura:** tres RO nuevas van al PR de reglas (paridad backtest/radar, ámbar solo en icono o borde, cifras
+que Claude cita con su precisión escrita) y la skill se alinea con la Spec; nueve lecciones de fábrica y de plataforma van al buzón
+(el redactor sin terminal, fixtures vecinos sin el campo nuevo, esperados sin calcular, descartes sin dueño, el jsCode de
+n8n, entre otras); se piden dos issues a código (tipos de las pruebas de las Edge Functions y el hash de cada prompt
+atado a su texto) y dos decisiones tuyas (24 preguntas abiertas de la Tanda 3 y cuatro frases viejas de la Spec).
+
+### 2027-01-01 — La batería baja a 0,818 y otra vez se respondió con la copia de `main`
+**Contexto:** barrido completo del bibliotecario con la batería del 1-ene (`.fabrica/metricas/bateria-2027-01-01.json`).
+**Inconveniente:** el puntaje bajó de 0,864 a 0,818 (fábrica 1 · proyecto 0,765): fallan BC-02, BC-08 y BC-10 por «no
+cita una fuente esperada» y BC-12 porque no dice «fixtures». La batería trae 22 preguntas (la de `dev` tiene 28) y las
+respuestas citan la Spec v1.2.1.
+**Causa raíz:** el respondedor corrió sobre `main` (58c0098, sin cambios del brain desde el 12-dic); el único commit del
+brain en `dev` entre el 29-dic y hoy (f388137, versión de la Spec) no está en `main`. No lo causó un cambio del brain.
+**Solución aplicada:** el puntaje se guardó tal cual y no se propone revertir nada.
+**Prevención futura:** `factory/bateria-en-rama-de-produccion` y `brain/bateria-fuente-esperada-estrecha` suman una
+ocurrencia cada una.
