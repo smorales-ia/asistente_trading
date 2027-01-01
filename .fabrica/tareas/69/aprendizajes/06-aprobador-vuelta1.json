@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 69,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-15T17:45:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Carril", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/semilla.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "La skill plataforma-datos reserva la clave secret a Actions, Edge Functions y n8n; la Spec (DE-12, RT-12) y Sergio permiten usarla desde el PC para semilla.ts --subir.",
+      "sintoma": "La recepción se bloqueó por la skill; Sergio desbloqueó por escrito en el issue #69. La spec §6 y el revisor-seguridad reportan el choque.",
+      "causa_raiz": "La skill no recoge la excepción del PC que la Spec ya admite y que cli.ts ya declara (subir, informe, decidir, corrida hablan con Supabase en Actions o en el PC).",
+      "solucion": "Aprobado con la autorización escrita de Sergio, acotada al bucket datos-mercado de iapro-dev; la clave solo se lee del entorno y C9 y C11 prueban que no se imprime.",
+      "prevencion": "Que el bibliotecario, por el carril de reglas y con el OK de Sergio, anote la excepción en plataforma-datos §Cómo se escribe (spec §7 P2).",
+      "firma": "secretos/clave-secret-desde-el-pc",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/69/01-spec.md", "extracto": "§6 Riesgo de seguridad · choque con la skill plataforma-datos" },
+        { "ruta": ".fabrica/tareas/69/05-rev-seguridad.json", "extracto": "hallazgo baja, semilla.ts:43 — choque skill vs spec reportado" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

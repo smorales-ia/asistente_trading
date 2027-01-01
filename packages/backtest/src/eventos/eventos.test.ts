@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { leerFed } from './fed.ts'
-import { actualizarEventos, paginaEnCache, validarEventos } from './eventos.ts'
+import { actualizarEventos, ejecutarEventos, EVENTOS, paginaEnCache, validarEventos } from './eventos.ts'
 
 // RF-04 · C17 a C21.
 // Contrato de la API que fija este test (la spec no nombra las funciones):
@@ -189,5 +190,187 @@ describe('eventos · caché, validación y respaldo', () => {
     const r2 = await actualizarEventos({ raiz: raizConRespaldo(csvFomc(ANIOS)), evento: 'fomc', fetch: sin403() as unknown as typeof fetch, ...comun })
     expect(r2.codigo).toBe(0)
     expect(bomba).not.toHaveBeenCalled()
+  })
+})
+
+describe('orden eventos (RF-04 S4)', () => {
+  /** Página que corresponde a cada URL: el Fed completo (8 por año) y un archivo del BLS con una publicación por año. */
+  function paginaDe(url: string): string {
+    if (url.endsWith('fomccalendars.htm')) return paginaCalendario([2021, 2022, 2023, 2024, 2025, 2026])
+    const m = /fomchistorical(\d{4})\.htm$/.exec(url)
+    if (m) return paginaHistorica(Number(m[1]))
+    const prefijo = url.includes('empsit') ? 'empsit' : 'cpi'
+    return `<html><body>${ANIOS.map((a) => `<a href="/news.release/archives/${prefijo}_06122${String(a).slice(1)}.htm">${a}</a>`).join('')}</body></html>`
+  }
+
+  /** `fetch` doble que anota lo pedido; `rechazar` decide qué URLs responden 403 (el BLS, en la nube y en el runner). */
+  function doble(rechazar: (url: string) => boolean = () => false) {
+    const pedidas: string[] = []
+    const fn = vi.fn(async (url: string | URL | Request, _init?: RequestInit): Promise<Response> => {
+      const u = String(url)
+      pedidas.push(u)
+      return rechazar(u) ? new Response(null, { status: 403 }) : new Response(paginaDe(u))
+    })
+    return { fn, pedidas }
+  }
+  const raizVacia = (): string => mkdtempSync(join(tmpdir(), 'orden-eventos-'))
+
+  it('sin --evento actualiza los tres archivos', async () => {
+    const raiz = raizVacia()
+    const { fn, pedidas } = doble()
+    const r = await ejecutarEventos({ argv: [], raiz, fetch: fn as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(0)
+    for (const e of EVENTOS) {
+      expect(existsSync(join(raiz, 'events', `${e}.csv`))).toBe(true)
+      expect(r.stdout).toContain(`events/${e}.csv al día`)
+    }
+    expect(pedidas.some((u) => u.includes('bls.gov'))).toBe(true)
+  })
+
+  it('con --evento actualiza solo ese y no pide las páginas de los demás', async () => {
+    const raiz = raizVacia()
+    const { fn, pedidas } = doble()
+    const r = await ejecutarEventos({ argv: ['--evento', 'fomc'], raiz, fetch: fn as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(0)
+    expect(existsSync(join(raiz, 'events', 'fomc.csv'))).toBe(true)
+    expect(existsSync(join(raiz, 'events', 'cpi.csv'))).toBe(false)
+    expect(pedidas.every((u) => u.includes('federalreserve.gov'))).toBe(true)
+  })
+
+  it('lo que no se alcanza queda en 1 y lo demás se escribe igual (el BLS responde 403 al runner)', async () => {
+    const raiz = raizVacia()
+    const { fn } = doble((u) => u.includes('bls.gov'))
+    const r = await ejecutarEventos({ argv: [], raiz, fetch: fn as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(1)
+    // el que sí se alcanza queda escrito: es justamente para lo que sirve la orden
+    expect(existsSync(join(raiz, 'events', 'fomc.csv'))).toBe(true)
+    expect(texto(r)).toContain('no se pudo actualizar events/cpi.csv')
+    expect(texto(r)).toContain('no se pudo actualizar events/nfp.csv')
+  })
+
+  it('un --evento desconocido no sale a la red', async () => {
+    const { fn } = doble()
+    const r = await ejecutarEventos({ argv: ['--evento', 'pmi'], raiz: raizVacia(), fetch: fn as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(2)
+    expect(r.stderr).toContain('--evento debe ser uno de fomc, cpi, nfp')
+    expect(fn).not.toHaveBeenCalled()
+  })
+})
+
+// Lo que la corrida 50346043229 dejó al descubierto: un año corto se quedaba corto para siempre y nadie podía ver por
+// qué, y una página del BLS que falla se llevaba a la otra.
+describe('eventos · completar un año corto y no depender de una sola página', () => {
+  const raizVacia = (): string => mkdtempSync(join(tmpdir(), 'eventos-corto-'))
+  const ANIO_CORTO = 2020
+
+  /** Calendario con todos los años completos salvo 2020, que trae 7 (como la página real del Fed). */
+  function calendarioCon2020Corto(): string {
+    const panel = (a: number, cuantas: number): string =>
+      `<div class="panel panel-default"><div class="panel-heading"><h4><a id="${a}">${a} FOMC Meetings</a></h4></div>` +
+      MESES.slice(0, cuantas)
+        .map(
+          (m) =>
+            `<div class="row fomc-meeting"><div class="fomc-meeting__month col-xs-5"><strong>${m}</strong></div>` +
+            `<div class="fomc-meeting__date col-xs-4">14-15</div></div>`,
+        )
+        .join('') +
+      `</div>`
+    return `<html><body>${ANIOS.map((a) => panel(a, a === ANIO_CORTO ? 7 : 8)).join('')}</body></html>`
+  }
+
+  it('pide el histórico de un año que quedó corto, aunque el calendario sí lo traiga', async () => {
+    const raiz = raizVacia()
+    const pedidas: string[] = []
+    const fetchDoble = vi.fn(async (url: string | URL | Request): Promise<Response> => {
+      const u = String(url)
+      pedidas.push(u)
+      if (u.endsWith('fomccalendars.htm')) return new Response(calendarioCon2020Corto())
+      // el histórico de 2020 trae la reunión de emergencia que al calendario le falta
+      if (u.endsWith(`fomchistorical${ANIO_CORTO}.htm`))
+        return new Response(
+          `<html><body><div class="panel"><div class="panel-heading"><h5>Conference Call - March 3, ${ANIO_CORTO}</h5></div></div></body></html>`,
+        )
+      return new Response(null, { status: 404 })
+    })
+    const r = await actualizarEventos({ raiz, evento: 'fomc', fetch: fetchDoble as unknown as typeof fetch, ...comun })
+    expect(pedidas).toContain(`https://www.federalreserve.gov/monetarypolicy/fomchistorical${ANIO_CORTO}.htm`)
+    expect(r.codigo).toBe(0)
+    expect(readFileSync(join(raiz, 'events', 'fomc.csv'), 'utf8')).toContain(`${ANIO_CORTO}-03-03,FOMC,`)
+    // los años completos no se vuelven a pedir
+    expect(pedidas.filter((u) => /fomchistorical\d{4}\.htm$/.test(u))).toEqual([
+      `https://www.federalreserve.gov/monetarypolicy/fomchistorical${ANIO_CORTO}.htm`,
+    ])
+  })
+
+  it('un año que igual queda corto deja en el log qué se vio y guarda las filas rechazadas', async () => {
+    const raiz = raizVacia()
+    const fetchDoble = vi.fn(async (url: string | URL | Request): Promise<Response> => {
+      const u = String(url)
+      if (u.endsWith('fomccalendars.htm')) return new Response(calendarioCon2020Corto())
+      // el histórico existe pero su título no lo entiende el lector: así se ve en el log en vez de desaparecer
+      return new Response(
+        `<html><body><div class="panel"><div class="panel-heading"><h5>Unscheduled Meeting - March 3 - ${ANIO_CORTO}</h5></div></div></body></html>`,
+      )
+    })
+    const r = await actualizarEventos({ raiz, evento: 'fomc', fetch: fetchDoble as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(1)
+    expect(texto(r)).toContain(`${ANIO_CORTO}: 7 fila(s) (calendario 7, histórico 0)`)
+    expect(texto(r)).toContain(`títulos que el lector no entendió: «Unscheduled Meeting - March 3 - ${ANIO_CORTO}»`)
+    // y las 7 filas que sí se leyeron quedan en disco, al lado de las páginas
+    const rechazado = readFileSync(join(raiz, 'data', 'raw', 'eventos', 'fomc-rechazado.csv'), 'utf8')
+    expect(rechazado.split('\n').filter((l) => l.startsWith(`${ANIO_CORTO}-`))).toHaveLength(7)
+    expect(texto(r)).toContain('data/raw/eventos/fomc-rechazado.csv')
+  })
+
+  it('el BLS: si el archivo no responde, el calendario igual se pide y sus filas se usan', async () => {
+    const raiz = raizVacia()
+    const pedidas: string[] = []
+    const fetchDoble = vi.fn(async (url: string | URL | Request): Promise<Response> => {
+      const u = String(url)
+      pedidas.push(u)
+      // el 403 de la corrida 50346043229, que antes cortaba la orden antes de pedir el calendario
+      if (u.includes('/bls/news-release/')) return new Response(null, { status: 403 })
+      return new Response(`<html><body>${ANIOS.map((a) => `<a href="/news.release/archives/cpi_0612${a}.htm">${a}</a>`).join('')}</body></html>`)
+    })
+    const r = await actualizarEventos({ raiz, evento: 'cpi', fetch: fetchDoble as unknown as typeof fetch, ...comun })
+    expect(pedidas.some((u) => u.includes('/schedule/news_release/cpi.htm'))).toBe(true)
+    expect(r.codigo).toBe(0)
+    expect(texto(r)).toContain('no se pudo bajar https://www.bls.gov/bls/news-release/cpi.htm')
+    expect(readFileSync(join(raiz, 'events', 'cpi.csv'), 'utf8')).toContain('2005-06-12,CPI,')
+  })
+
+  it('el BLS: si ninguna de las dos páginas responde, falla nombrando las dos', async () => {
+    const raiz = raizVacia()
+    const fetchDoble = vi.fn(async () => new Response(null, { status: 403 }))
+    const r = await actualizarEventos({ raiz, evento: 'nfp', fetch: fetchDoble as unknown as typeof fetch, ...comun })
+    expect(r.codigo).toBe(1)
+    expect(texto(r)).toContain('https://www.bls.gov/bls/news-release/empsit.htm')
+    expect(texto(r)).toContain('https://www.bls.gov/schedule/news_release/empsit.htm')
+  })
+})
+
+// Los `events/*.csv` que viajan en el repo NO son un fixture: son el respaldo a mano del que depende la corrida cuando
+// el BLS devuelve 403 por la IP del runner (corrida 50346043229). Si alguno queda corto o mal armado, la corrida se
+// entera un día después, cuando Sergio la dispara. Que se entere el gate, acá, en segundos.
+describe('eventos · los CSV versionados sirven de respaldo (RF-04 S4 · Spec §7.1)', () => {
+  const EVENTOS_RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+
+  it.each(EVENTOS)('%s.csv del repo existe y valida', (evento) => {
+    const ruta = join(EVENTOS_RAIZ, 'events', `${evento}.csv`)
+    expect(existsSync(ruta), `falta ${ruta}: sin él la corrida muere si el BLS o el Fed no responden`).toBe(true)
+    expect(() => validarEventos(evento, readFileSync(ruta, 'utf8'))).not.toThrow()
+  })
+
+  it('con la red bloqueada entera, los tres caen al archivo del repo y salen en verde', async () => {
+    // Un clon recién hecho en el runner: los events/*.csv del repo, ninguna página en caché, todo pedido rechazado.
+    const raiz = mkdtempSync(join(tmpdir(), 'eventos-respaldo-'))
+    cpSync(join(EVENTOS_RAIZ, 'events'), join(raiz, 'events'), { recursive: true })
+    const fetchMuro = vi.fn(async () => new Response(null, { status: 403 }))
+    for (const evento of EVENTOS) {
+      const r = await actualizarEventos({ raiz, evento, fetch: fetchMuro as unknown as typeof fetch, ...comun })
+      expect(r.codigo, `${evento}: ${texto(r)}`).toBe(0)
+      expect(texto(r)).toContain('se usa el archivo del repo (respaldo a mano)')
+    }
+    expect(fetchMuro.mock.calls.length).toBeGreaterThan(0)
   })
 })

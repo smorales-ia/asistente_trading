@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "ae5031e57009281b01978bd8ab61a561795e56b5",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: radar-core, apps/dashboard y packages/backtest con tsc sin errores (3 de 3 Done)" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: exit 0, sin errores (3 de 4 proyectos del workspace con lint)" },
+    { "nombre": "test", "ok": true, "resumen": "pnpm run test: radar-core 204/204, dashboard 144/144, backtest 450 pasan + 1 omitido (de 451); 0 fallos" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks: 1083 pruebas, 1056 pasan, 0 fallan, 27 omitidas (no aplica)" },
+    { "nombre": "deno:check", "ok": true, "resumen": "pnpm run deno:check: radar-core y Edge Functions (ingest, ingest-pushover, redactar, semana) sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "pnpm run brain:check: ERRORES (0); AVISOS (38), tamaño de agentes y enlaces; no cuentan como errores" },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check: 154 archivos revisados · 0 errores · 0 avisos; spec-mapa al día" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "pnpm run portabilidad:check: 2 pruebas, 2 pasan, 0 fallan" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build: apps/dashboard compila, rutas estáticas y dinámicas generadas, middleware incluido; Done" }
+  ],
+  "fecha": "2026-12-30T02:21:20Z"
+}

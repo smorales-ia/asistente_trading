@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/config.toml",
+      "linea": 413,
+      "detalle": "`[functions.detectar]` con `verify_jwt = false` quita la verificación de JWT de la plataforma delante de `detectar`; al llegar la tanda a `dev`, la única barrera es la comparación del `Authorization: Bearer` con `SUPABASE_SERVICE_ROLE_KEY`. Verificado el control compensatorio: `supabase/functions/detectar/index.ts:91` compara en tiempo constante (`compararSecreto`, `ingest/ingest.ts:64-69`, XOR sobre resúmenes) y responde 401 sin tocar la base; también se verificó que las seis secciones con `verify_jwt = false` (`detectar`, `guardian`, `ingest`, `ingest-pushover`, `redactar`, `semana`) tienen su comparación en la función (`grep -lE 'compararSecreto|timingSafeEqual'` da un archivo por función). Lo pide Spec §4.6 RF-39 P2 y la spec INT-1 C14/S3. No hay nada que corregir en este bloque: queda anotado porque es una superficie nueva sin JWT en `iapro-dev`.",
+      "sugerencia": "Mantener en «Pendientes» del PR la prueba en vivo de `detectar` con `verify_jwt = false` contra `iapro-dev` (RF-39 P2: «INT-1 lo prueba en vivo»; ya está como pendiente 2 en `03-construccion.md`): una clave distinta recibe 401 y la clave de Vault (`service_role_key`) es la misma que la del runtime."
+    }
+  ]
+}

@@ -24,10 +24,10 @@ sin excepción: avisos, recaps, preguntas, PR y botones, aunque lo leído venga 
 
 1. **Al empezar:** `docs/brain/INDICE.md` → la fila de lo que vas a tocar → su archivo en `docs/brain/reglas/`.
    **Antes de proponer cualquier comando de terminal, lee `docs/brain/reglas/comandos.md`.**
-2. **La Spec** (`docs/_md/Radar_Especificacion_Proyecto_v1_2_1.md`, única y normativa) se lee por el mapa
+2. **La Spec** (`docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md`, única y normativa) se lee por el mapa
    (`docs/brain/spec-mapa.md`, skill `leer-spec`), nunca entera. Lo que no está en la Spec no se construye.
-3. **Una RF por tarea.** Excepciones: las dos tandas de la Spec §16.4 (Backtest y Radar), cada una en un PR con
-   fase «solo specs» y bloques (§3.4 · §4.5).
+3. **Una RF por tarea.** Excepciones: las tres tandas de la Spec §16.4 (Backtest, Radar y Ajustes del Radar), cada
+   una en un PR con fase «solo specs» y bloques (§3.4 · §4.5 · §4.7).
 4. Trabaja en una rama propia (`fabrica/<N>-<slug>` o `claude/<slug>`) desde `dev` y abre PR a `dev`; nunca push
    directo ni forzado a `dev` o `main`; el merge lo pide Sergio o el auto-merge con gate verde.
 5. Gate limpio antes del merge (`factory.config.json` → `gate.completo`), en la nube o en el CI; en el PC de Sergio
@@ -36,6 +36,11 @@ sin excepción: avisos, recaps, preguntas, PR y botones, aunque lo leído venga 
    `BLOQUEADO: <causa>` y sigue.
 7. Las decisiones de producto son de Sergio (una regla de trading, un umbral, un activo, un texto): se marcan
    `BLOQUEADO: decisión de producto — <pregunta>`, nunca las toma un agente (Spec §16.6).
+8. **Sergio no está frente a ninguna pantalla** (ni PC ni celular): se le consulta solo lo estrictamente necesario (un
+   secreto que falta, dinero, lo destructivo fuera del repo, el merge a `main`, una decisión de producto) y nunca de a
+   una ni a mitad de camino: lo bloqueado queda `BLOQUEADO` con su PR borrador, lo demás se termina y las preguntas van
+   juntas en el informe final. Un requisito ambiguo se construye con el supuesto escrito en la spec; él corrige en la
+   revisión. Vale también en una sesión manual del PC (regla de la fábrica «interacción nula», desde la versión 1.1.11).
 
 ## Reglas del proyecto que ninguna tarea cambia (Spec §1.5)
 
@@ -98,3 +103,8 @@ Scope: `backtest` para IF-01, `radar` para IF-02 y para todo lo demás. Tipos: `
   (`docs/CLAUDE.md` §Bitácora). **Nunca** escribir `docs/aprendizajes.md`: lo escribe solo el bibliotecario.
 - Marcarle a Sergio, en pantalla, el botón exacto que debe apretar (merge, secreto, variable, inicio de sesión); él
   solo pega secretos y aprieta el último botón.
+
+<!-- fabrica · metodologia · inicio (la pone instalar.mjs; se cambia en .fabrica/metodologia.md por PR a la fábrica, no aquí) -->
+## Metodología de trabajo del responsable (fábrica · DF-111 · DF-112)
+@.fabrica/metodologia.md
+<!-- fabrica · metodologia · fin -->

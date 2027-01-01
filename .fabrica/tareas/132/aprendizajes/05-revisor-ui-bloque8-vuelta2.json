@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T09:15:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-32 §3 y C1-C21; criterios de interfaz de RF-33 a RF-35", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_11.md", "seccion": "§8.1, §8.3, RNF-10", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El enlace de atribución de un widget externo queda bajo 44 px en IF-02 Señales: el criterio de toques solo medía botones, campos y casillas.",
+      "firma": "ui/toque-menor-a-44-en-enlace",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-32"],
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/grafico-tradingview.tsx", "linea": 66, "extracto": "className=\"hover:underline\" dentro de un div text-xs" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En C11 de tarjeta-senal.test.tsx, pedir min-h-11 también a cada <a> de la tarjeta.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-ui-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "El ámbar #D97706 de la paleta usado como color de texto pequeño no llega al contraste AA que pide RNF-10; una spec lo exige en una insignia.",
+      "firma": "ui/ambar-como-texto-sin-contraste",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-34", "RF-35"],
+      "evidencia": [
+        { "ruta": "apps/dashboard/app/radar/metricas/page.tsx", "linea": 154 },
+        { "ruta": "apps/dashboard/components/radar/semaforo-alerta.tsx", "linea": 16 }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Regla en stack-app §Innegociables: el ámbar va en icono o borde, el texto en neutro; grep de text-semaforo-ambar en apps/dashboard.",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

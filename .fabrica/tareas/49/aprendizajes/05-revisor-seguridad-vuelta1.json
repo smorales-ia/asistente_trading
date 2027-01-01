@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "issue": 49,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T03:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente · §Escala de severidad · §Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "GitHub Environments", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-02", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/01-spec.md", "seccion": "§3 NO · §6 S1", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/estado.json", "seccion": "desbloqueos", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde queda escrito el OK del responsable cuando una sesión desbloquea una tarea escribiendo en `.github/`?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", ".fabrica/tareas/49/estado.json", "PR 140 en GitHub (API REST)"],
+        "respuesta_hallada_en": "Solo en `estado.json` → `desbloqueos[0].arreglo` y en `03-construccion.md`, como texto; el PR 140 es el borrador de la propia tarea y no tiene comentarios."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Cambiar `required` de un input de workflow_dispatch no toca permisos ni secretos: los casos C23 y C25 del test del workflow lo dejan medido y el gate lo confirma.",
+      "firma": "tests/workflow-permisos-por-test",
+      "alcance": "plataforma:github-actions",
+      "reglas_relacionadas": ["RF-18"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "linea": 86, "extracto": "C23 · jobs, environments y permisos" },
+        { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "linea": 147, "extracto": "C25 · secretos por env y acciones por SHA" },
+        { "comando": "cmp .github/workflows/backtest-corrida.yml packages/backtest/ci/backtest-corrida.yml", "extracto": "salida 0, sin diferencias" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter backtest exec vitest run src/corrida/workflow.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un input de workflow_dispatch que pasa a `required: false` abre un camino al job que antes GitHub cortaba en el formulario: hay que probar que el código llamado rechace el vacío antes de tocar la red.",
+      "sintoma": "Con `bloque` opcional, `modo=manual` sin bloque llega al job `manual`, que carga `SUPABASE_SECRET_KEY` en `env:`.",
+      "causa_raiz": "GitHub ya no valida el input; la única guarda es la CLI (`bandera()` devuelve null para un valor vacío).",
+      "solucion": "La spec exigió el caso «#49 C4» con `--bloque ''` y los tres dobles (fetch, ejecutar, globalFetch) sin llamadas.",
+      "prevencion": "Cada vez que un input deje de ser obligatorio, pedir un test con el valor vacío que afirme «sin red y sin órdenes».",
+      "firma": "tests/input-opcional-valor-vacio",
+      "alcance": "plataforma:github-actions",
+      "reglas_relacionadas": ["RF-18"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/orquestar.ts", "linea": 206, "extracto": "const bloque = bandera(o.argv, '--bloque'); if (bloque === null || !BLOQUES.includes(bloque)) return fallo(...no se hizo nada)" },
+        { "ruta": "packages/backtest/src/corrida/supabase.ts", "linea": 210, "extracto": "return v === undefined || v.trim() === '' || v.startsWith('--') ? null : v" },
+        { "ruta": "packages/backtest/src/corrida/orquestar.test.ts", "linea": 405, "extracto": "#49 C4 · manual con bloque vacío no hace nada" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"required: false\" .github/workflows/*.yml y, por cada input, un test con el valor vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "El OK del responsable para un desbloqueo que escribe en `.github/` queda solo como texto en `estado.json`; un revisor no puede contrastarlo en GitHub.",
+      "sintoma": "`estado.json` y `03-construccion.md` citan «OK de Sergio (PR 140)»; el PR 140 es el borrador de la misma tarea, sin comentarios.",
+      "causa_raiz": "El flujo de desbloqueo anota el arreglo pero no pide un enlace a dónde está el OK.",
+      "prevencion": "Que `estado.mjs desbloquear` (o el que anote el desbloqueo) acepte y guarde un enlace al comentario o la nota con el OK cuando el arreglo toca `.github/`, `.claude/` o el candado.",
+      "firma": "factory/desbloqueo-ok-sin-enlace",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/49/estado.json", "linea": 70, "extracto": "arreglo: copiado packages/backtest/ci/backtest-corrida.yml sobre .github/workflows/backtest-corrida.yml en esta rama, con el OK de Sergio (PR 140)" },
+        { "comando": "gh api repos/smorales-ia/asistente_trading/issues/140/comments", "extracto": "(sin comentarios)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".fabrica/brain/decisiones/DF-020-frenos-de-la-factory.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "check: si `desbloqueos[].arreglo` nombra `.github/` o `.claude/`, exigir `desbloqueos[].ok_en` con una URL",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "El candado lee `]*` de un `sed 's/<[^>]*>/…/'` como una ruta y bloquea el comando de solo lectura; para ocultar un correo en la salida de git, usar `--format` sin `%ae` en vez de sed.",
+      "sintoma": "«Bloqueado por el candado de revisor-seguridad: «]*» está fuera de lo que revisor-seguridad puede escribir».",
+      "causa_raiz": "El candado toma cualquier trozo con forma de ruta o glob en un comando con `sed` como destino de escritura (FA-135).",
+      "solucion": "`git show --format='%h %an · %s'` (sin correo) y el grep aparte, sin sed.",
+      "prevencion": "En un revisor, nunca `sed` en el comando aunque sea para filtrar: Grep, Read o `--format` de git.",
+      "firma": "factory/candado-sed-filtro",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": true,
+      "evidencia": [
+        { "comando": "git show --stat --format='%h %an <%ae> %s' 74066fc | sed 's/<[^>]*>/<correo omitido>/'", "extracto": "PreToolUse:Bash hook error: Bloqueado por el candado de revisor-seguridad (.claude/hooks/candado.mjs): «]*» está fuera de lo que revisor-seguridad puede escribir" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -12,6 +12,8 @@
 // Respeta lo propio del destino: `factory.config.json`, las 4 skills de proyecto, su brain (lo que declara su config
 // en `rutas.indice`, `rutas.reglas_proyecto` y `rutas.decisiones`), `.fabrica/desvios.json`, cada archivo declarado
 // ahí y lo que su manifiesto tiene en `deriva`.
+// Metodología del responsable (DF-111 · DF-112): si el origen trae `.fabrica/metodologia.md`, deja en el `CLAUDE.md` del
+// destino, entre dos marcas y una sola vez, la sección que la importa; sin `CLAUDE.md`, lo crea con el título del proyecto.
 // El manifiesto del destino se calcula con `calcular` de manifiesto.mjs (no con `generar`, que en una copia sale 2):
 // como previo, el del origen (sus huellas y las claves de sus parciales) con la `deriva` del destino; así un archivo
 // en desvío conserva la huella del origen y `verificar` lo informa como desvío declarado.
@@ -122,6 +124,10 @@ export function conSeccion(texto, clave, cuerpo, { comentario }) {
 }
 const MARCAS_MD = (clave) => [`<!-- plataforma ${clave} · inicio (la pone instalar.mjs desde su ficha; no la edites aquí) -->`, `<!-- plataforma ${clave} · fin -->`]
 const MARCAS_TOML = (clave) => [`# plataforma ${clave} · inicio (la pone instalar.mjs desde su ficha; no la edites aquí)`, `# plataforma ${clave} · fin`]
+export const CLAUDE_MD = 'CLAUDE.md'
+export const METODOLOGIA = '.fabrica/metodologia.md'
+export const MARCAS_CLAUDE = ['<!-- fabrica · metodologia · inicio (la pone instalar.mjs; se cambia en .fabrica/metodologia.md por PR a la fábrica, no aquí) -->', '<!-- fabrica · metodologia · fin -->']
+export const CUERPO_METODOLOGIA = ['## Metodología de trabajo del responsable (fábrica · DF-111 · DF-112)', '@.fabrica/metodologia.md'].join('\n')
 
 // ── Instalar (FB-15) ────────────────────────────────────────────────────────────────────────────
 /**
@@ -184,6 +190,15 @@ export function planear({ desde, raiz, plataformas = [], sinWorkflows = false, p
     const r = { ...d }
     for (const k of p.claves) { if (Object.hasOwn(o, k)) r[k] = o[k]; else delete r[k] }
     escrituras.set(rel, json(r))
+  }
+  // Metodología del responsable (DF-111 · DF-112): CLAUDE.md importa .fabrica/metodologia.md, entre dos marcas y una sola
+  // vez, si el origen la trae y CLAUDE.md no es propio (desvío o deriva). Sin CLAUDE.md, lo crea con el título del proyecto.
+  if (Object.hasOwn(m.archivos, METODOLOGIA) && !propio(CLAUDE_MD)) {
+    const actual = pendiente(CLAUDE_MD)
+    const base = actual === null ? `# CLAUDE.md — ${config.proyecto.nombre}\n` : actual
+    let texto = conSeccion(base, 'metodologia', CUERPO_METODOLOGIA, { comentario: () => MARCAS_CLAUDE })
+    if (base.includes('\r\n')) texto = texto.replace(/\r?\n/g, '\r\n')
+    if (texto !== actual) escrituras.set(CLAUDE_MD, texto)
   }
   escrituras.set(ARCHIVO_VERSION, fs.readFileSync(abs(desde, ARCHIVO_VERSION)))
 

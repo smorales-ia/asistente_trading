@@ -1,0 +1,129 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:30:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-31, §4.2, §4.6, §4.7, §9", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.2, §4.3, §4.6, §4.7, §6.3, §7.6, §9.1-§9.5, RN-34, RN-39, RN-46", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-31.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "util": "si" },
+      { "ruta": "n8n/workflows/pruebas/RD-watchdog.json", "util": "si" },
+      { "ruta": "n8n/workflows/pruebas/RD-semana.json", "util": "si" },
+      { "ruta": "scripts/n8n/workflows.test.mjs", "util": "si" },
+      { "ruta": "scripts/n8n/notificar.mjs", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
+      { "ruta": "supabase/migrations/0021_radar_sistema.sql", "util": "si" },
+      { "ruta": "packages/radar-core/src/radar/detectar.ts", "seccion": "reconstruirEscalera", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/escalera.ts", "util": "si" },
+      { "ruta": "supabase/functions/_shared/observabilidad.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué RF construye estado_sistema() en la Tanda 3, si §4.6 la da a RF-35 y §4.7 deja RF-35 fuera",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §4.6 y §4.7", "supabase/migrations/", ".fabrica/tareas/152/"],
+        "respuesta_hallada_en": ""
+      },
+      {
+        "pregunta": "Nombre exacto de la variable de n8n que permite $env en los nodos",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §9.5", "infra/"],
+        "respuesta_hallada_en": ""
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "estado_sistema() no existe en dev: §4.6 la asigna a RF-35, §4.7 deja RF-35 fuera de la Tanda 3, y la guía de §4.7 pide a RF-31/RF-37 «un problema una sola vez al día», que solo esa RPC puede cumplir. RD-watchdog queda sin la RPC que llama.",
+      "firma": "spec/estado-sistema-sin-dueno-tanda3",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31", "RF-35", "RF-37"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 510, "extracto": "RF-31 · P1: `estado_sistema()` va en RF-35" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 658, "extracto": "Fuera: RF-22, RF-25, RF-35, RF-38 y RF-39, que no tienen cambios pedidos" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 677, "extracto": "| RF-31, RF-37 | horario del watchdog (§9.2) y un problema una sola vez al día" },
+        { "ruta": "n8n/workflows/pruebas/RD-watchdog.json", "linea": 50, "extracto": "/rest/v1/rpc/estado_sistema" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"function public.estado_sistema\" supabase/migrations/ (hoy 0 coincidencias)",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "La guía de §4.7 dice «RF-31, RF-37: … pruebas de scripts/n8n en el gate», pero eso ya está en dev (gate-paso.mjs:93 y gate-paso-n8n.check.mjs): la guía describe como pendiente algo hecho.",
+      "firma": "spec/guia-4-7-gate-n8n-ya-hecho",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31"],
+      "evidencia": [
+        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 93, "extracto": "if (paso === 'test' && hayPruebasN8n(raiz)) comandos.push(['pnpm', 'exec', 'vitest', 'run', '--dir', N8N])" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 677, "extracto": "pruebas de `scripts/n8n` en el gate" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node --test scripts/producto/gate-paso-n8n.check.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§4.6 RF-31 P6 fija la línea «Sin narrativa este mes.», pero la guía de §4.7 pone «el informe sin narrativa si Claude falla» en RF-28. La spec de RF-31 la deja a RF-28; si la spec de RF-28 no la toma, queda sin dueño.",
+      "firma": "spec/sin-narrativa-rf28-rf31",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28", "RF-31"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 518, "extracto": "RF-31 · P6: sí. El informe sale igual, con las métricas y la línea «Sin narrativa este mes.»" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 678, "extracto": "`RD-informe` y el informe sin narrativa si Claude falla" },
+        { "ruta": "scripts/n8n/plantillas.ts", "linea": 276, "extracto": "La narrativa de este mes no está disponible · Las métricas están en el dashboard del radar" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c \"Sin narrativa este mes.\" scripts/n8n/plantillas.ts (hoy 0)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Las RF que la Tanda 2 dio por construidas pueden haber dejado piezas que solo existen por nombre (la Edge Function semana, estado_sistema()): los workflows de n8n con active:false las llaman sin que nada falle en el gate.",
+      "sintoma": "RD-semana llama /functions/v1/semana y RD-watchdog /rpc/estado_sistema, y ninguna de las dos existe en dev.",
+      "causa_raiz": "Los tests estáticos de los JSON solo verifican que la URL esté, no que el destino exista; los workflows se exportan con active:false.",
+      "solucion": "La spec mide con Glob y Grep cada destino que un workflow llama antes de dar la RF por cumplida.",
+      "prevencion": "Al medir la premisa de un workflow de n8n, listar cada /rpc/, /functions/v1/ y tabla que llama y comprobar que existe en supabase/.",
+      "firma": "spec/n8n-destinos-inexistentes",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "n8n/workflows/pruebas/RD-semana.json", "linea": 107, "extracto": "={{ $env.SUPABASE_URL }}/functions/v1/semana" },
+        { "ruta": "scripts/n8n/workflows.test.mjs", "linea": 30, "extracto": "'RD-semana': ['/rest/v1/eventos_macro', '/functions/v1/semana', …]" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada /functions/v1/<f> de n8n/workflows/pruebas/*.json, test -f supabase/functions/<f>/index.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor no tuvo Bash ni Edit: los comandos de los criterios no se corrieron (los grep se simularon con Grep) y la spec se reescribió entera con Write para corregir una línea.",
+      "firma": "factory/redactor-sin-bash",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-31.md", "extracto": "C1, C3, C7, C8, C9 y C10 citan comandos que no se pudieron correr en esta sesión" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

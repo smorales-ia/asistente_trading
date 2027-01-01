@@ -1,0 +1,133 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T12:00:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo, §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "parcial" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§2.5, §4.1-§4.5, §7.2, §7.5, §10, §11, §12.3, §12.4, §12.6, línea 999", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-21.md", "seccion": "§3 NO, S1, S2, P2, C1, C5, C6", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-22.md", "seccion": "§3 NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "seccion": "§3 NO, S1, S2, C14", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
+      { "ruta": "scripts/producto/test-hooks.mjs", "util": "si" },
+      { "ruta": "scripts/producto/bajar-eventos.check.mjs", "util": "parcial" },
+      { "ruta": "scripts/producto/montecarlo-paridad.ts", "util": "parcial" },
+      { "ruta": "package.json", "util": "si" },
+      { "ruta": "packages/backtest/package.json", "util": "si" },
+      { "ruta": "supabase/config.toml", "seccion": "[api] port", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué formato tiene el «fixture» que envía tv-sim: un aviso del Pine o una operación de §7.5?",
+        "donde_busco": ["Spec §4.3 RF-38", "Spec §7.5", "Spec §12.3", "packages/radar-core/fixtures/"]
+      },
+      {
+        "pregunta": "¿Cómo pasa tv-sim el filtro de IP de ingest cuando el destino es dev?",
+        "donde_busco": ["Spec §4.3 RF-21 y RF-38", "Spec §7.2", "01-spec-RF-21.md P2"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Las specs de RF-21 y RF-23 esperan avisos distintos: t en milisegundos vs ISO, sym OANDA:XAUUSD vs XAUUSD, alert_name = s vs e5_xauusd_1d. Un aviso que ingest acepta, detectar no lo entiende.",
+      "causa_raiz": "RF-30 nombra los campos del JSON pero no su formato ni de dónde sale alert_name; cada spec hermana tomó su propio supuesto.",
+      "solucion": "La spec de RF-38 manda el aviso tal cual (S3) y deja P3 para RF-30 o INT-1.",
+      "firma": "spec/aviso-pine-formato-sin-fijar",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 369, "extracto": "JSON con str.format() (v, s, sym, t, c, ema20, ema50, ema200, rsi14, atr14, hi, lo, k)" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-21.md", "linea": 60, "extracto": "s texto no vacío, sym texto no vacío y t número finito (milisegundos UTC)" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "linea": 297, "extracto": "s ∈ {largo, corto, ninguna} es la señal y t es el cierre de la vela en ISO-8601 UTC" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-23", "RF-30", "RF-38"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba de INT-1: el mismo aviso pasa por ingest.ts (200) y por procesar.ts (señal o latido)",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-38 envía a ingest de dev, pero RF-21 solo acepta las IPs de TradingView: desde el PC o Actions dev responde 403, o el filtro no protege si el gateway deja pasar x-forwarded-for.",
+      "causa_raiz": "La Spec pide «local o dev» para el simulador y un filtro de IP fijo en ingest, sin decir cómo conviven.",
+      "solucion": "tv-sim manda x-forwarded-for solo con --ip (y por defecto en local); P1 pregunta a Sergio si dev acepta una lista extra de IPs.",
+      "firma": "spec/ingest-ip-vs-tv-sim",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 377, "extracto": "Simulador scripts/tv-sim.ts: envía fixtures al webhook (local o dev) con el secreto" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 360, "extracto": "IP de origen en la lista de TradingView (§7.2; cabecera verificada en local)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-38"],
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec §12.3 corre el simulador con pnpm tsx y un fixture e1/oro_largo_01.json; tsx no está en package.json, el fixture no existe y E1 no aprobó.",
+      "causa_raiz": "La receta de instalación local se escribió antes de la Puerta 1 y antes de fijar que Node 22 corre TypeScript sin tsx.",
+      "solucion": "La spec usa node scripts/tv-sim.ts (S1) y deja P2 y P4 para corregir §12.3 en el próximo cambio de la Spec.",
+      "firma": "spec/tv-sim-receta-local-vieja",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 1014, "extracto": "pnpm tsx scripts/tv-sim.ts packages/radar-core/fixtures/e1/oro_largo_01.json" },
+        { "ruta": "package.json", "linea": 24, "extracto": "devDependencies: deno 2.9.6, typescript 5.7.3, vitest 4.1.10" },
+        { "ruta": "packages/backtest/package.json", "linea": 8, "extracto": "\"cli\": \"node src/cli.ts\"" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-38"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'pnpm tsx' docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Un test de un script en scripts/ (fuera de packages/* y apps/*) solo lo corre el gate si es un *.check.mjs en scripts/producto: pnpm -r no lo ve y test-hooks mira solo tres carpetas.",
+      "causa_raiz": "gate-paso.mjs test corre pnpm -r (workspace packages/*, apps/*) y test-hooks.mjs CARPETAS = .claude/hooks, scripts/fabrica, scripts/producto.",
+      "solucion": "La prueba de tv-sim va en scripts/producto/tv-sim.check.mjs (S5), sin tocar gate-paso.mjs.",
+      "firma": "tests/scripts-sueltos-fuera-del-gate",
+      "evidencia": [
+        { "ruta": "scripts/producto/test-hooks.mjs", "linea": 13, "extracto": "const CARPETAS = ['.claude/hooks', 'scripts/fabrica', 'scripts/producto']" },
+        { "ruta": "pnpm-workspace.yaml", "linea": 2, "extracto": "- 'packages/*'" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-38"],
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/producto/test-hooks.mjs --lista | grep tv-sim.check.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Este agente no tuvo Bash: los grep de C15 y los comandos de C16 no se corrieron antes de escribirlos (el archivo aún no existe); el auditor debe confirmarlos.",
+      "causa_raiz": "El redactor corre solo con Read, Grep, Glob y Write; la skill spec-factory pide correr cada grep de un criterio.",
+      "solucion": "Los comandos se escribieron sobre archivos que crea el constructor y con patrones simples; quedan para medir en la etapa de gate.",
+      "firma": "factory/redactor-sin-bash-para-verificar-criterios",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo: un criterio es código y tiene bugs (FA-16)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "alcance": "factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

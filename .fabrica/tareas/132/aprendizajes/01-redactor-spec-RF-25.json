@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T23:59:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/00-recepcion.md", "seccion": "Bloques y Dudas", "util": "si" },
+      { "ruta": ".fabrica/plantillas/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-25, §4.3, §5.5–§6.4, RN-04, RN-35", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4.1–§4.5, RN-04 (§5.1), §5.6–§5.7, §6–§6.4", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "Qué vive dónde y pruebas pgTAP en el CI", "util": "si" },
+      { "ruta": "supabase/migrations/0001_base.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0002_backtest.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0006_combinaciones.sql", "util": "si" },
+      { "ruta": "supabase/tests/0006_combinaciones.test.sql", "util": "parcial" },
+      { "ruta": "packages/radar-core/src/motor/portafolio.ts", "util": "si" },
+      { "ruta": "packages/backtest/config/params.yaml", "seccion": "portafolio", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde guarda la base la pertenencia al clúster anti_usd (solo largos) que exige RN-04?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md §6.2 y §6.3", "supabase/migrations/0002_backtest.sql"],
+        "respuesta_hallada_en": "Solo en packages/backtest/config/params.yaml (portafolio.anti_usd_largos); activos.cluster guarda un solo nombre"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §6.2 da a activos un solo `cluster text`, pero RN-04 define anti_usd por dirección; el trigger limite_posiciones() no puede salir de esa columna.",
+      "firma": "spec/cluster-anti-usd-sin-columna",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 416, "extracto": "1 por clúster en la misma dirección. Clústeres: risk_on = {S&P, Nasdaq, BTC}, anti_usd = {EUR/USD largo, oro largo, largos risk-on}" },
+        { "ruta": "supabase/migrations/0002_backtest.sql", "linea": 30, "extracto": "cluster text," },
+        { "ruta": "packages/backtest/config/params.yaml", "linea": 43, "extracto": "anti_usd_largos: [eurusd, xauusd, spx, ndx, btcusdt]" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-04", "RF-25", "RF-20"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §6.3 no tiene columna para el motivo de una señal ignorada; la spec de RF-25 supone senales.motivo_rechazo.",
+      "firma": "spec/motivo-ignorada-sin-columna",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 706, "extracto": "senales … motivo_rechazo … (sin campo para el motivo de ignorada)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 364, "extracto": "ignorada exige motivo" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "RF-20"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§6.4 dice que vencer_senales() corre «solo en velas de mercado abierto por activo» sin decir cómo; activos.horario_mercado no tiene formato fijado.",
+      "firma": "spec/vencer-senales-mercado-abierto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 726, "extracto": "vencer_senales() | pg_cron */15 * * * * | Solo en velas de mercado abierto por activo" },
+        { "ruta": "supabase/migrations/0002_backtest.sql", "linea": 32, "extracto": "horario_mercado jsonb," }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "RF-23", "RN-37"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, varias RF de un bloque crean migraciones en paralelo: la numeración NNNN de §4 depende de la spec hermana y conviene fijarla en la recepción.",
+      "firma": "factory/tanda-numeracion-migraciones",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/00-recepcion.md", "linea": 68, "extracto": "supabase/migrations/00NN_radar_*.sql (esquema, RPC, triggers, Realtime) | a crear" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "factory",
+      "fuga": false
+    }
+  ]
+}

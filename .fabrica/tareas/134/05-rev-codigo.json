@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/ci/backtest-fixtures.yml",
+      "linea": 80,
+      "detalle": "Sigue de la vuelta 1 (no entró en los pendientes): con «Re-run jobs» el `GITHUB_RUN_ID` se repite, así que si el primer intento alcanzó a empujar la rama y falló después (por ejemplo en `gh pr create` sin el ajuste de Actions activado), el nuevo push a la misma rama se rechaza por no ser fast-forward.",
+      "sugerencia": "Anotar en la cabecera del YAML que ante un fallo se relanza con «Run workflow» (corrida nueva), no con «Re-run jobs»."
+    }
+  ]
+}

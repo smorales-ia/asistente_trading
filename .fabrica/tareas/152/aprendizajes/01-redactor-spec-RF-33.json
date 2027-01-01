@@ -1,0 +1,104 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T22:30:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-33, §4.3–§4.7, §6.x, §8.3", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3, §4.5, §4.6, §4.7, §8.3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-33.md", "seccion": "S5, S6, S7, P1–P4", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-26.md", "seccion": "§3, S3, S5, C6–C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-24.md", "seccion": "§3 NO, S3, C7, C9", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-32.md", "seccion": "§3 NO, §6", "util": "si" },
+      { "ruta": "apps/dashboard/lib/radar/posiciones.ts", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/tabla-posiciones.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/formulario-cierre.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/app/radar/posiciones/acciones.ts", "util": "si" },
+      { "ruta": "apps/dashboard/app/radar/posiciones/page.test.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/formulario-cierre.test.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/app/radar/posiciones/acciones.test.ts", "util": "si" },
+      { "ruta": "apps/dashboard/lib/radar/posiciones.test.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0020_radar_riesgo_abierto.sql", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "tabla de patrones", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Textos literales de «Mover stop» (rótulo, ayuda, éxito, rechazo en contra) y dónde va la palabra «estimada»",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §4.6 RF-33 P1 y P2", "§8.3 fila Posiciones"],
+        "respuesta_hallada_en": ""
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§4.6 RF-33 P1 y P2 piden el botón «Mover stop» (solo a favor, en contra se rechaza) y la financiación «con la palabra estimada», pero no traen los textos: la spec supone la ayuda, «Movimos el stop.», el aviso en contra, «Nuevo stop» y el encabezado «Financiación estimada (R)».",
+      "firma": "spec/textos-mover-stop-y-financiacion-estimada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-33", "RF-26"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 598, "extracto": "RF-33 · P1: «Mover stop» se construye: la RPC `mover_stop()` va en RF-26 y el botón en RF-33." },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 601, "extracto": "RF-33 · P2: la pantalla muestra la financiación estimada que guarda el guardián (RF-24 P3), con la palabra" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-24 guarda la propuesta de trailing con regla = 'be' (§6.3 no trae 'trail'), y §4.6 RF-33 P4 fija para 'be' el texto «Mover el stop a breakeven (BE)»: con trailing, la pantalla Posiciones diría breakeven aunque el guardián proponga un trailing.",
+      "firma": "spec/texto-regla-trailing-en-posiciones",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-33", "RF-24", "RN-32"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 603, "extracto": "«BE según la variante aprobada» pasa a «Mover el stop a breakeven (BE)»" },
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-24.md", "linea": 307, "extracto": "**S3** · Trailing con `regla = 'be'`." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Dos specs del mismo bloque 3 de la tanda reservan el mismo número de migración (RF-24 y RF-29, ambas 0025), y RF-28 supone 0029. En la fase «solo specs» cada redactor elige el número sin ver a los demás.",
+      "sintoma": "Números de migración repetidos entre specs hermanas de una tanda.",
+      "causa_raiz": "Las specs de una tanda se redactan por separado; cada una supone el siguiente número libre sin coordinarse.",
+      "solucion": "Esta spec (RF-33) evita crear una migración: lee evaluaciones_guardian, que §8.3 ya nombra como dato de la pantalla. Las otras ya traen un supuesto «el constructor usa el siguiente libre».",
+      "prevencion": "Redactor en tanda: antes de fijar un número de migración, Grep «supabase/migrations/00» en las 01-spec-*.md de la tarea y toma el siguiente después del mayor ya reservado; o que la spec INT-1 fije la numeración.",
+      "firma": "factory/tanda-numeros-de-migracion-repetidos",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-24.md", "linea": 133, "extracto": "`supabase/migrations/0025_radar_guardian_ajustes.sql` | crear" },
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "linea": 131, "extracto": "`supabase/migrations/0025_radar_notificaciones_ajustes.sql` | crear" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep \"supabase/migrations/00[0-9]{2}_\" en .fabrica/tareas/152/01-spec-*.md y buscar números repetidos con «crear»",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene Edit: un ajuste de dos líneas obliga a reescribir la spec entera con Write. Un Write de prueba fuera del repo (/tmp) no deja basura en la tarea.",
+      "firma": "factory/redactor-sin-edit-ni-borrado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-33.md", "extracto": "reescrita completa para corregir C7 y C14" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

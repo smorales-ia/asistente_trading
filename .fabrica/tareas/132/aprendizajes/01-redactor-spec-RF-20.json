@@ -1,0 +1,94 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-24T23:59:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda y §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-20, §4.3, §6.1–§6.4", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§4 (337–402) y §6 (671–731)", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "Cómo llega una migración y pgTAP en el CI", "util": "si" },
+      { "ruta": "supabase/migrations/0001_base.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0006_combinaciones.sql", "util": "si" },
+      { "ruta": "supabase/tests/0006_combinaciones.test.sql", "util": "si" },
+      { "ruta": "supabase/tests/0007_datos_mercado.test.sql", "seccion": "sesión con request.jwt.claims", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué tabla guarda las violaciones que registra mover_stop() cuando el stop se mueve en contra?",
+        "donde_busco": ["docs/brain/spec-mapa.md", "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md §6.3 y §6.4"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec nombra la tabla violaciones (mover_stop en contra) pero §6.3 no la define y ninguna RF la crea.",
+      "firma": "spec/tabla-violaciones-sin-definir",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 724, "extracto": "mover_stop(posicion_id, nuevo_stop) | → posiciones | Solo a favor; en contra → violaciones" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 707, "extracto": "el stop solo baja (largo) o sube (corto) con mover_stop(): en contra registra violación" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-20 lista 11 tablas y omite notas_journal, que §6.3 sí define; la spec la incluye como supuesto.",
+      "firma": "spec/rf-20-omite-notas-journal",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 359, "extracto": "Esquema del radar (§6.3): eventos_webhook, senales, … alertas_tv, prompts" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 712, "extracto": "notas_journal | posicion_id o senal_id, texto, creado_en" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "parametros debe ser una por mes salvo emergencia, pero §6.3 no tiene columna para marcar la fila de emergencia.",
+      "firma": "spec/parametros-sin-columna-emergencia",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 701, "extracto": "version serial, contenido jsonb, motivo, vigente bool, creado_en, creado_por | … una por mes salvo emergencia con motivo (RN-43)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20", "RF-36", "RN-43"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_contradictoria",
+      "resumen": "El «Listo cuando» de RF-20 deja escribir al service role; §6.3 y la skill de datos prohíben UPDATE directo a senales: gana la skill.",
+      "firma": "spec/service-role-update-senales",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 359, "extracto": "nadie escribe salvo por RPC o service role" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 706, "extracto": "UPDATE directo prohibido; estados por RPC y por el cron vencer_senales()" },
+        { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "extracto": "Nunca UPDATE directo a senales, posiciones, parametros, prompts ni combinaciones: estados por RPC" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pgTAP: set local role service_role; update public.senales … → 42501",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20", "RF-27"]
+    }
+  ]
+}

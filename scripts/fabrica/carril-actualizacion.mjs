@@ -7,6 +7,8 @@
 // puede traer lo que la versión publica: archivos del manifiesto de head con la huella que ese manifiesto les da, más
 // `.fabrica/VERSION`, el manifiesto y `.fabrica/brain/respuestas.json`. De un parcial (`.claude/settings.json`) solo
 // pueden cambiar sus claves de la fábrica, con su huella; lo demás es del proyecto. Borrar o renombrar no entra solo.
+// De `CLAUDE.md` (DF-112) solo puede cambiar la sección de la metodología de la fábrica, entre sus marcas, tal como la deja
+// `instalar.mjs` (sin `CLAUDE.md` en la base, el título del proyecto y la sección); lo demás del archivo es del proyecto.
 // Mismo contrato que carril-registro.mjs. Salida JSON en stdout:
 //   { ok, motivos: [{ archivo, regla }], archivos }
 // ok = true solo si TODO archivo del diff cabe en lo publicado. Si no puede leer algo, ok = false (falla cerrado).
@@ -19,6 +21,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { configFactory } from './config.mjs'
+import { CLAUDE_MD, conSeccion, CUERPO_METODOLOGIA, MARCAS_CLAUDE, METODOLOGIA } from './instalar.mjs'
 import { ARCHIVO as MANIFIESTO, ARCHIVO_VERSION as VERSION, canonico, erroresDeManifiesto, huella, huellaParcial, RE_VERSION } from './manifiesto.mjs'
 import { cambiosDesdeGit, elegirGit } from './riesgo.mjs'
 import { esSemilla, REGISTRO } from './sembrar-registro.mjs'
@@ -29,6 +32,10 @@ export const SIEMPRE = Object.freeze([VERSION, MANIFIESTO, RESPUESTAS])
 
 const normalizar = (ruta) => String(ruta || '').replace(/\\/g, '/').replace(/^\.\//, '')
 const sinBom = (t) => String(t).replace(/^﻿/, '')
+
+function nombreProyecto() {
+  try { return configFactory().proyecto.nombre } catch { return null }
+}
 
 function responsable() {
   try { return configFactory().proyecto.responsable } catch { return 'el responsable' }
@@ -117,6 +124,20 @@ export function evaluarActualizacion(cambios, { textos } = {}) {
       }
       if (canonico(sinClaves(despues, claves)) !== canonico(sinClaves(antes, claves)))
         no(ruta, `cambia claves que son del proyecto (fuera de ${claves.join(', ')}, las de la fábrica en el manifiesto ${manifiesto.version})`)
+      continue
+    }
+    // 4b. CLAUDE.md (DF-112): la actualización solo pone o renueva la sección de la metodología, entre sus marcas, tal
+    // como la deja instalar.mjs; lo demás del archivo es del proyecto y no cambia.
+    if (ruta === CLAUDE_MD) {
+      if (!Object.hasOwn(manifiesto.archivos, METODOLOGIA)) { no(ruta, `no es un archivo del manifiesto ${manifiesto.version} y esa versión no trae ${METODOLOGIA}`); continue }
+      const t = leer(ruta)
+      if (!t || t.despues == null) { no(ruta, 'no pude leer CLAUDE.md en head: no se puede comprobar que solo cambia la sección de la metodología'); continue }
+      const nombre = t.antes == null ? nombreProyecto() : null
+      if (t.antes == null && !nombre) { no(ruta, 'CLAUDE.md nuevo y la config no da el nombre del proyecto: no se puede comprobar su título'); continue }
+      const base = t.antes == null ? `# CLAUDE.md — ${nombre}\n` : t.antes
+      const esperado = conSeccion(base, 'metodologia', CUERPO_METODOLOGIA, { comentario: () => MARCAS_CLAUDE })
+      const lf = (s) => String(s).replace(/\r\n/g, '\n')
+      if (lf(t.despues) !== lf(esperado)) no(ruta, 'cambia más que la sección de la metodología de la fábrica (entre sus marcas): lo demás de CLAUDE.md es del proyecto')
       continue
     }
     // 4. Cualquier otro archivo: del manifiesto y con su huella.

@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T03:10:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/estado.json", "seccion": "historial y tanda.bloques[5]", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Vuelta 2 · verificación · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-ui.json", "util": "si" },
+      { "ruta": "apps/dashboard/app/radar/posiciones/page.test.tsx", "seccion": "filas A, B, C con broker (298b5fb)", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/formulario-mover-stop.tsx", "seccion": "Regla D", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Los dos pendientes [probador-rojo] de la vuelta 1 se cerraron sin tocar código y el gate probó el commit con los tests corregidos; el bloque sale listo en la vuelta 2",
+      "sintoma": "Vuelta 1: gate rojo por un test viejo sin broker y un grep de C15 que imprimía la afirmación negativa",
+      "causa_raiz": "Tests de la etapa 2 que contradecían la Spec del mismo bloque, no un defecto del código",
+      "solucion": "Prefijo [probador-rojo] en los pendientes: el director relanzó la etapa 2 solo para esos tests (298b5fb); el gate (sha 2060545) quedó verde con 179/179 y los cuatro revisores aprobaron con solo bajas",
+      "prevencion": "Cuando el constructor reporta un test que contradice la Spec y el código ya la cumple, el pendiente va al probador-rojo, no al constructor",
+      "firma": "factory/pendiente-probador-rojo-cierra-sin-codigo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/04-gate.json", "linea": 3, "extracto": "\"sha\": \"20605452764f3784ed0e4c54e8788f551f28a766\"" },
+        { "ruta": "apps/dashboard/app/radar/posiciones/page.test.tsx", "linea": 38, "extracto": "instrumento_vivo: 'XAUUSD', broker: 'OANDA'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

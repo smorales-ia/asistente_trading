@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T01:30:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/estado.json", "seccion": "historial y tanda.bloques[3]", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "§3 SÍ/NO · C17 · C19 · C22", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "seccion": "líneas 170-200 (cálculo) y 364-385 (prompt)", "util": "si" },
+      { "ruta": "supabase/tests/0027_radar_metricas_mensuales.test.sql", "seccion": "C17", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§7.8", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El prompt del informe ordena copiar las cifras «tal cual» y la vista entrega numeric sin redondear: la narrativa puede citar 66,6666666666667 % encima de la línea determinista que dice 66,7 %",
+      "sintoma": "rev-ux media en 0027:375; el revisor de código y la spec no lo vieron porque C17 solo fija una frase del system y C19 obliga a mandar las filas sin tocar",
+      "causa_raiz": "La spec fija los decimales de motivo_pausa y de la plantilla, pero no dice con qué precisión llegan las métricas a Claude ni cómo debe citarlas; el constructor redactó «copiadas tal cual» sin mirar el tipo de las columnas",
+      "solucion": "otra_vuelta: el system del prompt fija los decimales por métrica (los mismos de motivo_pausa y plantillaInforme) y se recalcula el hash con canonicalHash",
+      "prevencion": "Cuando una spec manda a Claude métricas calculadas en SQL (numeric), dice en el criterio del prompt la precisión con que se citan, o la vista las redondea; el probador agrega una aserción sobre esa frase del system",
+      "firma": "spec/prompt-cifras-sin-precision",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "linea": 375, "extracto": "Reglas de las cifras: cita solo cifras que estén en el JSON, copiadas tal cual, con coma decimal." },
+        { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "linea": 179, "extracto": "case when m.operaciones > 0 then m.ganadoras * 100.0 / m.operaciones end as acierto_pct," }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

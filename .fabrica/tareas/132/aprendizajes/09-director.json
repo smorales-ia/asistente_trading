@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk7WdUof3GEdULZDSmk",
+  "fecha": "2026-12-25T11:20:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 45,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "deno check de un script suelto (comando de una spec) migró pnpm-workspace.yaml y modificó package.json; el auditor no pudo revertirlo y mezcla.mjs se negó hasta devolverlo a HEAD.",
+      "firma": "auditoria/deno-muta-package-json",
+      "alcance": "plataforma:deno",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/mezcla.mjs 132",
+          "extracto": "ERROR: el árbol tiene cambios sin commit (M package.json…): commitea antes de mezclar"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "estado.mjs pedido rechaza la fase integración de una tanda sin llave; el director arma el prompt a mano (vuelta K · modo tanda · fase integración).",
+      "firma": "tanda/pedido-fase-integracion",
+      "alcance": "factory",
+      "reglas_relacionadas": [
+        "DF-043"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/estado.mjs pedido 132",
+          "extracto": "RECHAZADO: «132» es una tanda: el pedido lleva el bloque y la RF"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

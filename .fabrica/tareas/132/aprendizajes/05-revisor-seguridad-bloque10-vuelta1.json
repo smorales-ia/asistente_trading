@@ -1,0 +1,109 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T10:40:00Z",
+  "paso": "revision-bloque-10-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda · §Escala de severidad · §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "INT-1 §3 SÍ/NO · §4 · C1–C16 · §6 Riesgo de seguridad · S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "Archivos · Desvíos (tercer cambio atr14, combinacion_ambigua) · Notas FA-128", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "seccion": "sha 36c84c5 · 10 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md · contexto.md · issue.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md · DF-004-ambientes-dev-qa-prd.md · DF-001-airtable-cerebro-make-transporte.md", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Mapa · §Variables · §Nube", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila supabase/** y fila apps/dashboard (capa de servidor: sin archivo propio en reglas/)", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev · plataformas (refs) · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.ts · supabase/functions/detectar/index.ts", "seccion": "enteros (el nuevo select de combinaciones y cómo index.ts lo traduce a PostgREST)", "util": "si" },
+      { "ruta": "supabase/functions/_integracion/flujo-senal.test.ts · apps/dashboard/app/radar/integracion.test.tsx · supabase/tests/integracion_radar.test.sql · scripts/producto/gate-paso.mjs · scripts/producto/gate-paso-n8n.check.mjs", "seccion": "enteros", "util": "si" },
+      { "ruta": ".github/workflows/supabase-test.yml", "seccion": "qué base usa el job pgtap (supabase start + db reset + test db, local)", "util": "si" },
+      { "ruta": "scripts/n8n/notificar.test.mjs", "seccion": "las URL que aparecen son aserciones sobre el objeto que arma armarPushover, no llamadas", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Está escrito que un pgTAP puede sembrar Vault y encolar pedidos de pg_net sin riesgo de llamada real (porque el worker de pg_net solo ve filas confirmadas y el archivo va en begin…rollback)?",
+        "donde_busco": [".claude/skills/plataforma-datos/SKILL.md §Nunca en tests", "docs/brain/supabase.md", "docs/brain/ambientes.md"],
+        "respuesta_hallada_en": "No está escrito; lo verifiqué en el propio test (líneas 10 y 439: begin/rollback; 33–36: valores inventados) y en el workflow supabase-test.yml:68–78 (base local con Docker, sin --linked ni --db-url)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un pgTAP que siembra Vault y dispara triggers con pg_net no manda nada si va en begin…rollback y corre solo en la base local: se verifica el archivo, el workflow y que los valores de Vault sean inventados.",
+      "sintoma": "integracion_radar.test.sql crea `supabase_url`, `service_role_key`, `n8n_notificar_url` y `n8n_webhook_secret` en Vault y sus pasos encolan pedidos a /functions/v1/detectar, /redactar y al webhook de n8n en net.http_request_queue.",
+      "causa_raiz": "El recorrido real por las RPC (C10) necesita los triggers de RF-22 y RF-29, que leen Vault y encolan en pg_net; sin rollback o contra una base remota, eso sería una llamada real desde un test (RT-08).",
+      "solucion": "Comprobé: begin (línea 10) … rollback (línea 439); valores de Vault inventados (`host.docker.internal`, `clave-de-prueba-no-real`, `secreto-hmac-de-prueba`); el job pgtap de supabase-test.yml levanta `pnpm supabase start`, `db reset` y `test db` en local, sin `--linked` ni `--db-url`. Veredicto aprobado.",
+      "prevencion": "Checklist del revisor de seguridad para un `supabase/tests/*.test.sql` nuevo: (1) primera sentencia `begin`, última `rollback`; (2) todo `vault.create_secret` con valor obviamente falso; (3) el workflow que lo corre no nombra `--linked`, `--db-url` ni un ref de proyecto.",
+      "firma": "tests/pgtap-vault-pgnet-rollback",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["ADR-004"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/tests/integracion_radar.test.sql", "linea": 10, "extracto": "begin;" },
+        { "ruta": "supabase/tests/integracion_radar.test.sql", "linea": 439, "extracto": "rollback;" },
+        { "comando": "grep -nE 'linked|db-url|DB_URL|supabase (test|start|db)' .github/workflows/supabase-test.yml", "extracto": "68: pnpm supabase start -x studio,… · 72: pnpm supabase db reset · 78: pnpm supabase test db" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Check: todo supabase/tests/*.test.sql empieza con `begin;` y termina con `rollback;`, y ningún `vault.create_secret` en supabase/tests/ trae un valor que empiece con `sb_secret_` o `eyJ`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Cuando un bloque resuelve una ambigüedad fallando en cerrado (combinacion_ambigua), revisar que la búsqueda vecina del mismo flujo no siga tomando «la primera» en silencio (activos por instrumento_vivo).",
+      "sintoma": "procesar.ts:179 lanza `combinacion_ambigua` con dos combinaciones activas, pero procesar.ts:166 resuelve el activo con `activos.find(a => a['instrumento_vivo'] === sym)` y `activos.instrumento_vivo` no tiene UNIQUE (0002_backtest.sql:22).",
+      "causa_raiz": "La spec INT-1 S2 pidió fallar en cerrado solo para la combinación (P1 b); la unicidad del símbolo se dio por supuesta y nadie la carga todavía (P1 a).",
+      "solucion": "Hallazgo baja en 05-rev-seguridad.json: `filter` + `activo_ambiguo`; a futuro un índice único parcial (INT-1 no agrega migraciones). Sin exposición hoy: ninguna fila de `activos` trae `instrumento_vivo`.",
+      "prevencion": "Al leer un `find(...)` sobre una columna que viene del mundo exterior (símbolo, correo, código) preguntarse si hay UNIQUE en la migración; si no, o se falla con más de uno o se pide el índice.",
+      "firma": "api/find-sin-unique-primera-fila",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-23", "D-13"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 166, "extracto": "const filaActivo = activos.find((a) => typeof sym === 'string' && a['instrumento_vivo'] === sym)" },
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 179, "extracto": "if (activas.length > 1) throw new Fallo('combinacion_ambigua')" },
+        { "comando": "grep -rnE 'instrumento_vivo' supabase/migrations/", "extracto": "0002_backtest.sql:22:  instrumento_vivo text,  (sin unique ni índice)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test en procesar.test.ts: dos activos con el mismo instrumento_vivo → jobs_runs cierra error con motivo `activo_ambiguo` y no hay insert en senales.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Si el bloque amplía lo que corre el gate (gate-paso suma `vitest --dir scripts/n8n`), el revisor de seguridad barre esa carpeta de pruebas por hosts reales y llamadas de red, aunque sus archivos no estén en el diff.",
+      "sintoma": "scripts/producto/gate-paso.mjs:93 agrega `pnpm exec vitest run --dir scripts/n8n` al paso test; `scripts/n8n/notificar.test.mjs:50` nombra `https://api.pushover.net/1/messages.json`.",
+      "causa_raiz": "Un cambio en el gate hace que código de otros bloques corra en el CI de cada PR; si alguna de esas pruebas tocara la red, el gate sería quien la dispara, y eso no se ve mirando solo los archivos del bloque.",
+      "solucion": "Grep de `https?://` en scripts/n8n/*.test.{mjs,ts}: la URL de Pushover es el campo `url` del objeto que devuelve `armarPushover` (función pura) comparado con `toEqual`; el resto son `host.docker.internal` y `localhost`. Sin red.",
+      "prevencion": "Cuando el diff toca `scripts/producto/gate-paso.mjs` o un script del gate, listar los comandos nuevos y hacer el barrido de hosts y `fetch(` sobre las carpetas que ahora corren.",
+      "firma": "factory/gate-ampliado-barrer-carpeta-nueva",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 93, "extracto": "if (paso === 'test' && hayPruebasN8n(raiz)) comandos.push(['pnpm', 'exec', 'vitest', 'run', '--dir', N8N])" },
+        { "comando": "rg -o 'https?://[a-zA-Z0-9.-]+' scripts/n8n --glob '*.test.{mjs,ts}'", "extracto": "notificar.test.mjs:44 host.docker.internal · :50 https://api.pushover.net · :56 host.docker.internal · :80 localhost · :128 localhost" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

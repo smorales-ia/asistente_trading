@@ -106,7 +106,7 @@ function validarSenal(s: Senal, id: string): void {
 export function simular(cfg: ConfigSimulacion): ResultadoSimulacion {
   const variante = cfg.varianteGestion ?? 'sin_be'
   validar(cfg, variante)
-  const escalera = crearEscalera(cfg.capitalInicial)
+  const escalera = crearEscalera(cfg.capitalInicial, cfg.alRevisar)
   const operaciones: Operacion[] = []
   const saltadas: Saltada[] = []
   const rechazadas: Rechazada[] = []

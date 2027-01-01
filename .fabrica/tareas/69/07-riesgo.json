@@ -1,0 +1,21 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: sin motivos — bajo — 4 archivos de packages/backtest/src/ (154 líneas de código, 444 de tests, 1115 de la fábrica); ninguna regla de riesgo.reglas_proyecto aplica",
+    "juicio: packages/backtest/src/datos/semilla.ts — alto — sube desde bajo: comando nuevo que lee SUPABASE_SECRET_KEY (service role) y escribe con x-upsert en Storage desde el PC de Sergio, fuera de los lugares donde la skill plataforma-datos permite esa clave (Edge Functions, n8n, GitHub Actions). La spec §6 reconoce el choque y lo resuelve con la autorización escrita de Sergio en el issue, pero la skill sigue sin la excepción (spec §7 P2 abierta) y, ante un choque, gana la skill: un cambio de manejo de secretos que la contradice no entra solo, lo mira Sergio",
+    "juicio: packages/backtest/src/datos/semilla.ts — alto — el proyecto donde escribe --subir lo decide solo la variable SUPABASE_URL del entorno (Doppler config dev, spec §6 «es operativo, no de código»); ni el gate ni un test pueden verificar que el destino sea iapro-dev y no otro proyecto (DF-004: un script mal apuntado escribe sin error). Hoy prd no existe (ADR-004), por eso es revisión y no bloqueo",
+    "juicio: packages/backtest/src/corrida/datos-mercado.ts — medio — cambia de dónde salen los datos de la corrida que decide la Puerta 1 (el bloque prueba corre una sola vez, RN-25): sin manifiesto en el bucket, la corrida toma los archivos y los sha256 de data/semilla.json subida desde el PC; las entradas de la semilla solo se validan por path (se castean con as EntradaManifiesto[], baja del revisor-codigo), así que verificar-datos compara contra el sha256 que trae la propia semilla; y tras la primera corrida el data/manifest.json que sube queda fijo (RF-18) y las siguientes no vuelven a descargar",
+    "juicio: sin subida por tests ni por gate — la lógica nueva la cubren C1–C15 (datos-mercado.test.ts, semilla.test.ts); el gate probó d767784 y desde ahí no cambió ningún archivo fuera de .fabrica/; 06-aprobacion.json sin descartes; no toca package.json, packages/backtest/config/**, .github/**, migraciones ni n8n"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 154,
+    "lineas_fabrica": 1115,
+    "lineas_tests": 444,
+    "archivos": 25,
+    "confirmacion": null
+  }
+}

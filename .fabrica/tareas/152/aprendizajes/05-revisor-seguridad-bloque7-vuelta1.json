@@ -1,0 +1,93 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T03:50:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Candado · FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "INT-1 §3-§6 (S2, S3, S4, S5)", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/152/estado.json", "seccion": "tanda.bloques[6].archivos", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Reglas", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Nunca en tests · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "seccion": "Secretos y errores · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Pantalla y servidor · revisor-seguridad", "util": "si" },
+      { "ruta": "supabase/functions/detectar/index.ts", "seccion": "manejar · compararSecreto", "util": "si" },
+      { "ruta": "supabase/functions/ingest/ingest.ts", "seccion": "compararSecreto", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/bloques/6/05-rev-seguridad.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Cada [functions.<f>] con verify_jwt = false en config.toml tiene en su función la comparación del Bearer en tiempo constante; la verificación propuesta en el bloque 6 se corrió sobre las seis y pasa",
+      "firma": "secretos/verify-jwt-false-con-compara-secreto",
+      "alcance": "plataforma:supabase",
+      "reglas_relacionadas": ["RF-23", "RF-27"],
+      "evidencia": [
+        { "comando": "for f in detectar guardian ingest ingest-pushover redactar semana; do grep -lE 'compararSecreto|timingSafeEqual' supabase/functions/$f/*.ts | grep -v '\\.test\\.'; done", "extracto": "detectar/index.ts · guardian/guardian.ts · ingest/ingest.ts · ingest-pushover/confirmar.ts · redactar/redactar.ts · semana/semana.ts (uno por función)" },
+        { "ruta": "supabase/functions/detectar/index.ts", "linea": 91, "extracto": "if (!(await compararSecreto(bearer, CLAVE))) return responder(401)" },
+        { "ruta": "supabase/functions/ingest/ingest.ts", "linea": 66, "extracto": "let diferencia = ra.length ^ rb.length; for (…) diferencia |= (ra[i] ?? 0) ^ (rb[i] ?? 0)" },
+        { "ruta": "supabase/config.toml", "linea": 413, "extracto": "[functions.detectar]\nverify_jwt = false" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada `[functions.<f>]` con `verify_jwt = false` en supabase/config.toml: `grep -lE 'compararSecreto|timingSafeEqual' supabase/functions/<f>/*.ts | grep -v .test.` imprime al menos un archivo; el test «INT-1 T3 · C14» de flujo-ajustes.test.ts ya exige una sección por Edge Function",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un pgTAP de integración puede crear secretos en Vault y encolar pedidos en pg_net sin salir a la red si todo va dentro de begin … rollback y los valores son inventados",
+      "firma": "tests/pgtap-vault-pgnet-en-rollback",
+      "alcance": "plataforma:supabase",
+      "reglas_relacionadas": ["RF-29", "RF-27"],
+      "evidencia": [
+        { "ruta": "supabase/tests/integracion_radar_ajustes.test.sql", "linea": 42, "extracto": "perform vault.create_secret('http://host.docker.internal:54321', 'supabase_url') … ('clave-de-prueba-no-real', 'service_role_key') … ('secreto-hmac-de-prueba', 'n8n_webhook_secret')" },
+        { "ruta": "supabase/tests/integracion_radar_ajustes.test.sql", "linea": 453, "extracto": "rollback;" },
+        { "comando": "git diff origin/dev...HEAD -- ':(exclude).fabrica' | grep -E '^\\+' | grep -nE 'vhqszrayahmkgaeofhvr|dhlwmeqvybuzncdsmpxd|[a-z]{20}\\.supabase\\.co|iapro-qa'", "extracto": "(sin salida: ningún ref ni host de proyecto fijo en toda la tanda)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c '^rollback;' supabase/tests/integracion_*.test.sql = 1 por archivo · grep -E 'create_secret\\(' en supabase/tests/ solo con valores que contengan 'prueba' o hosts 'host.docker.internal'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "En el bloque de integración de una tanda, el revisor de seguridad barre además las líneas agregadas de toda la tanda (origin/dev...HEAD): es la última revisión antes del riesgo y la auditoría",
+      "sintoma": "El diff propio del bloque 7 son 3 tests y 6 líneas de config.toml; CE2 (sin secretos) y DF-004 (sin refs de producción) valen para el PR entero, que aquí ya suma 110 archivos.",
+      "causa_raiz": "La referencia §Tanda dice «se trabaja solo ese bloque» para construir; para secretos y refs fijos el PR entra junto y los bloques anteriores los revisaron revisores distintos.",
+      "solucion": "Dos barridos: el del bloque (6792912...HEAD) para hallazgos con archivo y línea, y uno de la tanda (origin/dev...HEAD, solo patrones de secretos, refs, hosts, .env y rutas de la fábrica) como red de seguridad. Ambos sin salida.",
+      "prevencion": "En el bloque INT-1 de una tanda, sumar el barrido de patrones sobre `git diff origin/<integración>...HEAD -- ':(exclude).fabrica'` y `git diff --name-only` filtrado por `^\\.[a-z]+/` y `.env`.",
+      "firma": "metodo/barrido-de-tanda-en-el-bloque-de-integracion",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -E '^\\.[a-z]+/|(^|/)\\.env' | grep -v '^\\.fabrica/tareas/'", "extracto": "(sin salida)" },
+        { "comando": "git diff origin/dev...HEAD -- ':(exclude).fabrica' | grep -E '^\\+' | grep -nEi 'sb_secret_|sb_publishable_[A-Za-z0-9]{10}|eyJ[A-Za-z0-9_-]{20,}|hooks\\.slack|AKIA[0-9A-Z]{16}|ghp_|sk-ant-'", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "88a4667fdb395e61d4bcf309ba93b251ff18dbc0",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: exit 0" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: exit 0, sin errores" },
+    { "nombre": "test", "ok": true, "resumen": "vitest: 8/8 archivos y 68/68 tests (radar-core); 8/8 archivos y 39/39 tests (app); exit 0" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1081 tests: 1054 pass, 0 fail, 27 skipped; exit 0" },
+    { "nombre": "deno:check", "ok": true, "resumen": "pnpm run deno:check: exit 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 38 avisos al resumen; exit 0" },
+    { "nombre": "spec:check", "ok": true, "resumen": "154 archivos revisados · 0 errores · 0 avisos; exit 0" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "pnpm run portabilidad:check: exit 0" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build: exit 0 (compilado en el entorno de prueba)" }
+  ],
+  "fecha": "2026-12-29T12:00:00Z"
+}

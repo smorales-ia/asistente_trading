@@ -1,0 +1,96 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T03:40:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "parcial" },
+      { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0014_radar_cerrar_posicion.sql", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se prueba el rojo de un pgTAP nuevo cuando el constructor escribe a la vez el test y la función?",
+        "donde_busco": ["docs/brain/supabase.md", ".fabrica/tareas/132/02-pruebas.md"],
+        "respuesta_hallada_en": "En la base de prueba de la sesión: se reemplaza la función por la de HEAD (git show HEAD:<migración> | psql) y se corre el pgTAP; luego se rehace la base con la versión nueva."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "En Postgres 'NaN'::numeric se ordena sobre todo número: una guarda `x <= 0` no lo frena. Para exigir un número finito: `x > 0 and x < 'Infinity'::numeric`.",
+      "sintoma": "decidir_senal abría una posición con entrada_real NaN y cerrar_posicion cerraba con r_real NaN.",
+      "causa_raiz": "Las guardas solo comparaban con 0 o con null; NaN > 0 es verdadero en numeric.",
+      "solucion": "Comparar contra 'Infinity'::numeric (NaN < Infinity es falso) y, para valores con signo, también contra '-Infinity'.",
+      "prevencion": "Toda RPC que reciba numeric del cliente prueba 'NaN' e 'Infinity' en su pgTAP de rechazos.",
+      "firma": "tests/postgres-numeric-nan",
+      "evidencia": [
+        { "ruta": "supabase/tests/0014_radar_cerrar_posicion.test.sql", "comando": "pgTAP con las funciones de la vuelta 1", "extracto": "not ok 33 - C11 · datos inválidos o posición cerrada se rechazan · precio NaN" },
+        { "ruta": "supabase/tests/0013_radar_decidir_senal.test.sql", "comando": "pgTAP con las funciones de la vuelta 1", "extracto": "not ok 25 - C6 · … ejecutada con precio NaN · not ok 26 - … precio Infinity" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep \"'Infinity'::numeric\" en cada RPC con parámetros numeric del cliente",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un límite de riesgo (1 por clúster, Spec §1.5 regla 5) falla cerrado: sin la configuración que lo define, se rechaza la operación en vez de dejarla pasar.",
+      "firma": "metodo/fallar-cerrado-limite",
+      "reglas_relacionadas": ["RN-04", "RF-25"],
+      "evidencia": [
+        { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "extracto": "if jsonb_typeof(v_contenido -> 'portafolio' -> 'clusters') is distinct from 'object' or ... then raise exception 'limite_posiciones: los parámetros vigentes no traen los clústeres'" },
+        { "comando": "pgTAP 0013 con solo clusters_de de la vuelta 1", "extracto": "not ok 55 - C12 · … parámetros vigentes sin portafolio se rechazan" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: todos los cambios de esta vuelta, incluido el plan() de los pgTAP, con Edit; la base de prueba se alimentó por tubería (git show | psql) sin crear archivos por la terminal.",
+      "firma": "comandos/editar-con-edit",
+      "evidencia": [
+        { "ruta": "supabase/tests/0013_radar_decidir_senal.test.sql", "extracto": "select plan(65); (cambiado con Edit)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "El Postgres de la sesión corre como el usuario postgres y no puede escribir en el scratchpad (carpeta 700 de root): su log va en /var/lib/postgresql.",
+      "sintoma": "pg_ctl start falló sin log («could not start server») con -l apuntando al scratchpad.",
+      "causa_raiz": "El directorio padre del scratchpad es 700 de root.",
+      "solucion": "pg_ctl ... -l /var/lib/postgresql/<nombre>.log",
+      "firma": "nube/postgres-log-scratchpad",
+      "evidencia": [
+        { "comando": "su postgres -c \"pg_ctl -D /var/lib/postgresql/radar-prueba ... -l /var/lib/postgresql/radar-server.log start -w\"", "extracto": "server started" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:postgres"
+    }
+  ]
+}

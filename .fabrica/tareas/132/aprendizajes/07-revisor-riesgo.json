@@ -1,0 +1,129 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T12:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Contrato de riesgo · §Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "§6 Riesgos y supuestos (INT-1)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/tanda.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/*/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/*/05-rev-*.json", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "tabla REGLAS", "util": "si" },
+      { "ruta": ".github/workflows/supabase-deploy.yml", "seccion": "db push · functions deploy", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "supabase/config.toml apaga verify_jwt en dos Edge Functions públicas y el script de riesgo no tiene regla para ese archivo",
+      "sintoma": "El diff agrega [functions.ingest] y [functions.ingest-pushover] con verify_jwt = false; el script no lista supabase/config.toml en sus motivos.",
+      "causa_raiz": "riesgo.reglas_proyecto cubre supabase/migrations/** y supabase/functions/ingest/**, pero no la configuración de Supabase, que decide qué funciones exigen JWT (autenticación).",
+      "solucion": "Juicio alto en 07-riesgo.json (la tanda ya era alta por el script, el nivel no cambió).",
+      "prevencion": "Sumar una regla alta del proyecto para supabase/config.toml.",
+      "firma": "factory/riesgo-supabase-config-toml",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "supabase/config.toml", "comando": "git diff origin/dev...HEAD -- supabase/config.toml", "extracto": "[functions.ingest]\nverify_jwt = false\n[functions.ingest-pushover]\nverify_jwt = false" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Agregar a riesgo.reglas_proyecto: { \"nivel\": \"alto\", \"patron\": \"supabase/config.toml\", \"motivo\": \"qué Edge Functions exigen JWT (verify_jwt), Auth y puertos: autenticación\" }. Más fino: alto si una línea agregada contiene verify_jwt = false.",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La regla app/**/route.* de riesgo.mjs está anclada a la raíz y no ve los Route Handlers de un monorepo (apps/dashboard/app/**)",
+      "sintoma": "apps/dashboard/app/radar/journal/contador.csv/route.ts no aparece en los motivos del script.",
+      "causa_raiz": "Los patrones 'app/api/**' y 'app/**/route.*' de la factory asumen una app Next.js en la raíz del repo.",
+      "solucion": "Juicio medio en 07-riesgo.json (solo lee bajo RLS y tiene test).",
+      "prevencion": "Que el patrón acepte un prefijo de carpeta.",
+      "firma": "factory/riesgo-route-handler-monorepo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "scripts/fabrica/riesgo.mjs", "linea": 140, "extracto": "['medio', 'app/**/route.*', 'Route Handler fuera de app/api (extra)', { excepto: ES_TEST }]" },
+        { "ruta": "apps/dashboard/app/radar/journal/contador.csv/route.ts", "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "sin motivo para apps/dashboard/app/radar/journal/contador.csv/route.ts" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Cambiar los patrones a '**/app/api/**' y '**/app/**/route.*' (con la misma excepción de tests) y sumar a riesgo.check.mjs un caso con apps/dashboard/app/x/route.ts → medio.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "scripts/n8n/derivar-prd.mjs es al menos medio según la skill plataforma-automatizacion, pero el script no tiene regla para scripts/n8n/**",
+      "sintoma": "derivar-prd.mjs (genera los JSON de n8n-prd) no aparece en los motivos del script.",
+      "causa_raiz": "riesgo.reglas_proyecto no traduce la línea «scripts/n8n/aplicar.mjs y derivar-prd.mjs al menos medio» de la skill.",
+      "solucion": "Juicio medio en 07-riesgo.json.",
+      "prevencion": "Llevar la regla de la skill a la config.",
+      "firma": "proyecto/riesgo-derivar-prd",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "scripts/n8n/derivar-prd.mjs", "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "sin motivo para scripts/n8n/derivar-prd.mjs" },
+        { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "extracto": "scripts/n8n/aplicar.mjs y derivar-prd.mjs al menos medio (los corre el workflow contra prd)" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Agregar a riesgo.reglas_proyecto: { \"nivel\": \"medio\", \"patron\": \"scripts/n8n/{aplicar,derivar-prd}.mjs\", \"motivo\": \"lo corre el workflow contra n8n-prd\", \"excepto_tests\": true }.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "scripts/producto/gate-paso.mjs decide qué corre el gate y el script lo deja bajo",
+      "sintoma": "El diff cambia qué comandos corren test y deno:check; un error ahí deja pasos en verde sin correr nada.",
+      "causa_raiz": "riesgo.mjs sube a alto tsconfig, eslint.config y vitest.config porque «pueden apagar el gate», pero no el script del producto que reparte los pasos del gate.",
+      "solucion": "Juicio medio en 07-riesgo.json (tiene gate-paso.check.mjs y gate-paso-n8n.check.mjs).",
+      "prevencion": "Regla del proyecto para el script que arma los pasos del gate.",
+      "firma": "proyecto/riesgo-gate-paso",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "scripts/producto/gate-paso.mjs", "comando": "git diff origin/dev...HEAD -- scripts/producto/gate-paso.mjs", "extracto": "test → además `pnpm exec vitest run --dir supabase/functions` … deno:check → … por cada Edge Function" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Agregar a riesgo.reglas_proyecto: { \"nivel\": \"medio\", \"patron\": \"scripts/producto/gate-paso.mjs\", \"motivo\": \"reparte los pasos del gate: un error los deja en verde sin correr\", \"excepto_tests\": true }.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-05",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Migraciones con pg_cron y pg_net que leen secretos de Vault: el gate solo las prueba en local y su efecto en iapro-dev aparece recién tras el db push",
+      "sintoma": "0013, 0015 a 0019 crean jobs (uno cada minuto) que llaman con pg_net a Edge Functions y a n8n con service_role_key y el secreto del webhook leídos de Vault.",
+      "causa_raiz": "Las migraciones ya son altas por ruta, pero el motivo genérico no dice que encienden tareas programadas con llamadas salientes, que es lo que Sergio debe mirar antes del merge.",
+      "solucion": "Juicio alto con motivo propio en 07-riesgo.json (nivel sin cambio).",
+      "prevencion": "Un motivo específico en el script cuando una línea agregada de una migración contiene cron.schedule o net.http_post.",
+      "firma": "plataforma-supabase/riesgo-cron-pg-net",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "supabase/migrations/0017_radar_notificaciones.sql", "comando": "grep -ohE \"cron\\.schedule\\('[a-z_0-9]+', '[^']+'\" supabase/migrations/00{12..22}_*.sql", "extracto": "cron.schedule('reintentar_notificaciones', '* * * * *'" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En riesgo.mjs, una regla de contenido para supabase/migrations/**: si una línea agregada contiene cron.schedule( o net.http_post( → motivo alto «enciende una tarea programada o una llamada saliente en la base (no lo prueba el gate)».",
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}

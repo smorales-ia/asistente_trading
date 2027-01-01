@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "CE1",
+      "hallazgo": "supabase/migrations/0028_radar_parametros_mes_chile.sql y supabase/tests/0028_radar_parametros_mes_chile.test.sql fuera de la tabla §4 (que nombra 0030)",
+      "razon": "RF-36 S1 manda usar el siguiente número libre si al construir es otro; la última en la rama era 0027 y `supabase-validar.mjs` exige numeración correlativa. No es del constructor: la tabla §4 de las specs (y 0026/0027 de los bloques 3 y 4) queda para el director o el bloque INT-1 y va a «Pendientes» del PR"
+    }
+  ]
+}

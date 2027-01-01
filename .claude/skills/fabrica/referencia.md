@@ -43,6 +43,7 @@ de dónde sale cada una, en `.fabrica/brain/README.md`. Estas valen para todo ag
 | FA-150 | si cambias un archivo de la fábrica, regeneras el manifiesto en el mismo PR |
 | FA-172 | el estado que se informa se consulta en ese mismo turno |
 | FA-111 | el informe de otro agente orienta: se contrasta con el disco antes de actuar |
+| FA-189 | el responsable no está frente a la pantalla: lo bloqueado no frena lo demás y las preguntas van juntas en el informe final, nunca de a una |
 
 ## Carpeta de una tarea: `.fabrica/tareas/<id>/` (`<id>` = número del issue)
 | Archivo | Lo escribe | Formato (plantilla en `.fabrica/plantillas/`) |
@@ -58,12 +59,14 @@ de dónde sale cada una, en `.fabrica/brain/README.md`. Estas valen para todo ag
 | `06-aprobacion.json` | `aprobador` | `{ "decision": "listo"\|"otra_vuelta"\|"bloqueado", "vuelta", "pendientes": [...], "descartes": [{ "origen", "hallazgo", "razon" }] }` |
 | `07-riesgo.json` | `revisor-riesgo` | `{ "nivel", "motivos", "auto_merge", "script" }` |
 | `08-auditoria.md` | `auditor-ciego` (de la carpeta solo lee `01-spec.md` y lo suyo, `08-*` y `aprendizajes/08-*`) | primera línea `VEREDICTO: PASA` o `VEREDICTO: FALLA` |
-| `aprendizajes/<NN>-<agente>[-vueltaK].json` | cada agente al terminar | schema `.fabrica/aprendizajes.schema.json` |
+| `aprendizajes/<NN>-<agente>[-vueltaK].json` | cada agente al terminar | schema `.fabrica/aprendizajes.schema.json`. La de un revisor prueba que corrió en esta vuelta («Vueltas», abajo): nombre y `agente` exactos |
 | `01-spec-<RF>.md` · tanda.md · `bloques/<k>/` | solo en una tanda (§Tanda): `redactor-spec` · el estado · el estado | spec de una RF · resumen de la tanda · informes 02–06 de un bloque cerrado |
 
 - **Vueltas:** K = número de la vuelta de construcción: 1 la primera, 2 y 3 las que pide el aprobador.
   No hay 4.ª: se bloquea. `06-aprobacion.json` lleva en `vuelta` la K que evaluó. Los informes 03–06 se
-  sobrescriben en cada vuelta (la historia queda en los commits); las capturas llevan `-vueltaK`.
+  sobrescriben en cada vuelta (la historia queda en los commits); las capturas llevan `-vueltaK`. Un `05-rev-<x>.json`
+  igual al de la vuelta anterior vale solo con su captura `05-revisor-<x>[-bloque<k>]-vuelta<K>[-<sufijo>].json` nueva y sin
+  commitear (DF-020): el revisor la escribe siempre, también sin hallazgos.
 - **Declarar un bloqueo** en un informe `.md`: una línea que empieza con `BLOQUEADO: <causa>` (o
   `Estado: BLOQUEADO — <causa>`), en mayúsculas. El estado lo detecta y no deja avanzar.
 - Ninguno de estos archivos contiene secretos ni datos personales reales.

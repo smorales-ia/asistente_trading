@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "scripts/n8n/workflows.test.mjs",
+      "linea": 79,
+      "detalle": "El caso nuevo (C18 de rd-plantillas) cierra la media de la vuelta 1: comparado aquí con transpileModule, la copia de pruebas/ y la de prd/ son iguales a plantillas.ts. Pero el paso `test` del gate todavía no corre scripts/n8n, así que la guardia solo protege cuando alguien lo ejecuta a mano (RF-29 §6 lo deja declarado).",
+      "sugerencia": "Sin cambio en este bloque: ya está en 01-spec-INT-1.md §4 (gate-paso.mjs suma `vitest run --dir scripts/n8n`, C14). Que INT-1 no lo deje fuera."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/132/03-construccion.md",
+      "linea": 13,
+      "detalle": "Dice que el trigger de 0015 (`lanzar_detectar`) es del bloque 3, y en la línea 56 que el job `pgtap` habría fallado desde el bloque 3. 0015 es RF-22, del bloque 2 (ingesta y detección). El código y el comentario de 0012:228 están bien.",
+      "sugerencia": "Si el resumen del PR copia esa frase, escribir «bloque 2»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/guardian/deno.json",
+      "linea": 1,
+      "detalle": "Sigue fuera de §4 (descarte del aprobador en la vuelta 1). `supabase/functions/detectar/deno.lock` sigue sin seguimiento en la carpeta de trabajo.",
+      "sugerencia": "No commitear detectar/deno.lock. En INT-1, sumar guardian/deno.json a §4 y `\"lock\": false` a detectar/deno.json."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "n8n/workflows/pruebas/RD-watchdog.json",
+      "linea": 16,
+      "detalle": "`45 19 * * 1-5` cae dentro de `*/15 19-21 * * 1-5`: a las 19:45 salen dos ejecuciones y, con un problema, dos 🔴 iguales. Las dos expresiones las piden Spec §9.2 y RF-31 C21.",
+      "sugerencia": "Sin cambio en este bloque. Anotarlo en Pendientes del PR para que Sergio decida."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "scripts/n8n/semana.mjs",
+      "linea": 114,
+      "detalle": "`alertas_por_expirar` guarda solo `alert_name` (RF-31 C10), así que el email semanal real no muestra «vence el <día>», que RF-29 C16 sí muestra.",
+      "sugerencia": "Sin cambio en este bloque (C10 está en el candado). En INT-1, encolar {alert_name, vence_el}, que plantillaSemana ya acepta."
+    }
+  ]
+}

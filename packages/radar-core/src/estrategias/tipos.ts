@@ -1,4 +1,4 @@
-// Tipos de las estrategias E1, E2 y E3 (RF-09 · Spec §5.2). TypeScript puro, sin dependencias (RT-01).
+// Tipos de las estrategias E1 a E5 (RF-09 · Spec §5.2). TypeScript puro, sin dependencias (RT-01).
 // `Vela` y `Senal` son las de `motor/tipos.ts` (RF-05): una sola señal para backtest y radar (Spec §1.5 regla 2).
 import type { Senal, Vela } from '../motor/tipos.ts'
 
@@ -24,10 +24,21 @@ export interface SeriesE1 {
   atr: Serie
 }
 
-/** E2 (RN-21): EMA de tendencia (`e2.ema_tendencia`), EMA de extensión (`e2.ema_extension`) y ATR. */
-export interface SeriesE2 {
-  ema20: Serie
+/** E4 (RN-42): las dos EMA de tendencia y el ATR. Sin RSI ni Bollinger: E4 tiene tres condiciones, no seis. */
+export interface SeriesE4 {
+  ema50: Serie
   ema200: Serie
+  atr: Serie
+}
+
+/** E2 (RN-21): EMA de tendencia (`e2.ema_tendencia`) y ATR. Sin EMA de extensión desde v1.2.4. */
+export interface SeriesE2 {
+  ema200: Serie
+  atr: Serie
+}
+
+/** E5 (RN-43): solo el ATR. Una condición, ningún indicador de tendencia: el nuevo extremo anual ya es la tendencia. */
+export interface SeriesE5 {
   atr: Serie
 }
 
@@ -53,11 +64,18 @@ export interface ParamsEstrategias {
   }
   e2: {
     ema_tendencia: number
-    ema_extension: number
     ruptura_velas: Readonly<Record<Timeframe, number>>
     expansion_atr: number
-    extension_atr: number
     sesion_4h_utc: readonly string[]
+  }
+  e5: {
+    ventana_velas: Readonly<Record<Timeframe, number>>
+  }
+  e4: {
+    ema: readonly number[]
+    pausa_min_velas: number
+    pausa_max_velas: number
+    pausa_rango_atr: number
   }
   e3: {
     ema: readonly number[]

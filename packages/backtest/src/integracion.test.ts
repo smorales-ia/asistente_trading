@@ -177,6 +177,8 @@ describe('INT-1 · integración de la CLI del backtest', () => {
     for (let i = 1; i <= 6; i++) caso.push(fila('spx', '1d', 'robustez', `r${i}`, 1.3))
     caso.push(fila('dax', '1d', 'no_visto', 'be_1r', 1.2))
     caso.push(fila('spx', '1d', 'prueba', 'be_1r', 1.3, 'aprobada', { variante_gestion: 'be_1r', veto_macro: true }))
+    // RN-29 (v1.2.7): la que juzga el fuera de muestra es la agrupada por estrategia
+    caso.push(fila(null, null, 'prueba', 'be_1r', 1.3, 'aprobada', { variante_gestion: 'be_1r', veto_macro: true }))
 
     // base mínima: guarda lo que recibe `decidir_combinacion` y lo devuelve como fila de `combinaciones`
     const guardadas: Record<string, unknown>[] = []

@@ -20,7 +20,7 @@ Sergio; la config `qa` de Doppler y el environment `qa` de GitHub también sobra
 
 ```
 SUPABASE_URL · SUPABASE_PROJECT_REF · SUPABASE_PUBLISHABLE_KEY · SUPABASE_DB_PASSWORD
-SUPABASE_ACCESS_TOKEN (solo en dev: token «fabrica-iapro-dev-qa») · SUPABASE_SECRET_KEY (vacía hasta que exista la app)
+SUPABASE_ACCESS_TOKEN (solo en dev: token «fabrica-iapro-dev-2») · SUPABASE_SECRET_KEY (vacía hasta que exista la app)
 ```
 
 | Variable | dev | prd | Qué es | Largo esperado |
@@ -29,11 +29,17 @@ SUPABASE_ACCESS_TOKEN (solo en dev: token «fabrica-iapro-dev-qa») · SUPABASE_
 | `SUPABASE_PROJECT_REF` | sí | — | el ref del proyecto (no es secreto) | 20 |
 | `SUPABASE_PUBLISHABLE_KEY` | sí | — | clave pública para la UI bajo RLS (`sb_publishable_…`) | 46 |
 | `SUPABASE_DB_PASSWORD` | sí | — | contraseña de la base (la usa `supabase db push`) | 43 |
-| `SUPABASE_ACCESS_TOKEN` | sí | — | token personal con alcance **solo** `iapro-dev` (y `iapro-qa`, que ya no se usa): lectura salvo Database y Migrations (lectura/escritura); vence el **1-nov-2027**; «Never used» hasta la primera corrida de la CLI | — |
+| `SUPABASE_ACCESS_TOKEN` | sí | — | token **`fabrica-iapro-dev-2`** (29-dic-2026), alcance **solo** `iapro-dev`: lectura/escritura en **Database** (22 endpoints), **Migrations** (6) y **Edge Functions** (10), lectura en el resto; **no vence**. Los permisos de un token no se pueden editar después de crearlo: para cambiarlos se genera otro y se borra el viejo | — |
 | `SUPABASE_SECRET_KEY` | vacía | — | service role (`sb_secret_…`); se llena cuando exista la app o una Edge Function que la use | — |
 
 Lo que llegue después (Tanda 1 y 2): `TV_SECRET`, `N8N_*`, `RESEND_API_KEY`, `PUSHOVER_*`, `ANTHROPIC_API_KEY`,
 `SENTRY_*`, `HEALTHCHECKS_PING_*` (Spec §12.2), siempre con el mismo nombre en las dos configs.
+
+**Secretos de las Edge Functions** (Supabase → `iapro-dev` → Edge Functions → Secrets; `SUPABASE_URL` y la service role
+las pone Supabase sola). Puestos el 29-dic-2026: `ANTHROPIC_API_KEY` (llave `radar-dev` de la consola, sin vencimiento) y
+`TV_SECRET` (48 caracteres al azar; es el campo `k` del JSON de TradingView: el mismo valor va en la alerta del Pine).
+Pendiente: `N8N_HMAC_SECRET`, que además debe quedar en Vault como `n8n_webhook_secret` y en la credencial
+`RD-firma-HMAC` de n8n (RF-29), junto con `n8n_notificar_url`.
 
 ## Segundo lugar: GitHub Environments (copias de Doppler)
 
@@ -67,17 +73,23 @@ branches and tags» con la rama indicada. **Nunca como secretos del repo** (los 
 
 ## Nube (claude.ai/code)
 
-- Ambiente de nube propio del repo (nombre sugerido **`radar`**; lo crea Sergio, [rutinas-fabrica](rutinas-fabrica.md)
-  §Ambiente de nube): red **Limitada** con `*.supabase.co`, `api.supabase.com`, `api.doppler.com`, `cli.doppler.com`,
-  `github.com`, `*.githubusercontent.com`, `deno.land`, `jsr.io`, `registry.npmjs.org`, `*.up.railway.app` (cuando
-  exista n8n). **Sin** Stooq, Dukascopy ni Binance (RT-12: las descargas van en Actions o en el PC).
-- Variable `DOPPLER_TOKEN` = token de servicio de Doppler (`nube-claude-code`, config `dev`, solo lectura; pendiente de
-  crear) y `BASH_DEFAULT_TIMEOUT_MS=600000`. El hook `.claude/hooks/doppler-env.mjs` baja `dev` a `.env.local` al
-  arrancar; `deps-nube.mjs` instala dependencias si faltan.
+- **Hoy la nube corre en el ambiente por defecto de la cuenta: no hay ambiente `radar` ni `DOPPLER_TOKEN`, y no hacen
+  falta.** Se decidió así el 26-nov-2026, para pedirle menos a Sergio, cuando él le dio acceso a este repo a la app de
+  Claude en GitHub ([visita-1](visita-1.md) §2 y 3 · [rutinas-fabrica](rutinas-fabrica.md) §Desvíos). Las tandas
+  trabajan con fixtures y las corridas reales con secretos van en GitHub Actions, con los secretos de los environments.
+  Sin el token, `.claude/hooks/doppler-env.mjs` solo avisa y sigue en verde; `deps-nube.mjs` instala dependencias si
+  faltan. **No es un pendiente de Sergio.**
+- El ambiente propio **`radar`** se crea recién cuando una tanda necesite secretos en la nube (Tanda 2), con la receta de
+  [rutinas-fabrica](rutinas-fabrica.md) §Ambiente de nube: red **Limitada** con `*.supabase.co`, `api.supabase.com`,
+  `api.doppler.com`, `cli.doppler.com`, `github.com`, `*.githubusercontent.com`, `deno.land`, `jsr.io`,
+  `registry.npmjs.org`, `*.up.railway.app` (cuando exista n8n), **sin** Stooq, Dukascopy ni Binance (RT-12: las descargas
+  van en Actions o en el PC); variables `BASH_DEFAULT_TIMEOUT_MS=600000` y `DOPPLER_TOKEN` = token de servicio de Doppler
+  (`nube-claude-code`, config `dev`, solo lectura), que genera y pega Sergio en ese momento.
 - Conectores de claude.ai **apagados** (alcanzarían producción); en la nube no se pregunta (`nube-sin-preguntas.mjs`).
 
-## Esta máquina (PC de Sergio) (verificado 2026-11-17 · local · entorno-maquina)
+## Esta máquina (PC de Sergio) (verificado 2026-12-21 · local · entorno-maquina)
 
 Windows 11 Pro; Git for Windows 2.56 en el PATH con la identidad `smorales-ia` y Git Credential Manager; `gh` autenticado
-como `smorales-ia`; Node 22.23; pnpm 9.15.9; sin Python ni Deno ni Docker (la base local de Supabase, `pnpm supabase
+como `smorales-ia` (`gh` 2.104); Node 22.23.5; pnpm 9.15.9; **con Python 3.14, pero solo como `python`** (`python3` no
+existe: lo intercepta el atajo de la Microsoft Store); sin Deno ni Docker (la base local de Supabase, `pnpm supabase
 start`, necesita Docker: se usa en la nube o se instala cuando haga falta pgTAP local). No se compila en el PC (FA-46).

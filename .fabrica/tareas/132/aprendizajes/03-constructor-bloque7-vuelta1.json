@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T07:45:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Para el constructor · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-37.md", "seccion": "C9 · P4", "util": "si" },
+      { "ruta": "supabase/functions/guardian/guardian.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0015_radar_lanzar_detectar.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0017_radar_notificaciones.sql", "util": "si" },
+      { "ruta": "supabase/tests/0015_radar_lanzar_detectar.test.sql", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: redactar reutiliza `compararSecreto` de ingest, la forma de `manejarPeticion` de guardian y `conObservabilidad`; el set de evaluación arma la entrada con `entradaRedactor` de radar-core en vez de duplicarla.",
+      "firma": "metodo/reutilizar-patron-edge-function",
+      "reglas_relacionadas": ["RF-27", "RF-37"],
+      "evidencia": [
+        { "ruta": "supabase/functions/redactar/redactar.ts", "extracto": "import { compararSecreto } from '../ingest/ingest.ts'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "`deno check` sin `--config` en este monorepo reescribe `package.json` (agrega `workspaces` migrado de pnpm-workspace.yaml) y falla con los `npm:` de `_shared/sentry.ts`. Siempre con `--config supabase/functions/<f>/deno.json`, como hace gate-paso, y revisar `git status` después.",
+      "firma": "comandos/deno-check-sin-config-reescribe-package-json",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "Deno además reescribe `package.json` (agrega `workspaces`)" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:deno"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Sin Docker en la nube, un Postgres 16 desechable con stubs mínimos (Vault como tabla, `net.http_post` que inserta en `net.http_request_queue`, roles, pgTAP de juguete) deja ejecutar el plpgsql de una migración y su pgTAP antes del CI; encontró un `or` con `jsonb_array_elements` que dependía del orden de evaluación.",
+      "firma": "pruebas/pgtap-con-stubs-sin-docker",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "supabase/migrations/0019_radar_redactar.sql", "extracto": "SQL no asegura el orden de un `or`" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Skill gana a la spec y se reporta: RF-37 C9 (prueba ya existente) exige Sentry en todo `index.ts`, aunque la spec de RF-27 lo deja en su NO; se envolvió `redactar` y se anotó como desvío.",
+      "firma": "metodo/skill-o-test-vigente-gana-a-spec",
+      "reglas_relacionadas": ["RF-37"],
+      "evidencia": [
+        { "ruta": "supabase/functions/redactar/index.ts", "extracto": "conObservabilidad(manejar, { funcion: 'redactar'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: código, SQL e informe con Write o Edit; el `package.json` que tocó Deno se revirtió con Edit; un permiso negado por el candado (chmod y borrar la carpeta del Postgres desechable) no se rodeó.",
+      "firma": "comandos/escribir-con-write",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "el candado no dejó borrar la carpeta y no lo forcé" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

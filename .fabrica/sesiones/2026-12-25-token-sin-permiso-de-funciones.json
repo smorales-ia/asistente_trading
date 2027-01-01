@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-12-25-token-sin-permiso-de-funciones",
+  "titulo": "El primer despliegue de la Tanda 2 aplicó las migraciones y no pudo publicar las Edge Functions",
+  "contexto": "Al fusionar la Tanda 2 a dev, `supabase-deploy` aplicó las migraciones 0012 a 0022 en iapro-dev y falló en el paso de las Edge Functions, que hasta ese día no existían.",
+  "agente": "sesion-nube",
+  "modelo": "no declarado",
+  "fecha": "2026-12-26T01:40:00Z",
+  "paso": "cierre",
+  "lecturas": {
+    "archivos": [
+      ".github/workflows/supabase-deploy.yml",
+      "docs/brain/supabase.md"
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "El token de Supabase del environment `dev` aplica migraciones pero no publica Edge Functions: `functions deploy` respondió 403 por el permiso `edge_functions_write`.",
+      "sintoma": "`supabase-deploy` en dev: «Aplicar las migraciones» en verde y «Desplegar Edge Functions» en rojo, con «Missing required permission(s): edge_functions_write». Las tareas de pg_cron ya creadas llaman a funciones que no están publicadas.",
+      "causa_raiz": "El token se creó cuando el repo solo tenía migraciones, con permisos acotados a la base; el paso de las funciones nunca había corrido de verdad porque la carpeta estaba vacía.",
+      "solucion": "La arregla Sergio (es un secreto): token nuevo con el permiso de escritura de Edge Functions, guardado en el gestor de secretos y en el environment `dev`, y «Re-run failed jobs».",
+      "prevencion": "`docs/brain/supabase.md` dice ahora qué permiso necesita el token. Antes de la primera tanda que agrega un tipo nuevo de despliegue (funciones, secretos, storage), revisar que el token del environment lo permita.",
+      "firma": "supabase/token-sin-permiso-de-edge-functions",
+      "alcance": "plataforma:supabase",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "log del job `desplegar` de supabase-deploy (run 51877329814)",
+          "extracto": "unexpected create function status 403: Missing required permission(s): edge_functions_write"
+        }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

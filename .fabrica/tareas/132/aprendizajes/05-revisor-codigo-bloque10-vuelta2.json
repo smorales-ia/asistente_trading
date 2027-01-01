@@ -1,0 +1,16 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T10:32:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

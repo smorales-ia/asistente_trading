@@ -1,0 +1,88 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T03:00:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/estado.json", "seccion": "historial y tanda.bloques[5]", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Desvíos · Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-32.md", "seccion": "§3 SÍ gráfico según broker · C7–C10", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-33.md", "seccion": "C5 (ajuste de C21) · C14", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-36.md", "seccion": "C15", "util": "si" },
+      { "ruta": "apps/dashboard/app/radar/posiciones/page.test.tsx", "seccion": "fila(), A, B, C y C21", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/tabla-posiciones.tsx", "seccion": "diff del gráfico", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un test viejo de la Tanda 2 (C21 de Posiciones) que la spec de RF-33 ajusta en literales sigue con filas sin `broker`, y RF-32, del mismo bloque, manda no pintar el gráfico sin broker",
+      "sintoma": "gate rojo: page.test.tsx:118 espera 3 `tradingview-widget-container` y obtiene null; tabla-posiciones.test.tsx › RF-32 · C10 exige lo contrario con broker null",
+      "causa_raiz": "Dos specs del mismo bloque, escritas por separado en la fase specs, tocan el mismo test: RF-33 dice que C21 «pasa con estos dos cambios» (summaries y lista de archivos) sin ver que RF-32 vuelve obligatorio el broker en los datos de entrada de ese test",
+      "solucion": "otra_vuelta con pendiente [probador-rojo]: agregar broker a A, B y C en fila(), sin cambiar afirmaciones",
+      "prevencion": "Cuando un bloque junta varias RF y una vuelve obligatoria una columna para pintar algo, el probador busca los tests existentes que pintan eso (grep del marcador, p. ej. tradingview-widget-container) y actualiza sus datos de entrada; la spec compuesta lo lista en «Casos anteriores ajustados»",
+      "firma": "tanda/rf-hermana-vuelve-obligatorio-dato-en-test-viejo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "apps/dashboard/app/radar/posiciones/page.test.tsx", "linea": 118, "extracto": "expect(html.match(/class=\"[^\"]*tradingview-widget-container(?![-\\w_])/g)).toHaveLength(3)" },
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-32.md", "linea": 107, "extracto": "Sin `broker` o sin `instrumento_vivo`, la pantalla no pinta el gráfico." },
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-33.md", "linea": 213, "extracto": "El caso «C21 · un Cerré y un gráfico por fila; sin escrituras ni Radix» de la Tanda 2 pasa con estos dos cambios" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-rojo.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un criterio «el grep de este literal no imprime nada» choca con la afirmación negativa del probador, que contiene el mismo literal",
+      "sintoma": "RF-36 · C15 tercer grep imprime formulario-parametros.test.tsx:43 (`not.toContain('El borrador no es un JSON válido.')`)",
+      "causa_raiz": "El criterio no excluye los tests y el probador escribió la prueba negativa con el literal entero",
+      "solucion": "pendiente [probador-rojo] en la misma vuelta: partir el literal con join, como ya se hace con '@radix-ui'",
+      "prevencion": "Un criterio de grep «sin salida» sobre un texto excluye *.test.* o el probador parte el literal en sus afirmaciones negativas",
+      "firma": "spec/grep-sin-salida-choca-con-test-negativo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/formulario-parametros.test.tsx", "linea": 43, "extracto": "expect(dec(c)).not.toContain('El borrador no es un JSON válido.')" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "En una tanda, las specs fijan el número de cada migración en la fase specs; al construir en orden el número real cambia y CE1 falla por nombre",
+      "sintoma": "alcance.mjs verificar 152: CE1 FALLA con 0026, 0027 y 0028 (migración y pgTAP) fuera de las tablas §4, que nombran otros números",
+      "causa_raiz": "Las tablas §4 se escriben antes de construir; S1 permite «el siguiente número libre» y supabase-validar.mjs exige correlativas",
+      "solucion": "Descartado para el constructor con razón; queda para el director o INT-1 y los Pendientes del PR",
+      "prevencion": "En una tanda, la fila de §4 de una migración nueva usa un patrón (supabase/migrations/NNNN_<nombre>.sql) que alcance.mjs acepte, o el estado reescribe el número al componer la spec del bloque",
+      "firma": "factory/tanda-numero-migracion-fijo-en-fase-specs",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "scripts/fabrica/alcance.mjs", "linea": 1, "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 17 specs de la tanda): supabase/migrations/0026_radar_notificaciones_ajustes.sql, …0028_radar_parametros_mes_chile.sql" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "scripts/fabrica/alcance.mjs",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

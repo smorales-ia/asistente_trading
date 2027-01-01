@@ -1,0 +1,162 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T05:24:00Z",
+  "paso": "revision-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda · §Vueltas · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "entero (FA-131)", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-24 §3 SÍ/NO · §4 · C8-C19 · §6 Seguridad, S1, S2, S5, S9", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "Archivos · Desvíos (revoke a service_role en lanzar_guardian, timeout 30 s) · Notas (clave de Vault = clave del runtime)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "seccion": "sha ed8e7f9 · 10 pasos en verde · deno:check incluye guardian/index.ts", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/issue.md", "seccion": "cabecera: sin adjuntos, sin llave de tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/2/05-rev-seguridad.json", "seccion": "bajas del bloque 2 (verify_jwt de detectar, eq. sin literal)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Mapa · §Variables · §Reglas", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/guardian.ts", "seccion": "entero (103 líneas)", "util": "si" },
+      { "ruta": "supabase/functions/guardian/guardian.ts", "seccion": "entero (192 líneas): 105-109 catch sin texto, 161-164 catch por posición, 180-192 orden 405 → 500 → 401 → base", "util": "si" },
+      { "ruta": "supabase/functions/guardian/index.ts", "seccion": "entero (61 líneas): pedir() sin cuerpo de error, cabeceras con service role", "util": "si" },
+      { "ruta": "supabase/migrations/0016_radar_guardian.sql", "seccion": "entero (209 líneas): security definer + search_path '', Vault, revoke/grant, crons", "util": "si" },
+      { "ruta": "supabase/tests/0016_radar_guardian.test.sql", "seccion": "entero (269 líneas): begin/rollback, Vault y pg_net con valores inventados", "util": "si" },
+      { "ruta": "supabase/functions/ingest/ingest.ts", "seccion": "compararSecreto 64-69 (reutilizado por guardian.ts)", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "seccion": "RLS 205-229 · permisos de tabla 230-252 (service_role insert/update en evaluaciones_guardian, notificaciones, jobs_runs)", "util": "si" },
+      { "ruta": "supabase/migrations/0015_radar_lanzar_detectar.sql", "seccion": "patrón hermano de Vault + pg_net", "util": "si" },
+      { "ruta": "supabase/config.toml", "seccion": "[functions.*] 402-403", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "El agente pide leer «el archivo de docs/brain/reglas/ de la capa de servidor si el diff la toca»: ¿cuál es cuando la capa de servidor son Edge Functions, RPC y pg_cron?",
+        "donde_busco": ["docs/brain/reglas/", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "Sigue sin existir (misma falta que en los bloques 1 y 2). Lo suplí con la skill plataforma-datos §Qué mira cada agente, 0012 (RLS y permisos) y la lectura entera de las funciones."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La Edge Function guardian repite el patrón seguro de detectar sin copiar código: 500 con clave vacía, bearer en tiempo constante (compararSecreto importado de ingest.ts), 401 antes de tocar la base y 500 sin texto interno.",
+      "sintoma": "`guardian.ts:182` devuelve 500 si `opciones.clave === ''` (una clave vacía nunca calza con una cabecera vacía); `:183-184` quita `Bearer ` sin distinguir mayúsculas y llama `compararSecreto`; `correrGuardian` recién en `:186`. Los `catch` de `:105` y `:161` no copian el texto del error a `jobs_runs.detalle` (C11) ni a la respuesta (C13). `index.ts:20` lanza solo con el status de PostgREST.",
+      "causa_raiz": "La spec de RF-24 §6 Seguridad fijó «la clave viaja solo en la cabecera, igual que en RF-22» y C11-C13 lo midieron con un texto inventado; el constructor reutilizó `compararSecreto` en vez de escribir otra comparación.",
+      "prevencion": "Mantener la regla: toda Edge Function que reciba un pedido de la base (pg_net con bearer de Vault) valida el bearer en tiempo constante contra la clave del entorno después de comprobar que no está vacía y antes de leer el cuerpo o tocar la base; el revisor lee la función entera y confirma el orden 405/500 → 401 → base.",
+      "firma": "api/edge-function-bearer-service-role",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-24", "RF-23", "RF-22"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/guardian/guardian.ts", "linea": 182, "extracto": "if (opciones.clave === '') return json(500, { error: 'guardian_fallo' })" },
+        { "ruta": "supabase/functions/guardian/guardian.ts", "linea": 184, "extracto": "if (!(await compararSecreto(bearer, opciones.clave))) return json(401, { error: 'no_autorizado' })" },
+        { "ruta": "supabase/functions/guardian/guardian.ts", "linea": 7, "extracto": "import { compararSecreto } from '../ingest/ingest.ts'" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Por cada `supabase/functions/<f>/` que llame pg_net desde la base: `grep -n compararSecreto supabase/functions/<f>/*.ts` ≥ 2 (import y uso) y la línea del 401 con número menor que la primera llamada a `db.`/`req.text()`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "La migración 0016 cumple lo que mira seguridad en plataforma-datos: tres funciones security definer con search_path vacío, secretos solo desde Vault, ninguna URL ni ref, revoke a anon/authenticated y, en la que solo corre pg_cron, también a service_role.",
+      "sintoma": "`0016:36,97,156` `set search_path = ''`; `:170-173` lee `vault.decrypted_secrets`; `:82-83,147-148` revoke + grant solo a `service_role`; `:205` revoca además a `service_role` en `lanzar_guardian` (solo postgres por cron); `:190-194` el `exception when others` no copia el texto (podría traer la URL o la cabecera). `grep -cE 'https?://|vhqszrayahmkgaeofhvr|dhlwmeqvybuzncdsmpxd|supabase\\.co|host\\.docker\\.internal' supabase/migrations/0016_radar_guardian.sql` → 0 (C19).",
+      "causa_raiz": "La spec trajo C14 (prosecdef, proconfig, has_function_privilege) y C19 (grep de refs) como criterios medibles, y el constructor partió de 0015 como patrón.",
+      "prevencion": "Toda spec de una función SQL que llame pg_net trae un criterio pgTAP de `prosecdef` + `proconfig @> {search_path=\"\"}` + `has_function_privilege` negativo para anon/authenticated y un grep de refs/URLs sobre la migración; el revisor repite el grep en la sesión.",
+      "firma": "secretos/migracion-sin-refs-ni-urls-vault",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-24", "RF-22"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -nE 'https?://|vhqszrayahmkgaeofhvr|dhlwmeqvybuzncdsmpxd|supabase\\.co|host\\.docker\\.internal' supabase/migrations/0016_radar_guardian.sql", "extracto": "ninguno (código 1)" },
+        { "ruta": "supabase/migrations/0016_radar_guardian.sql", "linea": 205, "extracto": "revoke all on function public.lanzar_guardian(timestamptz) from public, anon, authenticated, service_role;" },
+        { "ruta": "supabase/migrations/0016_radar_guardian.sql", "linea": 156, "extracto": "set search_path = ''" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El grep de C19 sobre `supabase/migrations/*.sql` como paso del gate (hoy lo hace cada spec a mano).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un pgTAP que crea secretos en Vault y encola pedidos en pg_net dentro de begin/rollback no manda ninguna llamada real: el worker de pg_net solo ve filas confirmadas y el rollback borra la cola y los secretos.",
+      "sintoma": "`0016_radar_guardian.test.sql:7` `begin;` … `:269` `rollback;`; `:194` y `:208` `vault.create_secret` con una URL local y una clave inventada; `:213,234,255-257` `lanzar_guardian(...)` encola en `net.http_request_queue` y el test cuenta las filas. Nada sale del proceso porque la transacción nunca se confirma (igual que 0015 en el bloque 2).",
+      "causa_raiz": "El revisor de seguridad tiene que verificar «escritura posible a producción desde tests» también en los pgTAP: aquí la garantía es la transacción, no un mock, y conviene dejarla explícita.",
+      "prevencion": "Todo pgTAP que toque `vault.*` o `net.*` empieza con `begin;` y termina con `rollback;` (nunca `commit`), usa URL local (`host.docker.internal`/loopback) y valores inventados; el revisor comprueba las dos líneas y que `pnpm supabase test db` corre contra la base local (docs/brain/reglas/comandos.md).",
+      "firma": "tests/pgtap-vault-pgnet-en-transaccion",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-24", "RF-22"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/tests/0016_radar_guardian.test.sql", "linea": 7, "extracto": "begin;" },
+        { "ruta": "supabase/tests/0016_radar_guardian.test.sql", "linea": 269, "extracto": "rollback;" },
+        { "ruta": "supabase/tests/0016_radar_guardian.test.sql", "linea": 208, "extracto": "do $$ begin perform vault.create_secret('clave-de-prueba-no-real', 'service_role_key'); end $$;" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada `supabase/tests/*.sql` con `vault.` o `net.`: `grep -c '^begin;' <f>` = 1, `grep -c '^rollback;' <f>` = 1 y `grep -c '^commit' <f>` = 0.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda, el diff desde el commit de relevo del bloque muestra archivos de .github que no son del bloque: vienen de la mezcla de dev. El diff de la tarea es siempre origin/<integración>...HEAD, que ahí sale vacío.",
+      "sintoma": "`git diff --name-status 79bc57d...HEAD` listó `.github/workflows/backtest-corrida.yml`, `packages/backtest/ci/backtest-corrida.yml` y dos tests de `corrida/`; `git diff origin/dev...HEAD --stat -- .github packages/backtest/ci packages/backtest/src/corrida` no devolvió nada y `git log origin/dev..HEAD -- .github/workflows/backtest-corrida.yml` tampoco: entraron con `daa1576 chore(radar): mezcla dev en #132`.",
+      "causa_raiz": "Dentro de una tanda la rama recibe mezclas de `dev` entre bloques; un diff por rango de commits mezcla lo del bloque con lo que ya está en la integración y produciría un falso hallazgo alto sobre permisos de la fábrica.",
+      "prevencion": "El revisor usa `git diff origin/<integración>...HEAD` (tres puntos, referencia.md §El diff de la tarea) y, si necesita acotar al bloque, cruza con `estado.json → tanda.bloques[k].archivos`; antes de anotar un cambio en `.claude/` o `.github/` confirma con `git log origin/<integración>..HEAD -- <ruta>` que algún commit de la rama lo tocó.",
+      "firma": "git/diff-de-tanda-contra-integracion",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --stat -- .github packages/backtest/ci packages/backtest/src/corrida", "extracto": "(vacío, rc=0)" },
+        { "comando": "git log --oneline origin/dev..HEAD -- .github/workflows/backtest-corrida.yml", "extracto": "(vacío)" },
+        { "comando": "git diff --name-status 79bc57d...HEAD -- . ':(exclude).fabrica'", "extracto": "M .github/workflows/backtest-corrida.yml · M packages/backtest/ci/backtest-corrida.yml · … · A supabase/functions/guardian/guardian.ts" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En el informe del revisor, cada hallazgo sobre `.claude/**` o `.github/**` trae el `git log origin/<integración>..HEAD -- <ruta>` con al menos un commit.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin secretos, refs, URLs de proyecto, .env ni adjuntos en las líneas agregadas de toda la tanda; radar-core guardian.ts sin reloj, azar, process.env ni node:; ningún console en las funciones del guardián.",
+      "sintoma": "El barrido de formas conocidas (sb_secret_, sb_publishable_, eyJ…, ghp_, dp.st., AKIA, x-api-key, re_…, hooks de webhook) sobre `git diff origin/dev...HEAD` sin `.fabrica` no imprimió nada; los únicos hosts del bloque son `localhost` en el test de Vitest (no se hace fetch) y `host.docker.internal` en el pgTAP (C18/C19 lo exigen). El grep de C8 sobre guardian.ts salió vacío; `grep -n 'console\\.' supabase/functions/guardian/*.ts` vacío; sin archivos `.env*`, `adjuntos/`, `.claude/` ni `.github/` propios de la rama.",
+      "causa_raiz": "C8, C12, C13 y C19 de la spec traen los grep exactos y el constructor los cumplió; DF-005 y la skill plataforma-datos se aplicaron.",
+      "prevencion": "Mantener en cada spec de Edge Function, migración o módulo de radar-core un criterio con el grep de refs/secretos/reloj sobre sus archivos, y en el revisor el barrido sobre las líneas agregadas del diff completo de la tanda, no solo del bloque.",
+      "firma": "secretos/barrido-lineas-agregadas-sin-secretos",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-24"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -nEi 'sb_secret_[A-Za-z0-9]{8,}|sb_publishable_[A-Za-z0-9]{8,}|eyJ[A-Za-z0-9_-]{20,}|x-api-key|ghp_[A-Za-z0-9]{10,}|dp\\.st\\.|AKIA[A-Z0-9]{12,}|hooks\\.slack|webhook\\.site|re_[A-Za-z0-9]{20,}'", "extracto": "ninguno" },
+        { "comando": "grep -nE \"Date\\.now|new Date\\(|Math\\.random|\\b(15|25)\\b\" packages/radar-core/src/motor/guardian.ts", "extracto": "ninguno (código 1)" },
+        { "comando": "git diff --name-status origin/dev...HEAD | grep -Ei '\\.env|adjuntos|\\.pem|\\.key$|^.\\s+\\.claude/|^.\\s+\\.github/'", "extracto": "ninguno" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El mismo barrido como paso `secretos` del gate sobre `git diff origin/<integración>...HEAD` (hoy lo hace el workflow de secretos; el revisor lo repite en la sesión).",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -15,7 +15,8 @@
 #   7. sin cambios en el árbol, termina verde;
 #   8. commit y push de la rama sin forzar, con el token (cabecera de autorización enmascarada);
 #   9. abre el PR hacia la integración (exige el ajuste del repo que deja a Actions abrir PR);
-#  10. lanza el gate con workflow_dispatch: un PR abierto con el token del workflow no dispara otros workflows.
+#  10. lanza el gate con workflow_dispatch: un PR abierto con el token del workflow no dispara otros workflows. Ese run
+#      publica su resultado como estado del commit, que el PR sí lee (DF-113); sin eso el PR queda BLOCKED «sin checks».
 # Todo dato entra por env:; ningún run: interpola expresiones. No nombra ningún proyecto ni usa secretos: el token
 # llega por la entrada. Nunca escribe en la rama de integración ni en la de producción.
 

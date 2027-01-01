@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T06:42:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-29", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "leccion",
+      "resumen": "El test que vigila la copia del nodo Code de n8n vive en scripts/n8n, que el gate no corre hasta INT-1: hoy la guardia solo actúa a mano",
+      "causa_raiz": "El paso test del gate corre los paquetes y supabase/functions; scripts/n8n quedó para la spec de integración",
+      "prevencion": "Cuando un bloque crea una carpeta de pruebas nueva, sumarla al gate en el mismo bloque",
+      "firma": "tests/carpeta-de-pruebas-fuera-del-gate",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "scripts/n8n/workflows.test.mjs", "linea": 79 },
+        { "ruta": ".fabrica/tareas/132/01-spec-INT-1.md", "linea": 124 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Check que compare las carpetas con *.test.* contra los comandos que devuelve decidir('test') de gate-paso.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T10:20:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "seccion": "C10 · C12", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: reutilicé el humo de Postgres de la vuelta 1 (scratchpad) en vez de armar otro; corrió las 22 migraciones y los 24 pgTAP en la misma base: Files=24, Tests=1241, PASS.",
+      "firma": "pgtap/humo-carpeta-entera-misma-base",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "extracto": "Files=24, Tests=1241" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "El candado del constructor trata como escritura cualquier comando con redirección (>/dev/null) que nombre un script de scripts/fabrica/: correr base-vigente.mjs sin redirigir la salida.",
+      "sintoma": "«scripts/fabrica/base-vigente.mjs está bajo candado … ese comando escribe archivos y lo nombra».",
+      "causa_raiz": "El hook ve la redirección en el mismo comando que nombra la ruta FIJA y lo cuenta como escritura.",
+      "solucion": "Correr el script solo, sin redirección, en su propia llamada.",
+      "prevencion": "Nunca combinar en un comando una redirección y una ruta de la factory bajo candado.",
+      "firma": "candado/redireccion-con-ruta-fija",
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "extracto": "ese comando escribe archivos y lo nombra" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Mínimo cambio: solo las tres aserciones que pidió el aprobador; la del usuario sin fila (0) y 0019 quedaron intactas, y los hallazgos baja se anotaron sin aplicarlos (FA-128).",
+      "firma": "factory/minimo-para-el-pendiente",
+      "evidencia": [
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "extracto": "from public.prompts where id = '00000000-0000-4000-8000-000000001212'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

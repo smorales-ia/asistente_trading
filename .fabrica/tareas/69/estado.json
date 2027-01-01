@@ -1,0 +1,107 @@
+{
+  "id": "69",
+  "titulo": "[pedido] Backtest: la corrida usa los datos de Yahoo sembrados desde el PC (Yahoo bloquea a GitHub)",
+  "rama": "fabrica/69-backtest-datos-yahoo-sembrados",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-15T15:23:07.863Z",
+      "sesion": "cse_012gisQLa2sm4uUUZXL7vH2W"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "BLOQUEADO: recepcion: decisión de producto — ¿permites subir la semilla de Yahoo al bucket datos-mercado desde tu PC con SUPABASE_SECRET_KEY (--subir)? La skill plataforma-datos reserva la clave secreta a Edge Functions, n8n y GitHub Actions",
+      "fecha": "2026-12-15T15:24:22.309Z",
+      "sesion": "cse_012gisQLa2sm4uUUZXL7vH2W"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "desbloqueada: Sergio respondió en el issue #69 el 15-dic-2026: sí a subir la semilla con --subir desde su PC (excepción acotada a la skill plataforma-datos, solo bucket datos-mercado de iapro-dev)",
+      "fecha": "2026-12-15T16:03:37.696Z"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "reanudada",
+      "fecha": "2026-12-15T16:08:19.761Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-15T16:09:34.256Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-15T16:16:46.667Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-15T16:18:55.861Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-15T16:22:13.651Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-15T16:31:05.931Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-15T16:36:19.600Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-15T16:37:16.662Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-15T16:38:58.474Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-15T16:44:26.944Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/70",
+      "fecha": "2026-12-15T16:45:36.736Z",
+      "sesion": "cse_019NUukBrq2Jt5FGkGst856K"
+    }
+  ],
+  "desbloqueos": [
+    {
+      "fecha": "2026-12-15T16:03:37.696Z",
+      "arreglo": "Sergio respondió en el issue #69 el 15-dic-2026: sí a subir la semilla con --subir desde su PC (excepción acotada a la skill plataforma-datos, solo bucket datos-mercado de iapro-dev)",
+      "bloqueo": {
+        "etapa": "recepcion",
+        "motivo": "recepcion: decisión de producto — ¿permites subir la semilla de Yahoo al bucket datos-mercado desde tu PC con SUPABASE_SECRET_KEY (--subir)? La skill plataforma-datos reserva la clave secreta a Edge Functions, n8n y GitHub Actions",
+        "fecha": "2026-12-15T15:24:22.309Z"
+      }
+    }
+  ],
+  "issue_huella": "cee6ad15a469734e"
+}

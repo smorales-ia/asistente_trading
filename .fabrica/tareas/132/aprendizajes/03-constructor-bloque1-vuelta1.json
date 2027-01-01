@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T03:20:00Z",
+  "paso": "construccion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "§Cómo llega una migración", "util": "si" },
+      { "ruta": "supabase/migrations/0001_base.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0006_combinaciones.sql", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "cerrar", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/entrada.ts", "seccion": "clusters", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Se puede correr pgTAP en la nube de la fábrica sin Docker?",
+        "donde_busco": ["docs/brain/supabase.md", "docs/brain/reglas/comandos.md"],
+        "respuesta_hallada_en": "La sesión trae Postgres 16 en /usr/lib/postgresql/16 y la red deja bajar pgTAP 1.3.3 de GitHub: con un shim (roles anon/authenticated/service_role, auth.users, auth.uid(), realtime.messages, publicación supabase_realtime, cron.job) los pgTAP corren."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Supabase da por defecto todos los permisos de las tablas y funciones nuevas a anon, authenticated y service_role: hay que revocarlos explícitamente, como 0001 y 0006.",
+      "firma": "secretos/supabase-default-privileges",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0012_radar_esquema.sql", "extracto": "revoke all on table ... from anon, authenticated, service_role; grant select ... to authenticated, service_role;" },
+        { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "extracto": "revoke all on function public.vencer_senales() from public, anon, authenticated, service_role;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "table_privs_are y has_function_privilege en el pgTAP de cada tabla y RPC",
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "docs/brain/supabase.md dice que en la nube un pgTAP queda NO VERIFICABLE; con el Postgres 16 de la sesión, pgTAP bajado de GitHub y un shim de Supabase se corre (no reemplaza al job pgtap).",
+      "firma": "nube/pgtap-sin-docker",
+      "evidencia": [
+        { "comando": "psql -f supabase/tests/0012_radar_esquema.test.sql (base de prueba local de la sesión)", "extracto": "1..424 · 424 ok · 0013: 1..60 · 60 ok · 0014: 1..84 · 84 ok; 0001-0004, 0006, 0009, 0011 también en verde" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": false,
+      "dato_con_fecha": { "ruta": "docs/brain/supabase.md", "clase": "entorno-maquina", "verificado": "2026-12-25", "ambiente": "local" },
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Edité una vez un pgTAP con sed -i (solo el número de plan); debió ser con Edit. Lo dejo dicho.",
+      "firma": "comandos/editar-solo-con-edit",
+      "evidencia": [
+        { "comando": "sed -i 's/^select plan(54);$/select plan(60);/' supabase/tests/0013_radar_decidir_senal.test.sql", "extracto": "select plan(60);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el candado podría negar «sed -i» sobre rutas del repo",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": true
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "El trigger limite_posiciones (0013) corre también en los pgTAP de otras migraciones: todo test que inserte posiciones necesita antes una fila vigente de parametros y no más de 3 abiertas.",
+      "firma": "tests/trigger-limite-posiciones-en-datos-de-prueba",
+      "evidencia": [
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "extracto": "insert into public.parametros (... vigente ...) antes de la posición; los estados no cerrados de C5 entran y se cierran de a uno" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-25", "RN-04"]
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "leccion",
+      "resumen": "El candado negó chmod y rm -rf sobre carpetas fuera del repo (/tmp/claude-0, /var/lib/postgresql/radar-prueba) por «contener archivos bajo candado»; quedó una base de prueba sin borrar.",
+      "firma": "factory/candado-carpetas-fuera-del-repo",
+      "evidencia": [
+        { "comando": "rm -rf /var/lib/postgresql/radar-prueba", "extracto": "Bloqueado por el candado del constructor: «/var/lib/postgresql/radar-prueba» es una carpeta que contiene archivos bajo candado" }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/candado.mjs",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

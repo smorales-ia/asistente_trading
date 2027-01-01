@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 49,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T02:42:00Z",
+  "paso": "construccion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/49/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/02-pruebas.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-01 · Dos cosas que conviene saber", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "No tocar packages/backtest/src/** fuera de los tests: cambiaría huella_codigo e invalidaría los bloques guardados; el fix quedó en el YAML de ci/.",
+      "firma": "factory/huella-codigo-corrida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-01"],
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/corrida.md", "extracto": "La huella del código toma packages/backtest/src/** entero, no solo el motor: un cambio en la CLI ... invalida los ocho bloques guardados." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un cambio al workflow del producto deja C26 rojo hasta que una persona copie ci/ a .github/: la construcción cierra BLOQUEADA en ese paso aunque el código esté listo.",
+      "firma": "factory/copia-workflow-producto",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm --filter backtest exec vitest run src/corrida/workflow.test.ts src/corrida/orquestar.test.ts", "extracto": "Tests 1 failed | 54 passed (55): C26 · la copia en .github es idéntica" },
+        { "ruta": ".github/workflows/backtest-corrida.yml", "extracto": "Bloqueado por el candado del constructor: está bajo candado (CI, workflows y auto-merge)" },
+        { "comando": "pnpm --filter backtest exec vitest run src/corrida/workflow.test.ts src/corrida/orquestar.test.ts", "extracto": "Tras la copia de una sesión con el OK de Sergio (74066fc): Tests 55 passed (55); cmp de las dos copias sale 0 sin salida" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -16,6 +16,13 @@ export const COLUMNAS_TRADES = [
   'exit_reason', 'days_held', 'steps', 'risk_pct', 'cost_spread_r', 'cost_funding_r', 'r_gross', 'r_net', 'params_hash',
 ] as const
 
+/**
+ * Los archivos que `escribirCorrida` deja en `results/<run_id>/`, en orden. Es una **lista cerrada**: quien sube o baja
+ * una corrida (`corrida/reanudar.ts`) la usa como enumerado, para que nada que quede suelto en la carpeta salga del
+ * runner sin que alguien lo decida.
+ */
+export const ARCHIVOS_CORRIDA = ['trades.csv', 'equity.csv', 'equity.svg', 'metrics.json', 'params_hash.txt', 'operaciones.json'] as const
+
 /** Identidad de la corrida en `metrics.json` y en `summary.csv`. */
 export const CLAVES_ID = [
   'codigo', 'estrategia_id', 'activo_id', 'timeframe', 'periodo', 'variante', 'variante_gestion', 'veto_macro', 'params_hash',

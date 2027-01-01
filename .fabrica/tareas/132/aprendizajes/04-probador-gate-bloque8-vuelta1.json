@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T08:47:42Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-131 · FA-135 · FA-138 · FA-141", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos y alcance", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "El test C6 de la consola de backtest falla porque el archivo de Server Action de radar tiene .rpc(",
+      "sintoma": "pnpm run test: 1 test fallido de 140 en apps/dashboard; el resto verde.",
+      "causa_raiz": "El test INT-1 recorre todo apps/dashboard/app y exige que no haya .rpc( ni es_dueno. La tarea 132 (RF-32) trae apps/dashboard/app/radar/acciones.ts con una llamada legitima cliente.rpc('decidir_senal', ...). El test no excluye la carpeta radar, que es de otro bloque.",
+      "solucion": "Lo decide el constructor: acotar el barrido de C6 a la consola de backtest (app/backtest, components/backtest, lib del backtest) o mover la llamada RPC fuera del alcance del test, según la spec del bloque.",
+      "prevencion": "Al añadir un bloque con escrituras por RPC, revisar los tests de solo lectura de bloques anteriores que barren todo app/.",
+      "firma": "tests/solo-lectura-barrido-app",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-46"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "apps/dashboard/app/backtest/integracion.test.tsx",
+          "linea": 197,
+          "comando": "pnpm run test",
+          "extracto": "FAIL app/backtest/integracion.test.tsx > INT-1 · integración de la consola IF-01 (pantallas) > C6 · la consola entera es de solo lectura. AssertionError: .../apps/dashboard/app/radar/acciones.ts expected not to match /\\.(rpc|insert|update|upsert|delete|up…/. ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL dashboard@0.0.1 test"
+        },
+        {
+          "ruta": "apps/dashboard/app/radar/acciones.ts",
+          "linea": 45,
+          "comando": "grep -n rpc apps/dashboard/app/radar/acciones.ts",
+          "extracto": "const { error: fallo } = await cliente.rpc('decidir_senal', {"
+        }
+      ],
+      "costo": { "reintentos_gate": 0, "minutos_aprox": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm run test debe quedar verde en apps/dashboard/app/backtest/integracion.test.tsx tras el cambio.",
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}

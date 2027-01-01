@@ -1,0 +1,27 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0014_radar_cerrar_posicion.sql",
+      "linea": 114,
+      "detalle": "Vuelta 2, sin cambios en este punto (las guardas nuevas de las líneas 57-76 solo corrieron la numeración). `cerrar_posicion` guarda `captura_url` tal cual llega (`captura_url = cerrar_posicion.captura_url`) sin validar esquema ni largo; las comprobaciones de 59-92 cubren precio, motivo, swap, dólar, valor_por_paso y entrada, no la URL. Como la base es el cerebro y la UI solo muestra (Spec §1.5 regla 10), ese texto lo pintará RF-33/RF-34 como enlace; hoy nadie lo consume y solo el dueño llama la RPC (`es_dueno()`, línea 45), así que no hay vector: es deuda del bloque 8. Lo mismo vale para `decidir_senal` (`0013:155`): `motivo_rechazo = decidir_senal.motivo` guarda texto libre sin largo máximo, que sale en `journal.motivo`.",
+      "sugerencia": "En una migración nueva (no se edita 0014): rechazar con `22023` una `captura_url` no nula que no empiece por `https://` (o que no sea una ruta del bucket `capturas`, según decida RF-33) y acotar `motivo` a un largo razonable (p. ej. 500). Que la spec de RF-33 lo cite para que la pantalla no tenga que validar lo que la base ya garantiza."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0013_radar_decidir_senal.sql",
+      "linea": 142,
+      "detalle": "Vuelta 2, sin cambios en este punto. La revalidación del vencimiento solo aplica si `vence_en` no es nulo (`v_senal.vence_en is not null and v_senal.vence_en <= now()`), y `senales.vence_en` admite nulos (`0012:107`, `vence_en timestamptz` sin `not null`). Una señal insertada por el service role sin `vence_en` (RF-23 lo calcula; un bug o un insert manual lo dejaría nulo) queda decidible para siempre: ni `decidir_senal` ni `vencer_senales` (`0013:207`, `s.vence_en <= now()` es falso con nulo) la frenan. No es una fuga de permisos (sigue exigiendo `es_dueno()`), pero afloja la regla «señal con vencimiento» que la Spec §6.4 da por hecha.",
+      "sugerencia": "Decidir en RF-23 (bloque 2) si `vence_en` es `not null` para las señales `nueva`/`notificada` (un `check (estado not in ('nueva','notificada') or vence_en is not null)` en una migración nueva) o si `decidir_senal` rechaza una `nueva`/`notificada` con `vence_en` nulo. Hasta entonces, que la spec de RF-23 lo deje escrito como supuesto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/migrations/0014_radar_cerrar_posicion.sql",
+      "linea": 108,
+      "detalle": "Vuelta 2, sin cambios en este punto. Las dos escrituras irreversibles del bloque (`cerrar_posicion`, líneas 108-125, y la transición `ignorada`/`ejecutada` de `decidir_senal`, `0013:153-156` y `:183`) no dejan rastro de quién ni cuándo decidió salvo `cerrada_en`: `ignorada` no guarda la hora de la decisión y ningún cambio guarda `auth.uid()`. DF-001 pide auditoría por acción en las escrituras del servidor; la Spec §6.3 no define esas columnas y la spec de RF-26 (§8) ya anota que no hay RPC de corrección. Con un solo dueño (`usuarios_un_solo_dueno`, `0001:21`) el «quién» está implícito, así que hoy es trazabilidad, no seguridad.",
+      "sugerencia": "Dejar la pregunta para Sergio en el informe final de la tanda (no es decisión de un agente): si quiere `decidida_en`/`decidida_por` en `senales` y `cerrada_por` en `posiciones` para el journal, entran por una migración nueva en un bloque posterior o como RF nueva en la Spec."
+    }
+  ]
+}

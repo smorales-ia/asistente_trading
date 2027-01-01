@@ -3,7 +3,7 @@
 - **Fecha:** 26-nov-2026 · **Para:** Sergio · **Estado:** listo para usar cuando quieras; no frena nada.
 - **Por qué existe:** dijiste que las pantallas las entregas tú más adelante y que te pidamos solo lo estrictamente
   necesario. Aquí está todo armado para que hacerlas te tome lo mínimo y para que la Puerta 1 sea un solo mensaje.
-- **Norma:** la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_2_1.md`) §8. Si algo choca, manda la Spec.
+- **Norma:** la Spec (`docs/_md/Radar_Especificacion_Proyecto_v1_2_2.md`) §8. Si algo choca, manda la Spec.
 
 ## 1. Cómo calzan tus pantallas con lo que ya corre (sin conflictos)
 

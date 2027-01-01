@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:11:00Z",
+  "paso": "pruebas",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "packages/backtest/src/subir.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "node_modules presente pero incompleto: el typecheck falló por @sentry/nextjs hasta correr pnpm install --frozen-lockfile; «test -d node_modules» no lo detecta.",
+      "firma": "entorno/node-modules-incompleto",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "apps/dashboard typecheck: instrumentation.ts(5,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." },
+        { "comando": "pnpm install --frozen-lockfile; pnpm typecheck", "extracto": "resolved 153, ... added 153, done · apps/dashboard typecheck: Done · packages/backtest typecheck: Done" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Correr pnpm install --frozen-lockfile antes del primer typecheck aunque exista node_modules.",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

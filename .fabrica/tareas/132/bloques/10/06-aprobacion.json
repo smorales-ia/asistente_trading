@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "CE1 (alcance.mjs verificar 132)",
+      "hallazgo": "CE1 FALLA: apps/dashboard/app/backtest/integracion.test.tsx, supabase/functions/guardian/deno.json, supabase/migrations/0019_radar_redactar.sql, supabase/migrations/0020_radar_riesgo_abierto.sql, supabase/tests/0019_radar_redactar.test.sql y supabase/tests/0020_radar_riesgo_abierto.test.sql no están en ninguna §4 de la tanda",
+      "razon": "No es del constructor ni de este bloque: son desvíos aceptados en los bloques 4, 7 y 8 con la promesa de sumarlos a la §4 de INT-1. Lo arregla el director o el redactor ampliando la §4 de 01-spec-INT-1.md antes de la auditoría ciega (etapa 8); si no, el auditor dará FALLA por CE1."
+    }
+  ]
+}

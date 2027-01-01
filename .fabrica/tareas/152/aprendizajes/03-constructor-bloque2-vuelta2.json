@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:50:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.ts", "seccion": "líneas 237-264", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-51: antes de cerrar se buscó todo otro lugar que arme llenados; el único otro push está en radar-core/escalera.ts y recibe la lista ya filtrada, así que el arreglo va solo en procesar.ts y RF-31 queda como nota del PR.",
+      "firma": "datos/quien-arma-los-llenados",
+      "evidencia": [
+        { "comando": "Grep llenados\\.push (sin node_modules)", "extracto": "packages/radar-core/src/motor/escalera.ts:111 · supabase/functions/detectar/procesar.ts:254" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Lo mínimo de la vuelta: se aplicó solo el pendiente media del aprobador; la baja opcional (CLASES con Object.hasOwn) quedó fuera para no sumar diff que los revisores deban volver a mirar.",
+      "firma": "fabrica/vuelta-solo-pendientes",
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "M .fabrica/tareas/152/03-construccion.md · M supabase/functions/detectar/procesar.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

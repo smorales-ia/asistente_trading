@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T03:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": "packages/backtest/src/clasificacion-fixture.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "El probador en rojo no puede escribir pgTAP (*.test.sql): los criterios SQL quedan sin rojo previo y los escribe el constructor.",
+      "firma": "factory/pgtap-fuera-del-candado-del-probador",
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "extracto": "export const ES_TEST = /(\\.(test|spec)\\.[cm]?[jt]sx?|\\.check\\.mjs)$/i" }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/candado.mjs",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "decision_tomada",
+      "resumen": "Los tests fijan los nombres de calcularCierre (campos de la base) y el formato del fixture de cierre (casos: id, datos, esperado).",
+      "firma": "tests/contrato-fijado-por-el-rojo",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run packages/radar-core/src/motor/cierre.test.ts packages/backtest/src/cierre-fixture.test.ts",
+          "extracto": "Error: Cannot find module './cierre.ts' ... C6: falta packages/radar-core/fixtures/cierre/casos.json: expected false to be true ... Test Files 2 failed (2), Tests 1 failed (1)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-26"]
+    }
+  ]
+}

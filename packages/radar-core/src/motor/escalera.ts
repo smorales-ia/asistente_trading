@@ -23,6 +23,20 @@ export interface Cierre {
 export type MotivoEscalera = 'escalera_revision' | 'escalera_sin_entradas_mes' | 'pausa_semana' | 'semana_menos_3' | 'tope_diario' | 'tope_semanal'
 export type EvaluacionEntrada = { permitida: true } | { permitida: false; motivo: MotivoEscalera }
 
+/**
+ * Qué hace la escalera al caer en el escalón de revisión (DD ≥ 10 %, riesgo 0).
+ *
+ * - `detener` (por defecto): se queda ahí hasta el final de la serie. Es lo que RN-02 pide **en vivo**, donde la
+ *   revisión la hace Sergio y el sistema no debe reanudar solo.
+ * - `reanudar`: pasa el resto del mes sin entradas (como el escalón de 0,5 % de RN-02, S7) y vuelve al escalón de
+ *   0,5 % midiendo el drawdown desde el capital de ese momento, como si la revisión concluyera en seguir con el
+ *   riesgo mínimo. Solo para el **backtest**: sin esto la corrida se apaga el día que toca −10 % y los años
+ *   siguientes no se miden ([ADR-008](../../../../docs/brain/decisiones/ADR-008-la-revision-no-tiene-salida.md)).
+ *
+ * No cambia los umbrales ni los escalones de RN-02: solo si el último es definitivo.
+ */
+export type PoliticaRevision = 'detener' | 'reanudar'
+
 export interface Escalera {
   registrarCierre(c: Cierre): void
   registrarLlenado(tiempoUtc: string): void
@@ -37,7 +51,7 @@ function bandaDe(ddPct: number): number {
   return banda
 }
 
-export function crearEscalera(capitalInicial: number): Escalera {
+export function crearEscalera(capitalInicial: number, alRevisar: PoliticaRevision = 'detener'): Escalera {
   let capital = capitalInicial
   let pico = capitalInicial
   let escalon = 0
@@ -69,6 +83,14 @@ export function crearEscalera(capitalInicial: number): Escalera {
           escalon--
           cerradasEnEscalon = 0
         }
+      }
+      // ADR-008: con `reanudar`, la revisión no es definitiva. Va después del bloque de arriba para tomar también el
+      // cierre que la provoca: ese pasa por `banda > escalon`, y sin esto la corrida quedaría apagada igual.
+      if (escalon === ESCALONES_PCT.length - 1 && alRevisar === 'reanudar') {
+        escalon = ESCALONES_PCT.indexOf(0.5)
+        cerradasEnEscalon = 0
+        pico = capital
+        sinEntradasHasta = primerDiaMesSiguiente(dia)
       }
       if (c.rNeto < 0) {
         perdidasSeguidas++

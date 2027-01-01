@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { descargar } from './descargar.ts'
+import { USER_AGENT } from './http.ts'
 
 // RF-03 · C2.
 // Contrato de la API que fija este test (la spec no nombra las funciones):
@@ -237,5 +238,29 @@ describe('#46 · Yahoo en un pedido por serie', () => {
     expect(sleep.mock.calls.map((c) => c[0])).toEqual([15000, 30000, 60000, 120000, 240000])
     expect(archivos(join(raiz, 'data', 'raw', 'yahoo'))).toHaveLength(0)
     expect(existsSync(join(raiz, 'data', 'meses-sin-datos.json'))).toBe(false)
+  })
+})
+
+// Yahoo responde 429 si el pedido no lleva el User-Agent de `http.ts` (medido el 15-dic-2026): este test fija que el
+// descargador lo mande, para que nadie lo saque sin darse cuenta.
+describe('yahoo · User-Agent', () => {
+  it('manda el User-Agent de las descargas en el pedido', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'yahoo-ua-'))
+    const f = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => respuestaV8())
+    const sleep = vi.fn(async (_ms: number) => {})
+    await descargar('yahoo', {
+      raiz,
+      desde: '2024-01',
+      hasta: '2024-01',
+      simbolo: '^GSPC',
+      fetch: f as unknown as typeof fetch,
+      sleep,
+      ahora: () => new Date('2026-11-26T20:00:00Z'),
+    })
+
+    expect(f).toHaveBeenCalledTimes(1)
+    const init = f.mock.calls[0]?.[1]
+    const cabeceras = (init?.headers ?? {}) as Record<string, string>
+    expect(cabeceras['User-Agent']).toBe(USER_AGENT)
   })
 })

@@ -1,0 +1,110 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-12-19-eventos-lectores",
+  "titulo": "El FOMC no era falta de datos: era el lector",
+  "contexto": "Sesión en la nube: dos expertos revisaron por separado por qué la corrida 50346043229 murió en «velas» (uno el camino de obtención, otro el lector de páginas) y coincidieron en el diagnóstico.",
+  "agente": "sesion-nube",
+  "modelo": "claude-opus-5",
+  "fecha": "2026-12-19T01:30:00Z",
+  "paso": "cierre",
+  "pr": "https://github.com/smorales-ia/asistente_trading/pull/88",
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "Un mensaje de validación que dice «7 de 8» prueba que la descarga funcionó: el que falla es el conteo, no la red. Leerlo al revés costó un día de diagnóstico sobre la pista equivocada.",
+      "sintoma": "Se dio por hecho que la corrida murió porque no se alcanzaban las páginas del Fed; en realidad las 23 respondieron 200 y falló un solo año de 22.",
+      "causa_raiz": "El mismo paso informa dos cosas distintas (no se pudo bajar / se bajó pero no valida) y el mensaje del respaldo, que lista todos los años en «0 de N», tapaba el único año real que faltaba.",
+      "solucion": "Antes de buscar una vía de red, leer el mensaje de validación: «0 de N» en todos los años es el archivo vacío del repo; «k de N» en un solo año es un problema de lectura.",
+      "prevencion": "El paso ahora imprime cuántas filas trajo cada página y qué títulos no entendió el lector.",
+      "firma": "eventos/mensaje-de-validacion-vs-red",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "gh run view 50346043229 --log",
+          "extracto": "eventos: no se pudo actualizar events/fomc.csv (fomc.csv: faltan filas en los años 2020 (7 de 8))"
+        }
+      ],
+      "destino_sugerido": "regla_existente",
+      "destino_ruta": "docs/brain/reglas/comandos.md",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "Un lector de páginas que descarta lo que no entiende sin decirlo deja un hueco invisible: hay que poder ver los títulos que quedaron fuera.",
+      "sintoma": "Las acciones de emergencia del FOMC desaparecían del CSV sin dejar rastro, porque el título no decía «Meeting» sino «Conference Call».",
+      "causa_raiz": "El regex del título era una lista cerrada de una sola forma, y el descarte era silencioso.",
+      "solucion": "Formas de título ampliadas (llamada, videoconferencia, guion largo, h3/h4, otro orden) y `titulosNoReconocidos`, que las deja en el log.",
+      "prevencion": "Un test por forma en fed.test.ts, incluidas las que deben quedar afuera.",
+      "firma": "eventos/descarte-silencioso-del-lector",
+      "alcance": "plataforma:scraping",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "pnpm -C packages/backtest exec vitest run src/eventos/",
+          "extracto": "Tests  38 passed (38)"
+        }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/comandos.md",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-03",
+      "tipo": "leccion",
+      "resumen": "Dos fuentes para el mismo dato tienen que ser dos fuentes, no una cadena: si la primera falla, la segunda ni se intentaba.",
+      "sintoma": "El 403 del archivo del BLS cortaba la orden antes de pedir el calendario, así que nunca se supo si el calendario respondía.",
+      "causa_raiz": "Las dos páginas se pedían en un solo arreglo literal, con await encadenado.",
+      "solucion": "Cada página se pide por separado y solo se falla si ninguna sirvió; las que fallan salen en el log aunque el resultado valide.",
+      "prevencion": "Dos tests: con el archivo caído el calendario igual se usa, y con las dos caídas falla nombrando ambas.",
+      "firma": "eventos/dos-fuentes-no-una-cadena",
+      "alcance": "plataforma:scraping",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "gh run view 50346043229 --log",
+          "extracto": "GET https://www.bls.gov/bls/news-release/cpi.htm: HTTP 403"
+        }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/comandos.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-04",
+      "tipo": "friccion",
+      "resumen": "Desde la nube de la fábrica no se alcanza ninguna fuente macro (Fed, BLS ni FRED) y los artefactos de Actions tampoco: el blob de Azure donde viven está bloqueado.",
+      "sintoma": "curl a los cuatro hosts devuelve «CONNECT tunnel failed, 403» del proxy; `gh api .../artifacts/<id>/zip` baja 0 bytes porque redirige a productionresultssa32.blob.core.windows.net, también bloqueado.",
+      "causa_raiz": "La red de la sesión permite GitHub y los registros de paquetes, no las fuentes de datos; y pedir que se abran queda negado por el hook (AM9).",
+      "solucion": "El diagnóstico se cierra por el log de la corrida, no mirando la página: el paso de eventos ahora imprime lo que vio.",
+      "prevencion": "Anotado en reglas/comandos.md con la corrida que lo mostró.",
+      "firma": "nube/sin-fuentes-macro-ni-artefactos",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "curl -sS -o /dev/null -w '%{http_code}' https://www.bls.gov/",
+          "extracto": "CONNECT tunnel failed, response 403"
+        }
+      ],
+      "destino_sugerido": "regla_existente",
+      "destino_ruta": "docs/brain/reglas/comandos.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

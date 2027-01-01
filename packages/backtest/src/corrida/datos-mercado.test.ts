@@ -2,12 +2,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { prepararDatos } from './datos-mercado.ts'
+import { ESPERA_BASE_MS, MAX_INTENTOS, prepararDatos } from './datos-mercado.ts'
 
 // RF-18 · C14 a C17 (paso de datos: bucket `datos-mercado`).
 // Contrato de la API que fija este test (la spec no nombra las funciones):
-//   prepararDatos({ raiz, env, fetch, ejecutar }): Promise<{ codigo; stdout; stderr }>
-//     raiz = carpeta del paquete (data/ y results/); env = SUPABASE_URL y SUPABASE_SECRET_KEY; fetch = doble;
+//   prepararDatos({ raiz, env, fetch, sleep, ejecutar }): Promise<{ codigo; stdout; stderr }>
+//     raiz = carpeta del paquete (data/ y results/); env = SUPABASE_URL y SUPABASE_SECRET_KEY; fetch y sleep = dobles;
 //     ejecutar(argv) corre otra orden de la misma CLI y devuelve su código de salida.
 const URL_BASE = 'https://ejemplo.invalid'
 const CLAVE = 'clave-de-prueba-123'
@@ -90,8 +90,9 @@ async function correr(responder: Responder, opciones: { env?: Record<string, str
     ejecutadas.push({ n: ++seq, argv: [...a] })
     return (await opciones.ejecutar?.([...a])) ?? 0
   })
-  const r = await prepararDatos({ raiz, env: opciones.env ?? ENV, fetch: fetchDoble as unknown as typeof fetch, ejecutar })
-  return { r, fetchDoble, ejecutar }
+  const sleep = vi.fn(async (_ms: number) => {})
+  const r = await prepararDatos({ raiz, env: opciones.env ?? ENV, fetch: fetchDoble as unknown as typeof fetch, sleep, ejecutar })
+  return { r, fetchDoble, ejecutar, sleep }
 }
 
 const argvs = (): string[][] => ejecutadas.map((e) => e.argv)
@@ -190,5 +191,247 @@ describe('paso de datos', () => {
       expect(f.startsWith(join(raiz, 'data')), f).toBe(true)
     }
     expect(todos(raiz).filter((f) => f.startsWith(join(raiz, 'data/raw')))).toEqual([])
+  })
+})
+
+// Tarea 69 · C1 a C5 (la semilla de Yahoo sembrada desde el PC: `data/semilla.json` del bucket).
+const S1 = 'data/raw/yahoo/GSPC/1d/2024-01.csv'
+const S2 = 'data/raw/dukascopy/XAUUSD/1h/2024-01.csv'
+const S3 = 'data/raw/fred/DGS10/1d/2024-01.csv'
+const BYTES_S: Record<string, Buffer> = {
+  [S1]: Buffer.from([0x74, 0x73, 0x2c, 0xff, 0x00, 0x0d, 0x0a, 0xc3, 0x28]),
+  [S2]: Buffer.from('ts_utc,open\n2024-01-02T00:00:00Z,2050.5\n', 'utf8'),
+  [S3]: Buffer.from('date_utc,value\n2024-01-02,3.95\n', 'utf8'),
+}
+const SHA_S: Record<string, string> = { [S1]: 'b'.repeat(64), [S2]: 'c'.repeat(64), [S3]: 'd'.repeat(64) }
+const entradaS = (path: string) => ({ ...entrada(path), sha256: SHA_S[path] ?? 'e'.repeat(64) })
+const SEMILLA = [entradaS(S1), entradaS(S2)]
+const RUTA_SEMILLA = `${OBJETOS}/data/semilla.json`
+
+/** Bucket sin manifiesto y con semilla de dos entradas y sus bytes. */
+const bucketConSemilla: Responder = (l) => {
+  if (l.metodo !== 'GET') return undefined
+  if (l.url === `${OBJETOS}/data/manifest.json`) return json(404, { error: 'not_found' })
+  if (l.url === RUTA_SEMILLA) return new Response(JSON.stringify(SEMILLA), { status: 200 })
+  for (const p of [S1, S2]) if (l.url === `${OBJETOS}/${p}`) return new Response(BYTES_S[p], { status: 200 })
+  return undefined
+}
+
+const gets = (): string[] => llamadas.filter((l) => l.metodo === 'GET').map((l) => l.url)
+const ORDEN_COMPLETA = [
+  ['descargar', 'yahoo'],
+  ['descargar', 'fred'],
+  ['descargar', 'dukascopy'],
+  ['descargar', 'binance'],
+  ['descargar', 'bitstamp'],
+  ['verificar-datos'],
+  ['velas'],
+]
+
+describe('paso de datos · semilla', () => {
+  it('C1 · siembra antes de descargar', async () => {
+    let manifiestoAlDescargarYahoo: { path: string; sha256: string }[] | undefined
+    const { r } = await correr(bucketConSemilla, {
+      ejecutar: (a) => {
+        if (a[0] === 'descargar' && a[1] === 'yahoo')
+          manifiestoAlDescargarYahoo = JSON.parse(readFileSync(join(raiz, 'data/manifest.json'), 'utf8'))
+        return 0
+      },
+    })
+    expect(r.codigo).toBe(0)
+    const pedidos = gets()
+    expect(pedidos).toContain(RUTA_SEMILLA)
+    for (const p of [S1, S2]) expect(pedidos).toContain(`${OBJETOS}/${p}`)
+    const primeraDescarga = ejecutadas.find((e) => e.argv[0] === 'descargar')!
+    for (const l of llamadas.filter((x) => x.metodo === 'GET' && x.url !== `${OBJETOS}/data/manifest.json`))
+      expect(l.n, l.url).toBeLessThan(primeraDescarga.n)
+    for (const p of [S1, S2]) expect(readFileSync(join(raiz, p))).toEqual(BYTES_S[p])
+    expect(manifiestoAlDescargarYahoo).toBeDefined()
+    const porPath = new Map(manifiestoAlDescargarYahoo!.map((e) => [e.path, e.sha256]))
+    expect(porPath.get(S1)).toBe(SHA_S[S1])
+    expect(porPath.get(S2)).toBe(SHA_S[S2])
+    expect(argvs()).toEqual(ORDEN_COMPLETA)
+    expect(r.stdout.split('\n').some((x) => x.includes('data/semilla.json') && /\b2\b/.test(x))).toBe(true)
+    expect(globalFetch).not.toHaveBeenCalled()
+  })
+
+  it('C2 · el manifiesto subido incluye lo sembrado', async () => {
+    const { r } = await correr(bucketConSemilla, {
+      ejecutar: (a) => {
+        if (a[0] === 'descargar' && a[1] === 'fred') {
+          mkdirSync(dirname(join(raiz, S3)), { recursive: true })
+          writeFileSync(join(raiz, S3), BYTES_S[S3]!)
+          const previo = JSON.parse(readFileSync(join(raiz, 'data/manifest.json'), 'utf8')) as unknown[]
+          writeFileSync(join(raiz, 'data/manifest.json'), JSON.stringify([...previo, entradaS(S3)], null, 2) + '\n')
+        }
+        return 0
+      },
+    })
+    expect(r.codigo).toBe(0)
+    const subidas = llamadas.filter((l) => l.metodo === 'POST')
+    expect(subidas).toHaveLength(4)
+    expect(subidas.map((l) => l.url).sort()).toEqual([`${OBJETOS}/data/manifest.json`, `${OBJETOS}/${S1}`, `${OBJETOS}/${S2}`, `${OBJETOS}/${S3}`].sort())
+    for (const s of subidas) {
+      expect(s.cab.get('x-upsert'), s.url).toBe('true')
+      const ruta = s.url.slice(`${OBJETOS}/`.length)
+      expect(s.cuerpo, s.url).toEqual(readFileSync(join(raiz, ruta)))
+    }
+    for (const p of [S1, S2]) expect(subidas.find((s) => s.url === `${OBJETOS}/${p}`)!.cuerpo).toEqual(BYTES_S[p])
+    const ultimo = subidas[subidas.length - 1]!
+    expect(ultimo.url).toBe(`${OBJETOS}/data/manifest.json`)
+    const subido = JSON.parse(ultimo.cuerpo!.toString('utf8')) as { path: string; sha256: string }[]
+    expect(subido.map((e) => e.path).sort()).toEqual([S1, S2, S3].sort())
+    expect(subido.find((e) => e.path === S1)!.sha256).toBe(SHA_S[S1])
+    expect(subido.find((e) => e.path === S2)!.sha256).toBe(SHA_S[S2])
+    expect(llamadas.filter((l) => l.url === RUTA_SEMILLA && l.metodo !== 'GET')).toEqual([])
+    // gemelo de presencia: la semilla sí se consultó
+    expect(gets()).toContain(RUTA_SEMILLA)
+  })
+
+  it.each([400, 404])('C3 · sin semilla, todo como hoy (400 y 404) (%i)', async (estado) => {
+    const sinSemilla: Responder = (l) => {
+      if (l.metodo !== 'GET') return undefined
+      if (l.url === `${OBJETOS}/data/manifest.json`) return json(estado, { error: 'not_found' })
+      if (l.url === RUTA_SEMILLA) return json(estado, { error: 'not_found' })
+      return undefined
+    }
+    const { r } = await correr(sinSemilla, {
+      ejecutar: (a) => {
+        if (a[0] === 'descargar' && a[1] === 'yahoo') {
+          mkdirSync(dirname(join(raiz, P1)), { recursive: true })
+          writeFileSync(join(raiz, P1), BYTES[P1]!)
+          writeFileSync(join(raiz, 'data/manifest.json'), JSON.stringify([entrada(P1)], null, 2) + '\n')
+        }
+        return 0
+      },
+    })
+    expect(r.codigo).toBe(0)
+    expect(gets()).toEqual([`${OBJETOS}/data/manifest.json`, RUTA_SEMILLA])
+    expect(argvs()).toEqual(ORDEN_COMPLETA)
+    const subidas = llamadas.filter((l) => l.metodo === 'POST')
+    expect(subidas.map((l) => l.url)).toEqual([`${OBJETOS}/${P1}`, `${OBJETOS}/data/manifest.json`])
+    expect(llamadas.filter((l) => l.url === RUTA_SEMILLA && l.metodo !== 'GET')).toEqual([])
+  })
+
+  it.each(['../fuera.csv', 'data/raw/../../fuera.csv', '/tmp/fuera.csv'])('C4 · un path de la semilla no sale de data/raw (%s)', async (path) => {
+    const { r } = await correr((l) => {
+      if (l.metodo !== 'GET') return undefined
+      if (l.url === `${OBJETOS}/data/manifest.json`) return json(404, { error: 'not_found' })
+      if (l.url === RUTA_SEMILLA) return new Response(JSON.stringify([entradaS(path)]), { status: 200 })
+      return undefined
+    })
+    expect(r.codigo).toBe(1)
+    expect(r.stderr).toContain(path)
+    expect(llamadas.map((l) => l.url)).toEqual([`${OBJETOS}/data/manifest.json`, RUTA_SEMILLA])
+    expect(ejecutadas).toEqual([])
+    expect(existsSync(join(base, 'fuera.csv'))).toBe(false)
+    expect(existsSync(join(raiz, 'fuera.csv'))).toBe(false)
+    expect(existsSync(join(raiz, 'data/raw')) ? todos(join(raiz, 'data/raw')) : []).toEqual([])
+  })
+
+  describe('C5 · errores de la semilla sin clave ni cuerpo', () => {
+    const casos: [string, Responder, string[]][] = [
+      [
+        'a · la semilla responde 500',
+        (l) => {
+          if (l.metodo !== 'GET') return undefined
+          if (l.url === `${OBJETOS}/data/manifest.json`) return json(404, {})
+          if (l.url === RUTA_SEMILLA) return json(500, { message: 'detalle interno' })
+          return undefined
+        },
+        ['500', 'data/semilla.json'],
+      ],
+      [
+        'b · un archivo de la semilla responde 503',
+        (l) => {
+          if (l.metodo !== 'GET') return undefined
+          if (l.url === `${OBJETOS}/data/manifest.json`) return json(404, {})
+          if (l.url === RUTA_SEMILLA) return new Response(JSON.stringify([entradaS(S1)]), { status: 200 })
+          if (l.url === `${OBJETOS}/${S1}`) return json(503, { message: 'detalle interno' })
+          return undefined
+        },
+        ['503', S1],
+      ],
+      [
+        'c · la semilla no es JSON',
+        (l) => {
+          if (l.metodo !== 'GET') return undefined
+          if (l.url === `${OBJETOS}/data/manifest.json`) return json(404, {})
+          if (l.url === RUTA_SEMILLA) return new Response('no es json', { status: 200 })
+          return undefined
+        },
+        ['data/semilla.json'],
+      ],
+    ]
+    it.each(casos)('%s', async (_n, responder, esperados) => {
+      const { r } = await correr(responder)
+      expect(r.codigo).toBe(1)
+      for (const e of esperados) expect(r.stderr).toContain(e)
+      for (const t of [r.stdout, r.stderr]) {
+        expect(t).not.toContain(CLAVE)
+        expect(t).not.toContain('detalle interno')
+      }
+      expect(argvs().some((a) => a[0] === 'descargar')).toBe(false)
+      expect(llamadas.filter((l) => l.metodo === 'POST')).toEqual([])
+    })
+  })
+
+  // Lo que un test con dobles no veía si nadie lo pedía: una corrida baja (y sube) más de mil archivos de a uno. Sin
+  // reintentos, un 500 suelto o un corte de red de Storage tumbaba horas de trabajo. `reanudar.ts` ya reintentaba; el
+  // paso de datos, que es el que más pedidos hace, no.
+  describe('reintentos al bucket', () => {
+    it('un 503 al bajar un archivo se reintenta y la corrida sigue', async () => {
+      let veces = 0
+      const { r, sleep } = await correr((l) => {
+        if (l.metodo === 'GET' && l.url === `${OBJETOS}/${P1}`) {
+          return ++veces < MAX_INTENTOS ? json(503, { message: 'detalle interno' }) : new Response(BYTES[P1], { status: 200 })
+        }
+        return bucketConManifiesto(l)
+      })
+      expect(veces).toBe(MAX_INTENTOS)
+      expect(r.codigo).toBe(0)
+      expect(readFileSync(join(raiz, P1)).equals(BYTES[P1] as Buffer)).toBe(true)
+      expect(sleep).toHaveBeenCalled()
+      // y la espera crece entre intentos, no es un bucle apretado
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([ESPERA_BASE_MS, ESPERA_BASE_MS * 2])
+    })
+
+    it('un corte de red al bajar un archivo se reintenta y la corrida sigue', async () => {
+      let veces = 0
+      const { r } = await correr((l) => {
+        if (l.metodo === 'GET' && l.url === `${OBJETOS}/${P1}` && ++veces < MAX_INTENTOS) throw new Error('socket hang up')
+        return bucketConManifiesto(l)
+      })
+      expect(veces).toBe(MAX_INTENTOS)
+      expect(r.codigo).toBe(0)
+    })
+
+    it('un 404 no se reintenta: no mejora esperando', async () => {
+      let veces = 0
+      const { r } = await correr((l) => {
+        if (l.metodo === 'GET' && l.url === `${OBJETOS}/data/manifest.json`) {
+          veces++
+          return json(404, {})
+        }
+        if (l.metodo === 'GET' && l.url === `${OBJETOS}/data/semilla.json`) return json(404, {})
+        return undefined
+      })
+      expect(veces).toBe(1)
+      expect(r.stdout).toContain('no tiene data/manifest.json')
+    })
+
+    it('tras agotar los intentos el error nombra la operación, sin clave ni cuerpo', async () => {
+      const { r } = await correr((l) => {
+        if (l.metodo === 'GET' && l.url === `${OBJETOS}/${P1}`) return json(503, { message: 'detalle interno' })
+        return bucketConManifiesto(l)
+      })
+      expect(r.codigo).toBe(1)
+      expect(r.stderr).toContain('503')
+      expect(r.stderr).toContain(P1)
+      for (const t of [r.stdout, r.stderr]) {
+        expect(t).not.toContain(CLAVE)
+        expect(t).not.toContain('detalle interno')
+      }
+    })
   })
 })

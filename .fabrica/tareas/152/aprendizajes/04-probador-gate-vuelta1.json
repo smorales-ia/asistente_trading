@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-30T01:01:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "El test del fixture de caída (C2) falla: drawdownMaxPct da 5,882 y el fixture espera 5,769 en [100,-300,500,-200] con 5000.",
+      "sintoma": "pnpm run test: packages/radar-core test: 1 failed | 203 passed (204). Falla src/estadistica/caida-fixture.test.ts:24.",
+      "causa_raiz": "Pendiente de revisar por el constructor: el valor esperado del fixture no coincide con drawdownMaxPct; no se investigó si el error está en el fixture o en la función.",
+      "solucion": "Pendiente: el constructor decide si corrige el fixture (packages/radar-core/fixtures/caida/casos.json) o la función.",
+      "prevencion": "Correr pnpm run test en la nube antes de declarar listo el bloque; el fixture C2 debe pasar en vitest.",
+      "firma": "tests/caida-fixture",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28"],
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "packages/radar-core/src/estadistica/caida-fixture.test.ts",
+          "linea": 24,
+          "comando": "pnpm run test",
+          "extracto": "AssertionError: [100,-300,500,-200] con 5000: expected 5.882352941176471 to be close to 5.769, received difference is 0.11335294117647088"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm run test debe quedar en verde con caida-fixture.test.ts",
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}

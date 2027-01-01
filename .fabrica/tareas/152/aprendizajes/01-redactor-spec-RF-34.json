@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:30:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3, §4.6, §4.7, §5.7 RN-46, §6.3, §6.4, §7.7, §8.3", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-28.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-26.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-32.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-34.md", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md", "util": "parcial" },
+      { "ruta": "apps/dashboard/lib/radar/journal.ts", "util": "si" },
+      { "ruta": "apps/dashboard/app/radar/journal/contador.csv/route.ts", "util": "si" },
+      { "ruta": "apps/dashboard/lib/radar/metricas.ts", "util": "si" },
+      { "ruta": "apps/dashboard/app/radar/metricas/page.tsx", "util": "si" },
+      { "ruta": "supabase/migrations/0014_radar_cerrar_posicion.sql", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Formato del activo y del resultado en CLP en el CSV del contador",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §4.6 RF-34 P2, §7.7, RT-10"],
+        "respuesta_hallada_en": ""
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§8.3 filtra el Journal por ejecutada, ignorada, rechazada y vencida, pero RF-26 agregó el estado cancelada (orden no llenada): el filtro no lo ofrece.",
+      "firma": "spec/journal-filtro-cancelada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-34", "RF-26"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 1152, "extracto": "Tabla filtrable (ejecutada / ignorada / rechazada / vencida, motivo, R, costos)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 453, "extracto": "la señal queda `cancelada`" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-34 P2 suma el activo y el resultado en CLP al CSV sin fijar formato; la spec propone activo_id tal cual y CLP con 2 decimales (P1).",
+      "firma": "spec/csv-contador-formato-activo-clp",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-34"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 606, "extracto": "las cuatro columnas de la Spec más el activo y el resultado en CLP" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una hermana (RF-28) redefinió drawdown_max_pct como caída acumulada y la pantalla seguía con el rótulo «DD máx.»: leer el NO de las hermanas (→ RF-34) encontró el trabajo heredado.",
+      "firma": "spec/hermana-cambia-semantica-columna",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-28.md", "linea": 103, "extracto": "Mostrar en `/radar/metricas` las columnas nuevas o los estados (→ #152 · RF-34" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

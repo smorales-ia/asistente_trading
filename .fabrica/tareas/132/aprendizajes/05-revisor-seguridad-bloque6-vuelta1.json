@@ -1,0 +1,158 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T07:30:00Z",
+  "paso": "revision-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda (capturas con bloque) · §Escala de severidad · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer (pine/ sin OK de Sergio, RT-12)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-30 entera: §3 SÍ/NO, §4, C1–C14, S1–S9, §6 riesgo de seguridad (k en el input, log.info sin k)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "archivos, desvíos, nota del deno.lock borrado y de CE1 por guardian/deno.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "seccion": "sha 01073b3 · 9 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "seccion": "Candado: los dos tests del bloque; lo que el test lee del .pine", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "seccion": "fila TradingView/Pine → §7.2, §7.5, RT-05, RT-06, pine/** riesgo alto", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/issue.md", "seccion": "cabecera: sin llave de tanda; sin adjuntos; sin Respuestas", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Mapa (refs de dev y del viejo qa) · §Variables (TV_SECRET llega con la Tanda 2) · §Reglas", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "plataformas (hosts_api, base_pruebas) · riesgo.reglas_proyecto (pine/** alto)", "util": "si" },
+      { "ruta": "pine/e5_radar.pine", "seccion": "entero (55 líneas)", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine.ts", "seccion": "entero (260 líneas): regex del nombre, rutas de fixtures, manejo de errores sin traza", "util": "si" },
+      { "ruta": "packages/backtest/src/radar.ts", "seccion": "entero (35 líneas)", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine-archivo.test.ts · pine.test.ts", "seccion": "enteros: C5 (secreto fuera del log), tmpdir + rmSync, fetch stub", "util": "si" },
+      { "ruta": "packages/backtest/src/config.ts", "seccion": "leerConfiguracion: solo readFileSync de config/*.yaml, sin process.env", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque4-vuelta2.json", "seccion": "formato y barrido de la vuelta anterior", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance obligatorio", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué ve un tercero del secreto `k` una vez que el Pine corre en TradingView (registro de alertas, Pine Logs, export)? La Spec §7.2 solo dice que va dentro del JSON.",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/ambientes.md", ".fabrica/tareas/132/01-spec.md §6 Riesgo de seguridad"],
+        "respuesta_hallada_en": "La spec cubre el export (C5: log.info y plot sin k). El registro de alertas de TradingView, que guarda el mensaje disparado, no lo nombra nadie; quedó como hallazgo baja para los pendientes del PR."
+      },
+      {
+        "pregunta": "El agente pide leer «el archivo de docs/brain/reglas/ de la capa de servidor si el diff la toca»: ¿cuál es?",
+        "donde_busco": ["docs/brain/reglas/", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "Sigue sin existir (misma falta que en los bloques 1 a 4). Este bloque no toca la capa de servidor, así que no hizo falta."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Patrón seguro para un secreto en Pine: `input.string(\"\")` vacío, el secreto solo en el argumento del aviso, y un test que prueba que ningún log.info ni plot lo nombra.",
+      "sintoma": "pine/e5_radar.pine:14 `clave = input.string(\"\", …)`; :52 `clave` es el argumento 12 del str.format del aviso; :55 `log.info(…)` sin `clave` ni `aviso`. pine-archivo.test.ts:118-136 lo fija (C5) y además prohíbe `TV_SECRET` como texto.",
+      "causa_raiz": "La spec (§3 SÍ y §6 Riesgo de seguridad) nombró el riesgo antes de construir y lo convirtió en criterio C5; el probador-rojo lo extendió a «ni por partes ni a través del mensaje del aviso».",
+      "prevencion": "Todo archivo que se pega a mano en una plataforma externa (Pine, un nodo Code de n8n) lleva su secreto como entrada vacía y un test de texto que verifica que el export o el log no lo imprime.",
+      "firma": "secretos/pine-input-vacio-y-log-sin-clave",
+      "alcance": "plataforma:tradingview",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-30", "RF-21"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "pine/e5_radar.pine", "linea": 14, "extracto": "clave = input.string(\"\", \"Clave del aviso (k)\", tooltip = \"La clave secreta de ingest. Se pega aquí, nunca en el archivo.\")" },
+        { "ruta": "packages/backtest/src/paridad/pine-archivo.test.ts", "linea": 132, "extracto": "for (const linea of texto.split('\\n').filter((l) => l.includes('log.info('))) expect(linea).not.toMatch(/\\bclave\\b/)" },
+        { "comando": "git diff 7eee07d..HEAD -- . ':(exclude).fabrica' | grep -E '^\\+[^+]' | grep -nEi 'sb_secret_|eyJ[A-Za-z0-9_-]{20,}|sk-ant-|ghp_|Bearer [A-Za-z0-9._-]{16,}|vhqszrayahmkgaeofhvr|dhlwmeqvybuzncdsmpxd|supabase\\.co|process\\.env|https?://'", "extracto": "4 líneas: el nombre del caso C5, el patrón negativo `not.toContain('TV_SECRET')`, y dos comentarios/tooltip del Pine que dicen que el archivo no trae secreto. Sin valores." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El propio C5 de pine-archivo.test.ts en el gate (`pnpm --filter backtest test`).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "El secreto `k` viaja en claro en el mensaje de la alerta y TradingView guarda ese mensaje en su registro de alertas: la cuenta de TradingView pasa a custodiar un secreto de Doppler/Vault.",
+      "sintoma": "pine/e5_radar.pine:52 arma el JSON con `\"k\":\"{11}\"` y `clave` como argumento; `alert(aviso, …)` en :53. Es el diseño de Spec §7.2 (sin placeholders, el secreto dentro del JSON).",
+      "causa_raiz": "TradingView no ofrece cabeceras en el webhook de alertas; la única forma de autenticar es dentro del cuerpo. El brain (ambientes.md) lista dónde vive cada secreto y no nombra la cuenta de TradingView como lugar donde queda visible.",
+      "prevencion": "En «Pendientes» del PR y en docs/brain/ambientes.md: la cuenta de TradingView se protege como Doppler (2FA, sin compartir); si se comparte una captura del registro de alertas se rota TV_SECRET en Doppler, Vault y el input del Pine.",
+      "firma": "secretos/tv-secret-visible-en-registro-de-alertas",
+      "alcance": "plataforma:tradingview",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-30", "RF-21"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "pine/e5_radar.pine", "linea": 52, "extracto": "…\\\"lo\\\":{10,number,#0.##########},\\\"k\\\":\\\"{11}\\\"'}'\", s, syminfo.ticker, time_close, close, ema20, ema50, ema200, rsi14, atr14, hi, lo, clave)" },
+        { "ruta": "docs/brain/ambientes.md", "linea": 35, "extracto": "Lo que llegue después (Tanda 1 y 2): `TV_SECRET`, `N8N_*`, … siempre con el mismo nombre en las dos configs." }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/ambientes.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una CLI que arma rutas con partes del nombre de un archivo del usuario las valida con una regex cerrada antes de `join`: sin traversal, y los errores salen sin traza de pila.",
+      "sintoma": "pine.ts:35 `NOMBRE = /^([a-z]\\d+)_([a-z0-9]+)_([a-z0-9]+)…\\.csv$/` sobre `basename(rutaCsv)`; :152-155 `join(raizRadarCore, 'fixtures', 'series/<activo>_<tf>_indicadores.json')`. :118-124 captura todo error y devuelve `paridad: <mensaje>`; C10 afirma que stderr no trae `    at `.",
+      "causa_raiz": "La spec fijó el formato del nombre (S4) y el código de salida 2 con mensaje limpio (C10); el constructor validó antes de usar.",
+      "prevencion": "Cuando una orden de la CLI derive rutas de un texto del usuario, la spec pide la regex del nombre y un caso que la rompa (C10 aquí) y el revisor-seguridad confirma que el `join` ocurre después de la validación.",
+      "firma": "tests/cli-rutas-derivadas-validadas-antes-de-join",
+      "alcance": "proyecto",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-30"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/paridad/pine.ts", "linea": 137, "extracto": "const m = NOMBRE.exec(archivo)\n  if (!m) return malDada(`el nombre del CSV debe empezar con <estrategia>_<activo>_<tf> …`)" },
+        { "comando": "grep -nE \"fetch\\(|writeFile|mkdirSync|appendFile|rmSync\" packages/backtest/src/paridad/pine.ts packages/backtest/src/radar.ts", "extracto": "(vacío, rc=1: la CLI solo lee)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C10 y C12 de pine.test.ts en el gate.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Un export real de TradingView (CSV con precios) se lee por ruta relativa desde la raíz del repo y .gitignore no excluye *.csv: puede entrar al repo en un `git add -A`.",
+      "sintoma": "pine.ts:144-145 `resolve(rutaCsv)` desde el cwd; `grep -nE 'pine|fixtures|\\.csv' .gitignore` sin salida.",
+      "causa_raiz": "La spec (S4) fijó dónde se lee la ruta pero no dónde se deja el archivo exportado; `.gitignore` no estaba en §4 de este bloque.",
+      "prevencion": "Cuando una orden consuma un archivo que trae un humano desde fuera (export, descarga), la spec dice dónde se deja y lo excluye del repo en el mismo bloque o lo anota para INT-1.",
+      "firma": "git/export-externo-sin-gitignore",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-30"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -nE 'pine|fixtures|\\.csv' .gitignore", "extracto": "(vacío, rc=1)" },
+        { "ruta": "packages/backtest/src/paridad/pine.ts", "linea": 145, "extracto": "const ruta = resolve(rutaCsv)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`git check-ignore e5_xauusd_1d_pine.csv` debe imprimir la ruta una vez que exista la regla.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "Barrido de la tanda entera (13.067 líneas agregadas sin .fabrica ni lockfile): sin secretos, refs, .env, adjuntos ni cambios en .claude/.github; el bloque 6 no suma ninguno.",
+      "sintoma": "4 cruces del barrido, todos de bloques anteriores ya revisados: un patrón negativo de tv-sim.check.mjs y tres `Bearer clave-de-prueba-no-real` en pgTAP (valor de prueba obvio). `git diff origin/dev...HEAD --name-only | grep -E '(^|/)\\.env|^\\.claude/|^\\.github/|hooks/'` vacío.",
+      "causa_raiz": "DF-005 y las skills de proyecto se aplicaron desde la spec; los tests usan tmpdir y stub de fetch.",
+      "prevencion": "Repetir el barrido sobre la tanda entera en cada bloque, no solo sobre el diff del bloque.",
+      "firma": "secretos/barrido-lineas-agregadas-sin-secretos",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-30"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' ':(exclude)pnpm-lock.yaml' | grep -E '^\\+[^+]' | grep -nEi 'sb_secret_[A-Za-z0-9]{8,}|eyJ[A-Za-z0-9_-]{20,}\\.|sk-ant-|ghp_|Bearer [A-Za-z0-9._-]{20,}|vhqszrayahmkgaeofhvr|dhlwmeqvybuzncdsmpxd|up\\.railway\\.app'", "extracto": "7506: patrón negativo de un check; 12121, 12400, 12419: 'Bearer clave-de-prueba-no-real' en pgTAP (bloques anteriores). Sin valores reales." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El mismo barrido como paso `secretos` del gate sobre `git diff origin/dev...HEAD`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

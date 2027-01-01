@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:00:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-36", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3 RF-36, §4.6 bloque 8, §4.7, §6.3, §6.4, §8.3", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-36.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-20.md", "util": "si" },
+      { "ruta": "supabase/migrations/0022_radar_parametros.sql", "util": "si" },
+      { "ruta": "supabase/tests/0022_radar_parametros.test.sql", "util": "si" },
+      { "ruta": "apps/dashboard/app/radar/parametros/acciones.ts", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/formulario-parametros.tsx", "util": "si" },
+      { "ruta": "apps/dashboard/components/radar/formulario-parametros.test.tsx", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué texto ve Sergio cuando publica sin motivo?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §4.6 RF-36 P3 y P6", "§8.3 Parámetros"],
+        "respuesta_hallada_en": "No está: la spec usa required del navegador (S2) y lo deja como P1 que no bloquea."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§4.6 RF-36 P6 hace el motivo obligatorio siempre pero P3 solo fija textos para «ya publicaste este mes» y para el error de formato; no hay texto para el motivo vacío.",
+      "firma": "spec/rf36-sin-texto-motivo-vacio",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 617, "extracto": "RF-36 · P3: sí, texto propio: «Ya publicaste una versión este mes. ...» El error de formato dice: ..." },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 621, "extracto": "RF-36 · P6: el motivo es obligatorio siempre, una línea." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-36"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Cambiar la zona del «mes» de una RPC rompe el pgTAP que arma su frontera con date_trunc en UTC: la spec debe listar ese test en §4 y fijar cómo se ajusta (solo la función auxiliar, mismo plan).",
+      "firma": "tests/frontera-de-mes-por-zona-en-pgtap",
+      "evidencia": [
+        { "ruta": "supabase/tests/0022_radar_parametros.test.sql", "linea": 17, "extracto": "create function pg_temp.inicio_mes() ... date_trunc('month', now() at time zone 'UTC') at time zone 'UTC'" },
+        { "ruta": "supabase/migrations/0022_radar_parametros.sql", "linea": 23, "extracto": "v_inicio_mes timestamptz := date_trunc('month', now() at time zone 'UTC') at time zone 'UTC';" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep \"at time zone 'UTC'\" en supabase/tests/ al cambiar la zona de una regla mensual.",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "Las specs de RF-24 y RF-29 de la tanda 152 se anotan las dos la migración 0025, y RF-28 supone 0029: la numeración de la tanda no está coordinada y el constructor tendrá que renumerar.",
+      "firma": "spec/tanda152-numeros-de-migracion-repetidos",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-24.md", "linea": 133, "extracto": "supabase/migrations/0025_radar_guardian_ajustes.sql | crear" },
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "linea": 131, "extracto": "supabase/migrations/0025_radar_notificaciones_ajustes.sql | crear" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/producto/supabase-validar.mjs tras construir cada bloque (numeración correlativa sin huecos).",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

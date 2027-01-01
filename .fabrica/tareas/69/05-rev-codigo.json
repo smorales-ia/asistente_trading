@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/corrida/datos-mercado.ts",
+      "linea": 100,
+      "detalle": "sembrarDelBucket valida solo el path de cada entrada de la semilla y luego castea el resto con `as EntradaManifiesto[]`. Una entrada sin sha256 u otras claves entra al manifiesto local sin validar. verificar-datos la detectaría más adelante, pero el error llegaría tarde y menos claro.",
+      "sugerencia": "Opcional: exigir en pathsDelManifiesto, o antes de actualizarManifiesto, que cada entrada traiga las 7 claves de RF-03 (sobre todo sha256). Así el error sale en el paso de siembra."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/datos/semilla.ts",
+      "linea": 46,
+      "detalle": "`let out = ''` se pasa a error(out, …) en la línea 50, pero en ese punto siempre vale ''. Es ruido menor.",
+      "sugerencia": "Pasar '' directamente en el catch de descargar, o mover `let out` después del try."
+    }
+  ]
+}

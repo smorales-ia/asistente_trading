@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T00:30:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda y severidad", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.6 bloques 3 y 4", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El precio del stop en el aviso puede traer hasta 5 decimales porque no hay dato de decimales de cotización por activo",
+      "firma": "ui/precio-sin-decimales-del-activo",
+      "alcance": "proyecto",
+      "evidencia": [ { "ruta": "scripts/n8n/plantillas.ts", "linea": 162 } ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

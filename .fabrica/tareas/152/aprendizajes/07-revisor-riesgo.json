@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T12:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo · Tanda", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "REGLAS (líneas 108-140)", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "6. Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/tanda.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/bloques/1/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/bloques/5/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/bloques/6/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/bloques/7/03-construccion.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/7/aprendizajes/07-revisor-riesgo.json", "seccion": "revisor-riesgo-01", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Otra vez riesgo.mjs no ve apps/dashboard/app/auth/confirmar/route.ts ni un Route Handler de apps/dashboard: sus reglas siguen ancladas a la raíz",
+      "sintoma": "El diff cambia la vuelta del magic link (auth/confirmar/route.ts) y el Route Handler journal/contador.csv/route.ts, y el script no da ningún motivo para ninguno de los dos",
+      "causa_raiz": "Las filas middleware.ts, proxy.ts, next.config.* y app/**/route.* de REGLAS no llevan el prefijo **/ y el patrón se ancla con ^…$; ya lo anotó la captura 07 de la tarea 7 y sigue igual",
+      "solucion": "El juicio sumó auth/confirmar/route.ts como alto (autenticación) y contador.csv/route.ts como medio en 07-riesgo.json",
+      "prevencion": "Anteponer **/ a esas filas de REGLAS y sumar una fila alto para **/app/auth/** (flujo de sesión)",
+      "firma": "factory/riesgo-reglas-ancladas-a-raiz",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "scripts/fabrica/riesgo.mjs", "linea": 113, "extracto": "['alto', 'middleware.ts', …] · 114 ['alto', 'proxy.ts', …] · 140 ['medio', 'app/**/route.*', 'Route Handler fuera de app/api (extra)']" },
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "23 motivos; ninguno para apps/dashboard/app/auth/confirmar/route.ts ni apps/dashboard/app/radar/journal/contador.csv/route.ts" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En REGLAS: ['alto', '**/middleware.ts'], ['alto', '**/proxy.ts'], ['alto', '**/next.config.*'], ['alto', '**/app/auth/**', 'flujo de sesión'], ['medio', '**/app/**/route.*', …, { excepto: ES_TEST }]; un caso en riesgo.check.mjs con apps/dashboard/app/auth/confirmar/route.ts → alto",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "supabase/config.toml con verify_jwt = false no lo marca nadie: la spec lo daba por bajo y es la autenticación de cuatro Edge Functions",
+      "sintoma": "El diff agrega [functions.detectar|guardian|semana|redactar] verify_jwt = false; el script no da motivo y 01-spec.md §6 dice que config.toml es bajo",
+      "causa_raiz": "Ni la tabla de riesgo.mjs ni riesgo.reglas_proyecto nombran supabase/config.toml, y quitar verify_jwt deja como única barrera la comparación de la clave dentro de cada función, que el gate no prueba en vivo",
+      "solucion": "El juicio lo sumó como alto en 07-riesgo.json (el nivel ya era alto por el script)",
+      "prevencion": "Sumar a riesgo.reglas_proyecto de factory.config.json una fila alto para supabase/config.toml (o al menos para un verify_jwt = false agregado)",
+      "firma": "factory/riesgo-config-supabase-verify-jwt",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "supabase/config.toml", "linea": 413, "extracto": "[functions.detectar] verify_jwt = false · [functions.guardian] · [functions.semana] · [functions.redactar] (diff +21)" },
+        { "ruta": ".fabrica/tareas/152/01-spec.md", "extracto": "§6: «los tests y supabase/config.toml son bajos (no están en la tabla de scripts/fabrica/riesgo.mjs ni en riesgo.reglas_proyecto)»" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "riesgo.reglas_proyecto: { \"nivel\": \"alto\", \"patron\": \"supabase/config.toml\", \"motivo\": \"autenticación de Edge Functions (verify_jwt) y configuración de Auth\", \"excepto_tests\": false }",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

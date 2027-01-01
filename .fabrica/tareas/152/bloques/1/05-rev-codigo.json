@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/tests/0023_radar_esquema_ajustes.test.sql",
+      "linea": 90,
+      "detalle": "C5 fija él mismo la secuencia con setval(..., 1) antes de llamar a la RPC, así que seguiría verde aunque 0023 no trajera su setval (líneas 120-123 de la migración). El comentario de las líneas 87-89 puede leerse como que C5 prueba la secuencia que deja la migración, y no la prueba. El setval de la migración es correcto por lectura y el constructor lo midió aparte en el humo (nextval = 2); la migración no se vuelve a editar una vez en dev.",
+      "sugerencia": "Cambiar el comentario de las líneas 87-89 para decir que C5 solo prueba que, con la versión 1 cargada, la RPC publica la 2 y deja la 1 no vigente; el setval de la migración no queda cubierto aquí."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/tests/0014_radar_cerrar_posicion.test.sql",
+      "linea": 25,
+      "detalle": "RF-26 · C14 pide diff vacío de este archivo y RF-20 · C11 pide agregarle 'delete from public.parametros;': los dos no se cumplen a la vez. El cambio sigue C11 (una línea de borrado y un comentario, ninguna afirmación tocada). C14 no se cumple al pie de la letra; lo que protege sí. No se arregla en el código: sin el borrado el archivo chocaría con parametros_una_vigente. El auditor lee 01-spec.md y puede marcar C14.",
+      "sugerencia": "Sin cambio de código. Que el aprobador lo anote en descartes y que C14 se mida como C11: ninguna línea borrada en el 0014 y sus 90 pruebas en verde (ya está en tanda.md, INT-1 · P2)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 242,
+      "detalle": "Fuera del alcance de este bloque (archivo no tocado). Con 0024 existe una posición cerrada 'no_llenada' que conserva abierta_en, y detectar la suma a 'llenados', que alimentan los topes de entradas por día y por semana, aunque nunca se llenó (radar-core/src/motor/escalera.ts:6: los topes cuentan los llenados ocurridos). El resultado nulo sí se salta bien (línea 244).",
+      "sugerencia": "No tocar en el bloque 1. Pasarlo a RF-23 (bloque 2) o INT-1: no agregar a 'llenados' las posiciones con motivo_cierre = 'no_llenada', con su test."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/deno.lock",
+      "linea": 1,
+      "detalle": "Archivo sin seguimiento en la carpeta de trabajo (no está en el diff ni en la §4). Si entra en un commit, rompe CE1.",
+      "sugerencia": "El director no debe incluirlo al hacer commit (agregar los archivos por ruta)."
+    }
+  ]
+}

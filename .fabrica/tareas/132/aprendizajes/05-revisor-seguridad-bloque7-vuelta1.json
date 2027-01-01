@@ -1,0 +1,169 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T07:55:00Z",
+  "paso": "revision-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda (capturas con bloque) · §Escala de severidad · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer (nunca prd, nunca imprimir secretos)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-27 entera: §3 SÍ/NO, §4, C10–C22 (401/400/500, RPC, Vault, pgTAP), §6 Seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "archivos, desvíos (0019 en vez de 0020, Sentry en index.ts, motivos extra)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "seccion": "sha c5298e7 · 10 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "seccion": "filas Claude API → §7.8, RT-07, RN-40; supabase/** → skill plataforma-datos", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/issue.md", "seccion": "cabecera: sin llave de tanda; sin adjuntos; sin Respuestas", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Mapa (refs) · §Variables (ANTHROPIC_API_KEY llega con la Tanda 2) · §Reglas", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "Vault (supabase_url, service_role_key) · pgTAP en el CI, no en la nube", "util": "si" },
+      { "ruta": "docs/brain/reglas/README.md", "seccion": "índice: no hay archivo de la capa de servidor", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "plataformas (hosts_api, base_pruebas) · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "supabase/functions/redactar/redactar.ts · base.ts · index.ts · deno.json · redactar.test.ts", "seccion": "enteros", "util": "si" },
+      { "ruta": "supabase/functions/_shared/observabilidad.ts · sentry.ts", "seccion": "enteros: limpiarEvento, conObservabilidad, beforeSend", "util": "si" },
+      { "ruta": "supabase/functions/ingest/ingest.ts", "seccion": "compararSecreto (:64-69)", "util": "si" },
+      { "ruta": "supabase/migrations/0019_radar_redactar.sql · supabase/tests/0019_radar_redactar.test.sql", "seccion": "enteros", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql · 0015_radar_lanzar_detectar.sql · 0017_radar_notificaciones.sql", "seccion": "RLS y políticas de notificaciones/prompts/senales/jobs_runs; grants de marcar_notificacion; patrón Vault + pg_net", "util": "si" },
+      { "ruta": "packages/radar-core/src/redactor/explicacion.ts · explicacion.test.ts · mod.ts", "seccion": "enteros", "util": "si" },
+      { "ruta": "packages/backtest/src/redactor/evaluar.ts · evaluar.test.ts · cli.ts", "seccion": "enteros (cli.ts: diff del bloque)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque6-vuelta1.json", "seccion": "formato y barrido de la vuelta anterior", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance obligatorio · evidencia", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "El agente pide leer «el archivo de docs/brain/reglas/ de la capa de servidor si el diff la toca»: ¿cuál es? Este bloque sí toca la capa de servidor (Edge Function `redactar`).",
+        "donde_busco": ["docs/brain/reglas/README.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "Sigue sin existir (misma falta que en los bloques 1 a 6). Lo que cumple ese papel son la skill `plataforma-datos` (§Qué mira cada agente) y `docs/brain/supabase.md`; con eso bastó."
+      },
+      {
+        "pregunta": "¿Quién puede llevar una fila de `notificaciones` a `enviada` y así disparar el trigger nuevo que lee Vault y gasta una llamada a Claude?",
+        "donde_busco": [".fabrica/tareas/132/01-spec.md (RF-27 S1)", "docs/brain/supabase.md"],
+        "respuesta_hallada_en": "En las migraciones: 0012:214/227 (RLS de notificaciones, solo `select` a authenticated) y 0017:318-327 (`marcar_notificacion`, `tomar_notificacion` y `confirmar_notificacion` concedidas solo a `service_role`). La spec del bloque no lo decía; hubo que buscarlo (FA-51)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de aprobar un trigger `security definer` que lee Vault y lanza un servicio pagado, verificar en las migraciones previas quién puede provocar la fila que lo dispara (RLS + grants de las RPC).",
+      "sintoma": "0019:166-169 crea `notificaciones_lanzar_redactar` AFTER UPDATE; `lanzar_redactar()` lee `vault.decrypted_secrets` (:128-131) y encola un POST a `redactar`, que llama a Claude. Si `authenticated` pudiera hacer ese UPDATE, un lector gastaría la API.",
+      "causa_raiz": "La spec RF-27 (S1) da por hecho que el cambio de estado lo hace RF-29 por RPC, pero no enumera los permisos. La prueba está repartida en 0012 y 0017.",
+      "solucion": "Comprobado: 0012:214 RLS activa y :227 solo `select` a authenticated; 0017:318-327 revoca las RPC a public/anon/authenticated/service_role y concede `tomar_notificacion`, `marcar_notificacion` y `confirmar_notificacion` solo a service_role. Sin hallazgo.",
+      "prevencion": "Una spec que agregue un trigger con Vault o con costo externo cita en §6 Seguridad la migración y la línea donde se restringe quién puede provocar el evento que lo dispara; el revisor-seguridad lo contrasta con el disco.",
+      "firma": "secretos/trigger-vault-quien-dispara",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-27", "RF-29", "RF-20"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/migrations/0019_radar_redactar.sql", "linea": 166, "extracto": "create trigger notificaciones_lanzar_redactar\n  after update on public.notificaciones\n  for each row\n  execute function public.lanzar_redactar();" },
+        { "comando": "grep -n -E 'grant execute|revoke all' supabase/migrations/0017_radar_notificaciones.sql", "extracto": "318-323: revoke all … from public, anon, authenticated, service_role (6 funciones); 325-327: grant execute … tomar_notificacion / marcar_notificacion / confirmar_notificacion to service_role" },
+        { "comando": "grep -n -i 'notificaciones' supabase/migrations/0012_radar_esquema.sql | grep -i -E 'policy|enable row'", "extracto": "214: alter table public.notificaciones enable row level security; 227: create policy notificaciones_leer … for select to authenticated using (public.es_lector());" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pgTAP que afirme `not has_table_privilege('authenticated', 'public.notificaciones', 'update')` y los `has_function_privilege` de las RPC de notificaciones.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Patrón limpio de Edge Function interna: clave inyectada, falla cerrado con clave vacía, comparación en tiempo constante, id validado por regex antes de PostgREST, respuestas fijas y `jobs_runs.detalle` solo con códigos propios.",
+      "sintoma": "redactar.ts:140 `if (opciones.clave === '') return json(500, …)`; :142 `compararSecreto(bearer, opciones.clave)`; :151 regex UUID; :85-87 y :111-113 capturan el error de Claude y de la base sin su texto; :115-122 detalle con `senal_id`, `motivo`, `resultado`. base.ts:30 `Error(\\`PostgREST respondió ${r.status}\\`)` sin cuerpo.",
+      "causa_raiz": "La spec fijó los cuerpos exactos de 401/400/500 (C10, C13) y que el texto de Claude no aparezca en `terminarJob` (C12); el constructor reutilizó `compararSecreto` de `ingest` (FA-125).",
+      "prevencion": "Mantener este archivo como referencia al escribir la próxima Edge Function interna (informe mensual RF-28): clave vacía → 500 antes de comparar; nunca `error.message` de un SDK externo en `jobs_runs` ni en la respuesta.",
+      "firma": "secretos/edge-function-interna-sin-texto-externo",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-27", "RF-22", "RF-24"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/functions/redactar/redactar.ts", "linea": 140, "extracto": "if (opciones.clave === '') return json(500, { error: 'redactar_fallo' })\n  const bearer = (req.headers.get('authorization') ?? '').replace(/^Bearer\\s+/i, '')\n  if (!(await compararSecreto(bearer, opciones.clave))) return json(401, { error: 'no_autorizado' })" },
+        { "ruta": "supabase/functions/redactar/redactar.ts", "linea": 86, "extracto": "// Sin el texto del error: podría traer el cuerpo de la API o la cabecera (RNF-04).\n    return fallo('claude_fallo')" },
+        { "ruta": "supabase/functions/ingest/ingest.ts", "linea": 64, "extracto": "export async function compararSecreto(a: string, b: string): Promise<boolean> { const [ra, rb] = await Promise.all([resumen(a), resumen(b)]) …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C10, C12 y C13 de redactar.test.ts (`pnpm exec vitest run supabase/functions/redactar/redactar.test.ts`).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una clave de API que se manda a una URL devuelta por el propio servicio (`results_url` de la Batch API) debería comprobar antes que el origen sea el del servicio.",
+      "sintoma": "evaluar.ts:231 `pedir(resultsUrl, { method: 'GET', headers: cabeceras })` con `x-api-key` (:192); `resultsUrl` sale de la respuesta (:223-225) sin validar el host.",
+      "causa_raiz": "La spec (C24) fija «baja el `results_url`» sin pedir la validación del origen; hoy la API devuelve su propio host, así que el riesgo es solo ante una respuesta alterada o un cambio de la API.",
+      "solucion": "Hallazgo baja en 05-rev-seguridad.json: exigir `new URL(resultsUrl).origin === new URL(API).origin` antes de mandar la cabecera.",
+      "prevencion": "Cuando un cliente siga una URL que viene en la respuesta de una API autenticada por cabecera, la spec pide validar el origen antes de reenviar la credencial.",
+      "firma": "secretos/clave-a-url-devuelta-por-la-api",
+      "alcance": "plataforma:claude",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-27"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/redactor/evaluar.ts", "linea": 231, "extracto": "resultados = leerResultados(await (await pedir(resultsUrl, { method: 'GET', headers: cabeceras }, 'bajar los resultados')).text())" },
+        { "ruta": "packages/backtest/src/redactor/evaluar.ts", "linea": 224, "extracto": "if (typeof estado['results_url'] !== 'string') throw new Error('el lote terminó sin results_url')\n        resultsUrl = estado['results_url']" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "packages/backtest/src/redactor/evaluar.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en evaluar.test.ts: un `results_url` con otro host → `codigo` 1 y `fetch` no recibe `x-api-key` hacia ese host.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "En Node 22, `Response.json()` sobre un cuerpo que no es JSON lanza un `SyntaxError` cuyo mensaje incluye un fragmento del cuerpo; si ese `message` va a `stderr`, el cuerpo del servicio se filtra aunque el código diga que no lo imprime.",
+      "sintoma": "evaluar.ts:208-214 y :220-222 llaman `.json()` sin try/catch propio; :233 `return fallo(1, (e as Error).message)`; el comentario de :200 dice «Sin el cuerpo de la respuesta».",
+      "causa_raiz": "`pedir` solo cubre el `status` (:201); el parseo quedó fuera de la protección. Es un detalle del runtime (mensaje de `JSON.parse` con fragmento) que no se ve en los tests porque el mock siempre devuelve JSON.",
+      "solucion": "Hallazgo baja: envolver cada `.json()` y devolver un mensaje fijo («la Batch API no devolvió JSON al <que>»).",
+      "prevencion": "Regla de revisión: un `catch (e) { … e.message }` que termine en stdout/stderr o en un informe se revisa buscando qué funciones del bloque `try` pueden lanzar con texto externo (`JSON.parse`, `.json()`, SDK).",
+      "firma": "secretos/json-parse-mensaje-con-cuerpo",
+      "alcance": "plataforma:node",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-27"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/redactor/evaluar.ts", "linea": 200, "extracto": "// Sin el cuerpo de la respuesta: podría traer detalles de la cuenta (RNF-06).\n    if (!r.ok) throw new Error(`la Batch API respondió ${r.status} al ${que}`)" },
+        { "ruta": "packages/backtest/src/redactor/evaluar.ts", "linea": 233, "extracto": "} catch (e) {\n    return fallo(1, (e as Error).message)\n  }" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en evaluar.test.ts: el POST del lote responde 200 con `texto-interno-no-real` (no JSON) → `stderr` no contiene `texto-interno-no-real`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-05",
+      "tipo": "regla_aplicada",
+      "resumen": "Barrido del bloque 7 (13 archivos, 2.158 líneas agregadas): sin secretos, refs, URLs de proyecto, .env, adjuntos ni cambios en .claude/.github; la migración 0019 toma URL y clave de Vault como 0015.",
+      "sintoma": "El grep de líneas agregadas cruza solo nombres de variables (`ANTHROPIC_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), el valor de prueba obvio `clave-de-prueba-no-real` en tests y pgTAP, y el `vault.decrypted_secrets … 'service_role_key'` de la migración. `git diff --name-only` sin `.env`, `.claude/`, `.github/`, hooks, lockfile ni `package.json`.",
+      "causa_raiz": "DF-005 y las skills de proyecto se aplicaron desde la spec (C16 y C22 traen los grep de refs y URLs); el constructor repitió el patrón Vault de RF-22.",
+      "prevencion": "Repetir el barrido sobre el diff del bloque y confirmar que la lista de archivos del bloque coincide con §4 de la spec antes de leer el código.",
+      "firma": "secretos/barrido-lineas-agregadas-sin-secretos",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-27"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 5ec56b7...HEAD -- . ':(exclude).fabrica' | grep '^+' | grep -n -i -E 'sk-ant-|sb_secret_|sb_publishable_|eyJ[A-Za-z0-9_-]{10,}|supabase\\.co|vhqszrayahmkgaeofhvr|dhlwmeqvybuzncdsmpxd|x-api-key|apikey|Bearer |webhook|up\\.railway|doppler|service_role_key|SUPABASE_SECRET_KEY|ANTHROPIC_API_KEY|password'", "extracto": "27 líneas: nombres de variables, `Bearer ${CLAVE}` / `Bearer clave-de-prueba-no-real` / `Bearer otra-clave` en tests y pgTAP, `'Bearer ' || v_clave` y `ds.name = 'service_role_key'` en la migración. Sin valores reales." },
+        { "comando": "git diff --name-only 5ec56b7...HEAD | grep -E '^\\.env|^\\.claude/|^\\.github/|hooks|\\.lock$|package\\.json$|\\.check\\.mjs$'", "extracto": "(vacío: ninguno)" },
+        { "comando": "git diff --stat 5ec56b7...HEAD -- . ':(exclude).fabrica'", "extracto": "13 files changed, 2158 insertions(+), 4 deletions(-); los 13 son los de §4 de la spec (0019 en vez de 0020, S10)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El mismo barrido como paso `secretos` del gate sobre `git diff origin/dev...HEAD`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

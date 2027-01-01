@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T23:59:59Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda y severidad", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§8.3 y §4.6", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Qué texto lleva el aviso 🟠 cuando el guardián propone un stop de trailing?", "donde_busco": ["Spec §4.6", "Spec §8.3", ".fabrica/tareas/152/01-spec.md"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una RF sumó una acción nueva del guardián y la plantilla de la RF hermana no la conoce: el 🟠 dice CERRAR y muestra el código interno",
+      "causa_raiz": "Las specs de la fase specs se escriben en paralelo: RF-29 excluyó el texto del trailing porque la acción aún no existía y RF-24 la creó sin dueño del texto",
+      "prevencion": "Al sumar un valor a una lista de acciones o estados, buscar quién lo traduce a texto y darle texto en el mismo bloque",
+      "firma": "spec/valor-nuevo-sin-texto",
+      "alcance": "factory",
+      "evidencia": [ { "ruta": "scripts/n8n/plantillas.ts", "linea": 207 } ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba que recorra las acciones de AccionGuardian y falle si el 🟠 contiene el identificador interno",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

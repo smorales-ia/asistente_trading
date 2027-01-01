@@ -1,0 +1,143 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2026-12-25-respuestas-despues-de-la-senal",
+  "titulo": "La Tanda 2 partió a construir antes de que llegaran las respuestas, y los dos bloques parciales no se podían reabrir",
+  "contexto": "Tras la fase «solo specs» de la tanda 132 (96 preguntas y dos specs BLOQUEADAS, RF-28 y RF-39), Sergio pidió al equipo las respuestas. La señal de la tanda se le dio antes de tenerlas escritas. La tanda cerró con 8 bloques listos y 2 PARCIAL; las respuestas quedaron en la Spec v1.2.12 §4.6 y en ADR-017.",
+  "agente": "sesion-nube",
+  "modelo": "no declarado",
+  "fecha": "2026-12-25T13:00:00Z",
+  "paso": "cierre",
+  "lecturas": {
+    "archivos": [
+      ".claude/skills/fabrica/SKILL.md",
+      ".claude/skills/fabrica/reanudador.md",
+      "scripts/fabrica/estado.mjs",
+      "scripts/fabrica/frenos.mjs",
+      "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md",
+      ".github/workflows/supabase-deploy.yml",
+      ".github/workflows/supabase-test.yml"
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "A Sergio se le nombró la señal de la tanda antes de tener escritas las respuestas: quitó la etiqueta de revisión y la construcción partió con los supuestos de las specs.",
+      "sintoma": "La tanda 132 pasó a construcción con RF-28 y RF-39 BLOQUEADAS y 96 preguntas sin leer. En construcción `estado.mjs respuestas` ya no vale, así que las respuestas no tenían por dónde entrar.",
+      "causa_raiz": "El mensaje traía dos pasos (pegar las respuestas y quitar la etiqueta) y las respuestas todavía no existían. Además la fábrica acepta la señal aunque el issue no tenga sección «Respuestas» y haya specs BLOQUEADAS.",
+      "solucion": "La tanda no se reempezó (ADR-017): las respuestas quedaron en la Spec v1.2.12 §4.6, RF-39 entró por PR aparte y lo que cambia un supuesto entra después como ajustes.",
+      "prevencion": "Las respuestas se entregan escritas antes de nombrar la señal, y la señal se nombra una sola vez, al final. En la fábrica: con una spec BLOQUEADA, una señal sin sección «Respuestas» en el issue debería avisar antes de construir.",
+      "firma": "tanda/senal-antes-de-las-respuestas",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "git show origin/fabrica/132-radar-oportunidades-en-vivo:.fabrica/tareas/132/tanda.md",
+          "extracto": "Bloques: 10 · listos 8 · parciales 2 · … | 5 | informe mensual y regla de pausa | RF-28 | no | bloqueada | PARCIAL | 0 | spec: RF-28 BLOQUEADA — decisión de producto"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/reanudador.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "ADR-017 decía que los bloques 5 y 9 de la tanda «se reabren»; `estado.mjs reabrir` rechaza un bloque que quedó PARCIAL por una spec BLOQUEADA.",
+      "sintoma": "El ensayo en una copia de trabajo respondió RECHAZADO para los dos bloques, y `estado.mjs reparaciones 132` sigue ofreciendo «reabrir» para ellos.",
+      "causa_raiz": "`reabrirBloques` salta los bloques cuya causa empieza con «spec:» (esa spec no tiene criterios que construir). Lo dice §Desbloqueo de la skill `fabrica`, y el comando no se ensayó antes de escribirlo en la decisión.",
+      "solucion": "Actualización fechada en ADR-017: los dos bloques se resuelven fuera de la tanda y se anotan con `estado.mjs reparar` («arreglado: <PR>»).",
+      "prevencion": "Un comando de la fábrica que se escribe en un ADR o se le promete al responsable se ensaya antes en una copia de trabajo, sin commit. En la fábrica: `reparaciones` no debería ofrecer «reabrir» para un bloque con causa «spec:», y falta un camino para una spec BLOQUEADA que se responde con la tanda ya en construcción.",
+      "firma": "tanda/reabrir-no-vale-con-spec-bloqueada",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/estado.mjs reabrir 132 9 \"ensayo\"",
+          "extracto": "RECHAZADO: la tanda «132» no tiene bloques sin terminar desde el 9 que reabrir"
+        },
+        {
+          "comando": "node scripts/fabrica/estado.mjs reparaciones 132",
+          "extracto": "Cada uno se rehace (`reabrir 132 <k> \"<qué se arregló>\"`) o se anota (`reparar 132 <k> \"<cómo>\"`)."
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-03",
+      "tipo": "leccion",
+      "resumen": "Para intentar frenar la construcción, la sesión volvió a poner la etiqueta de revisión en el PR borrador de la tanda y después no pudo quitarla: el guardia deja poner esa etiqueta y bloquea quitarla.",
+      "sintoma": "Al pedir el borrado de la etiqueta, el guardia respondió que la API de GitHub es solo lectura para ese método. La etiqueta quedó puesta y no frenó nada: la señal ya se había leído.",
+      "causa_raiz": "La sesión hizo una escritura en GitHub que ella misma no puede deshacer, sin leer antes qué mira la fábrica: la señal vale por quién quitó la etiqueta, no por si está puesta.",
+      "solucion": "Se dejó puesta (la fábrica la pone igual al cerrar una tanda) y se le dijo a Sergio.",
+      "prevencion": "Una sesión no hace en GitHub una escritura que no puede deshacer. Antes de usar una etiqueta como freno se lee en `frenos.mjs` qué condición mira la fábrica.",
+      "firma": "guardia/escritura-que-no-se-puede-deshacer",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "borrado por la API REST de la etiqueta de revisión del PR 141",
+          "extracto": "Bloqueado por el guardia de comandos: la API de GitHub es solo lectura aquí"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-04",
+      "tipo": "leccion",
+      "resumen": "Los workflows de la fábrica con `pull_request_target` (cierre, parte, auto-merge, al-día) fallan al arrancar en cada evento: las ramas no se borran y el auto-merge no corre.",
+      "sintoma": "Las ocho corridas más recientes con ese evento terminaron en `startup_failure`, incluidas las del cierre de los PR 142 y 143; quedan decenas de ramas de PR ya fusionados.",
+      "causa_raiz": "No investigada. El fallo es al arrancar, antes de cualquier paso, así que viene del archivo del workflow o de la configuración de Actions del repositorio, no del código del producto.",
+      "solucion": "Ninguna en esta sesión: `.github/` es candado y el arreglo es de la fábrica.",
+      "prevencion": "Pedido a la fábrica: revisar por qué esos cuatro workflows no arrancan en este repositorio y sumar un chequeo que avise cuando un workflow suyo lleva varias corridas seguidas en `startup_failure`.",
+      "firma": "actions/startup-failure-en-pull-request-target",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "gh api \"repos/<repo>/actions/runs?event=pull_request_target&per_page=8\"",
+          "extracto": "fabrica-cierre · startup_failure · fabrica-parte · startup_failure · fabrica-al-dia · startup_failure · auto-merge · startup_failure"
+        }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "sesion-05",
+      "tipo": "leccion",
+      "resumen": "`pnpm test:hooks` tarda unos 7 minutos (1.055 pruebas) y supera el tiempo por defecto de un comando en la sesión: la salida se corta sin la línea del conteo.",
+      "sintoma": "La primera corrida terminó por tiempo y no mostró `# fail`; hubo que repetirla.",
+      "causa_raiz": "Se lanzó en primer plano con el tiempo por defecto.",
+      "solucion": "Se relanzó en segundo plano, filtrando la salida a las líneas `# tests`, `# pass`, `# fail` y `not ok`.",
+      "prevencion": "`pnpm test:hooks` se corre en segundo plano o con 10 minutos de tiempo, y se lee su conteo antes de decir que pasó.",
+      "firma": "comandos/test-hooks-tarda-siete-minutos",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "pnpm test:hooks",
+          "extracto": "# tests 1055 · # pass 1028 · # fail 0 · # skipped 27"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/comandos.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

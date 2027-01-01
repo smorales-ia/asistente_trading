@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T03:55:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "seccion": "líneas 25-60 y 160-162", "util": "si" },
+      { "ruta": "supabase/migrations/0014_radar_cerrar_posicion.sql", "seccion": "líneas 57-74", "util": "si" },
+      { "ruta": "supabase/tests/0013_radar_decidir_senal.test.sql", "seccion": "C6, C12, plan", "util": "si" },
+      { "ruta": "supabase/tests/0014_radar_cerrar_posicion.test.sql", "seccion": "C11, plan", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 1 de #132 listo en la vuelta 2: los dos pendientes de la vuelta 1 (guardas finitas en 0013/0014 y clusters_de en cerrado) están en el diff con sus pgTAP; gate verde sobre e446dac y después solo commits de .fabrica/; los dos revisores aprobados con solo bajas.",
+      "sintoma": "grep de 'Infinity'::numeric: 0013 1, 0014 3; plan(65) y plan(90); caso «parámetros vigentes sin portafolio» en C12; alcance.mjs verificar 132 CUMPLE (CE1-CE3).",
+      "solucion": "06-aprobacion.json con decision listo. Las 4 bajas de rev-codigo y las 3 de rev-seguridad quedan como deuda para el PR o las specs de los bloques 2 (RF-23, vence_en) y 8 (RF-33, captura_url y motivo); la de auditoría de quién decide va como pregunta para Sergio en el informe final.",
+      "prevencion": "El pgTAP no es un paso del gate de la fábrica (gate.completo): la evidencia de C7..C16 de RF-26 y de RF-25 es la corrida local del constructor; la valida el job pgtap de supabase-test.yml en el PR.",
+      "firma": "factory/pgtap-fuera-del-gate",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/04-gate.json", "linea": 1 },
+        { "ruta": ".fabrica/tareas/132/03-construccion.md", "linea": 26 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Que gate.completo de factory.config.json incluya un paso pgtap cuando el diff toca supabase/.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

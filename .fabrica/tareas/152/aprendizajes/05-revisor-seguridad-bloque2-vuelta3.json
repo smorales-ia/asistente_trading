@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T23:25:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-21 §5 C2 · RF-23 §3 «Ya cumple» viernes, §5 C3 y C12", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Archivos (vuelta 3) · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "seccion": "sha 88a4667", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendientes de la vuelta 2 → 3 (C14 y bloqueaViernes con llenado)", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/estado.json", "seccion": "tanda.bloques[0].commit (base del bloque) · bloques[1].archivos", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/152/issue.md", "seccion": "cabecera (llave de tanda, sin adjuntos)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Secretos de las Edge Functions", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas supabase/** y webhook ingest", "util": "si" },
+      { "ruta": "docs/brain/reglas/datos.md", "seccion": "RO-04", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "seccion": "bloqueaViernes (día UTC del instante recibido)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta 3 que solo mueve una regla de trading dentro de radar-core, el revisor igual relee los seis archivos del bloque y repite los greps de secretos y de reloj: el veredicto es del bloque, no del parche.",
+      "firma": "factory/vuelta-3-relee-bloque-entero-y-greps",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff 0cbbb5a HEAD -- . ':(exclude).fabrica'", "extracto": "detectar.ts +4/−1 (const llenado = timeframe 4h ? t + 4 h : vence; bloqueaViernes(clase, llenado)) · detectar.test.ts +23 (caso Tanda 3 · C14)" },
+        { "comando": "git diff b15ed4b HEAD -- . ':(exclude).fabrica' ':(exclude)docs' | grep '^+' | grep -iE 'sb_secret|service_role|eyJ…|Bearer |x-api-key|api[_-]?key|token|password|supabase\\.co|<refs>|railway'", "extracto": "(nada)" },
+        { "comando": "grep -nE \"Date\\.now|new Date\\(\\)|Math\\.random|from 'node:|npm:|jsr:|process\\.env\" packages/radar-core/src/radar/detectar.ts", "extracto": "(vacío): el instante de llenado sale de aviso.t con instanteMs, sin reloj" },
+        { "comando": "git diff --name-only 88a4667 HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío): el sha del gate es el último commit de código" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Antes de aprobar: `git diff --name-only <sha de 04-gate.json> HEAD -- . ':(exclude).fabrica'` vacío y los greps de la spec (RF-21 C2, RF-23 C3 y C12) con su salida.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El instante que alimenta una regla de riesgo (viernes) se deriva del dato del aviso ya validado, no de un reloj ni de una variable: sigue determinista y auditable en el input_snapshot.",
+      "firma": "tests/regla-de-riesgo-con-instante-derivado-del-aviso",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/radar/detectar.ts", "linea": 259, "extracto": "const llenado = e.timeframe === '4h' ? new Date(instanteMs(t, 'hora del aviso') + 4 * MS_HORA).toISOString() : vence" },
+        { "ruta": "packages/radar-core/src/radar/detectar.ts", "linea": 214, "extracto": "instanteMs(t, 'hora del aviso') // t ya validado al entrar; un t inválido lanza antes de decidir" },
+        { "ruta": "packages/radar-core/src/radar/detectar.test.ts", "linea": 187, "extracto": "Tanda 3 · C14: aviso viernes 16:00 UTC → rechazada/viernes; jueves 16:00 UTC → nueva; vence_en igual en ambos" }
+      ],
+      "reglas_relacionadas": ["RF-23", "RN-37"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm exec vitest run packages/radar-core/src/radar/detectar.test.ts -t 'Tanda 3 · C14'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "La Edge Function ingest no cambió en todo el bloque: cuatro IPs fijas, un solo punto de decisión y tres variables de entorno; el test nuevo usa un secreto inventado y un mock, sin red.",
+      "firma": "secretos/webhook-sin-camino-para-ips-extra-ni-secreto-real",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -cE \"'(52\\.89\\.214\\.238|34\\.212\\.75\\.30|54\\.218\\.53\\.128|52\\.32\\.178\\.7)',\" supabase/functions/ingest/ingest.ts · grep -c 'IPS_TRADINGVIEW.includes' …", "extracto": "4 · 1" },
+        { "comando": "grep -oE \"Deno\\.env\\.get\\(['\\\"][A-Z_]+['\\\"]\\)\" supabase/functions/ingest/index.ts | sort -u", "extracto": "SUPABASE_SERVICE_ROLE_KEY · SUPABASE_URL · TV_SECRET (tres, sin opción de IPs extra)" },
+        { "ruta": "supabase/functions/ingest/ingest.test.ts", "linea": 184, "extracto": "RF-21 · C1: crearIngest({ secreto: SECRETO (valor de prueba), insertar: vi.fn }) · payload de 12 claves sin k" },
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -E '(^|/)\\.env|^\\.claude/|^\\.github/|hooks/|adjuntos/'", "extracto": "(nada)" }
+      ],
+      "reglas_relacionadas": ["RF-21"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los cuatro comandos de RF-21 · C2 de la spec, con esa salida.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T09:16:00Z",
+  "paso": "revision",
+  "issue": 132,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "no" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se cablea la Regla D cuando hay dos botones en un componente con useActionState (React 19)?",
+        "donde_busco": ["CLAUDE.md §Interfaz", "skill reglas-proyecto §Regla D", "skill stack-app"],
+        "respuesta_hallada_en": "node_modules react-dom 19.2.9: una actualización de estado hecha dentro de la acción del formulario queda retenida hasta que la acción termina"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un useState puesto dentro de <form action> no se pinta hasta que termina la acción: el botón nunca queda deshabilitado ni muestra Guardando",
+      "causa_raiz": "La acción del formulario corre en una transición entrelazada con la acción asíncrona de useActionState; el test solo pinta la vista con la prop puesta a mano",
+      "solucion": "Un useActionState por botón, o fijar el estado en onSubmit/onClick",
+      "firma": "ui/regla-d-estado-dentro-de-accion",
+      "alcance": "plataforma:react",
+      "fuga": true,
+      "evidencia": [{ "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "linea": 192 }],
+      "destino_sugerido": "regla_nueva",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un toast en useEffect se pierde si revalidatePath desmonta el componente en el mismo commit; se dispara dentro de la acción",
+      "firma": "ui/toast-perdido-al-desmontar",
+      "alcance": "plataforma:nextjs",
+      "evidencia": [{ "ruta": "apps/dashboard/components/radar/formulario-cierre.tsx", "linea": 113 }],
+      "destino_sugerido": "regla_nueva",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T22:58:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda · §Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendientes · descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-23.md", "seccion": "§5 C9 · §6 S1", "util": "si" },
+      { "ruta": "docs/brain/reglas/datos.md", "seccion": "RO-04", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Cambiar la vigencia de 4h cambió sin querer el día que mira la regla del viernes, que reutiliza ese valor",
+      "causa_raiz": "`vence` hacía de vigencia y de cierre de la vela de llenado; la spec cambió solo la vigencia y no listó quién más leía el valor",
+      "solucion": "Calcular aparte el cierre de la vela siguiente para la regla del viernes",
+      "prevencion": "Al cambiar lo que significa un valor calculado, la spec nombra cada lugar que lo lee",
+      "firma": "spec/valor-reutilizado-cambia-de-significado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/radar/detectar.ts", "linea": 257, "extracto": "bloqueaViernes(instrumento.clase, vence)" },
+        { "ruta": "packages/radar-core/src/motor/simular.ts", "linea": 287, "extracto": "bloqueaViernes(ins.clase, llenado.tiempoCierreUtc)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso de test: oro en 4h con aviso del viernes 20:00 UTC queda rechazado por viernes, como en el backtest",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

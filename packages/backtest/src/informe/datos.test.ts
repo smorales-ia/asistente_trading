@@ -82,6 +82,19 @@ describe('informe · reunirDatos', () => {
     expect(todas.some((c) => c.startsWith('veto-e1'))).toBe(true)
   })
 
+  it('C4b · si el bloque trae su corrida agrupada, esa es «agrupado» (RN-29 v1.2.7) y no se suma', async () => {
+    const results = crearResults()
+    const AGRUPADA = { operaciones: 50, profit_factor: 1.59 }
+    escribir(results, 'prueba-e1-agrupado-agrupado-be_1r', 'E1', 'prueba', AGRUPADA)
+    const { agrupar, pfPorCombinacion } = dobles()
+    const e1 = reunirDatos({ results, estrategia: 'E1', agrupar, pfPorCombinacion })
+    expect(codigos(e1.prueba.corridas)).toEqual(['prueba-e1-agrupado-agrupado-be_1r', 'prueba-e1-ndx-1d-be_1r', 'prueba-e1-spx-1d-be_1r'])
+    expect(e1.prueba.agrupado).toMatchObject(AGRUPADA)
+    // agrupar no se llama para prueba (sí para no vistos, que no trae corrida agrupada)
+    for (const llamada of agrupar.mock.calls) expect(llamada[0].some((c: string) => c.startsWith('prueba'))).toBe(false)
+    expect(e1.noVistos.agrupado).toBe(MARCA_NV)
+  })
+
   it('C4 · agrupa no vistos y fuera de muestra', async () => {
     const results = crearResults()
     const d = dobles()

@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 56,
+      "detalle": "Sigue abierto de la vuelta 1: el comentario dice que INT-1 comprueba que CLASE_POR_ACTIVO, TOPE_STOP_PCT y UNIDAD_COSTO calcen con instruments.yaml (P8), y ningún test de supabase/functions lo comprueba.",
+      "sugerencia": "Cambiar la frase final a: 'Supuesto S8 de la spec de RF-23: ningún test comprueba todavía que calcen con instruments.yaml (P8).'"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 182,
+      "detalle": "Sigue abierto de la vuelta 1: se arma alertName desde la combinación y se vuelve a parsear con ALERTA para sacar estrategia y timeframe que ya están en la fila. La rama 'combinacion_invalida' no tiene test.",
+      "sugerencia": "const estrategiaId = String(combo['estrategia_id']).toUpperCase(); const timeframe = combo['timeframe'] as Timeframe; const alertName = `${estrategiaId}_${activoId}_${timeframe}`.toLowerCase(); y borrar la constante ALERTA (línea 74) y la rama 'combinacion_invalida'."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/detectar/procesar.ts",
+      "linea": 179,
+      "detalle": "Sigue abierto de la vuelta 1: la rama 'combinacion_ambigua' (dos combinaciones activas del mismo activo) no tiene test.",
+      "sugerencia": "En una vuelta de pruebas, un caso con dos combinaciones activas de xauusd: cero inserts en senales y notificaciones, y jobs_runs con estado error y motivo combinacion_ambigua."
+    }
+  ]
+}

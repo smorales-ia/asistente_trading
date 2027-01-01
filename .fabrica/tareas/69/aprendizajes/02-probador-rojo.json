@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 69,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-12-15T16:30:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/69/01-spec.md", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/datos-mercado.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/descargar.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/yahoo.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "decision_tomada",
+      "resumen": "La spec no nombra la función de semilla.ts: el test fija ejecutarSemilla({argv, raiz, env, fetch, sleep, ahora}) como contrato.",
+      "firma": "tests/contrato-de-api-fijado-por-el-test",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/corrida/datos-mercado.test.ts src/datos/semilla.test.ts", "extracto": "Test Files 2 failed (2) | Tests 10 failed | 6 passed (16); semilla.test.ts: Cannot find module './semilla.ts'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

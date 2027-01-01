@@ -1,0 +1,14 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/ci/backtest-fixtures.yml",
+      "linea": 43,
+      "detalle": "`actions: write` en el job da al GITHUB_TOKEN permiso para lanzar cualquier workflow del repo por `workflow_dispatch`, no solo `gate.yml` (línea 93). GitHub no ofrece un alcance más fino, la spec lo exige tal cual (C8) y el paso que recibe el token (líneas 67-93) solo corre `git` y `gh` con texto fijo del YAML, sin código del proyecto ni entradas del usuario, así que hoy no hay vía para abusar de él. Queda anotado para que, si alguna vez ese paso ejecuta código del paquete o toma inputs, se revise el permiso."
+      ,
+      "sugerencia": "Nada que cambiar ahora. Mantener el paso del PR sin `pnpm`/código del proyecto y sin `inputs` de `workflow_dispatch`; si eso cambia, mover el `gh workflow run` a un paso aparte con su propio `env`."
+    }
+  ]
+}

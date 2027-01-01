@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
+      "linea": 146,
+      "detalle": "La sección «Incoherencias» escribe todo su texto de 14 px en ámbar #D97706 sobre blanco (contraste aproximado 3,2:1) en Señales, que se lee en el celular. La propuesta por fila de app/radar/metricas/page.tsx:152 hace lo mismo. Cumple la spec (RF-32 · C5 y RF-34 piden text-semaforo-ambar con icono), por eso queda en baja.",
+      "sugerencia": "En una tarea posterior, si se ajusta el criterio: ámbar solo en el icono o el borde y texto en neutral-900, como la lista «Propuestas de pausa» (metricas/page.tsx:173)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/radar/metricas/page.tsx",
+      "linea": 59,
+      "detalle": "Estimado en el código, sin foto: la tabla queda con 11 columnas y TableHead usa whitespace-nowrap; con encabezados como «Salidas por regla dura que habrían llegado al objetivo», a 1280 px probablemente hay que desplazar la tabla de lado (dentro de su contenedor) para ver «Propuesta de pausa». Las propuestas activas siguen visibles en la lista de abajo.",
+      "sugerencia": "Pasar className=\"whitespace-normal\" a los TableHead de esta tabla."
+    }
+  ]
+}

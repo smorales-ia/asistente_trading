@@ -35,8 +35,13 @@
 - Con el gate todavía corriendo, se le marca **«Enable auto-merge»** en el PR; el merge entra solo cuando el gate pase.
 - Promoción `dev → main` (FA-164; sin `qa`, ADR-004): rama congelada `promo/<rama>-<sha8>` creada en el commit
   revisado y PR por `gh pr create`; Sergio aprieta el botón verde.
-- Desde el PC funcionan `gh workflow run <workflow>` y `gh run rerun <id>`: cuando un job falló por un secreto que faltaba,
-  se repite así después de que él pegue el valor, sin pedirle que entre a Actions.
+- **Relanzar un workflow lo hace Sergio, nunca una sesión.** Los comandos `gh workflow run <workflow>` y
+  `gh run rerun <id>` sirven para que **él** los corra a mano en su PC (o para que apriete «Re-run jobs» en
+  GitHub → Actions). Una sesión de Claude **no** puede correrlos por ninguna vía: el
+  [guardia](../../.claude/hooks/guardia-comandos.mjs) bloquea los dos comandos, la misma acción por la API de GitHub
+  (`gh api`, `curl`) y cualquier intento desde código, porque los workflows con secretos los lanzan GitHub o
+  Sergio. Cuando un job falla por un secreto que faltaba, Claude le deja el comando exacto en pantalla para
+  que lo pegue después de cargar el valor; detalle en [reglas/comandos](reglas/comandos.md).
 
 ## Rutinas de la nube
 

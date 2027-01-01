@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T06:16:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un trigger nuevo que escribe en otra tabla rompe conteos de pgTAP anteriores; el humo local solo corrió los pgTAP nuevos",
+      "causa_raiz": "Sin Docker en la nube, el humo se hizo con tablas simuladas y solo con los archivos de pgTAP del bloque",
+      "prevencion": "Al agregar un trigger, buscar en supabase/tests los archivos que insertan en esa tabla y cuentan la tabla que el trigger escribe, y correrlos también",
+      "firma": "tests/pgtap-roto-por-trigger-nuevo",
+      "alcance": "plataforma:postgres",
+      "evidencia": [
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "linea": 241, "extracto": "('jobs_runs', (select count(*)::int from public.jobs_runs)),  -- se espera 1; la línea 223 inserta una notificación y el trigger suma otra" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una copia transpilada de las plantillas quedó dentro de un JSON de n8n sin test que la compare con la fuente",
+      "causa_raiz": "Ninguna de las specs del bloque dijo cómo llegan las plantillas TypeScript al nodo Code",
+      "prevencion": "La spec de un workflow que copia código del repo pide el test de identidad de cada tramo copiado",
+      "firma": "tests/copia-de-codigo-sin-test",
+      "alcance": "plataforma:n8n",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "n8n/workflows/pruebas/RD-notificar.json", "linea": 114, "extracto": "// <rd-plantillas> copia transpilada de scripts/n8n/plantillas.ts" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en scripts/n8n/workflows.test.mjs: transpileModule de plantillas.ts igual al tramo <rd-plantillas>",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

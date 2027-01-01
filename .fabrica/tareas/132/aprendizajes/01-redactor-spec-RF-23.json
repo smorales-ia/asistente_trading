@@ -1,0 +1,139 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:30:00Z",
+  "paso": "spec",
+  "issue": 132,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Carril · §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-21..RF-23, RN-34..RN-43, §4–§7, §10, §11, D-02, D-12, D-13", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "seccion": "§3.4–§3.6, §4.1–§4.5, §5.1, §5.2 (RN-43), §5.7, §6.3, §6.4, §7.1, §7.2, §7.5, §10, §11, §15", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "decidir: orden de los motivos", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/portafolio.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/tamano.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/escalera.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/estrategias/e5.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/matriz/salida.ts", "seccion": "columnas de trades.csv y risk_pct", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-14.md", "seccion": "rutas de los fixtures", "util": "si" },
+      { "ruta": "supabase/migrations/0006_combinaciones.sql", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "Edge Functions", "util": "no" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se prueban las Edge Functions con Vitest en el gate (no son un paquete del workspace)?",
+        "donde_busco": ["docs/brain/supabase.md", "scripts/producto/gate-paso.mjs", "package.json", ".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": "Ningún lado: el gate corre vitest solo por paquete de pnpm-workspace.yaml y deno check solo de radar-core"
+      },
+      {
+        "pregunta": "¿Qué significan los campos hi y lo del JSON del Pine para E5?",
+        "donde_busco": ["Spec §4.3 RF-30", "Spec §7.2", "Spec §7.5"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-30 fija el JSON del Pine para E1; para E5 falta decir cómo llegan el nivel roto y el extremo de la vela (hi/lo).",
+      "firma": "spec/payload-pine-e5-hi-lo",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 369, "extracto": "JSON con str.format() (v, s, sym, t, c, ema20, ema50, ema200, rsi14, atr14, hi, lo, k)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 519, "extracto": "Stop | Nivel roto o 1,5 ATR, el más amplio" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RF-23", "RN-43"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Los fixtures de §7.5 no traen capital ni escalón: la igualdad de tamaño de RF-23 y RNF-01 no se puede comprobar sin ambigüedad.",
+      "firma": "spec/fixtures-sin-capital",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/matriz/salida.ts", "linea": 80, "extracto": "op.capitalAntes > 0 ? (riesgo / op.capitalAntes) * 100 : null" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 362, "extracto": "misma entrada, stop, objetivo y tamaño que el backtest (tolerancia 1e-6)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Columna capital_usd en {estrategia}_{activo}_{tf}_trades.csv (Spec §7.5) y test de igualdad de steps",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-23"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-23 pide validar RN-34..RN-39 «en orden fijo» sin decir cuál; el backtest usa otro orden (viernes, veto, sin_corto, escalera, tamaño, portafolio).",
+      "firma": "spec/orden-validaciones-radar",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/simular.ts", "linea": 283, "extracto": "Orden de los motivos (RF-07 S8): viernes, veto_macro, los de RF-05 (S11) y fin_de_semana_riesgo." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "RN-43 es a la vez E5 (§5.2) y la pausa mensual (§5.7): un mismo ID con dos reglas distintas.",
+      "firma": "spec/rn-43-doble",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 513, "extracto": "RN-43 · E5 · Nuevo máximo o mínimo de 52 semanas" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_9.md", "linea": 650, "extracto": "RN-43 | Pausa determinista mensual" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm spec:mapa ya marca RN-43 con ⚠; spec:check podría fallar ante un ID con dos definiciones de contenido distinto",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-43"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El gate no corre Vitest ni deno check de supabase/functions/**: las Edge Functions de la Tanda 2 quedan fuera del gate.",
+      "firma": "tests/edge-functions-fuera-del-gate",
+      "evidencia": [
+        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 10, "extracto": "deno:check → deno check packages/radar-core/src/mod.ts (RT-01), solo cuando ese archivo existe" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "gate-paso.mjs: test y deno:check que incluyan supabase/functions/*/",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-39"],
+      "fuga": false
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene Edit: reescribir una spec larga completa con Write para corregir una línea cuesta turnos; conviene revisar las cifras antes del primer Write.",
+      "firma": "factory/redactor-sin-edit",
+      "evidencia": [
+        { "comando": "Edit", "extracto": "No such tool available: Edit" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "fuga": false
+    }
+  ]
+}

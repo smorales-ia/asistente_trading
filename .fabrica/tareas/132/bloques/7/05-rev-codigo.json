@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/redactor/explicacion.ts",
+      "linea": 204,
+      "detalle": "La exclusión de `direccion` de las cifras citables (arreglo de la vuelta 2) no tiene test: ningún caso de explicacion.test.ts falla si se vuelve a `Object.values(entrada)`. El constructor ya lo anota para INT-1. El test está en el candado, así que el constructor no lo puede agregar.",
+      "sugerencia": "Sin cambio en este bloque. En INT-1, el probador-rojo agrega el caso: validarExplicacion con linea_4 «Riesgo real de 1 % del capital.» sobre la entrada base devuelve { ok: false, motivo: 'cifra_fuera_del_input', cifra: 1 }."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/redactor/evaluar.ts",
+      "linea": 114,
+      "detalle": "Sigue de la vuelta 1: todos los casos del set van sin `margen_pct` (C23 lo fija así), pero en vivo la señal lo trae. La línea 5 con la cifra del margen no se mide.",
+      "sugerencia": "No cambies los casos (C23). Anótalo en los pendientes del PR junto a C25, o dilo en el comentario de cabecera de evaluar.ts."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/redactar/base.ts",
+      "linea": 28,
+      "detalle": "Sigue de la vuelta 1: es otra copia del cliente PostgREST (cabeceras, pedir, jobs_runs). La spec pide `crearBase` en este archivo, así que no bloquea.",
+      "sugerencia": "Sin cambio en este bloque. Mover `cabeceras` y `pedir` a supabase/functions/_shared/ en una tarea posterior."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/redactar/redactar.ts",
+      "linea": 115,
+      "detalle": "Sigue de la vuelta 1: en el armado de `detalle`, las ramas `error` y `omitido` son idénticas.",
+      "sugerencia": "Unirlas: `r.estado === 'error' || r.estado === 'omitido' ? { senal_id: senalId, motivo: r.motivo } : ...`."
+    }
+  ]
+}

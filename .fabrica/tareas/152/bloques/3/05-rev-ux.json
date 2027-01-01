@@ -1,0 +1,13 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "scripts/n8n/plantillas.ts",
+      "linea": 162,
+      "detalle": "El stop del aviso 🟠 «MOVER STOP» (BE exacto o trailing) sale con hasta 5 decimales aunque el activo se cotice con menos (p. ej. en oro «4.089,73219»). Cumple la regla de formato de la spec (RF-29 S6, máximo 5) y el ruido de coma flotante de la vuelta 1 quedó resuelto; es más dígitos de los que Sergio escribe en el bróker.",
+      "sugerencia": "Sin cambio en este bloque. Si más adelante hay dato de decimales de cotización por activo, redondear el stop a esos decimales, sin dejarlo del lado de la pérdida respecto del BE."
+    }
+  ]
+}

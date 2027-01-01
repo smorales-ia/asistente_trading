@@ -84,6 +84,8 @@ export function escribirInforme(d: Datos, e: Evaluacion): string {
     '',
     '## Por combinación (diseño)',
     '',
+    'PF de las operaciones de cada combinación dentro de la corrida agrupada de diseño (con el veto elegido y el tope de posiciones). La decisión por combinación (RF-16, R1) mira la corrida `diseno` de cada combinación sola, que puede diferir.',
+    '',
     ...tabla(['Activo', 'Timeframe', 'PF'], porCombinacion(d.pfPorCombinacion)),
     '',
     '## Robustez',
@@ -117,7 +119,7 @@ export function escribirInforme(d: Datos, e: Evaluacion): string {
     '',
     '## Decisión',
     '',
-    `Decisión: ${e.decision}`,
+    e.puertaAbierta === true ? `Decisión: ${e.decision} (diseño agrupado descartado, admitido por la puerta abierta pre-registrada, RN-44)` : `Decisión: ${e.decision}`,
     '',
   ]
   return lineas.join('\n')

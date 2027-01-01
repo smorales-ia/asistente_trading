@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:30:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3 RF-24, §4.6, §4.7, §5.6, §6.2–§6.4, §8.3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-24.md", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/guardian.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/gestion.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0016_radar_guardian.sql", "util": "si" },
+      { "ruta": "supabase/tests/0016_radar_guardian.test.sql", "util": "si" },
+      { "ruta": "scripts/n8n/plantillas.ts", "seccion": "plantillaCerrar", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué variante de gestión tiene aprobada cada combinación activa (XAUUSD 1d, EURUSD 1d, BTC 4h)",
+        "donde_busco": ["docs/brain", "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "supabase/seed.sql"],
+        "respuesta_hallada_en": "solo en la tabla combinaciones de iapro-dev (no se leyó)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§6.3 cierra evaluaciones_guardian.regla sin 'trail', pero §4.6 RF-24 P4 pide que el guardián proponga el stop del trailing; la spec usa regla 'be' con acción mover_stop_trail.",
+      "firma": "spec/guardian-regla-trail",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 1016, "extracto": "regla {ema50, t15, t25, gap, be, ninguna}" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 495, "extracto": "con trailing propone el stop nuevo con el mismo cálculo de radar-core" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "En BTC 4h el trailing del backtest usa el ATR diario y el Pine de 4h manda el ATR de 4h; §4.6 P6 solo resuelve la EMA50. La spec tampoco evalúa el trailing en 4h.",
+      "firma": "spec/guardian-4h-atr-diario",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/matriz/entrada.ts", "linea": 130, "extracto": "Series diarias de la gestión: EMA50 y ATR sobre las velas 1d, alineadas" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 498, "extracto": "Mientras el Pine de 4h no mande la EMA50 diaria, en BTC esa regla no se evalúa" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El guardián mide 1R con entrada_real − stop_inicial y el backtest con nivel − stop: el toque de +1R puede diferir con deslizamiento. §4.6 no lo trata.",
+      "firma": "spec/guardian-distancia-1r",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/simular.ts", "linea": 193, "extracto": "distanciaR: Math.abs(s.nivel - s.stop)" },
+        { "ruta": "packages/radar-core/src/motor/guardian.ts", "linea": 58, "extracto": "const R = Math.abs(e.entrada - e.stopInicial)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test de paridad guardián vs gestionarPosicion con entrada_real distinta del nivel",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "En una tanda varias RF crean migraciones desde la 0023 sin specs hermanas escritas: el número es un supuesto y puede chocar (como 0021 en la Tanda 2).",
+      "firma": "factory/tanda-numeracion-migraciones",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 642, "extracto": "RF-33 y RF-35 usan la misma migración 0021" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs: al cerrar la fase specs, avisar si dos 01-spec-*.md nombran la misma supabase/migrations/NNNN_",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

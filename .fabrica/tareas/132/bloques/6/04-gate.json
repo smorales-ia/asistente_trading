@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "01073b313ef0cd3c001f7a345da0279b4ed20ddb",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en packages/backtest, radar-core y apps/dashboard (exit 0)" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0, sin errores (3 de 4 proyectos del workspace)" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 183/183; backtest 437 pasan, 1 omitido, 438; apps 40/40 (6 archivos); todo en verde" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1074 pruebas, 1047 pasan, 0 fallan, 27 omitidas" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check de guardian, ingest e ingest-pushover sin errores (exit 0)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); sin avisos bloqueantes (exit 0)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "149 archivos revisados · 0 errores · 1 aviso (README.md:21 cita Spec v1.2.3, vigente 1.2.11; no bloquea)" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "exit 0, sin hallazgos" },
+    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard completado (exit 0); rutas estáticas y dinámicas generadas" }
+  ],
+  "fecha": "2026-12-25T07:06:09Z"
+}

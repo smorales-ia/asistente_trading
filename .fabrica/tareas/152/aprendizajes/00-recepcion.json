@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T19:30:00Z",
+  "paso": "recepcion",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Candado por agente, §Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Un pedido grande en un solo PR", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-20…RF-37, §4.5…§4.7", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.7 líneas 647–701", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde está el gate de los tests de scripts/n8n en la tanda con llave",
+        "donde_busco": ["factory.config.json", "docs/brain/spec-mapa.md"],
+        "respuesta_hallada_en": ""
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La lista de RF de la tanda coincide con el alcance «Fuera» de §4.7; no hizo falta Pedidos hermanos bloqueante.",
+      "firma": "spec/tanda-alcance",
+      "evidencia": [{ "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 658, "extracto": "Fuera: RF-22, RF-25, RF-35, RF-38 y RF-39" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

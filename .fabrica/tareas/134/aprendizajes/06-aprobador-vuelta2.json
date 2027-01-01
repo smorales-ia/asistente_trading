@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T00:30:00Z",
+  "paso": "aprobacion",
+  "issue": 134,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/01-spec.md", "seccion": "§3, §4, C1–C12", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Vuelta 2 cerrada como listo: los dos pendientes de la vuelta 1 se atendieron (mkdir -p antes del git add y comentarios que nombran la escritura heredada del paso de datos), el gate en verde sobre el sha del código final y los dos revisores en aprobado con solo bajas.",
+      "sintoma": "backtest-fixtures.yml:74 trae el mkdir -p antes del git add de la línea 75; orquestar.ts:8-11 y :227-232 y backtest-fixtures.yml:7-10 nombran data/manifest.json; git diff f6350ee..HEAD solo toca .fabrica/; alcance.mjs verificar 134 da CUMPLE.",
+      "solucion": "06-aprobacion.json con decision listo. Las dos bajas (Re-run jobs que repite GITHUB_RUN_ID y el alcance de actions: write) quedan como deuda; conviene que el PR las nombre junto con la copia a .github/workflows/ y el ajuste de Actions.",
+      "firma": "aprobacion/listo-tras-pendientes-atendidos",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/ci/backtest-fixtures.yml", "linea": 74 },
+        { "ruta": "packages/backtest/src/corrida/orquestar.ts", "linea": 232 },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 134", "extracto": "Criterios estándar: CUMPLE" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

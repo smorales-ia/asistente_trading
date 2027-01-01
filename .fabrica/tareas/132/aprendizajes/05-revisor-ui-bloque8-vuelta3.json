@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-25T09:39:30Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "pendientes de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "leccion",
+      "resumen": "Enviar un formulario con onSubmit y sin action conserva lo escrito, pero antes de la hidratación el envío es un GET nativo con los campos en la URL.",
+      "firma": "ui/form-onsubmit-sin-action-antes-de-hidratar",
+      "alcance": "plataforma:react",
+      "evidencia": [
+        { "ruta": "apps/dashboard/components/radar/tarjeta-senal.tsx", "linea": 132, "extracto": "<form onSubmit={(e) => { e.preventDefault(); ... }}> sin action ni method" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

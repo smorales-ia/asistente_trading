@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "issue": 69,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-15T17:10:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/69/01-spec.md", "seccion": "§6 Riesgos y supuestos · §7 P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/06-aprobacion.json", "seccion": "descartes (vacío)", "util": "si" },
+      { "ruta": ".fabrica/tareas/29/07-riesgo.json", "seccion": "precedente: datos de la Puerta 1 = medio", "util": "si" },
+      { "ruta": ".fabrica/tareas/30/07-riesgo.json", "seccion": "precedente: escritura a iapro-dev con environment fijo = medio", "util": "si" },
+      { "ruta": "packages/backtest/src/cli.ts", "seccion": "cabecera: órdenes que hablan con Supabase", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Un comando que usa SUPABASE_SECRET_KEY desde el PC del responsable es nivel alto o medio para el revisor-riesgo?",
+        "donde_busco": [".claude/skills/plataforma-datos/SKILL.md", "docs/brain/ambientes.md", ".claude/skills/fabrica/referencia.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Sube de bajo a alto: comando nuevo usa la clave service role desde el PC para escribir en Storage, contra la skill plataforma-datos, y su destino solo lo fija el entorno.",
+      "sintoma": "riesgo.mjs da bajo (packages/backtest/src/** no está en ninguna lista) aunque semilla.ts --subir lee SUPABASE_SECRET_KEY y hace POST con x-upsert al proyecto que diga SUPABASE_URL.",
+      "causa_raiz": "El contrato de riesgo clasifica por ruta; no mira qué variables de entorno secretas lee el código nuevo ni si escribe por la red. La spec resolvió el choque con la skill por la autorización del issue, pero la skill no tiene la excepción (P2 abierta) y ante un choque gana la skill.",
+      "solucion": "Nivel alto en 07-riesgo.json: el PR lo revisa Sergio, que ya autorizó --subir por escrito; solo tiene que confirmar y apretar el merge.",
+      "prevencion": "Que riesgo.mjs suba a alto todo archivo agregado o modificado fuera de supabase/functions/** y de .github/** cuyas líneas nuevas nombren SUPABASE_SECRET_KEY o service_role; y que el bibliotecario anote en plataforma-datos la excepción vigente para que el juicio no dependa de cada revisor.",
+      "firma": "secretos/clave-service-role-fuera-de-actions",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-03"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{ \"nivel\": \"bajo\", \"auto_merge\": true, \"motivos\": [], \"lineas\": 154, \"lineas_tests\": 444 }" },
+        { "ruta": "packages/backtest/src/datos/semilla.ts", "linea": 43, "extracto": "const cliente = subir ? crearCliente(o.env, o.fetch) : null" },
+        { "ruta": ".fabrica/tareas/69/01-spec.md", "linea": 196, "extracto": "Riesgo de seguridad · choque con la skill plataforma-datos: la skill reserva la clave secret a Edge Functions, n8n y GitHub Actions; esta tarea la usa desde el PC de Sergio." }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En riesgo.mjs (o en riesgo.reglas_proyecto si admite contenido): para cada archivo del diff fuera de supabase/functions/**, .github/** y de los tests, si `git diff origin/dev...HEAD -- <archivo>` trae una línea agregada que haga match con /SUPABASE_SECRET_KEY|service_role/ → nivel alto con motivo «usa la clave service role fuera de Edge Functions o Actions».",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La corrida que decide la Puerta 1 ahora puede tomar archivos y sha256 de una semilla subida desde el PC, validada solo por path: al menos medio.",
+      "sintoma": "sembrarDelBucket valida los path y castea el resto con as EntradaManifiesto[]; verificar-datos compara contra el sha256 que trae la misma semilla, y el manifiesto que sube la primera corrida queda fijo para las siguientes (RF-18).",
+      "causa_raiz": "El script no distingue los archivos de packages/backtest/src/corrida/** que alimentan la corrida irreversible (RN-25) de cualquier otra lib del paquete.",
+      "prevencion": "Sumar packages/backtest/src/corrida/** a riesgo.reglas_proyecto como medio, igual que el motor de radar-core: es el camino de datos de la corrida que se hace una sola vez.",
+      "firma": "factory/riesgo-camino-de-datos-de-la-corrida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RN-25"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "linea": 100, "extracto": "actualizarManifiesto(raiz, valor as EntradaManifiesto[])" },
+        { "ruta": ".fabrica/tareas/69/05-rev-codigo.json", "extracto": "sembrarDelBucket valida solo el path de cada entrada de la semilla y luego castea el resto con `as EntradaManifiesto[]`." }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Regla en riesgo.reglas_proyecto de factory.config.json: { \"patron\": \"packages/backtest/src/corrida/**\", \"nivel\": \"medio\", \"motivo\": \"camino de datos de la corrida que decide la Puerta 1 (RF-18 · RN-25)\" }, excluyendo *.test.ts como hace el script con los tests.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

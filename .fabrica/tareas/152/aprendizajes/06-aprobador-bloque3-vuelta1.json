@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T00:15:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-24 SÍ y C1–C6 · RF-29 SÍ/NO y P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-INT-1.md", "seccion": "NO y P1 (texto del trailing)", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "seccion": "§4 Archivos a tocar · S1", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Desvíos · Notas para el PR", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-ux.json", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.6 RF-24 P4 y RF-29 P1", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/guardian.ts", "seccion": "BE y trailing", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/gestion.ts", "seccion": "beHecho", "util": "si" },
+      { "ruta": "scripts/n8n/plantillas.ts", "seccion": "plantillaCerrar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una RF del bloque agrega un valor nuevo (accion = 'mover_stop_trail') que la spec hermana del mismo bloque excluye en su NO por una premisa que esa misma RF vuelve falsa",
+      "sintoma": "El aviso de trailing sale «🟠 CERRAR … Acción: mover_stop_trail en tu ventana»; el probador y el constructor lo anotaron como hueco y no lo cerraron porque 01-spec-RF-29.md NO lo prohíbe",
+      "causa_raiz": "Las specs de la tanda se escriben por RF en paralelo; RF-29 se redactó suponiendo que no habría `accion` nueva y nadie recompuso su NO al componer el bloque 3 con RF-24",
+      "solucion": "otra_vuelta: el texto mínimo con literales ya aprobados (MOVER STOP, «mover el stop a … en tu ventana») y [probador-rojo] para su caso; la redacción final queda para Sergio en el PR",
+      "prevencion": "Al componer un bloque con varias RF, el director cruza los «NO» de cada spec contra los valores nuevos (enums, acciones, columnas) que crean las otras specs del mismo bloque y reabre la spec cuyo NO depende de una premisa que cae",
+      "firma": "factory/no-de-spec-hermana-con-premisa-falsa",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec.md", "linea": 470, "extracto": "Un aviso de trailing (RF-24 P4) con texto propio: sin `accion` nueva en la base, la plantilla no la inventa (P2)." },
+        { "ruta": "scripts/n8n/plantillas.ts", "linea": 201, "extracto": "const moverBe = accion === 'mover_stop_be'" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Al componer 01-spec.md de un bloque, estado.mjs busca en los «NO» de cada spec los literales entre comillas invertidas que otra spec del bloque agrega en su SÍ y avisa",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un criterio de paridad con el backtest (C5) que solo mira el primer aviso no detecta que el guardián vuelve a avisar cada día con un BE que sube",
+      "sintoma": "guardian.ts recalcula el swap del BE hasta la última vela; con el stop ya en el BE, al día siguiente propone uno más alto",
+      "causa_raiz": "C5 compara el primer k con regla ≠ ninguna; gestionarPosicion fija el BE una vez (beHecho) y la spec no pidió el caso del día siguiente",
+      "solucion": "otra_vuelta: swap del BE hasta la vela del toque y caso nuevo del probador «día siguiente con el stop en el BE → ninguna»",
+      "prevencion": "Un criterio de paridad vivo/backtest pide también el estado estable: la corrida siguiente, con lo propuesto ya aplicado, no vuelve a avisar",
+      "firma": "spec/paridad-solo-primer-aviso",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/guardian.ts", "linea": 141, "extracto": "const be = precioBreakEven(e.direccion, e.entrada, costoIdaVuelta, swap)" },
+        { "ruta": "packages/radar-core/src/motor/gestion.ts", "linea": 107, "extracto": "beHecho = true" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "Un renumerado de migración que la spec autoriza (S1) rompe CE1 si nadie corrige la tabla «Archivos a tocar»; el constructor no puede, y su CUMPLE lo midió antes del commit",
+      "sintoma": "alcance.mjs verificar 152 → CE1 FALLA por 0026_radar_notificaciones_ajustes.* (la tabla de 01-spec-RF-29.md dice 0025)",
+      "solucion": "No se carga al constructor: va a para_el_director para relanzar la spec de RF-29 con las rutas 0026 antes de la auditoría",
+      "prevencion": "Un supuesto que pide renumerar archivos debe decir quién actualiza la tabla §4 (el director o el redactor), o la tabla debe aceptar el patrón `NNNN_<sufijo>`",
+      "firma": "factory/renumerado-autorizado-rompe-ce1",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "linea": 131, "extracto": "| `supabase/migrations/0025_radar_notificaciones_ajustes.sql` | crear |" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "scripts/fabrica/alcance.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs verificar acepta en CE1 una migración o pgTAP con el mismo sufijo que una fila de §4 y otro número cuando la spec trae un supuesto de renumerado",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

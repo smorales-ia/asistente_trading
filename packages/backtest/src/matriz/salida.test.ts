@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { leerConfiguracion } from '../config.ts'
 import type { OperacionDetallada, ResultadoCorrida } from './corrida.ts'
 import type { CorridaPlan } from './plan.ts'
-import { escribirCorrida } from './salida.ts'
+import { ARCHIVOS_CORRIDA, escribirCorrida } from './salida.ts'
 
 // RF-10 · C15, C16 y C30.
 // Contrato de la API que fija este test (la spec no nombra las funciones):
@@ -104,6 +104,10 @@ describe('salida de una corrida', () => {
     expect(readdirSync(join(r, 'results', CORRIDA.codigo)).sort()).toEqual(
       ['equity.csv', 'equity.svg', 'metrics.json', 'operaciones.json', 'params_hash.txt', 'trades.csv'],
     )
+    // `ARCHIVOS_CORRIDA` es la lista cerrada que usa `corrida/reanudar.ts` para subir y bajar una corrida: si esta
+    // función deja un archivo más (o uno menos), la lista tiene que cambiar en el mismo commit o el bucket se queda
+    // sin él en silencio (RO-01).
+    expect([...ARCHIVOS_CORRIDA].sort()).toEqual(readdirSync(join(r, 'results', CORRIDA.codigo)).sort())
     const hash = await canonicalHash(PARAMS)
     expect(leer(r, CORRIDA.codigo, 'params_hash.txt')).toBe(`${hash}\n`)
     expect(hash).toMatch(/^[0-9a-f]{64}$/)

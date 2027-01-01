@@ -1,0 +1,27 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "C12",
+      "hallazgo": "el primer comando de RF-30 · C12 (`git diff --stat origin/dev...HEAD -- 'packages/radar-core' 'packages/backtest/config' 'package.json' 'packages/backtest/src/radar.ts' ':(exclude).fabrica'`) imprime archivos de packages/radar-core de los bloques 2–4",
+      "razon": "se mantiene el descarte de la vuelta 1: en modo tanda el diff contra origin/dev junta los bloques anteriores, que cambiaron radar-core con sus propias RF (RF-23, RF-24 y RF-29). Medido sobre el bloque 5, `git diff --stat b95d167..HEAD -- . ':(exclude).fabrica'` trae solo pine.ts, pine.test.ts, pine-archivo.test.ts y pine/e5_radar.pine (los 4 de §4). El auditor mide C12 sobre el bloque 5, no sobre toda la rama"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "packages/backtest/src/paridad/pine.ts:243 — la rama `k < ventana` («sin historia suficiente en el CSV») no tiene prueba en el repo (baja)",
+      "razon": "baja: queda como deuda. Ningún Cn de la spec la pide y el constructor no puede tocar los tests del candado. Si se quiere cubrir, va a la etapa 2 con un caso que ponga una operación en una fila menor que la ventana"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "packages/backtest/src/paridad/pine.ts:295 — `2.000` escrito a mano en el mensaje en vez de usar FILAS_WARMUP (baja)",
+      "razon": "baja: queda como deuda. El texto es correcto y el número no depende del ICU de Node"
+    },
+    {
+      "origen": "rev-ux",
+      "hallazgo": "packages/backtest/src/paridad/pine.ts:300 — «1 sin historia suficiente en el CSV (no se comparan)» deja el verbo en plural con N = 1 (baja)",
+      "razon": "baja: queda como deuda. No cambia el sentido ni el resultado"
+    }
+  ]
+}

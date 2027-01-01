@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T10:40:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "seccion": "tanda.bloques e historial", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "§5 C1-C16 (lista)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/aprendizajes/06-aprobador-bloque10-vuelta1.json", "util": "si" },
+      { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "seccion": "diff 36c84c5..HEAD y líneas 214-217", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "hallazgo_auditor",
+      "resumen": "El CE1 de la tanda sigue en FALLA al cerrar el último bloque: el aviso de la vuelta 1 no se tradujo en un cambio de la §4 de INT-1 y nada en el flujo lo obliga antes de la auditoría.",
+      "sintoma": "alcance.mjs verificar 132 → CE1 FALLA con los mismos seis archivos de los bloques 4, 7 y 8 que la vuelta 1 ya había nombrado.",
+      "causa_raiz": "El aprobador solo puede escribir en su informe; el arreglo (ampliar la §4 de la spec de INT-1) es del director o del redactor y ningún paso del director corre alcance.mjs verificar antes de la etapa 8 en una tanda.",
+      "solucion": "Lo dejé en descartes de 06-aprobacion.json con la causa y lo reporto al director para que amplíe la §4 de 01-spec-INT-1.md antes de lanzar al auditor.",
+      "prevencion": "Al cerrar el bloque de integración, el director corre alcance.mjs verificar <id> y, si CE1 falla por desvíos aceptados en bloques anteriores, relanza el redactor de INT-1 para sumarlos a su §4 antes de riesgo y auditoría.",
+      "firma": "factory/tanda-desvio-fuera-de-alcance-sin-cerrar",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 132", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 22 specs de la tanda): apps/dashboard/app/backtest/integracion.test.tsx, supabase/functions/guardian/deno.json, supabase/migrations/0019_radar_redactar.sql, supabase/migrations/0020_radar_riesgo_abierto.sql, supabase/tests/0019_radar_redactar.test.sql, supabase/tests/0020_radar_riesgo_abierto.test.sql" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 132 → CE1 OK antes de la etapa 8.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

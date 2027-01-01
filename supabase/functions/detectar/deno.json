@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "@radar/core": "../../../packages/radar-core/src/mod.ts"
+  }
+}

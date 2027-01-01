@@ -1,0 +1,127 @@
+{
+  "version": 3,
+  "issue": 132,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-25T04:05:00Z",
+  "paso": "revision-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§El diff de la tarea · §Tanda · §Vueltas · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-20 C8-C13, C16, C17 · RF-25 §3, C1, C6, C10, C12, S5 · RF-26 §3, C7, C11, C12, C13, S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "seccion": "Archivos (vuelta 2) · Pendientes del aprobador · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "seccion": "sha e446dac · 10 pasos en verde", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (números finitos · clusters_de en abierto)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "seccion": "las tres bajas de la vuelta 1, para contrastarlas con el disco (FA-111)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/aprendizajes/05-revisor-seguridad-bloque1-vuelta1.json", "seccion": "qué ya se leyó y qué no existe (docs/brain/reglas/ de la capa de servidor)", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/issue.md", "seccion": "sin adjuntos; sección Respuestas vacía", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "auditoría por acción", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "§Mapa · §Variables · §Reglas", "util": "si" },
+      { "ruta": "supabase/migrations/0001_base.sql", "seccion": "es_dueno() · es_lector() security definer con search_path fijo · usuarios_un_solo_dueno", "util": "si" },
+      { "ruta": "supabase/migrations/0002_backtest.sql", "seccion": "activos.valor_por_paso · activos.permite_corto", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · plataformas.datos (refs a buscar en el diff) · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 · alcance · resumen ≤ 200", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "El agente pide leer «el archivo de docs/brain/reglas/ de la capa de servidor si el diff la toca»: ¿cuál es cuando la capa de servidor son RPC de Postgres?",
+        "donde_busco": ["docs/brain/reglas/", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "Sigue sin existir (misma falta que en la vuelta 1 y en #7 bloque 9). Lo suplí con la skill plataforma-datos §Cómo se escribe y §Qué mira cada agente, y con 0001_base.sql."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En plpgsql «> 0 and < 'Infinity'::numeric» rechaza NaN e Infinity: Postgres ordena NaN por encima de todo valor, incluido Infinity; un «<= 0» solo no frena NaN.",
+      "sintoma": "Vuelta 1: `precio_real <= 0` dejaba pasar `'NaN'::numeric` y abría una posición con entrada NaN (03-construccion.md, rojo previo). Vuelta 2: `not (x > 0 and x < 'Infinity'::numeric)` en 0013:161-162 y 0014:59-60, 73-74, y `not (swap > '-Infinity' and swap < 'Infinity')` en 0014:70; los pgTAP C6 (0013) y C11 (0014) traen NaN, Infinity y -Infinity con throws_ok.",
+      "causa_raiz": "numeric admite NaN e Infinity y la comparación con 0 no los excluye: NaN es «mayor» que cualquier número en el orden de Postgres. Un dato imposible que entra como número contamina R, costo y resultado del journal (RF-26 S7).",
+      "prevencion": "Toda RPC que reciba un numeric del cliente y lo use en una fórmula o lo persista comprueba finitud con un rango abierto (`> a and < 'Infinity'::numeric`, o `> '-Infinity'` si admite negativos); nunca solo `<= 0` o `is null`. El pgTAP trae los tres valores NaN, Infinity y -Infinity.",
+      "firma": "api/numeric-nan-infinity-rango-abierto",
+      "alcance": "plataforma:postgres",
+      "reglas_relacionadas": ["RF-25", "RF-26"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/migrations/0014_radar_cerrar_posicion.sql", "linea": 60, "extracto": "or not (cerrar_posicion.precio > 0 and cerrar_posicion.precio < 'Infinity'::numeric) then" },
+        { "ruta": "supabase/migrations/0014_radar_cerrar_posicion.sql", "linea": 70, "extracto": "if not (cerrar_posicion.swap_usd > '-Infinity'::numeric and cerrar_posicion.swap_usd < 'Infinity'::numeric) then" },
+        { "ruta": "supabase/tests/0014_radar_cerrar_posicion.test.sql", "linea": 226, "extracto": "('… cerrar_posicion(…, 'NaN'::numeric, 'stop', 0, null, null)', 'precio NaN')" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -L \"'Infinity'::numeric\" en cada migración que declare una función con un parámetro numeric usado en un cálculo → lista vacía; pgTAP con throws_ok para 'NaN'::numeric en cada RPC.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una regla de riesgo que lee su configuración de una tabla falla cerrado: si la fila vigente no trae la clave, la RPC lanza error en vez de dejar el límite apagado.",
+      "sintoma": "Vuelta 1: `clusters_de` hacía `coalesce(contenido->'portafolio'->'clusters', '{}')` y una fila vigente de `parametros` sin `portafolio` dejaba el límite «1 por clúster» en silencio sin efecto (RN-04, §1.5 regla 5). Vuelta 2: 0013:37-40 lanza P0001 `limite_posiciones: los parámetros vigentes no traen los clústeres` si `clusters` no es objeto o `anti_usd_largos` no es arreglo; el pgTAP lo mide dentro de C12 con una fila `{\"riesgo\": {\"pct\": 1}}` vigente.",
+      "causa_raiz": "`parametros.contenido` es jsonb libre (Spec §6.3 no fija su forma) y el service role puede insertar filas; un `coalesce` a vacío convierte una configuración incompleta en «sin restricción». Para una regla de riesgo que protege el capital, el valor por defecto seguro es rechazar.",
+      "prevencion": "Al revisar un trigger o RPC que aplica un límite de riesgo leído de una fila de configuración: buscar `coalesce(… , '{}')`, `coalesce(… , '[]')` o `coalesce(… , true)` sobre esa configuración y exigir que la ausencia sea error, con un pgTAP que inserte la configuración incompleta.",
+      "firma": "api/regla-de-riesgo-falla-cerrado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-04", "RF-25"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "linea": 37, "extracto": "if jsonb_typeof(v_contenido -> 'portafolio' -> 'clusters') is distinct from 'object' or jsonb_typeof(v_contenido -> 'portafolio' -> 'anti_usd_largos') is distinct from 'array' then" },
+        { "ruta": "supabase/tests/0013_radar_decidir_senal.test.sql", "linea": 264, "extracto": "throws_like … '%limite_posiciones%', 'C12 · … parámetros vigentes sin portafolio se rechazan'" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"coalesce(.*'{}'\\|coalesce(.*'\\[\\]'\" supabase/migrations/*.sql sobre funciones que lean public.parametros → cada hit revisado o cero hits.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un hallazgo baja que nadie atendió se vuelve a citar en la vuelta siguiente con su línea nueva, no copiando el JSON: las guardas de la vuelta 2 corrieron los tres puntos de la vuelta 1.",
+      "sintoma": "Vuelta 1 citaba 0014:107 (captura_url), 0013:137 (vence_en) y 0014:101 (update irreversible); tras e446dac son 0014:114, 0013:142 y 0014:108. 03-construccion.md dice que no las tocó (son bajas, no pendientes) y el disco lo confirma.",
+      "causa_raiz": "La referencia §Vueltas permite un 05-rev igual al anterior con captura nueva, pero «igual» presupone que el archivo no cambió; aquí sí cambió por encima de las líneas citadas. Copiar el informe dejaría evidencia no verificable (archivo y línea equivocados), que es lo que la regla «cada hallazgo con evidencia verificable» prohíbe.",
+      "solucion": "Releí los tres archivos completos (no solo el diff), ubiqué cada hallazgo en su línea nueva y marqué en el detalle «vuelta 2, sin cambios en este punto» para que el aprobador sepa que no es un hallazgo nuevo.",
+      "prevencion": "En una vuelta K>1 el revisor contrasta cada hallazgo previo con el disco (FA-111): si el archivo cambió, recalcula la línea; si el hallazgo desapareció, lo quita; si sigue, lo marca como «sin cambios en este punto».",
+      "firma": "factory/hallazgos-previos-relinea-en-vuelta",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "linea": 8, "extracto": "\"linea\": 114 (vuelta 1: 107)" },
+        { "comando": "git show e446dac -- supabase/migrations/", "extracto": "0013: +5 líneas en clusters_de y +2 en la guarda de precio_real; 0014: +3 en precio y +4 en swap/dólar, todas antes de las líneas citadas" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Los mensajes de error de las RPC (estado, nombre de clúster) llegan por PostgREST al navegador: la pantalla de RF-32/RF-33 no los muestra; va el mensaje canónico.",
+      "sintoma": "0013:146 y :99 y 0014:54 interpolan estado y nombre de clúster en el `raise exception`; el `message` llega en el cuerpo del error de PostgREST al cliente. Hoy sin pantalla (bloque 1 no tiene UI): no es hallazgo. La spec de RF-25 §8 ya dice que el texto que ve Sergio es el canónico de RF-32.",
+      "causa_raiz": "Los nombres técnicos en el mensaje sirven al pgTAP (`throws_like '%senal_vencida%'`) y al log; el riesgo aparece solo si un componente hace `toast(error.message)`. Es un recordatorio para los revisores del bloque 8, no un defecto del SQL.",
+      "prevencion": "En el bloque 8 (RF-32, RF-33, RF-34) el revisor de seguridad y el de UX buscan `error.message`, `err.message` o `.details` en `apps/dashboard/**` que lleguen a un toast o Alert: solo se muestra el canónico; el detalle va a Sentry sin payload (RNF-06).",
+      "firma": "ui/error-message-postgrest-no-al-usuario",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-32", "RF-33", "RF-25"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "linea": 146, "extracto": "raise exception 'decidir_senal: la señal ya está %', v_senal.estado using errcode = 'P0001';" },
+        { "ruta": "supabase/migrations/0013_radar_decidir_senal.sql", "linea": 99, "extracto": "raise exception 'limite_posiciones: cluster_% lleno en esa dirección', v_choca using errcode = 'P0001';" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"error\\.message\\|err\\.message\\|\\.details\" apps/dashboard --include=*.tsx | grep -i \"toast\\|Alert\" → cero hits en el bloque 8.",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

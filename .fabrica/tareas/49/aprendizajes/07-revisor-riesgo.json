@@ -1,0 +1,23 @@
+{
+  "version": 3,
+  "issue": 49,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T03:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/49/01-spec.md", "seccion": "6. Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/05-rev-codigo.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/49/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/49/04-gate.json", "seccion": "sha", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

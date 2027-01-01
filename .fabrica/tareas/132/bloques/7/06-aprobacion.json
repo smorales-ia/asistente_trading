@@ -1,0 +1,24 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "bloque": "7/10",
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "aprobador",
+      "hallazgo": "CE1 de alcance.mjs verificar 132: supabase/migrations/0019_radar_redactar.sql y supabase/tests/0019_radar_redactar.test.sql no están en la §4 (la spec dice 0020; C17 también nombra 0020)",
+      "razon": "Es el desvío que permite la spec RF-27 S10 (usar el siguiente correlativo libre; el último en la rama era 0018) y el test de C17 busca *_radar_redactar.sql sin fijar número. No lo arregla el constructor: la spec de INT-1 tiene que sumar las dos rutas 0019 a su §4 antes de la auditoría de la tanda, igual que guardian/deno.json del bloque 4."
+    },
+    {
+      "origen": "aprobador",
+      "hallazgo": "index.ts de redactar lleva Sentry (conObservabilidad e iniciarSentry) aunque RF-27 deja Sentry en su NO",
+      "razon": "Lo exigen RF-37 C9 (supabase/functions/_shared/observabilidad.test.ts, bloque 4, que se pone en rojo si una Edge Function no lo usa) y RF-37 P4, que nombra redactar. Como choca con la spec del bloque, gana la prueba que ya existe."
+    }
+  ],
+  "notas": [
+    "Gate ok con sha 90c5921 = último commit de código; los commits posteriores (e57fced, 19c4fe3) no tocan nada fuera de .fabrica.",
+    "Los dos pendientes de la vuelta 1 están en el diff 9688a93..90c5921: explicacion.ts:54 y 0019_radar_redactar.sql:188 sin «0,7 %» y con hash 710597f9…d63c27 (rev-seguridad lo recalculó); explicacion.ts:204-205 saca direccion de las cifras citables.",
+    "C18–C22 (pgTAP) quedan NO VERIFICABLE en la nube; los corre el job pgtap del PR. C25 es pendiente de Sergio fuera de la nube (RT-08), como dice la spec: va a los pendientes del PR.",
+    "Deuda baja para INT-1 (sin vuelta): test de validarExplicacion que rechace un «1 %» inventado por direccion (rev-codigo :204); margen_pct ausente en el set de evaluación (evaluar.ts:114); resultsUrl sin comprobar origen y .json() sin envolver en evaluar.ts:223-233 (rev-seguridad); lock: false común a las Edge Functions; copia de cabeceras/pedir en redactar/base.ts; ramas idénticas en redactar.ts:115; deno.json de detectar sin lock: false."
+  ]
+}

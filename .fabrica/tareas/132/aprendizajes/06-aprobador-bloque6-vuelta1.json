@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T07:20:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-30 §3, §4, §5, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "pine/e5_radar.pine", "util": "si" },
+      { "ruta": "packages/backtest/src/radar.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine.ts", "seccion": "líneas 130-260", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Bloque 6 de #132 (RF-30, Pine v6 de E5 y paridad) listo en la vuelta 1: gate verde sobre 01073b3 (después solo .fabrica), C1–C12 con su test (12/12), C13 y C14 verificados con los comandos de la spec, dos revisores aprobado con solo bajas.",
+      "sintoma": "git diff --stat 7eee07d..HEAD sin .fabrica trae solo los 7 archivos de §4; pnpm -s radar paridad sale 2 con «paridad: falta --pine <csv>»; pnpm -s radar otra sale 1 con el texto de C13; grep de C12 vacío; comun.ts sin cambios frente a origin/dev; supabase/functions/detectar/deno.lock nunca estuvo versionado (el borrado del constructor no saca nada del repo).",
+      "solucion": "06-aprobacion.json con decision listo, sin pendientes ni descartes. Las bajas quedan como deuda: FILAS_WARMUP duplica VELAS_WARMUP, conHiLo igual a exactas, JSON.parse sin nombre de archivo (rev-codigo); la clave k visible en el registro de alertas de TradingView y *_pine.csv sin .gitignore (rev-seguridad), las dos para «Pendientes» del PR o INT-1.",
+      "prevencion": "En una spec con un archivo que no se puede ejecutar en la nube (Pine), los criterios de texto normalizado (C1–C5) más la paridad con datos inventados bastan para aprobar sin intérprete; lo demás queda como pendiente explícito para el responsable.",
+      "firma": "factory/aprobar-archivo-sin-interprete-por-texto-y-paridad",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/132/04-gate.json", "linea": 3 },
+        { "ruta": "pine/e5_radar.pine", "linea": 52 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

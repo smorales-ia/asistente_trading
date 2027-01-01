@@ -1,0 +1,41 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "cambios",
+  "bloque": "8/10",
+  "vuelta": 3,
+  "sha_revisado": "b188868 (código, = sha de 04-gate.json) · HEAD 79cedf3",
+  "nota": "La vuelta 3 cambió cinco archivos de código (tarjeta-senal.tsx, formulario-cierre.tsx, formulario-parametros.tsx, grafico-tradingview.tsx, metricas/page.tsx), todos leídos enteros; `git diff --stat b188868 HEAD -- . ':(exclude).fabrica'` sale vacío, así que lo revisado es lo que probó el gate. El resto del bloque (70 rutas desde ee4a81c) no cambió desde la revisión de la vuelta 2 y se volvió a barrer por secretos. El único hallazgo `media` es preexistente (ya estaba igual en la vuelta 2, cuando los tres hermanos tampoco lo cubrían); la vuelta 3 lo dejó a la vista al arreglar a los otros tres.",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "apps/dashboard/components/radar/formulario-parametros.tsx",
+      "linea": 134,
+      "detalle": "`useActionState(publicarVersion, { estado: 'inicial' })` pasa la Server Action directa, sin `try/catch`. `publicarVersion` captura todo lo suyo y devuelve el canónico (parametros/acciones.ts:18-35), pero si la llamada a la acción falla en el transporte (red caída, respuesta no 2xx de Vercel, sesión que vence a mitad del envío) la promesa rechaza dentro de la acción de `useActionState` y React la sube al Error Boundary más cercano; `git ls-files apps/dashboard/app | grep -E '(error|global-error)\\.tsx$'` no encuentra ninguno, así que el usuario ve la pantalla genérica de Next («Application error: a client-side exception has occurred…», en inglés) en vez de «No pudimos completar la acción. Intenta nuevamente en unos segundos.» (skill reglas-proyecto §Mensajes: «error de red … mensaje canónico»). Los otros tres clientes de mutación del bloque ya lo cubren: `tarjeta-senal.tsx:200-213`, `formulario-cierre.tsx:119-132` y `boton-reintentar.tsx:49-60` envuelven la llamada en `try { … } catch { toast.error(MENSAJE_ERROR); return { estado: 'error', mensaje: MENSAJE_ERROR } }`. Sin fuga de datos ni de detalle técnico (en producción Next no muestra stack); es el camino de error sin manejar y el mensaje que no es el canónico. Preexistente desde la vuelta 1; la vuelta 3 no lo introdujo.",
+      "sugerencia": "Mismo patrón que `formulario-cierre.tsx:119-132`: `useActionState(async (previo: EstadoPublicar, datos: FormData): Promise<EstadoPublicar> => { try { return await publicarVersion(previo, datos) } catch { return { estado: 'error', mensaje: MENSAJE_ERROR } } }, { estado: 'inicial' })` con `MENSAJE_ERROR` de `../../lib/utils`; el `useEffect` del toast y del reinicio puede quedarse (este formulario no se desmonta al publicar) porque el `catch` devuelve `estado: 'error'` y el efecto lo muestra. Si el aprobador lo descarta por alcance de la vuelta 3, que quede escrito en `descartes` con la razón; INT-1 puede sumarlo a su prueba de «los cuatro clientes de mutación capturan la excepción»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/grafico-tradingview.tsx",
+      "linea": 56,
+      "detalle": "Sin cambio desde la vuelta 2: `script.innerHTML = JSON.stringify(configGrafico(simbolo, timeframe))` mete la configuración del widget por el setter de HTML. `simbolo` sale de `activos.instrumento_vivo` (solo migraciones, semilla y service role escriben esa tabla) y `JSON.stringify` escapa las comillas, así que hoy no hay vía de inyección; es defensa en profundidad. La vuelta 3 solo tocó el `className` del `<a>` (línea 66).",
+      "sugerencia": "Usar `script.text = JSON.stringify(...)` (o `textContent`); el test de C12 mide el JSON resultante y no cambia."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/app/radar/page.tsx",
+      "linea": 14,
+      "detalle": "Sin cambio desde la vuelta 2: la única página de `/radar/**` sin `exigirSesion` propio (confía en `app/radar/layout.tsx:23`, como fija RF-32 S10); las cinco hermanas sí lo llaman. En App Router el layout no se reejecuta en una navegación suave, así que una sesión vencida a mitad de uso llega a `cargarSenales` sin ese chequeo. Sin fuga: la lectura va con las cookies del usuario bajo RLS (`es_lector()`) y sin sesión devuelve vacío o el canónico (líneas 23-28).",
+      "sugerencia": "Tras `crearClienteServidor()` agregar `await exigirSesion(cliente)` como en las cinco páginas hermanas; `exigirSesion` ya se exporta desde `lib/supabase/servidor.ts`."
+    }
+  ],
+  "verificado_sin_hallazgo": [
+    "Secretos: `git diff ee4a81c...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -nEi '<patrones>'` con `[0-9]` y salida literal a la vista (FA-02): solo `revoke/grant … service_role` de las migraciones 0020-0022, el test que afirma la ausencia de `SUPABASE_SECRET_KEY|service_role|NEXT_PUBLIC_` y la URL de Vault de prueba `http://host.docker.internal:5678/webhook/pruebas/notificar` dentro del pgTAP (begin … rollback). Sin `sb_secret_`, JWT, `Bearer`, `x-api-key`, `supabase.co`, refs `vhqszrayahmkgaeofhvr`/`dhlwmeqvybuzncdsmpxd`, hosts de Railway ni webhooks reales. `git diff --name-only ee4a81c...HEAD | grep -E '(^|/)\\.env'` vacío. `apps/dashboard/.next/` está ignorado (`.gitignore:3`) y no entra al diff.",
+    "Vuelta 3 · cliente: los cinco archivos siguen sin `process.env`, `fetch(`, `lib/supabase/servidor`, `next/headers`, `SUPABASE_SECRET`, `service_role`, `dangerouslySetInnerHTML` ni `console.*` (Grep sobre `components/radar/*.tsx` y grep sobre los cinco; única coincidencia el `innerHTML` ya informado). Los imports nuevos son `startTransition` de `react` y `MENSAJE_ERROR` de `lib/utils` (texto constante).",
+    "Vuelta 3 · formularios con `onSubmit` en vez de `action`: el `FormData` se arma en el evento con `e.currentTarget` antes de que los campos queden `disabled`, así que el hidden `posicion_id` (`formulario-cierre.tsx:60`, `disabled={pendiente}`) y la casilla `emergencia` viajan completos; la acción sigue llegando a la Server Action por `startTransition(() => despachar(datos))` y los `<Button type=\"submit\">` quedan `disabled` en vuelo (Regla D, sin doble envío). Lo que se muestra con `toast.error(r.mensaje)` es siempre `MENSAJE_ERROR` (las tres acciones solo devuelven ese texto: acciones.ts:28, posiciones/acciones.ts:29, parametros/acciones.ts:18).",
+    "Capa de servidor (sin cambio, releída): `decidirSenal`, `cerrarPosicion` y `publicarVersion` validan forma (UUID por regex, números finitos, JSON objeto, decisión en lista cerrada) y llaman la RPC con el cliente de la sesión del usuario (publishable + cookies, RLS); el rol lo revalida Postgres con `es_dueno()` dentro de `decidir_senal`, `cerrar_posicion` y `nueva_version_parametros` (0022:27-29); ninguna devuelve `fallo.message`, código ni stack; `revalidatePath` solo tras éxito.",
+    "Vuelta 3 · `metricas/page.tsx`: cambio solo de clases en el `<li>` y el icono (líneas 154-155); sigue con `exigirSesion` (:65), lectura bajo RLS con columnas constantes (`COLUMNAS_METRICAS`), `motivo_pausa` pintado como texto de React (:158) y el canónico en `Fallo` (:28).",
+    "Datos: la vuelta 3 no toca `supabase/**`; `origin/dev` sigue en 0011 y las migraciones 0020-0022 del bloque no han corrido en `iapro-dev`; sin UPDATE directo a tablas de estado, sin IDs ni refs fijos; `supabase/functions/detectar/deno.lock` sigue sin seguimiento (no está en ningún commit).",
+    "Permisos de la factory: `git diff --name-only ee4a81c...HEAD` sin `.claude/`, `.github/`, `scripts/fabrica/`, `*.check.mjs`, `package.json` ni lockfile.",
+    "Adjuntos (FA-147): no existe `.fabrica/tareas/132/adjuntos/` ni `00-adjuntos.md`; la cabecera de `issue.md` no trae «Llave de tanda»; el diff no trae datos de un caso real (correos `@ejemplo.invalid`, UUIDs de relleno, precios de la señal base de la spec)."
+  ]
+}

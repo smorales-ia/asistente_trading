@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T02:16:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-30 · C1, C2, C11, C12 y S3", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine.test.ts", "seccion": "datos base y C5", "util": "si" },
+      { "ruta": "packages/radar-core/src/estrategias/comun.ts", "seccion": "maximoPrevio, minimoPrevio", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "CE1 (solo archivos de §4): un caso nuevo para probar el CSV sin historia no podía ir en un archivo de test propio sin salir de §4, ni en los tests del candado; se probó con un script suelto en el scratchpad (node --experimental-strip-types importando pine.ts por ruta absoluta), fuera del repo.",
+      "firma": "fabrica/prueba-extra-fuera-del-repo-si-cuatro-no-la-trae",
+      "evidencia": [
+        { "comando": "node --experimental-strip-types --no-warnings <scratchpad>/historia/probar.mts", "extracto": "hi/lo: 19 operaciones con hi/lo … · 0 distintas · 1 sin historia suficiente en el CSV (no se comparan)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "El candado del constructor lee una redirección `>` en un comando que nombra scripts/fabrica/** como escritura y lo bloquea; base-vigente.mjs revisar se corre sin redirigir la salida (con `| tail` basta).",
+      "firma": "fabrica/candado-redireccion-con-script-de-fabrica",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/base-vigente.mjs revisar --spec … > <scratchpad>/bv.txt", "extracto": "Bloqueado por el candado del constructor … ese comando escribe archivos y lo nombra" },
+        { "comando": "node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/152/01-spec.md 2>&1 | tail -8", "extracto": "OK · 3 plantilla(s) sin borrados fuera de alcance" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RNF-02 / C9 determinista: un número en un mensaje de CLI va literal («2.000») y no con toLocaleString('es-CL'), que depende del ICU con que se compiló Node.",
+      "firma": "plataforma/tolocalestring-depende-de-icu",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/backtest/src/paridad/pine.test.ts packages/backtest/src/paridad/pine-archivo.test.ts", "extracto": "Tests  15 passed (15)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "plataforma:node"
+    }
+  ]
+}

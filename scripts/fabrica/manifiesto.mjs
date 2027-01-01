@@ -54,7 +54,7 @@ export const CARPETAS = Object.freeze([
   'scripts/fabrica',
 ])
 /** Archivos sueltos de la factory. */
-export const SUELTOS = Object.freeze(['.fabrica/README.md', '.fabrica/aprendizajes.schema.json'])
+export const SUELTOS = Object.freeze(['.fabrica/README.md', '.fabrica/aprendizajes.schema.json', '.fabrica/metodologia.md'])
 /** Valores iniciales de los datos del manifiesto (si todavía no existe). */
 export const PARCIALES_INICIALES = Object.freeze({ '.claude/settings.json': ['env', 'hooks'] })
 export const DERIVA_INICIAL = Object.freeze({})

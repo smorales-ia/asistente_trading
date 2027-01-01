@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "supabase/functions/ingest/ingest.ts:52 — el filtro de IP toma el primer valor de `x-forwarded-for`, que el que llama puede inventar si el gateway agrega la IP real al final",
+      "razon": "Sigue el descarte de la vuelta 1 (hoy el revisor lo deja en baja): la spec de RF-21 fija el primer valor (S2) y el test del candado lo exige (RF-21 · C2 con `x-forwarded-for: 52.89.214.238, 10.0.0.1`, ingest.test.ts). Saber qué hace el gateway pide medirlo en iapro-dev, y eso no lo hace la fábrica. Va a «Pendientes» del PR con la medición exacta y sin presentar el filtro de IP como protección verificada; la defensa probada es el secreto `k`."
+    }
+  ]
+}

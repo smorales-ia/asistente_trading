@@ -1,0 +1,94 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-15T16:40:00Z",
+  "paso": "spec",
+  "issue": 69,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta, Carril, Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos; NO debe hacer", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-03, RF-18, §7.1, RNF-06, RNF-08, RT-08, RT-12, D-11", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_1.md", "seccion": "§2.3 DE-12, §3.3 RF-03 y RF-18, §7.1, §10, §11, §15 D-11", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Esta máquina (PC de Sergio): Node 22.23, Windows", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/datos-mercado.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/descargar.ts", "seccion": "cubiertos(): manifiesto local y disco", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/yahoo.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/manifiesto.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/dukascopy.ts", "seccion": "import dinámico de dukascopy-node", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/supabase.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/cli.ts", "seccion": "cabecera: corrida y subir en Actions o en el PC", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, limite_lineas_riesgo", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde está DE-12 en el mapa de la Spec?",
+        "donde_busco": ["docs/brain/spec-mapa.md"],
+        "respuesta_hallada_en": "Spec §2.3, tabla de decisiones DE (línea 169); el mapa no tiene filas para los DE-xx"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "La skill plataforma-datos reserva la clave secret a Edge, n8n y Actions, pero DE-12 y RT-12 permiten correr el backtest (que habla con Supabase) en el PC.",
+      "sintoma": "La recepción bloqueó el pedido como decisión de producto por usar SUPABASE_SECRET_KEY desde el PC; Sergio tuvo que autorizarlo por escrito.",
+      "causa_raiz": "La skill quedó más estricta que la Spec: DE-12 dice «en Actions o en el PC» y cli.ts ya documenta que subir, informe, decidir y corrida hablan con Supabase en Actions o en el PC.",
+      "solucion": "La spec 69 aplica la Spec (manda sobre la skill) y la autorización acotada de Sergio, y lo reporta en §6.",
+      "prevencion": "Anotar en la skill plataforma-datos que el backtest corrido a mano en el PC con Doppler config dev puede usar la clave secret contra iapro-dev, nunca prd.",
+      "alcance": "proyecto",
+      "firma": "secretos/clave-secret-en-pc-backtest",
+      "reglas_relacionadas": ["RF-18"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_1.md", "linea": 169, "extracto": "DE-12 · Las corridas completas del backtest corren en GitHub Actions (...) o en el PC" },
+        { "ruta": "packages/backtest/src/cli.ts", "linea": 5, "extracto": "subir, informe, fixtures, decidir y corrida hablan con Supabase: solo en Actions o en el PC" },
+        { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "extracto": "la secret/service role solo en Edge Functions, n8n y GitHub Actions" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "En el backtest, un archivo en data/raw no cuenta como caché si no está también en data/manifest.json local: sembrar exige escribir ambos.",
+      "sintoma": "El issue decía que bastaba bajar los archivos a data/raw para que descargar no los pidiera.",
+      "causa_raiz": "descargar.ts › cubiertos() solo da un mes por cubierto si está en el manifiesto local y en disco.",
+      "solucion": "La spec 69 exige que las entradas sembradas entren al data/manifest.json local antes de descargar (C1).",
+      "prevencion": "Medir la premisa del caché en descargar.ts antes de escribir criterios sobre datos precargados.",
+      "alcance": "proyecto",
+      "firma": "metodo/cache-backtest-manifiesto-y-disco",
+      "reglas_relacionadas": ["RF-03"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/descargar.ts", "linea": 69, "extracto": "Meses ya cubiertos de una serie: en el manifiesto y en disco, o anotados como vacíos." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test C1 de packages/backtest/src/corrida/datos-mercado.test.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Los meses que Yahoo deja vacíos (data/meses-sin-datos.json) no viajan en la semilla; en Actions se volverían a pedir a Yahoo.",
+      "causa_raiz": "El issue fija la semilla con el formato del manifiesto; la Spec §7.1 no dice nada de los meses vacíos.",
+      "solucion": "Supuesto S2 en la spec 69; si la corrida vuelve a caer en Yahoo por un mes vacío, es otro pedido.",
+      "alcance": "proyecto",
+      "firma": "spec/semilla-meses-sin-datos",
+      "reglas_relacionadas": ["RF-03", "RF-18"],
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/descargar.ts", "linea": 52, "extracto": "export const RUTA_SIN_DATOS = 'data/meses-sin-datos.json'" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

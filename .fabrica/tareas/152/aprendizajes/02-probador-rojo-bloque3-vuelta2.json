@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T00:10:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "El caso de paridad del guardián miraba solo hasta el día del toque de +1R; no veía que el BE en vivo seguía sumando swap los días siguientes.",
+      "firma": "tests/paridad-sin-dia-siguiente",
+      "causa_raiz": "La serie del test terminaba en la primera vela que cambia el stop, así que un valor recalculado en cada corrida coincidía.",
+      "prevencion": "En una paridad con el backtest de un valor que se fija una vez, correr al menos una vela más después del evento.",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/radar-core/src/motor/guardian scripts/n8n/plantillas.test.ts", "extracto": "be_1r: expected { regla: 'be', ... } to match object { regla: 'ninguna' }; stopPropuesto 100.65. Tests 3 failed | 25 passed (28)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "El candado lee «\\./» dentro de una expresión de sed como una carpeta y niega el comando entero.",
+      "firma": "comandos/candado-sed-punto-barra",
+      "solucion": "Cambiar el archivo con Edit en vez de sed.",
+      "evidencia": [
+        { "comando": "sed -i con la expresión 's/(3 días)\\./.../' sobre un test", "extracto": "Bloqueado por el candado de probador-rojo: «./» es una carpeta: probador-rojo no borra ni mueve carpetas." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

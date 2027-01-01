@@ -13,8 +13,12 @@
 | `iapro-qa` | `dhlwmeqvybuzncdsmpxd` | — | São Paulo · Nano (Free) | **sin uso** desde el 8-dic-2026 (ADR-004): ningún workflow lo toca; Sergio lo borra o lo pausa |
 | prd | — | `main` | se crea en la Puerta 2, org Pro aparte | producción; hasta entonces el paso a `main` no despliega nada |
 
-Org `iapro` (Free). Token de acceso **`fabrica-iapro-dev-qa`**: alcance solo esos dos proyectos (desde ADR-004 sirve solo
-para dev); lectura en todo salvo Database y Migrations (lectura/escritura); vence el **1-nov-2027** (anotar su renovación en octubre de 2027).
+Org `iapro` (Free). Token de acceso **`fabrica-iapro-dev-2`** (29-dic-2026): alcance solo `iapro-dev`; lectura en todo
+salvo **Database** (22 endpoints), **Migrations** (6) y **Edge Functions** (10), que van en lectura/escritura; **no vence**.
+Los permisos de un token **no se pueden editar** después de crearlo (el menú solo ofrece «View permissions» y «Delete token»):
+para cambiarlos se genera otro partiendo del preset «Read-only», se le suben a escritura las capacidades que haga falta, se
+pegan las dos copias y recién entonces se borra el viejo. Reemplazó a `fabrica-iapro-dev-qa`, que no podía publicar Edge
+Functions.
 
 ## Qué vive dónde
 
@@ -25,7 +29,7 @@ para dev); lectura en todo salvo Database y Migrations (lectura/escritura); venc
 | `supabase/seed.sql` | semilla de `estrategias` (E1, E2, E3) y `activos` (los 9 ids de la Spec §6.2); solo columnas que la Spec fija hoy; lo demás lo sincroniza la orden «subir» del backtest desde su archivo de instrumentos (Tanda 1, RF-14) |
 | `supabase/tests/*.sql` | pgTAP, uno por tabla: tabla existe, RLS activa, políticas esperadas, nadie escribe salvo el service role |
 | carpeta de funciones (`supabase/functions/`, no existe todavía) | Edge Functions (Deno), llegan con la Tanda 2 (`ingest`, `detectar`, `guardian`, `redactar`) |
-| Vault (en cada proyecto) | `supabase_url`, `service_role_key`, `n8n_webhook_secret` para las funciones SQL que llaman `pg_net` (Tanda 2) |
+| Vault (en cada proyecto) | `supabase_url`, `service_role_key`, `n8n_webhook_secret`, `n8n_notificar_url` y `healthchecks_<job>` para las funciones SQL que llaman `pg_net` (Tanda 2; verificado 2026-12-26 · repo · migraciones 0017 y 0018) |
 | Doppler `iapro` | las variables ([ambientes](ambientes.md)) |
 | GitHub Environments `dev` / `produccion` | copias para `supabase-deploy.yml`: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` |
 
@@ -33,10 +37,14 @@ para dev); lectura en todo salvo Database y Migrations (lectura/escritura); venc
 
 1. La fábrica (o una sesión) escribe `supabase/migrations/NNNN_<nombre>.sql` + su pgTAP, en una rama, y abre PR a `dev`.
 2. En el PR, `supabase-deploy.yml` job `validar` (sin red): numeración única y correlativa, SQL legible, `config.toml`
-   presente. El gate corre aparte. `supabase/migrations/**` es riesgo alto: lo mergea Sergio.
+   presente. Además `supabase-test.yml` levanta la base local, corre `supabase db lint` (rojo solo con un error) y
+   los pgTAP. El gate corre aparte: su paso `deno:check` hace `deno check` de `radar-core` y, con la Tanda 2 (RF-21),
+   de cada Edge Function. `supabase/migrations/**` es riesgo alto: lo mergea Sergio. El contrato de estos dos
+   workflows lo fija `scripts/producto/supabase-deploy.check.mjs` (corre en `pnpm test:hooks`).
 3. Al llegar a `dev`, job `desplegar` con el environment `dev`: `supabase link --project-ref $SUPABASE_PROJECT_REF` y
    `supabase db push` → `iapro-dev`. Al llegar a `main` (PR `dev → main`), el environment
-   `produccion`: hoy avisa «prd no existe» y termina en verde. No hay paso por `qa` (ADR-004).
+   `produccion`: hoy avisa «prd no existe» y termina en verde. No hay paso por `qa` (ADR-004). El job solo arranca
+   en `dev` y `main`, también con «Run workflow» a mano.
    **CLI 3.x:** `db push` apunta a la base local por defecto; el workflow usa `db push --include-all --remote --yes` y `functions deploy --yes` (sin terminal, todo cambio en el proyecto remoto pide `--yes`; 26-nov-2026).
 4. Una migración ya aplicada en `dev` no se edita: el cambio siguiente es otra migración.
 5. **La primera migración (`0001_base.sql`) se aplica en `iapro-dev` cuando Sergio mergea el PR de la Fase 0 a `dev`**
@@ -53,8 +61,10 @@ Pruebas locales (cuando haya Docker): `pnpm supabase start` · `pnpm supabase db
 **En el CI** los corre `.github/workflows/supabase-test.yml` (job `pgtap`): en cada PR hacia `dev` o `main` que toca
 `supabase/**` levanta la base local en el runner (Docker), aplica migraciones y semilla y corre `supabase test db`; sin
 secretos ni proyecto remoto, y si `supabase/tests/` está vacío avisa y queda en verde (28-nov-2026).
-**En la nube de la fábrica no hay Docker:** ahí un pgTAP queda NO VERIFICABLE en la sesión y lo mide `supabase-test.yml`
-en el PR (verificado 2026-12-05 · nube · tarea #7).
+**En la nube de la fábrica no corre Docker** (el programa está, pero `docker info` sale en 1: no hay servicio): ahí un
+pgTAP queda NO VERIFICABLE en la sesión y lo mide `supabase-test.yml` en el PR. Sí hay un Postgres 16 del sistema: con él
+se puede hacer un humo con stubs de Vault, `pg_net` y pgTAP, que se informa como humo, nunca como pgTAP verde
+(verificado 2026-12-26 · nube · barrido; tarea #132).
 
 ## Panel de Supabase: lo que hay que revisar una vez (pendiente de verificar en vivo)
 
@@ -75,7 +85,10 @@ marca aquí.
 1. **GitHub → Settings → Environments → New environment** `dev` → «Configure environment» → Deployment branches and
    tags → «Selected branches and tags» → Add → `dev`. En «Environment secrets» → «Add environment secret»:
    `SUPABASE_ACCESS_TOKEN` (en Doppler `iapro` → `dev` → la fila → Ctrl+A / Ctrl+C del valor), `SUPABASE_DB_PASSWORD`
-   (Doppler `dev`) y `SUPABASE_PROJECT_REF` = `vhqszrayahmkgaeofhvr`.
+   (Doppler `dev`) y `SUPABASE_PROJECT_REF` = `vhqszrayahmkgaeofhvr`. El token debe poder **publicar Edge Functions**
+   (permiso `edge_functions_write`), además de tocar la base: sin él, `db push` pasa y `functions deploy` falla con 403
+   (25-dic-2026, primer despliegue de la Tanda 2; resuelto el 29-dic-2026 con el token `fabrica-iapro-dev-2`, y las cinco
+   funciones quedaron publicadas en `iapro-dev`).
 2. `produccion`: rama `main`, sin secretos por ahora. `fabrica`: rama `main`; sus secretos salen de la rutina
    «Fábrica» ([rutinas-fabrica](rutinas-fabrica.md)). No hay environment `qa` (ADR-004).
 3. Mergear el PR de la Fase 0 a `dev` → Actions → `supabase-deploy` → el run debe decir «aplicado en iapro-dev». Si dice

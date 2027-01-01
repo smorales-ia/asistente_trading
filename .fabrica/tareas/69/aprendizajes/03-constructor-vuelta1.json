@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "issue": 69,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-15T16:25:00Z",
+  "paso": "construccion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/69/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/69/02-pruebas.md", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/datos-mercado.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/corrida/supabase.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/descargar.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/datos/manifiesto.ts", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "no" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el comando reutiliza crearCliente, subirArchivo, descargar y textoManifiesto en vez de copiar un cliente de Storage o el formato del manifiesto.",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/datos/semilla.ts", "extracto": "import { BUCKET_DATOS, RUTA_SEMILLA, subirArchivo } from '../corrida/datos-mercado.ts'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un .ts que Node corre sin node_modules puede importar módulos que importan tipos de paquetes con dependencias, si es con import type: el type stripping lo borra.",
+      "firma": "entorno/node-type-stripping-import-type",
+      "alcance": "plataforma:node",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "pnpm exec vitest run src/datos/semilla.test.ts", "extracto": "C14 · corre con Node solo, sin node_modules: verde (supabase.ts importa type Resultado de prereg.ts, que importa radar-core)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un test que corre el .ts con process.execPath en una copia sin node_modules (como C14)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Agregar un pedido nuevo a un paso compartido (la consulta a la semilla) exige correr toda la suite del paquete: los dobles de otros tests responden 200 por defecto.",
+      "firma": "tests/suite-completa-tras-pedido-nuevo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "cd packages/backtest && pnpm exec vitest run", "extracto": "Test Files 47 passed (47) · Tests 254 passed (254)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

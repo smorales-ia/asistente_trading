@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "31bfcb6e798c932257e9c6737335dc0495bbe24c",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "apps/dashboard, radar-core y backtest sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores de lint en los 3 paquetes" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 192/192; dashboard 144/144; backtest 447 ok y 1 omitido; supabase/functions 58/58; scripts/n8n 39/39" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1054 ok, 0 fallos, 27 omitidas (de 1081); 87 archivos; tarda ~24 min" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check sin errores en functions (incl. redactar, ingest-pushover)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); solo avisos de tamaño de agentes/hooks y citas a ADR de la excepción del núcleo" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 727a0a7e43420427); 154 archivos, 0 errores, 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "2/2 pruebas ok" },
+    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard compila; 16 rutas generadas" }
+  ],
+  "fecha": "2026-12-29T20:45:55Z"
+}

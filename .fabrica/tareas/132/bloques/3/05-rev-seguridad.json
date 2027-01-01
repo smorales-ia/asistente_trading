@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/config.toml",
+      "linea": 402,
+      "detalle": "Igual que en el bloque 2 para `detectar`: solo `[functions.ingest]` tiene su `verify_jwt` escrito; `guardian` queda con el valor por defecto de la plataforma. No es una exposición: la defensa real está en `supabase/functions/guardian/guardian.ts:182-184` (500 si la clave del entorno está vacía, después `compararSecreto` en tiempo constante y 401 antes de tocar la base; C12 lo prueba). Es un riesgo de disponibilidad: si la clave de Vault `service_role_key` es del formato `sb_secret_…`, el gateway rechaza al propio `lanzar_guardian()` antes de llegar al código y `jobs_runs` solo tendrá `lanzar_guardian` en `ok`. La spec de RF-24 (§3 NO y §6 Seguridad) deja `config.toml` fuera de este bloque a propósito.",
+      "sugerencia": "En INT-1 (o RF-37), dejar escrito `[functions.guardian]` y `[functions.detectar]` con el `verify_jwt` que corresponda a la clave que vaya en Vault, y mantener en «Pendientes» del PR que `service_role_key` de Vault debe ser la misma que `SUPABASE_SERVICE_ROLE_KEY` del runtime (03-construccion.md §Notas ya lo dice)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/guardian/index.ts",
+      "linea": 50,
+      "detalle": "El filtro `jobs_runs?id=eq.${encodeURIComponent(id)}` interpola el `id` sin comprobar su forma; `detectar/index.ts:11` sí tiene la expresión `UUID` para lo que llega de afuera. Hoy no hay inyección: `id` sale de la propia respuesta de PostgREST al insert de `jobs_runs` (`index.ts:32-33`, columna `uuid` con valor por defecto) y solo se acepta si es `string`; ningún valor del pedido HTTP ni de `eventos_webhook` llega a una URL de PostgREST. Nota preventiva.",
+      "sugerencia": "Reutilizar la expresión `UUID` de `detectar/index.ts` (o pasarla a `ingest.ts` junto a `compararSecreto`) y rechazar con `throw` un `id` que no calce, para que un cambio futuro en el cliente no abra el filtro."
+    }
+  ]
+}

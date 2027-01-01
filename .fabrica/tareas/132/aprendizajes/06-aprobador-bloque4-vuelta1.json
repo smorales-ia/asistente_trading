@@ -1,0 +1,100 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-25T06:35:00Z",
+  "paso": "aprobacion",
+  "issue": 132,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Escala de severidad, §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec.md", "seccion": "RF-31 S1-S4, P7, C19; RF-37 S1-S6 y Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "supabase/migrations/0017_radar_notificaciones.sql", "seccion": "líneas 18-120", "util": "si" },
+      { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "seccion": "líneas 205-280", "util": "si" },
+      { "ruta": "supabase/tests/0016_radar_guardian.test.sql", "seccion": "conteos de notificaciones y cola de pg_net", "util": "si" },
+      { "ruta": "infra/healthchecks/checks.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/bloques/3/06-aprobacion.json", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "En una tanda, ¿puede el constructor de un bloque editar un test (pgTAP) que escribió otro bloque cuando un trigger nuevo cambia lo que ese test cuenta?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Tanda", ".fabrica/tareas/132/bloques/1/02-pruebas.md"],
+        "respuesta_hallada_en": "El candado no lo bloquea (el pgTAP lo escribió el constructor y no está en la lista Candado del bloque 1); §Tanda dice que los tests de bloques anteriores «no se tocan», sin distinguir los de la etapa 2 de los del constructor."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El bloque 4 vuelve porque el trigger nuevo de notificaciones (0017) suma una fila a jobs_runs y rompe el pgTAP C10 de 0012 (bloque 1): el job pgtap del PR quedaría en rojo.",
+      "sintoma": "0012:223 inserta una notificación pendiente; el trigger 0017:114 llama a avisar_n8n, que siempre inserta una fila avisar_notificacion; 0012:241 y :259 esperan 1 fila en jobs_runs y habrá 2.",
+      "causa_raiz": "El humo del constructor corrió solo los pgTAP de sus migraciones (0017 y 0018), no la suite entera, y el gate de la nube no corre pgTAP (sin Docker). Un efecto lateral nuevo (trigger que escribe en otra tabla) choca con conteos globales de tests de bloques anteriores.",
+      "solucion": "Contar jobs_runs sin las filas avisar_notificacion en 0012:241 y :259; correr el humo con todos los pgTAP 0012 a 0018 juntos.",
+      "prevencion": "Constructor: cuando una migración agrega un trigger que escribe en otra tabla, buscar con grep los count(*) de esa tabla en supabase/tests/ y correr el humo con todos los pgTAP, no solo los propios. Redactor: la spec del trigger nombra los tests existentes que cuentan esa tabla.",
+      "firma": "tests/pgtap-trigger-nuevo-rompe-conteo-de-otro-bloque",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-29", "RF-20"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "supabase/tests/0012_radar_esquema.test.sql", "linea": 241 },
+        { "ruta": "supabase/migrations/0017_radar_notificaciones.sql", "linea": 114 },
+        { "ruta": "supabase/migrations/0012_radar_esquema.sql", "linea": 173 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"count(\\*)::int from public.jobs_runs)\" supabase/tests/*.sql: ningún conteo global de jobs_runs fuera del archivo que lo siembra; humo con pnpm supabase test db completo.",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La misma vuelta pide un test que compare la copia de plantillas.ts dentro del nodo Code de RD-notificar con su fuente, como pide la skill para todo bloque copiado en un JSON de n8n.",
+      "sintoma": "RD-notificar.json:114 trae plantillas.ts transpilado entre marcas rd-plantillas y ningún test lo compara; solo el tramo rd-puro tiene su prueba (RF-31 C18).",
+      "causa_raiz": "Ninguna spec del bloque puso las plantillas dentro del nodo (02-pruebas lo avisó); el constructor lo resolvió con una segunda marca que el test existente no mira.",
+      "solucion": "Caso nuevo en workflows.test.mjs (probador-rojo) que transpila plantillas.ts y lo compara con el tramo del JSON.",
+      "prevencion": "Redactor: cuando un nodo Code de n8n usa un módulo además de su bloque puro, la spec trae el criterio de identidad de esa copia.",
+      "firma": "spec/copia-en-nodo-code-sin-test-de-identidad",
+      "alcance": "plataforma:n8n",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "n8n/workflows/pruebas/RD-notificar.json", "linea": 114 },
+        { "ruta": "scripts/n8n/workflows.test.mjs", "linea": 65 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm exec vitest run scripts/n8n/workflows.test.mjs con el caso nuevo; en rojo al cambiar un literal de plantillas.ts.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "Descarté dos medias de seguridad (secreto HMAC por $env en n8n; jobs_runs antes de la firma en ingest-pushover) porque las fija la spec; van a Pendientes del PR para Sergio. Acepté guardian/deno.json fuera de §4.",
+      "sintoma": "CE1 de alcance.mjs verificar 132 falla solo por supabase/functions/guardian/deno.json.",
+      "solucion": "La spec de INT-1 debe sumar guardian/deno.json (y detectar/deno.json con lock false) a su §4 antes de la auditoría de la tanda.",
+      "firma": "factory/desvio-fuera-de-tabla-en-tanda",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 132", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 22 specs de la tanda): supabase/functions/guardian/deno.json" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 132 en CUMPLE tras rehacer la spec de INT-1.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
