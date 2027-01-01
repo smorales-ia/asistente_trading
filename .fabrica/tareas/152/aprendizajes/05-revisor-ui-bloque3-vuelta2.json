@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T00:27:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda · §Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "búsqueda de las menciones de pantalla y tarjeta", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/contexto.md", "util": "no" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

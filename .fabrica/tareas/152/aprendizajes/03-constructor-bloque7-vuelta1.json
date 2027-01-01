@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T03:35:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "INT-1 C6–C9, C14–C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "seccion": "Para el constructor", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "Postgres 16 del sistema para un humo", "util": "si" },
+      { "ruta": "supabase/tests/integracion_radar.test.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0024_radar_mover_stop_no_llenada.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0026_radar_notificaciones_ajustes.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/aprendizajes/03-constructor-bloque4-vuelta1.json", "seccion": "humo sin Docker", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: antes de tocar las cuatro filas condicionales (plantillas.ts, su test y las dos RD-notificar.json) se midió el choque de la clave del precio; stop_nuevo = 0 y stop_propuesto = 3, así que no se tocaron y el diff quedó en config.toml y el pgTAP.",
+      "firma": "fabrica/premisa-condicional-medida",
+      "evidencia": [
+        { "comando": "grep -c stop_nuevo scripts/n8n/plantillas.ts; grep -c stop_propuesto scripts/n8n/plantillas.ts", "extracto": "0 · 3" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Humo de pgTAP sin Docker con el Postgres 16 del sistema: el arnés (stubs de auth, storage, realtime, cron, pg_net, Vault y un pgTAP mínimo, fuera del repo) se validó primero con el pgTAP de integración de la Tanda 2 (64/64) y después con una copia mutada (4 not ok), antes de dar por bueno el archivo nuevo (62/62).",
+      "firma": "supabase/humo-pgtap-arnes-validado",
+      "evidencia": [
+        { "comando": "humo: integracion_radar.test.sql", "extracto": "FIN · plan 64 · corridas 64 · fallas 0 · PLAN OK" },
+        { "comando": "humo: copia mutada de integracion_radar_ajustes.test.sql", "extracto": "FIN · plan 62 · corridas 62 · fallas 4" },
+        { "comando": "humo: integracion_radar_ajustes.test.sql", "extracto": "FIN · plan 62 · corridas 62 · fallas 0 · PLAN OK" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/supabase.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Los roles de Postgres son del clúster, no de la base: un arnés que borra y recrea la base de humo debe crear anon, authenticated y service_role solo si no existen, o la segunda corrida falla en los stubs.",
+      "sintoma": "La segunda corrida del humo terminó en «ERROR: role \"anon\" already exists · FALLA stubs».",
+      "causa_raiz": "drop database no borra roles; create role no es idempotente.",
+      "solucion": "Crear los roles dentro de un do-block con if not exists (pg_roles).",
+      "prevencion": "Todo stub global (roles) de un arnés reutilizable va condicionado.",
+      "firma": "supabase/humo-roles-del-cluster",
+      "evidencia": [
+        { "comando": "bash correr.sh (segunda corrida)", "extracto": "ERROR:  role \"anon\" already exists" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "El guardia de comandos bloquea un script cuya ruta va en una variable de shell; se reescribió el comando con la ruta literal completa (docs/brain/reglas/comandos.md) en vez de rodearlo.",
+      "firma": "fabrica/guardia-ruta-literal",
+      "evidencia": [
+        { "comando": "bash $S/correr.sh …", "extracto": "no puedo revisar un script cuya ruta usa variables" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "leccion",
+      "resumen": "pnpm deno:check deja un supabase/functions/detectar/deno.lock sin seguimiento ni ignorado: si no se borra, entra al diff y rompe CE1 (solo archivos de §4).",
+      "sintoma": "git status mostró ?? supabase/functions/detectar/deno.lock tras deno:check.",
+      "causa_raiz": "deno check escribe el lockfile cuando la función tiene imports remotos y .gitignore no lo cubre.",
+      "solucion": "Se borró el archivo generado antes de cerrar.",
+      "prevencion": "Mirar git status después de deno:check y antes de commitear.",
+      "firma": "deno/lock-sin-ignorar",
+      "evidencia": [
+        { "comando": "git status --short", "extracto": "?? supabase/functions/detectar/deno.lock" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

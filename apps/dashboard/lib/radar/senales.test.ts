@@ -16,8 +16,8 @@ const INICIO = '2026-03-04T03:00:00.000Z'
 const A: Senal = { id: '00000000-0000-4000-8000-000000000001', activo_id: 'xauusd', lado: 'largo', estado: 'nueva', creado_en: '2026-03-03T22:01:00Z', explicacion: null }
 const R: Senal = { id: '00000000-0000-4000-8000-000000000002', activo_id: 'ndx', lado: 'corto', estado: 'rechazada', motivo_rechazo: 'cluster_lleno', creado_en: '2026-03-04T10:00:00Z' }
 const ACTIVOS = [
-  { id: 'xauusd', nombre: 'Oro (XAU/USD)', paso: 0.1, instrumento_vivo: 'XAUUSD' },
-  { id: 'ndx', nombre: 'Nasdaq 100', paso: 1, instrumento_vivo: null },
+  { id: 'xauusd', nombre: 'Oro (XAU/USD)', paso: 0.1, paso_unidad: 'oz', instrumento_vivo: 'XAUUSD', broker: 'OANDA' },
+  { id: 'ndx', nombre: 'Nasdaq 100', paso: 1, paso_unidad: null, instrumento_vivo: null, broker: null },
 ]
 
 type Llamada = [string, ...unknown[]]
@@ -42,6 +42,22 @@ function doble(tablaConError?: (tabla: string, ll: Llamada[]) => boolean) {
   }
   return { cliente: { from }, consultas }
 }
+
+describe('Tanda 152 · RF-32 · activos con unidad y broker', () => {
+  it('RF-32 · C9 · los activos traen unidad del paso y broker', async () => {
+    const d = doble()
+    const escrituras = { insert: vi.fn(), update: vi.fn(), upsert: vi.fn(), delete: vi.fn(), rpc: vi.fn() }
+    const cliente = { ...escrituras, from: (tabla: string) => Object.assign(d.cliente.from(tabla), escrituras) }
+    const r = await cargar(cliente, AHORA)
+    const activos = d.consultas.filter((c) => c.tabla === 'activos')
+    expect(activos).toHaveLength(1)
+    const select = String(activos[0]!.ll.find((l) => l[0] === 'select')?.[1])
+    expect(select).toContain('paso_unidad')
+    expect(select).toContain('broker')
+    expect(r.activos['xauusd']).toMatchObject({ paso_unidad: 'oz', broker: 'OANDA' })
+    for (const f of Object.values(escrituras)) expect(f).not.toHaveBeenCalled()
+  })
+})
 
 describe('RF-32 · lectura y Realtime de señales', () => {
   it('C3 · cargarSenales lee activas, historial de hoy y activos', async () => {

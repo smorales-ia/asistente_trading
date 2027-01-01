@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/paridad/pine.ts",
+      "linea": 243,
+      "detalle": "La rama nueva `k < ventana` (operación exacta sin historia en el CSV) y su texto `sin historia suficiente en el CSV` no tienen prueba en el repo: C1 a C9 solo usan operaciones desde la fila 2.280, y el constructor la probó con un script suelto. Si alguien la borra o corre el límite, los 15 casos siguen en verde.",
+      "sugerencia": "Deuda para la etapa 2 (commit `test(radar): …`; el constructor no toca el candado): en `pine.test.ts`, mover una operación y su fila a un índice menor que la ventana y esperar `19 operaciones con hi/lo` y `1 sin historia suficiente en el CSV`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/paridad/pine.ts",
+      "linea": 295,
+      "detalle": "El mensaje escribe `2.000` a mano, y el valor ya está en la constante FILAS_WARMUP (línea 33): dos fuentes. La línea usa además comillas invertidas sin interpolar nada.",
+      "sugerencia": "Usar `el CSV necesita más de ${FILAS_WARMUP} velas para comparar los indicadores` (imprime 2000 y no depende del ICU)."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T01:05:00Z",
+  "paso": "pruebas",
+  "issue": 152,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un test copió el «≈» mal calculado de un criterio y puso el gate en rojo con el código correcto.",
+      "firma": "tests/esperado-copiado-de-spec",
+      "causa_raiz": "El esperado del caso mínimo se tomó de la spec (5,769 = 300/5200) sin recalcularlo; la caída es 300/5100 = 5,882. El test no cargaba en el rojo (faltaba el fixture), así que la aserción no llegó a correr.",
+      "solucion": "Esperado corregido a 5.882.",
+      "prevencion": "Recalcular cada número de ejemplo de la spec antes de ponerlo como aserción, en especial si el test aún no puede correr.",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/radar-core/src/estadistica/caida-fixture.test.ts scripts/n8n/informe.test.mjs scripts/n8n/plantillas.test.ts", "extracto": "Test Files  3 passed (3); Tests  27 passed (27)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

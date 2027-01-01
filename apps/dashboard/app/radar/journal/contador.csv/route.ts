@@ -25,6 +25,8 @@ export async function GET(request: Request): Promise<Response> {
       .from('journal')
       .select(COLUMNAS_CSV_CONTADOR.join(','))
       .not('cerrada_en', 'is', null)
+      // La orden que nunca se llenó queda sin resultado y fuera del CSV (Spec §4.6 RF-26 «no estaba preguntado»).
+      .neq('motivo_cierre', 'no_llenada')
       .order('cerrada_en', { ascending: true })
     if (fallo || !Array.isArray(data)) return error()
     return new Response(csvContador(data as unknown as FilaContador[]), {

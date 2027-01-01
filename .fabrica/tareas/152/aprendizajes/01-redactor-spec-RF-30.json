@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:30:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3 RF-30, §4.6 bloque 6, §4.7, §7.5", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-30.md", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine-archivo.test.ts", "util": "si" },
+      { "ruta": "pine/e5_radar.pine", "util": "si" },
+      { "ruta": "packages/radar-core/src/indicadores/indicadores.ts", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Si hi y lo del Pine se juzgan contra las velas de TradingView o solo se informan contra la serie del backtest",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §4.6 RF-30 P3 y P5", "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§4.6 RF-30 P3 parte la paridad en indicadores (velas de TradingView) y señal (fixtures), pero no dice dónde va la comparación de hi/lo; la spec la juzga sobre las velas del CSV.",
+      "firma": "spec/paridad-pine-hi-lo",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 569, "extracto": "los indicadores del Pine se comparan a 1e-6 contra radar-core calculado sobre las mismas velas que exporta TradingView" },
+        { "ruta": "packages/backtest/src/paridad/pine.ts", "linea": 227, "extracto": "La vela de la señal: la última de la serie que abre antes de `signal_ts`" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "RF-30 acepta Pine Logs como vía de la paridad, pero el log.info del Pine no exportaba precios: con P3 esa vía no podía calcular radar-core sobre las velas de TradingView.",
+      "firma": "spec/paridad-pine-logs-sin-precios",
+      "evidencia": [
+        { "ruta": "pine/e5_radar.pine", "linea": 55, "extracto": "log.info(\"{0,number,#},{1,number,#},{2,number,#0.##########}…\", time, time_close, ema20, …)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 382, "extracto": "Paridad en dos partes (export de TradingView o Pine Logs; `pnpm radar paridad --pine <csv>`)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pine-archivo.test.ts › C10: los argumentos del log.info incluyen high, low y close",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "El redactor de spec no tiene Bash: los greps y git diff de «Verifica» quedan sin correr y la spec lo declara; choca con la skill spec-factory («córrelo antes de escribirlo»).",
+      "firma": "factory/redactor-sin-bash-verifica",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo: un criterio es código y tiene bugs (FA-16)." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

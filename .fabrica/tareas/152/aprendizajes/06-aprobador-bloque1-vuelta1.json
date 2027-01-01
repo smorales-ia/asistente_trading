@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:00:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-20 C1..C13 · RF-26 C1..C14", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "§Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/tanda.md", "seccion": "INT-1 · P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-seguridad.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Un criterio que pide diff vacío choca con otro del mismo bloque que manda tocar el archivo: se mide por lo que protege y va a descartes",
+      "sintoma": "RF-26 · C14 pide diff vacío del pgTAP 0014; RF-20 · C11 manda agregarle un borrado de parametros",
+      "causa_raiz": "Las specs de cada RF se redactan por separado y el estado las pega en 01-spec.md del bloque sin cruzar las rutas que una exige intactas con la §4 de la otra",
+      "solucion": "listo con descarte escrito: 0 líneas borradas, ninguna afirmación tocada, la suite de 90 sigue en verde",
+      "prevencion": "Al componer el bloque, que estado.mjs avise si una ruta de la §4 de una spec aparece en un criterio «sin diff» de otra del mismo bloque",
+      "firma": "spec/specs-hermanas-se-contradicen",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "supabase/tests/0014_radar_cerrar_posicion.test.sql", "linea": 25, "comando": "git diff origin/dev...HEAD -- supabase/tests/0014_radar_cerrar_posicion.test.sql", "extracto": "+-- Sin la versión 1 que carga 0023 …\n+delete from public.parametros;" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En la composición del bloque, cruzar las rutas citadas en criterios con «sin salida»/«sin cambios» contra la tabla §4 de las demás specs del bloque",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El motivo nuevo no_llenada no tiene a nadie en la tanda que lo saque de los llenados de detectar",
+      "sintoma": "procesar.ts empuja abierta_en a llenados sin mirar motivo_cierre",
+      "solucion": "Pasarlo al bloque 2 (RF-23) o a INT-1 con su test",
+      "prevencion": "Una spec que agrega un estado o motivo lista a sus consumidores (Grep de la columna) y deriva cada uno a una RF",
+      "firma": "spec/estado-nuevo-sin-repasar-consumidores",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 242, "extracto": "if (abiertaEn !== null) llenados.push(abiertaEn)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

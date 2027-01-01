@@ -1,8 +1,0 @@
-{
-  "id": "radar-tanda3-20261229",
-  "autorizo": "Sergio · 29-dic-2026 · «Prepáralo» (sesión del PC, tras fijar el umbral de RN-46 en la Spec v1.2.14); la autorización efectiva es su merge de este PR",
-  "vence": "2027-01-29",
-  "requisitos": "docs/_planes/PLAN_TANDA3-AJUSTES-RADAR-20261229.md",
-  "tandas": ["C · ajustes del radar tras las respuestas de la fase specs (IF-02)"],
-  "abre": ["arranque-sin-etiqueta", "sin-pausa-specs", "pr-listo"]
-}

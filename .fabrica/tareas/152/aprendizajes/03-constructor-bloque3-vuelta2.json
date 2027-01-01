@@ -1,0 +1,64 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T00:13:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/gestion.ts", "seccion": "gestionarPosicion (beHecho)", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/financiacion.ts", "seccion": "financiacionUsd", "util": "si" },
+      { "ruta": "scripts/n8n/workflows.test.mjs", "seccion": "RF-31 · C18", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Spec §1.5 reglas 2 y 8: el BE del guardián en vivo se fija con el swap acumulado hasta la primera vela que tocó +1R / +1,5R, igual que beHecho de gestionarPosicion; calcularlo con la financiación hasta la última vela lo movía cada día y daba un MOVER STOP nuevo por corrida.",
+      "firma": "radar/guardian-be-fijo-en-el-toque",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/radar-core/src/motor/guardian", "extracto": "RF-24 · BE con el swap hasta el toque … verde (be_1r y be_1_5r)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Copia idéntica del bloque puro en el JSON de n8n: antes de editar el jsCode se generó la transpilación con las mismas opciones del test C18 en el scratchpad, se hizo diff contra el tramo vigente y se aplicaron solo esas líneas con Edit (escapadas \\n); luego derivar-prd.mjs para prd y --check 0.",
+      "firma": "n8n/tramo-puro-diff-antes-de-editar",
+      "evidencia": [
+        { "comando": "node scratchpad/tramo.mjs", "extracto": "IGUALES" },
+        { "comando": "node scripts/n8n/derivar-prd.mjs --check", "extracto": "OK · n8n/workflows/prd/: 5 workflows iguales a su derivación de pruebas/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:n8n"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "reglas-proyecto §Mensajes (sin palabras internas): una acción nueva de la base (mover_stop_trail) necesita su texto en la plantilla; sin eso caía en el genérico «${accion} en tu ventana» y mostraba la palabra interna.",
+      "firma": "mensajes/accion-nueva-con-texto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run scripts/n8n/plantillas.test.ts", "extracto": "RF-24 · P4 · el aviso de trailing se titula MOVER STOP y trae el stop … verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

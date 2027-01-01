@@ -42,10 +42,12 @@ const COLUMNAS_METRICAS = [
   'drawdown_max_pct', 'acierto_pct', 'ratio_promedio', 'expectativa_r', 't_stat', 'peor_anio_pct',
   'mayor_ganadora_pct', 'racha_perdedora', 'costo_promedio_r', 'dias_promedio', 'mc_dd_p95', 'mc_pf_p5',
 ] as const
-/** Columnas espejo de `activos` que salen de instruments.yaml (Spec §6.2); `cluster` sale de params.yaml. */
+/** Columnas espejo de `activos` que salen de instruments.yaml con el mismo nombre (Spec §6.2 · §4.6 «Activos»);
+ * `cluster` sale de params.yaml y `spread_costo` con su unidad, de `costo_por_operacion`. Nunca `instrumento_vivo` ni
+ * `broker`: los carga la migración 0023 (tanda #152, RF-20). */
 const ESPEJO_ACTIVOS = [
   'paso', 'valor_por_paso', 'minimo_nocional', 'margen_pct', 'permite_corto', 'session_close_utc', 'tasa_largo',
-  'tasa_corto', 'tasa_revisada_el', 'tasa_fuente', 'no_visto',
+  'tasa_corto', 'tasa_revisada_el', 'tasa_fuente', 'no_visto', 'clase', 'stop_tope_pct', 'paso_unidad',
 ] as const
 // El upsert resuelve por `codigo`, no por las seis columnas de `backtests_corrida_unica` (ADR-011). `backtests`
 // tiene dos reglas de unicidad: `codigo` (una columna) y ese índice, que además incluye `params_hash`. Cuando los
@@ -138,6 +140,10 @@ function espejoActivos(instruments: Yaml, params: Yaml): { id: string; cuerpo: R
     const fuente = esMapa(a) ? a : {}
     const cuerpo: Record<string, unknown> = {}
     for (const k of ESPEJO_ACTIVOS) cuerpo[k] = fuente[k] ?? null
+    // spread_costo = medio spread + slippage por lado (RN-15), con su unidad; sin el dato en el yaml va null.
+    const costo = esMapa(fuente['costo_por_operacion']) ? fuente['costo_por_operacion'] : {}
+    cuerpo['spread_costo'] = costo['valor'] ?? null
+    cuerpo['spread_costo_unidad'] = costo['unidad'] ?? null
     for (const [nombre, lista] of Object.entries(clusters)) if (Array.isArray(lista) && lista.includes(id)) cuerpo['cluster'] = nombre
     return { id, cuerpo }
   })

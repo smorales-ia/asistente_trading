@@ -1,0 +1,94 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:10:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "fila RF-26, §4.3, §4.6, §4.7", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3, §4.6 Bloque 1 y Bloque 8, §4.7, §6.3, §6.4", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md", "util": "si" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "pgTAP en el CI", "util": "si" },
+      { "ruta": "supabase/migrations/0014_radar_cerrar_posicion.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "seccion": "posiciones, permisos", "util": "si" },
+      { "ruta": "scripts/producto/supabase-validar.mjs", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-26.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué número de migración toma cada RF del bloque 1 de la Tanda 3 (RF-20 y RF-26 comparten bloque y la validación exige números correlativos)",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §4.7", "docs/_planes/PLAN_TANDA3-AJUSTES-RADAR-20261229.md"],
+        "respuesta_hallada_en": "Ninguna fuente lo fija; supuesto S1 de la spec (RF-20 0023, RF-26 0024)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "mover_stop() en contra deja la desviación «con su motivo», pero su firma (§6.4) no trae motivo: la spec usa el código fijo stop_en_contra (P1, no bloquea).",
+      "firma": "spec/mover-stop-motivo-desviacion",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 1032, "extracto": "mover_stop(posicion_id, nuevo_stop) | → posiciones | Solo a favor (largo: sube; corto: baja); en contra se rechaza y queda desviacion con su motivo en la posición" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 598, "extracto": "En contra se rechaza y queda la marca de desviación con su motivo en la posición; no se crea una tabla nueva." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-26", "RF-33"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "«Se rechaza y queda la marca» no cabe en un raise (deshace la marca): la RPC termina sin error, no mueve el stop y devuelve la fila (S3).",
+      "firma": "spec/rechazo-con-marca-sin-raise",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 1015, "extracto": "en contra se rechaza y queda desviacion con su motivo (no hay tabla violaciones)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pgTAP C6 y C7 de supabase/tests/0024_radar_mover_stop_no_llenada.test.sql",
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Dos RF de un mismo bloque que crean migración chocan con la numeración correlativa obligatoria; la Spec de la tanda no reparte los números.",
+      "firma": "spec/numeracion-migraciones-tanda",
+      "evidencia": [
+        { "ruta": "scripts/producto/supabase-validar.mjs", "linea": 42, "extracto": "numeración no correlativa: se esperaba … y hay …" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 662, "extracto": "todo cambio de esquema va en una migración nueva, desde la 0023, con su pgTAP" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/producto/supabase-validar.mjs tras componer el bloque",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "candidata_fabrica": true
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: medido el código de dev, el sexto dato, el signo del swap, slippage_r y costo total de RF-26 ya cumplen §4.6; solo faltan mover_stop y no_llenada.",
+      "firma": "metodo/premisa-medida",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0014_radar_cerrar_posicion.sql", "linea": 22, "extracto": "dolar_observado numeric default null" },
+        { "ruta": "supabase/migrations/0012_radar_esquema.sql", "linea": 135, "extracto": "motivo_cierre text check (motivo_cierre in ('stop', 'tp', 'be', 'trail', 't15', 't25', 'ema50', 'gap', 'manual'))" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

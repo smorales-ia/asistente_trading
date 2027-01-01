@@ -4,6 +4,9 @@
 // Reglas de formato (spec RF-29 S9): `.` de miles y `,` de decimales; fechas `<día> <mes>` en hora de Chile; un dato
 // que es solo fecha (`AAAA-MM-DD`) se muestra tal cual (RNF-07); el HTML escapa `& < > " '` y une con `<br>`.
 // Los textos que §8.3 no trae literales (S10) quedan para que Sergio los confirme (P1).
+// Tanda 3 (Spec §4.6 RF-29 P1 y P2): el activo va corto («ORO»), el BE se titula «MOVER STOP» con el stop que propone el
+// guardián (`evaluacion.stop_propuesto`, RF-24 P3), la financiación dice «estimada», el 🔴 nombra el aviso sin la palabra
+// interna y la semana dice «caída».
 
 export interface Mensaje {
   asunto: string
@@ -46,7 +49,10 @@ export interface EntradaCerrar {
   regla: string
   accion: string
   dias: number
-  evaluacion?: { r_flotante?: number | null; financiacion_r?: number | null } | null | undefined
+  evaluacion?:
+    | { r_flotante?: number | null; financiacion_r?: number | null; stop_propuesto?: number | null }
+    | null
+    | undefined
 }
 
 export interface EntradaSistema {
@@ -145,6 +151,16 @@ function mensaje(lineas: string[]): Mensaje {
   return { asunto: lineas[0] ?? '', texto: lineas.join('\n'), html: lineas.map(escapar).join('<br>') }
 }
 
+/** Activo corto (Spec §4.6 RF-29 P1): el nombre antes del primer « (», sin espacios en los bordes, en mayúsculas. */
+export function activoCorto(nombre: string): string {
+  const i = nombre.indexOf(' (')
+  return (i === -1 ? nombre : nombre.slice(0, i)).trim().toUpperCase()
+}
+
+/** Precio con la regla de los precios del 🟢 (spec RF-29 S6): al menos 1 y a lo sumo 5 decimales. Redondea a 5 antes de
+ * contar los decimales, para que el ruido de coma flotante (100.62000000000002) no los sume. */
+const precio = (n: number): string => numero(n, Math.min(5, Math.max(1, decimalesDe(Number(n.toFixed(5))))))
+
 // ─────────────────────────────── 🟢 señal ───────────────────────────────
 export function plantillaSenal({ senal, activo }: EntradaSenal): Mensaje {
   const d = Math.min(5, Math.max(1, ...[senal.entrada, senal.stop, senal.objetivo].map(decimalesDe)))
@@ -157,7 +173,7 @@ export function plantillaSenal({ senal, activo }: EntradaSenal): Mensaje {
   const buenas = validaciones.filter((v) => v?.resultado === 'ok' || v?.resultado === 'no_aplica').length
   const marca = buenas === validaciones.length ? ' ✓' : ''
   return mensaje([
-    `🟢 SEÑAL · ${activo.nombre.toUpperCase()} · ${senal.lado}`,
+    `🟢 SEÑAL · ${activoCorto(activo.nombre)} · ${senal.lado}`,
     `Entrada ${numero(senal.entrada, d)} (${orden}) · Stop ${numero(senal.stop, d)} · Objetivo ${numero(senal.objetivo, d)}`,
     `Tamaño ${numero(senal.pasos, decimalesDe(senal.pasos))} pasos${tamano} · riesgo ${numero(senal.riesgo_real_pct, 2)} % · Vence: próximo cierre`,
     `Validaciones: ${buenas} de ${validaciones.length}${marca}`,
@@ -182,17 +198,36 @@ export function plantillaCerrar({ activo, posicion, regla, accion, dias, evaluac
   const flotante = evaluacion?.r_flotante
   if (esNumero(flotante)) tramos.push(`Flotante ${conSigno(flotante, 1)}R`)
   const financiacion = evaluacion?.financiacion_r
-  if (esNumero(financiacion)) tramos.push(`financiación ${numero(financiacion, 2)}R`)
-  tramos.push(`Acción: ${ACCIONES[accion] ?? `${accion} en tu ventana`}`)
+  if (esNumero(financiacion)) tramos.push(`financiación estimada ${numero(financiacion, 2)}R`)
+  const stop = evaluacion?.stop_propuesto
+  const moverBe = accion === 'mover_stop_be'
+  // El trailing llega con regla = 'be' (spec RF-24 S3); se distingue por la acción (Spec §4.6 RF-24 P4).
+  const trailing = accion === 'mover_stop_trail'
+  const accionTexto = trailing
+    ? esNumero(stop)
+      ? `mover el stop a ${precio(stop)} en tu ventana`
+      : 'mover el stop en tu ventana'
+    : moverBe && esNumero(stop)
+      ? `mover el stop a BE (${precio(stop)}) en tu ventana`
+      : (ACCIONES[accion] ?? `${accion} en tu ventana`)
+  tramos.push(`Acción: ${accionTexto}`)
+  const reglaTexto = trailing ? 'trailing según la variante aprobada' : (REGLAS[regla] ?? regla)
   return mensaje([
-    `🟠 CERRAR · ${activo.nombre.toUpperCase()} · día ${dias}`,
-    `Posición ${posicion.lado} del ${diaMes(posicion.abierta_en)} · Regla: ${REGLAS[regla] ?? regla}`,
+    `🟠 ${moverBe || trailing ? 'MOVER STOP' : 'CERRAR'} · ${activoCorto(activo.nombre)} · día ${dias}`,
+    `Posición ${posicion.lado} del ${diaMes(posicion.abierta_en)} · Regla: ${reglaTexto}`,
     tramos.join(' · '),
   ])
 }
 
 // ─────────────────────────────── 🔴 sistema ───────────────────────────────
 const REVISA = 'Revisa el dashboard del radar'
+/** Nombre del aviso que no salió, según `tipo_original` (Spec §4.6 RF-29 P1; spec RF-29 S4). */
+const AVISOS: Readonly<Record<string, string>> = {
+  senal: 'El aviso de señal',
+  cerrar: 'El aviso de cierre',
+  semana: 'El aviso semanal',
+  informe: 'El aviso del informe mensual',
+}
 
 export function plantillaSistema({ payload, datos }: EntradaSistema): Mensaje {
   // `motivo` lo encola la base (RF-29) y `problema` + `sujeto`, RD-watchdog (RF-31 C7).
@@ -206,11 +241,10 @@ export function plantillaSistema({ payload, datos }: EntradaSistema): Mensaje {
       'La alerta de TradingView no llegó al cierre · Posibles causas: alerta expirada o pausada',
     ]
   } else if (motivo === 'notificacion_fallida') {
-    const tipo = texto(payload['tipo_original']) ?? sujeto
-    lineas = [
-      '🔴 SISTEMA · aviso no enviado',
-      `El aviso${tipo === null ? '' : ` ${tipo}`} no salió después de 3 intentos · ${REVISA}`,
-    ]
+    const original = texto(payload['tipo_original'])
+    const tipo = original ?? sujeto
+    const aviso = (original === null ? undefined : AVISOS[original]) ?? `El aviso${tipo === null ? '' : ` ${tipo}`}`
+    lineas = ['🔴 SISTEMA · aviso no enviado', `${aviso} no salió después de 3 intentos · ${REVISA}`]
   } else if (motivo === 'job_sin_ok') {
     lineas = [`🔴 SISTEMA · sin ok${de}`, `El trabajo${de} no terminó bien hoy · ${REVISA}`]
   } else if (motivo === 'alerta_por_expirar') {
@@ -242,7 +276,7 @@ export function plantillaSemana(payload: Datos): Mensaje {
   const abiertas = payload['posiciones_abiertas']
   const lineas = [
     `RADAR · Semana ${nn}`,
-    `Escalón de riesgo ${esNumero(escalon) ? `${numero(escalon, 2)} %` : 'sin dato'} · drawdown ${
+    `Escalón de riesgo ${esNumero(escalon) ? `${numero(escalon, 2)} %` : 'sin dato'} · caída ${
       esNumero(drawdown) ? `${numero(drawdown, 1)} %` : 'sin dato'
     }`,
     `Eventos de los próximos 8 días: ${eventos.length}`,
@@ -267,15 +301,72 @@ export function plantillaSemana(payload: Datos): Mensaje {
 }
 
 // ─────────────────────────────── informe mensual ───────────────────────────────
+// Tarea 152 · RF-28: tres líneas por fila de `metricas_mensuales` y la línea de marco honesto (Spec §4.6 RF-28, 29-dic).
+// La caída sin medir (`sin_datos`, `insuficiente`) nunca se escribe como «0,0 %» (RN-46); las cifras contrafactuales son
+// cotas inferiores («al menos N») y los empates van aparte (§4.6 RF-28 P4). Nada se recalcula: todo viene de la base.
+const SIN_NARRATIVA = 'Sin narrativa este mes.'
+const MARCO_HONESTO = 'RN-46 es un piso de seguridad, no un monitor; una cifra mensual mala no es un veredicto.'
+const SIN_PROPUESTA = 'Sin propuesta de pausa'
+
+const entero = (v: unknown): number => (esNumero(v) ? v : 0)
+const operaciones = (n: number): string => `${n} ${n === 1 ? 'operación' : 'operaciones'}`
+
+function caidaInforme(fila: Datos): string {
+  const estado = fila['estado_caida']
+  if (estado === 'sin_datos') return 'caída sin datos'
+  if (estado === 'insuficiente') return 'caída insuficiente'
+  const caida = fila['drawdown_max_pct']
+  return esNumero(caida) ? `caída ${numero(caida, 1)} %` : 'caída sin dato'
+}
+
+function pausaInforme(fila: Datos): string {
+  const motivo = texto(fila['motivo_pausa'])
+  if (fila['propuesta_pausa'] === true && motivo !== null) return `Pausa propuesta: ${motivo}`
+  const estado = fila['estado_caida']
+  if (estado === 'sin_datos') return `${SIN_PROPUESTA}: caída sin datos`
+  if (estado === 'insuficiente') {
+    const total = entero(fila['operaciones_cerradas_total'])
+    return `${SIN_PROPUESTA}: caída insuficiente (${total} ${total === 1 ? 'operación cerrada' : 'operaciones cerradas'})`
+  }
+  if (!esNumero(fila['drawdown_diseno_pct'])) return `${SIN_PROPUESTA}: falta la corrida de diseño de referencia`
+  return SIN_PROPUESTA
+}
+
+function lineasFilaInforme(fila: Datos): string[] {
+  const pf = fila['profit_factor']
+  const expectativa = fila['expectativa_r']
+  const acierto = fila['acierto_pct']
+  const nombre = [fila['estrategia_id'], fila['activo_id'], fila['timeframe']].map((v) => texto(v) ?? '—').join(' · ')
+  return [
+    [
+      nombre,
+      operaciones(entero(fila['operaciones'])),
+      `PF ${esNumero(pf) ? numero(pf, 2) : '—'}`,
+      caidaInforme(fila),
+      `expectativa ${esNumero(expectativa) ? `${numero(expectativa, 2)}R` : '—'}`,
+      `acierto ${esNumero(acierto) ? `${numero(acierto, 1)} %` : '—'}`,
+    ].join(' · '),
+    [
+      `Ignoradas que ganaron: al menos ${entero(fila['ignoradas_ganadoras'])}`,
+      `Salidas por regla dura que habrían llegado al objetivo: al menos ${entero(fila['salidas_regla_dura_al_objetivo'])}`,
+      `Empates sin resolver: ${entero(fila['empates_sin_resolver'])}`,
+    ].join(' · '),
+    pausaInforme(fila),
+  ]
+}
+
 export function plantillaInforme(payload: Datos): Mensaje {
   const mes = /^(\d{4})-(\d{2})$/.exec(texto(payload['mes']) ?? '')
   const titulo = mes ? `${MESES_LARGOS[Number(mes[2]) - 1] ?? ''} ${mes[1]}` : String(payload['mes'] ?? '')
   const narrativa = texto(payload['narrativa'])
-  const cuerpo =
-    narrativa === null
-      ? ['La narrativa de este mes no está disponible · Las métricas están en el dashboard del radar']
-      : narrativa.split('\n')
-  return mensaje([`RADAR · Informe mensual · ${titulo}`, ...cuerpo])
+  const metricas = Array.isArray(payload['metricas']) ? (payload['metricas'] as unknown[]) : []
+  const filas = metricas.flatMap((f) => (f !== null && typeof f === 'object' ? lineasFilaInforme(f as Datos) : []))
+  return mensaje([
+    `RADAR · Informe mensual · ${titulo}`,
+    ...(narrativa === null ? [SIN_NARRATIVA] : narrativa.split('\n')),
+    ...filas,
+    MARCO_HONESTO,
+  ])
 }
 
 // ─────────────────────────────── renderizar ───────────────────────────────

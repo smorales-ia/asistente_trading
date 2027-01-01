@@ -9,6 +9,8 @@ select plan(49);
 
 -- ─────────────────────────────── Datos de partida ───────────────────────────────
 -- Parámetros vigentes sin clústeres: limite_posiciones() los exige para abrir una posición.
+-- Sin la versión 1 que carga 0023 (tanda #152, RF-20): a lo sumo una vigente (parametros_una_vigente de 0022).
+delete from public.parametros;
 insert into public.parametros (contenido, motivo, vigente, creado_por) values (
   '{"portafolio": {"clusters": {}, "anti_usd_largos": []}}', 'prueba', true, 'pgtap'
 );

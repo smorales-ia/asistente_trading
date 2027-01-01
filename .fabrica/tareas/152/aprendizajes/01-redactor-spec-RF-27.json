@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda «Con llave»", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3 RF-27, §4.6 Bloque 7 y RF-37 P4, RF-39 P2, INT-1 P4, §4.7, §7.8, §8.3", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-27.md", "util": "si" },
+      { "ruta": "packages/radar-core/src/redactor/explicacion.ts", "util": "si" },
+      { "ruta": "supabase/functions/redactar/redactar.ts", "util": "si" },
+      { "ruta": "supabase/functions/redactar/index.ts", "util": "si" },
+      { "ruta": "supabase/config.toml", "seccion": "líneas 400-408", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-23.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "util": "parcial" }
+    ],
+    "no_encontrado": ["packages/backtest/results/evaluacion_redactor.json (el set de evaluación real de RF-27 no se ha corrido)"]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "La spec de RF-23 de #152 deja supabase/config.toml en su NO, pero Spec §4.6 RF-39 P2 dice que RF-23 fija [functions.detectar] con verify_jwt = false: si nadie la suma, detectar queda con verify_jwt por defecto.",
+      "firma": "spec/rf39-p2-config-toml-detectar-sin-dueno",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-39"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 628, "extracto": "RF-23, RF-24, RF-27 y `semana` fijan su sección en `supabase/config.toml`" },
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-23.md", "linea": 110, "extracto": "Cambiar `supabase/functions/detectar/index.ts`, `deno.json`, `supabase/config.toml`" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c '^\\[functions\\.detectar\\]' supabase/config.toml al cerrar la tanda: debería dar 1; si da 0, INT-1 lo suma o va a pendientes del PR",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Las specs de RF-24 y RF-29 de #152 (las dos del bloque 3) nombran la misma migración 0025; las dos dejan que el constructor use el siguiente número libre (S1), pero la tabla de §4 de una de las dos quedará con una ruta que no se crea.",
+      "firma": "spec/tanda-numero-migracion-repetido",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-24.md", "linea": 133, "extracto": "`supabase/migrations/0025_radar_guardian_ajustes.sql`" },
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "linea": 131, "extracto": "`supabase/migrations/0025_radar_notificaciones_ajustes.sql`" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'supabase/migrations/00[0-9]{2}_' en .fabrica/tareas/152/01-spec-*.md y comparar números repetidos",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: medir la premisa mostró que redactar ya cumple RF-27 P1-P7 y RF-37 P4; la única diferencia con §4.6 es la sección [functions.redactar] de config.toml (RF-39 P2). La spec queda en 1 archivo de config y 2 tests que nacen en verde.",
+      "firma": "spec/tanda-diferencia-ya-cumple",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-48"],
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/redactor/explicacion.ts", "linea": 48, "extracto": "linea_1: si es una señal de compra o de venta y el precio de entrada (orden stop)." },
+        { "ruta": "supabase/config.toml", "linea": 402, "extracto": "[functions.ingest]" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "spec-factory §4 exige que una línea del NO con «→ #B» esté comprobada en la spec de #B. En una tanda, la RF hermana es de la misma tarea y su spec puede no existir aún: se citó «→ #152 · RF-32» con la respuesta de §4.6 que nombra al dueño («RF-32 lo suma»), como hizo RF-24. La skill no lo dice para tandas.",
+      "firma": "factory/tanda-no-hacia-rf-hermana-sin-spec",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si #B no tiene spec aún, o lo excluye, o no existe el número, no lo mandas al NO" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 584, "extracto": "texto; RF-32 lo suma." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

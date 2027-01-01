@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "f9e51f1639dd2020506a35278f7d6175d278d128",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "packages/radar-core, apps/dashboard y packages/backtest: tsc sin errores (Done)" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm -r lint en 3 de 4 proyectos del workspace: sin errores" },
+    { "nombre": "test", "ok": true, "resumen": "Vitest: radar-core 206/206, dashboard 183/183, backtest 450 pasan y 1 omitido; raíz 82/82 y 55/55 (12 y 8 archivos)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test de hooks y factoría: 1056 pass, 0 fail, 27 skipped" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check sobre ingest, ingest-pushover, redactar y semana: sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); avisos de tamaño en 11 líneas de .claude/agents/*.md (máximo 60), tratados como aviso" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha 727a0a7e43420427); 154 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test portabilidad.check.mjs: 0 cancelados, 0 omitidos, 0 todo; sin fallos" },
+    { "nombre": "build", "ok": true, "resumen": "apps/dashboard build: compilado y generado (Done); rutas estáticas y dinámicas sin error" }
+  ],
+  "fecha": "2026-12-30T03:38:00Z"
+}

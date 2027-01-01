@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T21:46:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carpeta de una tarea", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.test.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0024_radar_mover_stop_no_llenada.sql", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un bloque sumó el motivo de cierre no_llenada y ninguna spec pidió revisar quién cuenta posiciones: detectar las contaba como llenados.",
+      "causa_raiz": "La spec de RF-23 reconstruye la escalera desde las posiciones sin mirar el valor nuevo que agrega otro bloque de la misma tanda.",
+      "prevencion": "En una tanda, cuando una RF agrega un valor a un estado o motivo, la spec de cada RF que lee esa tabla dice qué hace con él.",
+      "firma": "spec/valor-nuevo-sin-revisar-lectores",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run supabase/functions/detectar supabase/functions/_integracion packages/radar-core/src/radar/detectar.test.ts supabase/functions/ingest",
+          "extracto": "Tanda 3 · C13: expected estado 'nueva', motivo_rechazo null; received 'rechazada', 'tope_diario'. Tests 1 failed | 50 passed (51)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

@@ -5,8 +5,9 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-// RF-32 · C12 y RF-33 · C19, C20: un solo componente. Contrato: `GraficoTradingView({ simbolo, timeframe? })`,
-// `configuracionGrafico(simbolo)` (RF-32) y `configGrafico(simbolo, timeframe)` (RF-33).
+// RF-32 · C12 y RF-33 · C19, C20: un solo componente. Contrato (tanda 152 · RF-32 · C7):
+// `GraficoTradingView({ simbolo, broker, timeframe? })`, `configuracionGrafico(simbolo, broker)` y
+// `configGrafico(simbolo, broker, timeframe?)`.
 vi.mock('../../lib/supabase/servidor.ts', () => ({ crearClienteServidor: async () => ({}), exigirSesion: async () => ({}) }))
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
 
@@ -26,9 +27,8 @@ function atribucion(html: string): void {
 }
 
 describe('RF-32 · gráfico en Señales', () => {
-  it('C12 · Advanced Chart con OANDA y atribución', () => {
-    expect(mod['configuracionGrafico']!('XAUUSD')).toMatchObject({ symbol: 'OANDA:XAUUSD', locale: 'es', timezone: 'America/Santiago' })
-    const html = pintar({ simbolo: 'XAUUSD' })
+  it('C12 · Advanced Chart y atribución; sin instrumento vivo no hay gráfico', () => {
+    const html = pintar({ simbolo: 'XAUUSD', broker: 'OANDA' })
     atribucion(html)
     expect(html).toContain('href="https://www.tradingview.com/"')
     expect(/<a\b[^>]*tradingview\.com[^>]*>/.exec(html)![0]).toMatch(/rel="[^"]*noopener/)
@@ -41,7 +41,7 @@ describe('RF-32 · gráfico en Señales', () => {
       validaciones: [], explicacion: null, llm_rechazado: false,
     }
     const tarjeta = renderToStaticMarkup(createElement(VistaTarjetaSenal as never, {
-      senal, activo: { id: 'ndx', nombre: 'Nasdaq 100', paso: 1, instrumento_vivo: null }, enVuelo: null, estado: { estado: 'inicial' },
+      senal, activo: { id: 'ndx', nombre: 'Nasdaq 100', paso: 1, instrumento_vivo: null, broker: 'OANDA' }, enVuelo: null, estado: { estado: 'inicial' },
     } as never))
     expect(tarjeta).toContain('NASDAQ 100')
     expect(tarjeta).not.toContain('tradingview.com')
@@ -49,16 +49,16 @@ describe('RF-32 · gráfico en Señales', () => {
   })
 })
 
-describe('RF-33 · gráfico en Posiciones', () => {
-  it('C19 · símbolo OANDA y zona de Chile', () => {
-    expect(mod['configGrafico']!('XAUUSD', '1d')).toMatchObject({ symbol: 'OANDA:XAUUSD', interval: 'D', timezone: 'America/Santiago', locale: 'es' })
-    expect(mod['configGrafico']!('BTCUSD', '4h')).toMatchObject({ symbol: 'OANDA:BTCUSD', interval: '240' })
-  })
-
-  it('C20 · widget con atribución', () => {
-    const html = pintar({ simbolo: 'XAUUSD', timeframe: '1d' })
+describe('Tanda 152 · RF-32 · gráfico según el broker', () => {
+  it('RF-32 · C7 · el símbolo sale de activos.broker', () => {
+    expect(mod['configGrafico']!('XAUUSD', 'OANDA', '1d')).toMatchObject({ symbol: 'OANDA:XAUUSD', interval: 'D', timezone: 'America/Santiago', locale: 'es' })
+    expect(mod['configGrafico']!('BTCUSDT', 'BINANCE', '4h')).toMatchObject({ symbol: 'BINANCE:BTCUSDT', interval: '240' })
+    expect(mod['configuracionGrafico']!('EURUSD', 'OANDA')).toMatchObject({ symbol: 'OANDA:EURUSD', interval: 'D' })
+    const html = pintar({ simbolo: 'XAUUSD', broker: 'OANDA', timeframe: '1d' })
     expect(html).toMatch(/class="[^"]*tradingview-widget-container/)
     atribucion(html)
-    expect(readFileSync(join(AQUI, 'grafico-tradingview.tsx'), 'utf8')).toContain(SCRIPT)
+    const fuente = readFileSync(join(AQUI, 'grafico-tradingview.tsx'), 'utf8')
+    expect(fuente).toContain(SCRIPT)
+    expect(fuente).not.toContain('OANDA')
   })
 })

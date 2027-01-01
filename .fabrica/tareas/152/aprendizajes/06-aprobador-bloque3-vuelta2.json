@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T00:35:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "vuelta 1: pendientes y para_el_director", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-ui.json", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/guardian.ts", "seccion": "diff 8185f7d..7736df5", "util": "si" },
+      { "ruta": "scripts/n8n/plantillas.ts", "seccion": "diff 8185f7d..7736df5", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Pendientes de la vuelta 1 escritos con caso exacto del probador y comando de verificación se cerraron en una sola vuelta, sin hallazgos nuevos de media o alta",
+      "solucion": "listo en la vuelta 2: los dos [probador-rojo] nacieron rojos y el constructor los puso verdes; los 4 revisores aprobaron con solo bajas",
+      "firma": "factory/pendiente-con-caso-exacto-cierra-en-una-vuelta",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/guardian-ajustes.test.ts", "linea": 149, "extracto": "it('RF-24 · BE con el swap hasta el toque: al día siguiente con el stop ya en el BE devuelve ninguna'" },
+        { "ruta": "scripts/n8n/plantillas.test.ts", "linea": 264, "extracto": "it('RF-24 · P4 · el aviso de trailing se titula MOVER STOP y trae el stop'" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "CE1 rojo por una tabla de spec vieja (renumerado 0025 → 0026 autorizado por S1) no frena el «listo» del bloque: no es del constructor y va al director antes de la auditoría",
+      "sintoma": "alcance.mjs verificar 152 sigue con CE1 FALLA por 0026_radar_notificaciones_ajustes.* dos vueltas seguidas; el director no relanzó la spec de RF-29 entre vueltas",
+      "solucion": "listo con para_el_director repetido; el auditor de la tanda lo verá si nadie corrige la tabla",
+      "prevencion": "El director corrige la spec en cuanto el aprobador lo anota en para_el_director, no al final de la tanda: cada vuelta que pasa lo repite",
+      "firma": "factory/renumerado-autorizado-rompe-ce1",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "linea": 131, "extracto": "| `supabase/migrations/0025_radar_notificaciones_ajustes.sql` | crear |" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "scripts/fabrica/alcance.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs verificar acepta en CE1 una migración o pgTAP con el mismo sufijo que una fila de §4 y otro número cuando la spec trae un supuesto de renumerado",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk7Tt2PwUbZDYCtoqwc",
+  "fecha": "2026-12-30T04:20:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 28,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "En una tanda el auditor ciego no puede verificar criterios pgTAP en la nube porque supabase-test.yml corre solo en pull_request; la auditoría de integración sale FALLA antes de que exista el PR. Conviene que el PR (o un workflow_dispatch) corra antes de la auditoría, o que el auditor acepte el resultado del CI.",
+      "firma": "tanda/pgtap-sin-pr-en-auditoria",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-043"],
+      "fuga": false,
+      "evidencia": [{ "comando": "auditor-ciego modo tanda #152", "extracto": "50 criterios pgTAP NO VERIFICABLES … no existe PR para la rama" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Cuando las specs de una tanda delegan el número real de migración (S1), CE1 de alcance.mjs falla por la renumeración aunque INT-1 pida justo los números usados; el estado podría reescribir la tabla §4 al cerrar el bloque.",
+      "firma": "tanda/ce1-renumeracion-migraciones",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-023"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/alcance.mjs verificar 152", "extracto": "CE1 FALLA · archivos fuera de la tabla … 0026 … 0027 … 0028" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

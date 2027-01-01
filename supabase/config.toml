@@ -407,6 +407,27 @@ verify_jwt = false
 [functions.ingest-pushover]
 verify_jwt = false
 
+# Detección de la señal (Spec §4.3 RF-23, §4.6 RF-39 P2): la lanza el trigger `lanzar_detectar()` por pg_net con
+# `{ "evento_id": … }`; la función valida ella misma la clave del service role (`Authorization: Bearer …`, en tiempo
+# constante, `compararSecreto`).
+[functions.detectar]
+verify_jwt = false
+
+# Guardián de las 17:10 de Nueva York (Spec §4.3 RF-24, §4.6 RF-39 P2): lo llama `lanzar_guardian()` por pg_net; la
+# función valida ella misma la clave del service role (`Authorization: Bearer …`, en tiempo constante).
+[functions.guardian]
+verify_jwt = false
+
+# Foto de la semana de `RD-semana` (Spec §4.2 Flujo A, §4.6 RF-31 P1 y RF-39 P2): la función valida ella misma la clave
+# del service role (`Authorization: Bearer …`, en tiempo constante).
+[functions.semana]
+verify_jwt = false
+
+# Redactor de la explicación de una señal (Spec §4.3 RF-27, §4.6 RF-39 P2): lo llama `lanzar_redactar()` por pg_net; la
+# función valida ella misma la clave del service role (`Authorization: Bearer …`, en tiempo constante).
+[functions.redactar]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

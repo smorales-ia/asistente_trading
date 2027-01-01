@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T23:00:00Z",
+  "paso": "pruebas",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "motivoZona y ES_TEST", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Specs hermanas escritas en paralelo chocan al componer un bloque: misma migración 0025, claves stop_propuesto y stop_nuevo, y una acción nueva sin texto.",
+      "firma": "factory/specs-paralelas-sin-contrato",
+      "solucion": "Los tests siguen la clave que escribe la base y 02-pruebas.md fija la numeración 0025 y 0026.",
+      "prevencion": "Al componer 01-spec.md de un bloque, cruzar números de migración, claves de datos y valores nuevos entre las specs.",
+      "evidencia": [
+        { "comando": "grep -nE \"0025_radar|stop_nuevo|stop_propuesto\" .fabrica/tareas/152/01-spec.md", "extracto": "RF-24 §4 crea 0025_radar_guardian_ajustes.sql y RF-29 §4 crea 0025_radar_notificaciones_ajustes.sql; RF-24 guarda stop_propuesto y RF-29 C9 usa stop_nuevo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs avisa si dos specs de un bloque crean una migración con el mismo número.",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El aviso de trailing (mover_stop_trail) no tiene texto: la plantilla actual lo titula CERRAR y muestra la palabra interna.",
+      "firma": "spec/aviso-trailing-sin-texto",
+      "evidencia": [
+        { "ruta": "scripts/n8n/plantillas.ts", "extracto": "ACCIONES solo tiene cerrar y mover_stop_be; lo demás sale como «<accion> en tu ventana» bajo el título 🟠 CERRAR" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    }
+  ]
+}

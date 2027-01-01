@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T00:00:00Z",
+  "paso": "pruebas",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "ES_TEST", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec de la fase specs fija el número de migración 0029 suponiendo los bloques previos; al construir el bloque 4 el siguiente libre es 0027.",
+      "firma": "factory/specs-paralelas-sin-contrato",
+      "solucion": "02-pruebas.md avisa al constructor que use 0027 según el supuesto S1 de la spec.",
+      "prevencion": "En una tanda, la spec nombra la migración sin número o el estado lo fija al componer el bloque.",
+      "evidencia": [
+        { "comando": "ls supabase/migrations", "extracto": "… 0024_radar_mover_stop_no_llenada.sql 0025_radar_guardian_ajustes.sql 0026_radar_notificaciones_ajustes.sql (no hay 0027 ni 0028)" },
+        { "comando": "pnpm exec vitest run scripts/n8n/informe.test.mjs scripts/n8n/plantillas.test.ts packages/radar-core/src/estadistica/caida-fixture.test.ts", "extracto": "10 fallidos, 16 pasados; caida-fixture.test.ts no carga: Cannot find module '../../fixtures/caida/casos.json'" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs compara al componer 01-spec.md los números de migración de la spec con el siguiente libre.",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T02:00:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-30 §3 y §5", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "seccion": "Lo que el constructor necesita saber", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine.test.ts", "util": "si" },
+      { "ruta": "packages/backtest/src/paridad/pine-archivo.test.ts", "seccion": "C10 y llamadas()", "util": "si" },
+      { "ruta": "packages/radar-core/src/estrategias/comun.ts", "seccion": "maximoPrevio, minimoPrevio", "util": "si" },
+      { "ruta": "pine/e5_radar.pine", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125 y ADR-002: la paridad reutiliza ema, rsi, atr, maximoPrevio y minimoPrevio de radar-core sobre las velas del CSV en vez de escribir otra copia de los indicadores; con eso C1 a C9 pasaron sin tocar radar-core.",
+      "firma": "radar/paridad-reutiliza-radar-core",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/backtest/src/paridad/pine.test.ts packages/backtest/src/paridad/pine-archivo.test.ts", "extracto": "Tests  15 passed (15)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda, un criterio de «sin tocar el núcleo» escrito como git diff origin/<integración>...HEAD sobre una ruta ve también los cambios legítimos de bloques anteriores; para un bloque la medida es el diff desde el cierre del bloque previo (o git diff HEAD), no toda la rama.",
+      "firma": "fabrica/tanda-diff-del-bloque-no-de-la-rama",
+      "evidencia": [
+        { "comando": "git diff --stat origin/dev...HEAD -- packages/radar-core …", "extracto": "11 files changed, 512 insertions(+), 31 deletions(-)" },
+        { "comando": "git diff --stat HEAD -- packages/radar-core …", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Una fecha ISO del detalle se arma con new Date(ms).toISOString(), que lanza RangeError si el time del CSV está fuera de rango; se protege con getTime() NaN y se cae al número de fila para no imprimir una traza (C7: sin «    at »).",
+      "firma": "plataforma/toisostring-lanza-fuera-de-rango",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "packages/backtest typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "plataforma:node"
+    }
+  ]
+}

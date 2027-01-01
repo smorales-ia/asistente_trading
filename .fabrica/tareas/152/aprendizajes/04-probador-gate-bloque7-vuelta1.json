@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-30T03:38:00Z",
+  "paso": "gate",
+  "issue": 152,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos · FA-131 · FA-138", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "Datos del entorno y pnpm en la nube", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate.completo, orden y registro de resultados", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo y gate.entorno (null)", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "bloque 7/7 INT-1 (sin RF propia)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

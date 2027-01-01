@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T01:25:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "seccion": "5b. prompts", "util": "si" },
+      { "ruta": "packages/radar-core/src/hash/canonical.ts", "seccion": "canonicalHash", "util": "si" },
+      { "ruta": "supabase/tests/0027_radar_metricas_mensuales.test.sql", "seccion": "C17", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de recalcular un hash de prompt guardado en una migración, se reproduce primero el valor actual con el mismo script (canonicalHash sobre los seis campos, con schema_json ya parseado). Si sale igual, el método está bien y recién entonces se cambia el texto y se reescribe el hash (FA-04: la señal antes que la inferencia).",
+      "firma": "proyecto/hash-prompt-reproducir-antes-de-recalcular",
+      "evidencia": [
+        { "comando": "node --experimental-strip-types <scratchpad>/hash.mts (antes del cambio)", "extracto": "calculado 1a38d9df…cbfd · en archivo 1a38d9df…cbfd · IGUAL" },
+        { "comando": "node --experimental-strip-types <scratchpad>/hash.mts (después del cambio)", "extracto": "calculado 14ebbf9c…8d42 · en archivo 14ebbf9c…8d42 · IGUAL" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una migración que no está en la rama de integración todavía se puede editar (plataforma-datos solo prohíbe editarla una vez que llegó a dev). Se comprobó con git ls-tree origin/dev antes de editar 0027 en vez de crear una migración nueva.",
+      "firma": "plataforma/supabase-migracion-editable-si-no-esta-en-integracion",
+      "evidencia": [
+        { "comando": "git ls-tree origin/dev supabase/migrations/ | tail -3", "extracto": "la última es 0022_radar_parametros.sql; 0027 no está" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    }
+  ]
+}

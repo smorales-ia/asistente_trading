@@ -1,0 +1,36 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "bloque": "3/7",
+  "sha_evaluado": "7736df5",
+  "pendientes": [],
+  "descartes": [],
+  "para_el_director": [
+    "CE1 sigue FALLA en `node scripts/fabrica/alcance.mjs verificar 152` solo por supabase/migrations/0026_radar_notificaciones_ajustes.sql y supabase/tests/0026_radar_notificaciones_ajustes.test.sql: 01-spec-RF-29.md (líneas 131-132, 158-198, 288) y 01-spec.md (483-548) siguen nombrando 0025. El renumerado lo autoriza S1 de esa spec y es correcto (0025 ya es radar_guardian_ajustes). No es del constructor: relanzar redactor-spec «· solo RF-29» (o la vía del director) para que §4 y C1–C5 digan 0026 antes de la auditoría de la tanda; si no, el auditor-ciego dará FALLA por CE1.",
+    "estado.json → tanda.bloques[2].archivos lista supabase/migrations/0025_radar_notificaciones_ajustes.sql y supabase/tests/0025_radar_notificaciones_ajustes.test.sql, que no existen; los reales son 0026_*. Recalcularlo al cerrar el bloque.",
+    "supabase/functions/detectar/deno.lock queda sin seguimiento (lo deja deno check); no va al commit del bloque."
+  ],
+  "deuda": [
+    { "origen": "rev-codigo", "hallazgo": "packages/radar-core/src/motor/guardian.ts:151 — el BE se compara con el stop registrado sin margen; un stop redondeado por el broker repite el «MOVER STOP» cada día (baja)", "nota": "Umbral de producto: va a «Pendientes» del PR como pregunta para Sergio (desde qué diferencia entre el stop registrado y el BE ya no se avisa)." },
+    { "origen": "rev-codigo", "hallazgo": "packages/radar-core/src/motor/guardian.ts:161 — el trailing compara la propuesta de hoy solo con stopActual; gestionarPosicion conserva el máximo de las propuestas anteriores (baja)", "nota": "Sigue de la vuelta 1; la fórmula es la de 01-spec-RF-24.md SÍ «trailing». Va a «Pendientes» del PR." },
+    { "origen": "rev-codigo", "hallazgo": "supabase/functions/semana/semana.ts:44 y 61 — cierres/llenados y lunesSiguiente duplican detectar/procesar.ts y scripts/n8n/semana.mjs (baja)", "nota": "01-spec-RF-31.md excluye tocar procesar.ts; mover `cierresYLlenados` a radar-core en INT-1 o tarea aparte." },
+    { "origen": "rev-codigo", "hallazgo": ".fabrica/tareas/152/01-spec-RF-29.md:131 — la tabla nombra 0025 y el diff trae 0026 (baja)", "nota": "Es el CE1 de para_el_director; no es del constructor." },
+    { "origen": "rev-seguridad", "hallazgo": "supabase/functions/semana/index.ts:37 — lectura de posiciones sin paginar contra max_rows = 1000 (baja)", "nota": "Mismo patrón que detectar/index.ts:24-29; paginar en semana y detectar a la vez cuando posiciones se acerque al tope." },
+    { "origen": "rev-seguridad", "hallazgo": "n8n/workflows/pruebas/RD-despertador.json:29 — ref y host de dev fijos (baja)", "nota": "Ya existía en origin/dev, fuera del diff y del alcance (§4.6 RF-37 P1); para la tarea que mueva RD-despertador." },
+    { "origen": "rev-ux", "hallazgo": "scripts/n8n/plantillas.ts:162 — el stop del «MOVER STOP» sale con hasta 5 decimales aunque el activo cotice con menos (baja)", "nota": "Cumple RF-29 S6; redondear a los decimales de cotización del activo cuando exista ese dato, sin dejar el stop del lado de la pérdida." },
+    { "origen": "rev-ui", "hallazgo": "apps/dashboard/components/radar/tarjeta-senal.tsx:63 — título «ORO (XAU/USD)» y explicación «ORO» conviven hasta el bloque 6 (baja)", "nota": "Lo corrige RF-32 C1 en el bloque 6; si ese bloque queda parcial, a «Pendientes» del PR." }
+  ],
+  "notas_para_el_pr": [
+    "Texto del aviso de trailing para que Sergio lo confirme (01-spec-RF-29.md P2 · 01-spec-INT-1.md P1, «Bloquea: no»): «🟠 MOVER STOP · ORO · día 12» / «Posición largo del 29 oct · Regla: trailing según la variante aprobada» / «Flotante +1,0R · financiación estimada 0,05R · Acción: mover el stop a 4.100,25 en tu ventana».",
+    "Choque spec/skill de la vuelta 1 (01-spec-RF-29.md NO excluía el texto propio del trailing): resuelto a favor de la skill reglas-proyecto §Mensajes y Spec §4.6 RF-24 P4; queda en el código de esta vuelta."
+  ],
+  "verificado": [
+    "Gate ok:true en 7736df5 (9 pasos verdes). `git diff --name-only 7736df5 HEAD` = solo archivos de .fabrica/tareas/152/.",
+    "Carril completo (alcance.mjs ver 152): los 4 revisores corrieron con captura bloque3-vuelta2; los 4 aprobados, solo bajas. Ningún alta ni media abierta.",
+    "Pendiente [rev-codigo] guardian.ts (swap del BE hasta el toque): hecho en 7736df5 — toque1R/toque15R guardan el ts de la primera vela; el BE usa financiacionUsd(llenadoUtc = primera.ts, salidaUtc = toqueBe) (guardian.ts:138-149); finUsd del resultado sigue hasta la última vela. Test «RF-24 · BE con el swap hasta el toque…» en guardian-ajustes.test.ts:149.",
+    "Pendiente [rev-codigo · rev-ux] plantillas.ts (trailing y precio): hecho — `trailing = accion === 'mover_stop_trail'` da «MOVER STOP», «trailing según la variante aprobada» y «mover el stop a <precio> en tu ventana»; precio redondea con Number(n.toFixed(5)). Tests plantillas.test.ts:252 (100.62000000000002 → BE (100,62)) y :264 (trailing).",
+    "`grep -c \"trailing según la variante aprobada\"` = 1 en pruebas/ y 1 en prd/RD-notificar.json; `node scripts/n8n/derivar-prd.mjs --check` código 0 (5 workflows iguales a su derivación).",
+    "Los dos [probador-rojo] de la vuelta 1 están en a3aad54 (02-pruebas «Vuelta 2»); 03-construccion.md dice que el constructor no los tocó y no reporta tests que crea mal.",
+    "CE2, CE3 y CE4 OK; CE1 FALLA solo por el número 0026 de la spec de RF-29 (para_el_director)."
+  ]
+}

@@ -2,7 +2,7 @@
 // `{ evento_id }`: lee el evento y el estado del radar, llama a `detectarSenal` de radar-core (el mismo código del
 // backtest, Spec §1.5 regla 2) y escribe el resultado. Nunca decide nada por su cuenta y nunca hace UPDATE sobre
 // `senales` ni `posiciones` (los estados los cambian las RPC de RF-25 y RF-26).
-//   · «ninguna» → latido en `alertas_tv` (spec RF-23 S9).
+//   · todo aviso procesado (ninguna, largo o corto) → latido en `alertas_tv` (Spec §6.3 · Tanda 3 RF-23 P9).
 //   · señal → una fila en `senales` (`nueva` o `rechazada`, con su motivo: §1.5 regla 7) y, solo si es `nueva`, dos
 //     `notificaciones` pendientes, email y Pushover (S7); n8n las manda después (RF-29).
 //   · `eventos_webhook.procesado_en` y `jobs_runs` al empezar y al terminar (RNF-06).
@@ -51,22 +51,11 @@ class Fallo extends Error {
 const INTENTOS_AVISO = 3
 
 /**
- * Clase de cada activo de la Spec §6.2 (RN-12 · RN-14): `activos` no la guarda. Tope de stop por clase (RN-07: 2,5 % en
- * índices y oro, 1,2 % en forex; la cripto spot sin tope y la plata como el oro, igual que instruments.yaml) y unidad del
- * costo por clase (RN-15). Supuesto S8 de la spec de RF-23: INT-1 comprueba que calcen con instruments.yaml (P8).
+ * La clase (RN-12 · RN-14) y el tope de stop (RN-07) de cada activo salen de las columnas espejo `activos.clase` y
+ * `activos.stop_tope_pct`, que `pnpm backtest subir` copia de instruments.yaml (Tanda 3 · RF-23 P8). La unidad del costo
+ * sigue por clase (RN-15): `detectarSenal` no usa el costo.
  */
-const CLASE_POR_ACTIVO: Readonly<Record<string, Clase>> = {
-  spx: 'indice',
-  ndx: 'indice',
-  dax: 'indice',
-  xauusd: 'oro',
-  xagusd: 'plata',
-  eurusd: 'forex',
-  usdjpy: 'forex',
-  btcusdt: 'cripto',
-  ethusdt: 'cripto',
-}
-const TOPE_STOP_PCT: Readonly<Record<Clase, number | null>> = { indice: 2.5, oro: 2.5, plata: 2.5, forex: 1.2, cripto: null }
+const CLASES: readonly Clase[] = ['indice', 'oro', 'plata', 'forex', 'cripto']
 const UNIDAD_COSTO: Readonly<Record<Clase, Costo['unidad']>> = { indice: 'pt', oro: 'usd', plata: 'usd', forex: 'pips', cripto: 'pct' }
 
 const ESTADOS_ABIERTOS = ['abierta', 'breakeven', 'reducida']
@@ -104,6 +93,25 @@ function leerAviso(payload: Fila): AvisoRadar {
   return aviso
 }
 
+/** `activos.clase` si es una de las clases de radar-core; si no, falla en cerrado (`activo_sin_clase`). */
+function claseDe(fila: Fila): Clase {
+  const clase = fila['clase']
+  if (typeof clase !== 'string' || !(CLASES as readonly string[]).includes(clase)) throw new Fallo('activo_sin_clase')
+  return clase as Clase
+}
+
+/**
+ * Tope de stop del activo de la señal (`activos.stop_tope_pct`, RN-07). En cripto, nulo = sin tope (como
+ * instruments.yaml); en las demás clases, nulo o no numérico es dato faltante y falla en cerrado: sin tope pasarían
+ * señales que el backtest no habría tomado (Spec §1.5 regla 2).
+ */
+function topeStopDe(fila: Fila, clase: Clase): number | null {
+  const tope = fila['stop_tope_pct']
+  if (clase === 'cripto' && (tope === null || tope === undefined)) return null
+  if (!finito(tope)) throw new Fallo('activo_incompleto')
+  return num(tope)
+}
+
 /**
  * `Instrumento` de radar-core desde la fila de `activos` y `parametros.portafolio` (como `armarInstrumento` del backtest).
  * Falla en cerrado: sin `valor_por_paso` (> 0) o sin `margen_pct` el tamaño, el margen y el riesgo abierto no se pueden
@@ -111,8 +119,7 @@ function leerAviso(payload: Fila): AvisoRadar {
  */
 function instrumentoDe(fila: Fila, portafolio: Fila): Instrumento {
   const id = String(fila['id'])
-  const clase = CLASE_POR_ACTIVO[id]
-  if (clase === undefined) throw new Fallo('activo_sin_clase')
+  const clase = claseDe(fila)
   if (!finito(fila['valor_por_paso']) || num(fila['valor_por_paso']) <= 0 || !finito(fila['margen_pct'])) {
     throw new Fallo('activo_incompleto')
   }
@@ -184,11 +191,14 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
     const estrategiaId = (alerta[1] as string).toUpperCase()
     const timeframe = alerta[3] as Timeframe
 
+    // Latido con todo aviso procesado: ninguna, largo o corto (Spec §6.3 `alertas_tv` · Tanda 3 RF-23 P9 · RF-35 P2).
+    // Va aquí, una sola vez: sin payload válido o sin una única combinación activa no hay `alert_name` (spec RF-23 S4).
+    await db.upsert('alertas_tv', { activo_id: activoId, alert_name: alertName, ultimo_latido: aviso.t, estado: 'sana' }, [
+      'activo_id',
+      'alert_name',
+    ])
+
     if (aviso.s === 'ninguna') {
-      await db.upsert('alertas_tv', { activo_id: activoId, alert_name: alertName, ultimo_latido: aviso.t, estado: 'sana' }, [
-        'activo_id',
-        'alert_name',
-      ])
       await marcarProcesado()
       await cerrar('ok', { resultado: 'ninguna' })
       return { status: 200 }
@@ -231,6 +241,7 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
       return instrumentoDe(fila, portafolio)
     }
     const instrumento = instrumentoDe(filaActivo, portafolio)
+    const stopTopePct = topeStopDe(filaActivo, instrumento.clase)
 
     // Escalera y portafolio desde las posiciones (spec RF-23 S4 · S6).
     const posiciones = await db.select('posiciones')
@@ -239,7 +250,8 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
     const abiertas: PosicionRadar[] = []
     for (const p of posiciones) {
       const abiertaEn = horaIso(p['abierta_en'])
-      if (abiertaEn !== null) llenados.push(abiertaEn)
+      // Una orden `no_llenada` nunca se activó (Spec §6.3 `posiciones`): no cuenta para los topes de entradas.
+      if (abiertaEn !== null && p['motivo_cierre'] !== 'no_llenada') llenados.push(abiertaEn)
       const cerradaEn = horaIso(p['cerrada_en'])
       if (cerradaEn !== null && finito(p['resultado_usd'])) {
         cierres.push({ tiempoCierreUtc: cerradaEn, resultadoUsd: num(p['resultado_usd']), rNeto: finito(p['r_real']) ? num(p['r_real']) : 0 })
@@ -282,7 +294,7 @@ export async function procesarEvento(eventoId: string, db: Db): Promise<Resultad
       aviso,
       timeframe,
       instrumento,
-      instrumentoEstrategia: { id: activoId, stopTopePct: TOPE_STOP_PCT[instrumento.clase] },
+      instrumentoEstrategia: { id: activoId, stopTopePct },
       params: paramsE5 as unknown as Pick<ParamsEstrategias, 'entrada' | 'stop' | 'objetivo'>,
       capitalBase,
       cierres,

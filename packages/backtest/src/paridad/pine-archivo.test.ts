@@ -135,4 +135,22 @@ describe('pine/e5_radar.pine', () => {
     for (const args of registros)
       for (const prohibido of ['clave', ...mensajes]) expect(args.join(',')).not.toMatch(new RegExp(`\\b${prohibido}\\b`))
   })
+
+  // Tanda 3 · RF-30 P3: la vía Pine Logs necesita las velas para que radar-core calcule sobre ellas.
+  it('C10 · el log.info exporta high, low y close para la paridad', () => {
+    const texto = leer()
+    const registros = llamadas(sinComentarios(texto), 'log.info')
+    expect(registros).toHaveLength(1)
+    const [plantilla = '', ...args] = registros[0] ?? []
+    expect(args).toStrictEqual(
+      ['time', 'time_close', 'high', 'low', 'close', 'ema20', 'ema50', 'ema200', 'rsi14', 'atr14', 'senal', 'hi', 'lo'],
+    )
+    for (let n = 0; n <= 12; n++) expect(plantilla, `marcador {${n}`).toMatch(new RegExp(`\\{${n}[,}]`))
+    expect(plantilla).not.toMatch(/\{13[,}]/)
+    // high, low y close sin separador de miles (S2 de la Tanda 2).
+    for (const n of [2, 3, 4]) expect(plantilla, `formato de {${n}`).toContain(`{${n},number,#0.`)
+    for (const linea of texto.split('\n').filter((l) => l.includes('log.info('))) expect(linea).not.toMatch(/\bclave\b/)
+    const comentarios = texto.split('\n').filter((l) => l.trim().startsWith('//'))
+    expect(comentarios.join('\n')).toContain('time,t,high,low,close,ema20,ema50,ema200,rsi14,atr14,senal,hi,lo')
+  })
 })

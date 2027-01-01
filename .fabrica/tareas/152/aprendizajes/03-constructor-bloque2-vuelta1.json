@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:00:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/horario.ts", "seccion": "offsetNy con Intl", "util": "si" },
+      { "ruta": "packages/backtest/src/subir.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el patrón Intl.DateTimeFormat con timeZone de packages/backtest/src/velas/horario.ts sirvió de base para las 21:40 de Chile en radar-core sin dependencias; radar-core no puede importar el backtest, así que se reescribió local.",
+      "firma": "radar-core/zona-horaria-con-intl",
+      "evidencia": [
+        { "comando": "pnpm exec deno eval venceEn(t,'4h','cripto') con 2026-04-05T02:00:00Z y 2026-09-06T05:00:00Z", "extracto": "2026-04-06T01:40:00.000Z · 2026-09-07T00:40:00.000Z" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:deno"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un bucle «avanza un día hasta pasar t» con una hora calculada por Intl se vuelve infinito si la hora sale NaN: se reemplazó por dos candidatos (hoy y mañana) y un throw si la lectura de Intl no es finita.",
+      "sintoma": "Primer borrador con for(;;) y comparación utc > ms; NaN > ms es siempre false.",
+      "causa_raiz": "Las comparaciones con NaN nunca son verdaderas.",
+      "solucion": "finProximaVentana prueba el 21:40 de hoy y, si no es posterior, el de mañana; paredChile lanza si Date.UTC no es finito.",
+      "prevencion": "En código de fechas puro, sin bucles abiertos que dependan de una comparación con un valor que pueda ser NaN.",
+      "firma": "ts/nan-en-condicion-de-bucle",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/radar/detectar.ts", "extracto": "return hoy > ms ? hoy : aUtc(local + MS_DIA)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "plataforma:typescript"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-51 (buscar quién escribe el dato): antes de leer activos.clase y stop_tope_pct en detectar se comprobó que pnpm backtest subir ya los copia, y el orden de despliegue quedó como nota del PR.",
+      "firma": "datos/quien-escribe-la-columna",
+      "evidencia": [
+        { "comando": "Grep stop_tope_pct|clase packages/backtest/src/subir.ts", "extracto": "50:  'tasa_corto', … 'clase', 'stop_tope_pct', 'paso_unidad'," }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

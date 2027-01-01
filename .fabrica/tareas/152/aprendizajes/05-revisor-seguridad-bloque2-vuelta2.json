@@ -1,0 +1,102 @@
+{
+  "version": 3,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T23:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas (05-rev igual al anterior vale solo con captura nueva) · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-21 §3–§5 (C2) · RF-23 §3–§5 (C3, C10, C12)", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Archivos (vuelta 2) · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "seccion": "sha f95b92b", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 → 2 y descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/estado.json", "seccion": "tanda.bloques[0].commit (base del diff del bloque) · bloques[1].archivos", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/152/issue.md", "seccion": "cabecera (llave de tanda, sin adjuntos)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Secretos de las Edge Functions", "util": "si" },
+      { "ruta": "docs/brain/reglas/datos.md", "seccion": "RO-04", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas radar-core, dashboard (sin archivo de reglas propio) y webhook ingest", "util": "si" },
+      { "ruta": "supabase/functions/detectar/index.ts", "seccion": "adaptador PostgREST, variables de entorno y Bearer (sin cambios en el bloque)", "util": "si" },
+      { "ruta": "supabase/migrations/0024_radar_mover_stop_no_llenada.sql", "seccion": "cerrar_posicion(): rama no_llenada (quién pone el motivo y qué anula)", "util": "si" },
+      { "ruta": "supabase/migrations/0023_radar_esquema_ajustes.sql", "seccion": "activos.clase y stop_tope_pct (sin CHECK: la Edge Function valida)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El guardia bloquea un grep de solo lectura si el patrón nombra la carpeta de la fábrica; FA-141: no se reintenta, se vuelca el diff al scratchpad y se busca con la herramienta Grep.",
+      "firma": "factory/guardia-bloquea-patron-con-ruta-de-fabrica",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -E '^\\.(<carpeta-agentes>|github|env)|hooks|adjuntos'", "extracto": "PreToolUse:Bash hook error: Bloqueado por el guardia de comandos (una sesión no lanza otra sesión de Claude …)" },
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' > <scratchpad>/diff-152.txt · Grep sobre ese archivo", "extracto": "1463 líneas; patrones de secreto: solo `k: SECRETO` del test (valor de prueba) y `revoke … from … service_role` de las migraciones del bloque 1" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta 2 el revisor relee entero el archivo tocado y el diff de todo el bloque, y comprueba que el sha del gate es el último commit de código (lo que se aprueba es lo que se probó).",
+      "firma": "factory/vuelta-2-relee-todo-y-sha-del-gate",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --name-only f95b92be05c2ec5ddd0b21a6333190826f498bb0 HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío): desde el sha del gate solo cambiaron informes de .fabrica/tareas/152/" },
+        { "comando": "git diff --stat a7da980 HEAD -- . ':(exclude).fabrica'", "extracto": "procesar.ts +3/−1 (filtro no_llenada en :254) · procesar.test.ts +19 (caso Tanda 3 · C13)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 152", "extracto": "CE1 OK · CE2 OK (ninguna línea agregada con patrón de secreto) · CE3 OK · carril sin-ui" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`git diff --name-only <sha de 04-gate.json> HEAD -- . ':(exclude).fabrica'` vacío antes de aprobar.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El filtro de no_llenada en detectar no abre un atajo al tope de entradas: ese motivo solo lo pone cerrar_posicion() (security definer, es_dueno) y la misma RPC deja resultado_usd nulo, así llenados y cierres quedan coherentes.",
+      "firma": "tests/regla-de-riesgo-depende-de-dato-que-solo-pone-una-rpc",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 254, "extracto": "if (abiertaEn !== null && p['motivo_cierre'] !== 'no_llenada') llenados.push(abiertaEn)" },
+        { "ruta": "supabase/migrations/0024_radar_mover_stop_no_llenada.sql", "linea": 109, "extracto": "if not public.es_dueno() then raise exception … '42501'; … if motivo = 'no_llenada' then update … motivo_cierre = 'no_llenada', … resultado_usd = null" },
+        { "ruta": "supabase/functions/detectar/procesar.test.ts", "linea": 384, "extracto": "Tanda 3 · C13: gemelo `manual` + resultado_usd 0 → tope_diario; `no_llenada` + null → nueva" }
+      ],
+      "reglas_relacionadas": ["RO-4", "RF-23", "RF-26"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm exec vitest run supabase/functions/detectar -t 'Tanda 3 · C13'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Un texto leído de una tabla (activos.clase) se valida contra una lista cerrada antes de usarse como clave de un Record (UNIDAD_COSTO): sin eso un valor raro de la base indexaría una clave inexistente o del prototipo.",
+      "firma": "tests/valor-de-tabla-como-clave-solo-tras-lista-cerrada",
+      "alcance": "plataforma:typescript",
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 99, "extracto": "if (typeof clase !== 'string' || !(CLASES as readonly string[]).includes(clase)) throw new Fallo('activo_sin_clase')" },
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 135, "extracto": "costo: { …, unidad: UNIDAD_COSTO[clase] } (clase ya validada)" },
+        { "ruta": "supabase/functions/detectar/procesar.test.ts", "linea": 355, "extracto": "['clase desconocida', { activos: [{ ...XAU, clase: 'bono' }, EURUSD] }, 'activo_sin_clase']" }
+      ],
+      "reglas_relacionadas": ["RO-4"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm exec vitest run supabase/functions/detectar -t 'Tanda 3 · C10'",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

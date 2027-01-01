@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/formulario-cierre.tsx",
+      "linea": 36,
+      "detalle": "El motivo 'no_llenada' queda escrito en tres archivos de pantalla: aquí (en MOTIVOS_CIERRE, línea 32, y en la constante SIN_LLENAR), en app/radar/posiciones/acciones.ts:23 (otra constante SIN_LLENAR) y suelto en app/radar/journal/contador.csv/route.ts:29 (FA-55, una constante con dos fuentes). No cambia el comportamiento: la base valida el valor con el check de motivo_cierre.",
+      "sugerencia": "Exportar `MOTIVO_NO_LLENADA = 'no_llenada'` desde un módulo de lib sin 'use client' ni next/headers (p. ej. lib/radar/motivos.ts) e importarlo en los tres lugares."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/lib/radar/posiciones.ts",
+      "linea": 106,
+      "detalle": "La lectura de evaluaciones_guardian trae todas las evaluaciones de cada posición abierta, sin filtrar por día ni ordenar; con el tope de la API (max_rows = 1000 en supabase/config.toml) una posición muy antigua podría quedar sin su última evaluación y mostrar «—». Con 3 posiciones como máximo y el cierre por tiempo es muy improbable.",
+      "sugerencia": "Sumar `.in('dia', vista.map((f) => f.ultimo_dia).filter(Boolean))` a la consulta, o `.order('dia', { ascending: false })`, ajustando el doble del test si hace falta (lo cambia el probador)."
+    }
+  ]
+}

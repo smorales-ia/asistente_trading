@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "7736df5b7600cc430616cd9e76565b80d385c800",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck en radar-core, dashboard y backtest: tsc sin errores (Done)" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores; 3 de 4 proyectos del workspace con lint (gate-paso)" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 203/203 · dashboard 144/144 · backtest 447 ok, 1 skipped · supabase/functions 75/75 · scripts/n8n 47/47" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1056 pass, 0 fail, 27 skipped" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check ok en radar-core/mod.ts y en las 6 Edge Functions con deno.json (incluida semana)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 38 avisos (enlaces y tamaño de .claude/, la mayoría en el núcleo exceptuado; 10 agentes de 61-62 líneas, máximo 60)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 154 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test scripts/producto/portabilidad.check.mjs: 2 pass, 0 fail" },
+    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard: compilado, TypeScript y páginas generadas (Done)" }
+  ],
+  "fecha": "2026-12-30T00:25:00Z"
+}

@@ -25,6 +25,13 @@ export interface CambioParametro {
 
 export type ClienteLecturaParametros = Pick<SupabaseClient, 'from'>
 
+/** Texto propio cuando la RPC rechaza un segundo cambio en el mes (Spec §4.6 RF-36 P3). */
+export const TEXTO_YA_PUBLICASTE =
+  'Ya publicaste una versión este mes. Si es una emergencia, marca Emergencia y escribe el motivo.'
+
+/** Texto propio cuando el borrador no es un objeto JSON (Spec §4.6 RF-36 P3). */
+export const TEXTO_ERROR_FORMATO = 'El borrador tiene un error de formato. Revisa comas, comillas y llaves.'
+
 const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 export async function cargarParametrosVigentes(cliente: ClienteLecturaParametros): Promise<ResultadoVigentes> {

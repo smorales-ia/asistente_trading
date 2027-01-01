@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "20605452764f3784ed0e4c54e8788f551f28a766",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "apps/dashboard, packages/radar-core y packages/backtest sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "sin errores de lint en los 3 proyectos del producto" },
+    { "nombre": "test", "ok": true, "resumen": "radar-core 206/206; dashboard 179/179; backtest 450 ok y 1 omitida de 451; supabase/functions 76/76; scripts/n8n 55/55" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "TAP 1083 pruebas: 1056 ok, 0 fallas; 3 pruebas sueltas omitidas por motivo documentado" },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check sin errores: radar-core/src/mod.ts y las 6 funciones de supabase/functions" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 38 avisos (enlaces y tamaños de la carpeta .claude/, núcleo de la llave, no bloquean)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 727a0a7e43420427); 154 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "2/2 pruebas ok; ningún archivo del producto nombra a plataformas del proyecto de origen" },
+    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard compilado; 17 rutas generadas, TypeScript OK" }
+  ],
+  "fecha": "2026-12-30T03:00:00Z"
+}

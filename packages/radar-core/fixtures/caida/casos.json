@@ -1,0 +1,14 @@
+[
+  { "id": "lista-vacia", "capital": 5000, "resultados": [], "esperado": 0 },
+  { "id": "solo-ganancias", "capital": 5000, "resultados": [100, 250, 50], "esperado": 0 },
+  { "id": "rn46-sin-minimo", "capital": 5000, "resultados": [-100, -100, -50, -50, -50], "esperado": 7 },
+  { "id": "sube-y-cae", "capital": 5000, "resultados": [100, -300, 500, -200], "esperado": 5.882352941176471 },
+  { "id": "cinco-perdidas", "capital": 5000, "resultados": [-200, -200, -200, -200, -200], "esperado": 20 },
+  { "id": "acumulada-dos-meses", "capital": 5000, "resultados": [-150, -150, -50, -50, -50], "esperado": 9 },
+  {
+    "id": "nuevo-pico-y-caida",
+    "capital": 10000,
+    "resultados": [300, -100, -400, 250, -600, 1000, -50],
+    "esperado": 8.25242718446602
+  }
+]

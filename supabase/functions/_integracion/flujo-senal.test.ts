@@ -38,7 +38,7 @@ const PARAMS = {
 const XAUUSD: Fila = {
   id: 'xauusd', nombre: 'Oro (XAU/USD)', instrumento_vivo: 'XAUUSD', broker: 'broker de prueba', paso: 0.1,
   valor_por_paso: 0.1, minimo_nocional: 0, margen_pct: 5, permite_corto: true, cluster: 'anti_usd', tasa_largo: 6,
-  tasa_corto: 1, spread_costo: 0.5, no_visto: false,
+  tasa_corto: 1, spread_costo: 0.5, no_visto: false, clase: 'oro', stop_tope_pct: 2.5,
 }
 
 const COMBO: Fila = {
@@ -266,7 +266,7 @@ describe('INT-1 · los avisos hasta su texto', () => {
       },
     })
     const lineas = mensaje.texto.split('\n')
-    expect(lineas[0]).toBe('🟢 SEÑAL · ORO (XAU/USD) · largo')
+    expect(lineas[0]).toBe('🟢 SEÑAL · ORO · largo')
     expect(lineas[1]).toBe('Entrada 2.002,0 (buy-stop) · Stop 1.972,0 · Objetivo 2.062,0')
     expect(lineas[2]?.startsWith('Tamaño 16 pasos (1,6)'), lineas[2]).toBe(true)
     expect(lineas[3]?.startsWith('Validaciones: '), lineas[3]).toBe(true)
@@ -285,7 +285,7 @@ describe('INT-1 · los avisos hasta su texto', () => {
       },
     })
     expect(mensaje.texto.split('\n')).toEqual([
-      '🟠 CERRAR · ORO (XAU/USD) · día 15',
+      '🟠 CERRAR · ORO · día 15',
       'Posición largo del 2 mar · Regla: 15 días sin tocar +1R',
       'Flotante +0,2R · Acción: cerrar a mercado en tu ventana',
     ])

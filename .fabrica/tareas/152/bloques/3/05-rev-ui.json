@@ -1,0 +1,13 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "apps/dashboard/components/radar/tarjeta-senal.tsx",
+      "linea": 63,
+      "detalle": "Sigue igual que en la vuelta 1. Sin explicación de Claude, o con la explicación rechazada, la tarjeta de Señales muestra dos nombres del activo: el título dice «ORO (XAU/USD)» (línea 63) y la primera línea de «Explicación» dice «ORO» (líneas 44-45, plantillaSenal). No rompe un criterio de este bloque: RF-32 (bloque 6, C1) corrige el título.",
+      "sugerencia": "No cambiar nada en este bloque. Confirmar en el bloque 6 que RF-32 C1 afirma el texto del <h2>; si ese bloque queda parcial, anotarlo en los pendientes del PR."
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T22:00:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3, §4.6, §4.7, §5.7, §6.3, §6.4, §7.8, §9.2", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-28.md", "util": "si" },
+      { "ruta": "scripts/n8n/informe.mjs", "util": "si" },
+      { "ruta": "n8n/workflows/pruebas/RD-informe.json", "util": "si" },
+      { "ruta": "scripts/n8n/plantillas.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/estadistica/montecarlo.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "util": "si" },
+      { "ruta": "scripts/producto/healthchecks.check.mjs", "util": "si" },
+      { "ruta": "apps/dashboard/lib/radar/metricas.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde se registra que Sergio aceptó una pausa (para reiniciar la curva de RN-46)",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §5.7, §6.3, §4.6", "supabase/migrations/"],
+        "respuesta_hallada_en": ""
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-46 reinicia la curva de caída cuando Sergio acepta una pausa y la combinación vuelve con otra regla, pero la Spec no dice dónde queda esa aceptación.",
+      "firma": "spec/rn46-reinicio-tras-pausa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-46", "RF-28"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 958, "extracto": "no se reinicia con cada versión mensual de parámetros (solo cuando Sergio acepta una pausa y la combinación vuelve con otra regla)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Las cifras contrafactuales se declaran cotas inferiores, pero sacar las velas con señal puede contar un objetivo después de un stop que no se vio.",
+      "firma": "spec/contrafactual-cota-no-estricta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 560, "extracto": "las dos cifras contrafactuales son cotas inferiores («al menos N»), no conteos" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Los textos del informe mensual y de motivo_pausa no están literales en §8.3; la spec los propone con palabras de RN-46 y §4.6 (P1).",
+      "firma": "spec/textos-informe-mensual",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28", "RN-46"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 958, "extracto": "no hay propuesta, y el informe lo dice" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "RD-informe filtra metricas_mensuales con mes=eq.AAAA-MM, pero la pantalla ya lee mes como fecha AAAA-MM-01: el filtro no habría encontrado filas.",
+      "sintoma": "El informe saldría siempre sin métricas y sin lote para Claude.",
+      "causa_raiz": "RF-31 construyó RD-informe antes de que existiera la vista y supuso el formato de mes.",
+      "solucion": "La spec de RF-28 fija mes date (día 1) y el filtro mes=eq.<AAAA-MM>-01 (C18).",
+      "prevencion": "Cuando un consumidor se construye antes que la tabla, la spec de la tabla revisa los filtros de cada consumidor.",
+      "firma": "spec/rd-informe-filtro-mes",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "n8n/workflows/pruebas/RD-informe.json", "linea": 53, "extracto": "metricas_mensuales?select=*&mes=eq.{{ $json.mes }}" },
+        { "ruta": "apps/dashboard/lib/radar/metricas.ts", "linea": 60, "extracto": "return m ? `${m[1]}-${m[2]}-01` : null" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor agotó turnos midiendo el código antes de escribir el borrador; la spec se escribió en el reintento.",
+      "firma": "factory/redactor-borrador-tarde",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-28.md", "extracto": "escrita en el reintento del coordinador" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T22:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Escala de severidad, §FA", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-21 §3-§6 · RF-23 §3-§6 (C3, C10, C12)", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Archivos · Desvíos · Notas para el PR", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/152/estado.json", "seccion": "tanda.bloques[0].commit (base del diff del bloque)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "si" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Secretos de las Edge Functions", "util": "si" },
+      { "ruta": "docs/brain/reglas/datos.md", "seccion": "RO-04", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas radar-core y webhook ingest", "util": "si" },
+      { "ruta": "packages/radar-core/src/estrategias/comun.ts", "seccion": "superaTope (qué pasa con un tope 0 o negativo)", "util": "si" },
+      { "ruta": "supabase/functions/detectar/index.ts", "seccion": "adaptador PostgREST: upsert y variables de entorno (sin cambios)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una tanda, el diff del bloque se toma desde el commit de cierre del bloque anterior (estado.json → tanda.bloques[k-1].commit), y lo que entró por la mezcla de dev se descarta comparando con origin/dev.",
+      "firma": "factory/diff-de-bloque-en-tanda",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat b15ed4b...HEAD -- . ':(exclude).fabrica'  vs  git diff --stat origin/dev...HEAD -- . ':(exclude).fabrica'", "extracto": "docs/brain/rutinas-fabrica.md aparece solo en el primero: vino de la mezcla 9e28576 (chore: mezcla dev), no del bloque 2. Los 6 archivos del bloque coinciden con estado.json → tanda.bloques[1].archivos" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Comparar `git diff --name-only <commit bloque k-1>...HEAD ':(exclude).fabrica'` con `tanda.bloques[k].archivos` de estado.json: lo que sobra debe estar también en `git diff --name-only origin/<integración>...HEAD` o es de una mezcla.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-04 cumplida en procesar.ts: clase y tope de stop leídos de activos exigen dato válido (lista cerrada de clases; número finito salvo cripto nulo) y fallan con motivo fijo, sin payload, en jobs_runs.",
+      "firma": "tests/regla-de-riesgo-falla-en-cerrado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 97, "extracto": "claseDe: typeof clase !== 'string' || !CLASES.includes(clase) → Fallo('activo_sin_clase')" },
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 108, "extracto": "topeStopDe: cripto + nulo → null; !finito(tope) → Fallo('activo_incompleto')" },
+        { "ruta": "packages/radar-core/src/estrategias/comun.ts", "linea": 42, "extracto": "superaTope: un tope 0 o negativo rechaza toda señal (falla en cerrado también por ese lado)" },
+        { "ruta": "supabase/functions/detectar/procesar.test.ts", "linea": 356, "extracto": "C10: expect(JSON.stringify(m.ordenes)).not.toContain(CLAVE) en los 5 casos de error" }
+      ],
+      "reglas_relacionadas": ["RO-4", "RF-23"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm exec vitest run supabase/functions/detectar -t 'Tanda 3 · C10'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Hora local en radar-core sin dependencias: Intl.DateTimeFormat con timeZone fija y formatToParts cumple RT-01 y RNF-02 (sin Date.now, sin azar, sin node:*); el revisor lo prueba con el grep de C3 y deno:check.",
+      "firma": "tests/zona-horaria-sin-dependencias",
+      "alcance": "plataforma:deno",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/radar/detectar.ts", "linea": 118, "extracto": "new Intl.DateTimeFormat('en-US', { timeZone: 'America/Santiago', hourCycle: 'h23', … })" },
+        { "comando": "grep -nE \"Date\\.now|new Date\\(\\)|Math\\.random|from 'node:|npm:|jsr:|process\\.env\" packages/radar-core/src/radar/detectar.ts", "extracto": "(sin salida) · 04-gate.json: deno:check exit 0" }
+      ],
+      "reglas_relacionadas": ["RF-23", "D-13"],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El grep de RF-23 C3 vacío y `pnpm deno:check` con código 0.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

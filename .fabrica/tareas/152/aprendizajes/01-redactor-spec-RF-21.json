@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:45:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda «Con llave»", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.7, §4.6 Bloque 2, §6.3 eventos_webhook, §4.3 RF-21", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-21.md", "util": "si" },
+      { "ruta": "supabase/functions/ingest/ingest.ts", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "La fila RF-21 de Spec §4.3 dice «inserta el payload crudo», pero §4.6 RF-21 P3 y §6.3 eventos_webhook (v1.2.12) dicen que payload va sin k; la letra de §4.3 no se corrigió.",
+      "firma": "spec/rf21-payload-crudo-sin-k",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 373, "extracto": "inserta el payload crudo en `eventos_webhook`" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 1013, "extracto": "`payload` va sin `k`" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'payload crudo' en la Spec: tras corregir §4.3 no debería quedar sin la salvedad «sin k»",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "En una tanda «solo la diferencia», RF-21 ya cumplía §4.6 entera: la spec solo agrega un test que fija el contrato del aviso y criterios de comandos; el código no se toca.",
+      "firma": "spec/tanda-diferencia-ya-cumple",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "supabase/functions/ingest/ingest.ts", "linea": 72, "extracto": "nombreAlerta devuelve cuerpo['s']" },
+        { "ruta": "scripts/producto/gate-paso.mjs", "linea": 92, "extracto": "test suma vitest run --dir supabase/functions" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "El redactor-spec no tiene Bash, pero spec-factory le pide correr cada grep o comando de un criterio antes de escribirlo; solo pudo simularlos con Grep y leer el código.",
+      "firma": "factory/redactor-sin-bash-criterios",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "sintoma": "C3 de la spec RF-21 (node -e con decidir()) quedó sin correr por el redactor.",
+      "causa_raiz": "Las herramientas del agente redactor-spec son Read, Grep, Glob y Write.",
+      "prevencion": "O se da al redactor un Bash de solo lectura, o spec-factory acepta «revisado con Grep» y deja la corrida al auditor de forma explícita.",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Un criterio que fija un comportamiento ya presente nace en verde: el probador-rojo de una tanda de ajustes necesita una salida prevista para «verde de entrada» sin forzar un rojo.",
+      "firma": "tests/verde-de-entrada-en-tanda-de-ajustes",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-21.md", "extracto": "§6 Pruebas que nacen en verde" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/probador-rojo.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

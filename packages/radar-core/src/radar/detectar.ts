@@ -6,7 +6,7 @@
 // backtesteó (Spec §1.5 regla 2). La primera que falla deja la señal `rechazada`; las siguientes quedan `no_evaluada`.
 import { nivelesE5 } from '../estrategias/e5.ts'
 import type { InstrumentoEstrategia, ParamsEstrategias, Timeframe } from '../estrategias/tipos.ts'
-import { crearEscalera, type Cierre } from '../motor/escalera.ts'
+import { crearEscalera, type Cierre, type Escalera } from '../motor/escalera.ts'
 import { evaluarPortafolio, permiteDireccion, type PosicionPortafolio } from '../motor/portafolio.ts'
 import { calcularTamano } from '../motor/tamano.ts'
 import { diaSemana, diaUtc, type Direccion, type Instrumento } from '../motor/tipos.ts'
@@ -110,13 +110,56 @@ function instanteMs(iso: string, que: string): number {
   return ms
 }
 
+const MS_DIA = 24 * MS_HORA
+/** Fin de la ventana única de RN-41 (21:05–21:40 de Chile), en milisegundos desde la medianoche local. */
+const FIN_VENTANA_CHILE_MS = 21 * MS_HORA + 40 * 60_000
+
+/** Reloj de pared de Chile (`America/Santiago`, con su horario de verano) con `Intl`, sin dependencias (RT-01). */
+const RELOJ_CHILE = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Santiago',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+})
+
+/** La hora de Chile del instante `ms`, escrita como si fuera UTC (milisegundos), para operar con días locales. */
+function paredChile(ms: number): number {
+  const p: Record<string, number> = {}
+  for (const parte of RELOJ_CHILE.formatToParts(new Date(ms))) p[parte.type] = Number(parte.value)
+  const n = (k: string): number => p[k] ?? Number.NaN
+  const pared = Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second'))
+  if (!Number.isFinite(pared)) throw new Error('detectarSenal: no se pudo leer la hora de Chile')
+  return pared
+}
+
+/** Diferencia (ms) entre la hora de Chile y UTC en el instante `ms` (−3 h en verano, −4 h en invierno). */
+function desfaseChile(ms: number): number {
+  return paredChile(ms) - Math.floor(ms / 1000) * 1000
+}
+
 /**
- * Cierre de la vela siguiente (spec RF-23 S5): 4h → `t` + 4 h; 1d → `t` + 24 h, salvo una vela de viernes en un activo
- * que no es cripto, que vence al cierre del lunes (`t` + 72 h, RN-37). Sin feriados ni cambio de hora (P6).
+ * Fin de la próxima ventana (D-13 · RN-41 · spec RF-23 S2): el primer 21:40:00 de Chile estrictamente posterior a `t`,
+ * en UTC. Las 21:40 nunca caen en un cambio de hora de Chile (ocurren a medianoche).
+ */
+function finProximaVentana(ms: number): number {
+  const local = Math.floor(paredChile(ms) / MS_DIA) * MS_DIA + FIN_VENTANA_CHILE_MS
+  const aUtc = (pared: number): number => pared - desfaseChile(pared - desfaseChile(pared))
+  const hoy = aUtc(local)
+  return hoy > ms ? hoy : aUtc(local + MS_DIA)
+}
+
+/**
+ * Vencimiento de la señal (spec RF-23 S5 · Tanda 3 RF-23 P4): 4h → fin de la próxima ventana de RN-41 (21:40 de Chile,
+ * D-13); 1d → cierre de la vela siguiente, `t` + 24 h, salvo una vela de viernes en un activo que no es cripto, que
+ * vence al cierre del lunes (`t` + 72 h, RN-37). En 1d, sin feriados ni cambio de hora (P6).
  */
 export function venceEn(t: string, timeframe: Timeframe, clase: Instrumento['clase']): string {
   const ms = instanteMs(t, 'hora del aviso')
-  if (timeframe === '4h') return new Date(ms + 4 * MS_HORA).toISOString()
+  if (timeframe === '4h') return new Date(finProximaVentana(ms)).toISOString()
   const horas = diaSemana(diaUtc(t)) === 5 && clase !== 'cripto' ? 72 : 24
   return new Date(ms + horas * MS_HORA).toISOString()
 }
@@ -150,8 +193,11 @@ function cartera(e: EntradaDetectar, capital: number): PosicionPortafolio[] {
   return out
 }
 
-/** Escalera reconstruida con cierres y llenados en orden de tiempo; a la misma hora, primero el cierre (como `simular`). */
-function reconstruirEscalera(e: EntradaDetectar) {
+/**
+ * Escalera reconstruida con cierres y llenados en orden de tiempo; a la misma hora, primero el cierre (como `simular`).
+ * La usan `detectarSenal` y `estadoSemana` (Tanda 3 · RF-31): una sola escalera para el radar (RNF-01).
+ */
+export function reconstruirEscalera(e: Pick<EntradaDetectar, 'capitalBase' | 'cierres' | 'llenados'>): Escalera {
   const escalera = crearEscalera(e.capitalBase, 'detener')
   const hechos: { ms: number; orden: number; aplicar: () => void }[] = []
   for (const c of e.cierres) hechos.push({ ms: instanteMs(c.tiempoCierreUtc, 'fecha de cierre'), orden: 0, aplicar: () => escalera.registrarCierre(c) })
@@ -211,7 +257,10 @@ export function detectarSenal(e: EntradaDetectar): ResultadoDetectar {
     if (!anotar('mismo_activo', ocupado ? 'falla' : 'ok', 'posicion_abierta')) return
 
     // 2 · viernes (RN-37 · RN-12): la orden se llenaría en la vela siguiente; en índices, oro y plata no se llena el viernes.
-    if (!anotar('viernes', bloqueaViernes(instrumento.clase, vence) ? 'falla' : 'ok', 'viernes')) return
+    // Mira el cierre de la vela de llenado, como `simular` (Spec §1.5 regla 2): en 4h es `t` + 4 h (la vigencia es el fin
+    // de la ventana de Chile, otra cosa); en 1d coincide con la vigencia.
+    const llenado = e.timeframe === '4h' ? new Date(instanteMs(t, 'hora del aviso') + 4 * MS_HORA).toISOString() : vence
+    if (!anotar('viernes', bloqueaViernes(instrumento.clase, llenado) ? 'falla' : 'ok', 'viernes')) return
 
     // 3 · veto macro (RN-34 · RN-13): solo si la combinación lo tiene activo.
     if (!e.vetoMacro) anotar('veto_macro', 'no_aplica')

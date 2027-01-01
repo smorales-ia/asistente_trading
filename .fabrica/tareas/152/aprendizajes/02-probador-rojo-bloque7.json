@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T03:15:00Z",
+  "paso": "pruebas",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/aprendizajes/02-probador-rojo-bloque6.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "En un bloque de integración casi todo pasa de entrada; el único rojo fue el choque sin dueño (config de detectar), que se pudo afirmar con un test además del grep.",
+      "firma": "tests/integracion-pasa-de-entrada",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run --dir supabase/functions _integracion/flujo-ajustes", "extracto": "Tests 1 failed | 5 passed (6); falla INT-1 T3 · C14: expected [ 'guardian', 'ingest', …(3) ] to deeply equal [ 'detectar', … ]" },
+        { "comando": "pnpm --filter dashboard exec vitest run app/radar/integracion-ajustes.test.tsx", "extracto": "Test Files 1 passed (1) · Tests 4 passed (4)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

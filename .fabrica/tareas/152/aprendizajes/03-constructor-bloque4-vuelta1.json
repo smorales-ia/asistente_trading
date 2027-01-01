@@ -1,0 +1,95 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T00:55:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-28", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "seccion": "Lo que el constructor necesita saber", "util": "si" },
+      { "ruta": "packages/radar-core/src/estadistica/montecarlo.ts", "seccion": "drawdownMaxPct", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0018_radar_observabilidad.sql", "seccion": "cron_vencer_senales", "util": "si" },
+      { "ruta": "supabase/migrations/0025_radar_guardian_ajustes.sql", "seccion": "velas de eventos_webhook", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.6 bloque 5", "util": "si" },
+      { "ruta": "scripts/n8n/workflows.test.mjs", "seccion": "C18 rd-puro y rd-plantillas", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Spec §1.5 regla 2 y RN-46 «la misma función»: la caída en SQL es una copia de drawdownMaxPct atada por un fixture común; antes de escribirlo se calculó cada esperado con la función de radar-core, y así apareció que el 5,769 de la spec (y del test C2) no es lo que da drawdownMaxPct (5,882).",
+      "firma": "radar/fixture-esperado-desde-la-funcion",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/radar-core/src/estadistica/caida-fixture.test.ts", "extracto": "expected 5.882352941176471 to be close to 5.769" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Una vista materializada no admite RLS: para leerla por rol se deja sin permisos y se expone con una vista security_barrier (permisos del dueño) filtrada por current_user = 'service_role' or es_lector(); en el refresco de PG 17 el search_path queda restringido, así que todo lo de la consulta va calificado con public.",
+      "firma": "supabase/materializada-sin-rls",
+      "evidencia": [
+        { "comando": "humo con Postgres 16 del sistema y stubs de Supabase", "extracto": "FIN · plan 111 · corridas 111 · fallas 0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Sin Docker, un Postgres del sistema lanzado con runuser como usuario postgres (datos en su home, no en el scratchpad de root, que es 700) más stubs de auth, storage, cron, net, vault y de pgTAP permite correr el pgTAP nuevo; los default privileges de Supabase en public hay que imitarlos, o un revoke que falta no se nota.",
+      "firma": "fabrica/humo-pgtap-sin-docker",
+      "evidencia": [
+        { "comando": "runuser -u postgres -- initdb … && pg_ctl … start", "extracto": "server started" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Con un tramo copiado y transpilado dentro de un JSON (rd-plantillas), se calculó la transpilación nueva con el mismo ts.transpileModule del test y se reemplazó solo el trozo de plantillaInforme con Edit, sin regenerar el resto; y se compiló cada jsCode con new Function para ver que los nombres nuevos no chocan con los del nodo.",
+      "firma": "n8n/tramo-transpilado-por-trozo",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run scripts/n8n/workflows.test.mjs", "extracto": "passed" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:n8n"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: el candado leyó el «/» de un patrón de sed y la ruta de un rm -rf como carpetas bajo candado; los archivos de apoyo del humo se escribieron con Write y el directorio temporal fuera del repo se dejó sin borrar en vez de rodear el bloqueo.",
+      "firma": "fabrica/candado-lee-barras-de-sed",
+      "evidencia": [
+        { "comando": "sed 's/^rollback;$/…/' …", "extracto": "«/» es una carpeta que contiene archivos bajo candado" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

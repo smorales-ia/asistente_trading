@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/motor/guardian.ts",
+      "linea": 151,
+      "detalle": "El BE se compara con el stop vigente sin margen. Un BE real trae muchos decimales y el aviso lo muestra con 5 a lo sumo (plantillas.ts:162), y el broker acepta aún menos. Si Sergio registra el stop redondeado hacia abajo (hacia arriba en un corto), `be - stopActual` sigue positivo por una fracción y el «MOVER STOP» se repite cada día con el mismo precio. El código cumple la spec de RF-24 (avisar mientras el stop siga del lado de la pérdida respecto del BE exacto) y el margen es un umbral de producto.",
+      "sugerencia": "No cambiar código en este bloque. Anotarlo en «Pendientes» del PR como pregunta para Sergio: desde qué diferencia entre el stop registrado y el BE ya no se vuelve a avisar."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/motor/guardian.ts",
+      "linea": 161,
+      "detalle": "Sigue de la vuelta 1: el trailing compara la propuesta de hoy solo con `stopActual`. `gestionarPosicion` conserva el máximo de las propuestas anteriores, así que si el stop no se movió un día, al siguiente se puede proponer uno más flojo que el del backtest. La fórmula es la que pide la spec de RF-24.",
+      "sugerencia": "No bloquea. Mantenerlo en «Pendientes» del PR (el aprobador ya lo dejó en deuda)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/semana/semana.ts",
+      "linea": 61,
+      "detalle": "Sigue de la vuelta 1: el armado de cierres y llenados desde `posiciones` repite el de `detectar/procesar.ts`, y `lunesSiguiente` (línea 44) repite `lunesYSemana` de scripts/n8n/semana.mjs (FA-05). La spec de RF-31 excluye tocar procesar.ts.",
+      "sugerencia": "Mover `cierresYLlenados` a radar-core en INT-1 o en una tarea aparte; mientras, queda en «Pendientes» del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/152/01-spec-RF-29.md",
+      "linea": 131,
+      "detalle": "La tabla de archivos nombra 0025_radar_notificaciones_ajustes (.sql y .test.sql) y en el diff están como 0026. El renumerado lo autoriza S1 de la misma spec y es correcto, pero la tabla sigue vieja y `alcance.mjs verificar` marca CE1 (ya anotado por el aprobador para el director).",
+      "sugerencia": "No es del constructor: el director relanza redactor-spec «· solo RF-29» (o la vía que use) para que §4 y C4–C6 digan 0026 antes de la auditoría."
+    }
+  ]
+}

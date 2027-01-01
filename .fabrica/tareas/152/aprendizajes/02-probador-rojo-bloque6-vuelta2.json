@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T02:53:00Z",
+  "paso": "pruebas",
+  "issue": 152,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un dato nuevo que decide si algo se pinta (broker) no se sumó a las filas de un test vecino, y el gate quedó rojo con el código correcto.",
+      "firma": "tests/fixture-vecino-sin-campo-nuevo",
+      "causa_raiz": "Al escribir el rojo se sumó broker a los tests del componente, no a las filas del test de la pantalla que cuenta los gráficos.",
+      "solucion": "broker agregado a las filas A, B y C de page.test.tsx.",
+      "prevencion": "Cuando la spec agrega un campo que condiciona lo que se pinta, buscar con grep todas las filas de prueba que llegan a ese componente y sumarlo.",
+      "evidencia": [
+        { "comando": "pnpm --filter dashboard test", "extracto": "Test Files  53 passed (53); Tests  179 passed (179)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una aserción negativa con el texto retirado escrito entero rompe el criterio que exige que un grep de ese texto salga vacío.",
+      "firma": "tests/literal-prohibido-en-asercion-negativa",
+      "causa_raiz": "El grep del criterio recorre también los archivos de test.",
+      "solucion": "El texto se arma con join('').",
+      "prevencion": "Antes de cerrar el rojo, leer los grep de los criterios y correr sobre los tests nuevos los que exigen salida vacía.",
+      "evidencia": [
+        { "comando": "grep -rnF --include=*.ts --include=*.tsx \"El borrador no es un JSON válido.\" apps/dashboard", "extracto": "sin salida tras el cambio (exit 1); antes: formulario-parametros.test.tsx:43" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El probador corre los grep negativos de la spec sobre sus tests.",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

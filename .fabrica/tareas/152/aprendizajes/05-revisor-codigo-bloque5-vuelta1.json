@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T02:08:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "§3 a §6", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-05", "util": "no" },
+      { "ruta": "packages/radar-core/src/estrategias/comun.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al calcular el tramo sobre un CSV parcial, las operaciones sin historia suficiente daban FALLA falsa",
+      "causa_raiz": "La fuente del cálculo pasó de la serie completa al CSV, que puede empezar tarde, sin tratar el NaN de maximoPrevio y minimoPrevio",
+      "solucion": "No juzgar hi/lo cuando la fila tiene menos velas previas que la ventana, y decirlo en la salida",
+      "prevencion": "Al cambiar la fuente de un cálculo con ventana, probar con una entrada más corta que la ventana antes de la primera señal",
+      "firma": "tests/ventana-sin-historia",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/paridad/pine.ts", "linea": 242, "extracto": "const techo = maximoPrevio(velas, k, ventana)" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Vitest de la paridad con el CSV recortado para que una operación quede antes de la fila `ventana`",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

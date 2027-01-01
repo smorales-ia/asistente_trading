@@ -1,0 +1,95 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T22:30:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.6 bloques 8-10, §4.7", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-INT-1.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-24.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-23.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-27.md", "util": "si" },
+      { "ruta": "supabase/config.toml", "seccion": "líneas 400-408", "util": "si" },
+      { "ruta": "scripts/n8n/plantillas.ts", "seccion": "plantillaCerrar", "util": "si" },
+      { "ruta": "packages/backtest/config/instruments.yaml", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué título y acción lleva el 🟠 cuando el guardián propone el stop de trailing?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §4.6 RF-24 P4, RF-29 P1, RF-33 P4", "§8.3"],
+        "respuesta_hallada_en": "No está: §4.6 solo titula el BE («MOVER STOP»). Queda como P1 de la spec INT-1, sin bloquear."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§4.6 RF-24 P4 hace que el guardián proponga el stop de trailing, pero §4.6 RF-29 P1 solo fija el título «MOVER STOP» para el BE: con trailing el 🟠 diría «CERRAR» y la palabra interna mover_stop_trail.",
+      "firma": "spec/aviso-trailing-sin-texto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 603, "extracto": "RF-33 · P4: … «BE según la variante aprobada» pasa a «Mover el stop a breakeven (BE)»" },
+        { "ruta": "scripts/n8n/plantillas.ts", "linea": 186, "extracto": "tramos.push(`Acción: ${ACCIONES[accion] ?? `${accion} en tu ventana`}`)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RF-29", "RF-33"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "§4.6 RF-39 P2 asigna a RF-23 la sección [functions.detectar] con verify_jwt = false, pero la spec de RF-23 de la tanda 152 excluye supabase/config.toml y la de RF-27 se la deja a RF-23: nadie la construía; la toma INT-1.",
+      "firma": "spec/tanda152-detectar-verify-jwt-sin-dueno",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 628, "extracto": "RF-23, RF-24, RF-27 y `semana` fijan su sección en `supabase/config.toml` con `verify_jwt = false`" },
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-23.md", "linea": 110, "extracto": "Cambiar `supabase/functions/detectar/index.ts`, `deno.json`, `supabase/config.toml`…" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -A1 '^\\[functions\\.detectar\\]' supabase/config.toml",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En una tanda, los criterios de bloque que exigen `git diff origin/<integración>...HEAD` vacío sobre un archivo o carpeta fallan en la auditoría conjunta si otro bloque toca lo mismo (8 criterios en la tanda 152). El redactor de cada RF debería medirlos contra el commit del bloque anterior o nombrar solo sus propios archivos.",
+      "firma": "fabrica/tanda-git-diff-vacio-choca-entre-bloques",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "linea": 201, "extracto": "git diff --name-only origin/dev...HEAD -- 'supabase/migrations/' … imprime una sola línea, la migración nueva" },
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-30.md", "linea": 243, "extracto": "git diff --stat origin/dev...HEAD -- 'packages/radar-core' … no imprime nada" }
+      ],
+      "destino_sugerido": "regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Al componer la fase specs, cruzar cada `git diff … sin salida` de una spec con la §4 de las demás specs de la tanda.",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "Las specs de RF-24 y RF-29 de la tanda 152 usan claves distintas para el mismo dato del guardián (stop_propuesto contra stop_nuevo): la spec INT-1 fija stop_propuesto, que es quien lo escribe.",
+      "firma": "spec/tanda152-clave-stop-propuesto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-24.md", "linea": 86, "extracto": "guarda en `datos` `stop_propuesto`, `financiacion_usd` y `financiacion_r`" },
+        { "ruta": ".fabrica/tareas/152/01-spec-RF-29.md", "linea": 314, "extracto": "`stop_nuevo`: el precio exacto de BE, o el stop que propone el guardián." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c stop_nuevo scripts/n8n/plantillas.ts = 0",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

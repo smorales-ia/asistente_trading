@@ -1,0 +1,111 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 152,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T00:20:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-24 §3-§6 · RF-29 §3-§6 · RF-31 §3-§6 · RF-37 §3-§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Archivos · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Reglas", "util": "si" },
+      { "ruta": "docs/brain/reglas/datos.md", "seccion": "RO-04", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Qué mira cada agente aquí · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "seccion": "Secretos y errores · Qué mira cada agente aquí", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Pantalla y servidor · revisor-seguridad", "util": "si" },
+      { "ruta": ".github/workflows/supabase-test.yml", "seccion": "job pgtap", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo revisar un nodo Code de n8n cuando el diff del JSON muestra el `jsCode` entero en una sola línea?",
+        "donde_busco": [".claude/skills/plataforma-automatizacion/SKILL.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "A mano: extraer `parameters.jsCode` de cada nodo con `git show <base>:<json>` y de HEAD, y comparar los dos textos con `diff`"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "El diff de un JSON de n8n esconde el nodo Code en una línea: hay que extraer el jsCode del commit base y de HEAD y compararlos",
+      "sintoma": "git diff de `RD-notificar.json` muestra una sola línea `jsCode` cambiada, de miles de caracteres: no se ve qué cambió dentro del nodo (podría tocar la firma HMAC o colar un host).",
+      "solucion": "Con `git show 671bef5:n8n/workflows/pruebas/RD-notificar.json` y el archivo actual, un `node -e` que imprime `parameters.jsCode` de cada nodo a dos archivos temporales y `diff` entre ellos. Salieron solo las líneas de plantillas; `verificarFirma` intacta.",
+      "prevencion": "Un script de lectura `scripts/n8n/diff-code.mjs <json> <ref>` que imprima el diff del jsCode por nodo, para revisor-seguridad y revisor-codigo.",
+      "firma": "make/diff-nodo-code",
+      "alcance": "plataforma:n8n",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "diff <(jsCode de 671bef5) <(jsCode de HEAD) · n8n/workflows/pruebas/RD-notificar.json", "extracto": "320a321,325 > function activoCorto(nombre) … 332c337 `🟢 SEÑAL · ${activoCorto(activo.nombre)}` … 414c427 `caída` — sin cambios en verificarFirma ni en PUSHOVER_URL" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-automatizacion/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/n8n/derivar-prd.mjs --check (ya existe) más un diff por nodo del jsCode contra la base",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una RPC recreada con `drop function` se revisa de nuevo entera: security definer, search_path vacío y revoke/grant, porque el drop borra los permisos",
+      "firma": "secretos/rpc-recreada-permisos",
+      "alcance": "plataforma:supabase",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0025_radar_guardian_ajustes.sql", "linea": 15, "extracto": "drop function if exists public.posiciones_guardian(); … security definer / set search_path = '' (41-42) … revoke all … from public, anon, authenticated; grant execute … to service_role (97-98)" },
+        { "ruta": "supabase/tests/0025_radar_guardian_ajustes.test.sql", "linea": 72, "extracto": "prosecdef and proconfig @> array['search_path=\"\"'] · anon/authenticated no la ejecutan · service_role sí" }
+      ],
+      "reglas_relacionadas": ["RF-24"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pgTAP con prosecdef, proconfig y has_function_privilege por cada función recreada (ya está en 0025 y 0026)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "RD-despertador.json de pruebas trae el ref y el host de iapro-dev fijos; viene así de dev y queda fuera del bloque (RF-37 P1)",
+      "sintoma": "grep de hosts en n8n/workflows/pruebas/*.json encuentra `vhqszrayahmkgaeofhvr` y `supabase.co` en RD-despertador.json:29; los otros cinco workflows leen `$env.SUPABASE_URL`.",
+      "causa_raiz": "RD-despertador se construyó antes y la Spec §4.6 RF-37 P1 lo deja para una tarea aparte (mover a n8n-pruebas).",
+      "prevencion": "Sumar al test estático de workflows (`scripts/n8n/workflows.test.mjs`) una aserción de que ningún JSON de pruebas/ contiene `supabase.co` ni un ref de proyecto, cuando RD-despertador se mueva.",
+      "firma": "secretos/ref-fijo-en-json-n8n",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "git show origin/dev:n8n/workflows/pruebas/RD-despertador.json | grep -c vhqszrayahmkgaeofhvr", "extracto": "1" },
+        { "comando": "git diff 671bef5...HEAD --stat -- n8n/workflows/pruebas/RD-despertador.json", "extracto": "(vacío: no lo toca este bloque)" }
+      ],
+      "reglas_relacionadas": ["RF-37"],
+      "fuga": false,
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -lE 'supabase\\.co|[a-z]{20}\\.supabase' n8n/workflows/pruebas/*.json → vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de dar por seguro un pgTAP que borra filas (`delete from public.parametros`), confirmar que el job del CI corre contra la base local y dentro de begin/rollback",
+      "firma": "tests/pgtap-solo-local",
+      "alcance": "plataforma:supabase",
+      "evidencia": [
+        { "ruta": ".github/workflows/supabase-test.yml", "linea": 69, "extracto": "pnpm supabase start … pnpm supabase db reset (local) … pnpm supabase test db · «Nunca toca un proyecto remoto: sin --remote, sin link, sin db push»" },
+        { "ruta": "supabase/tests/0025_radar_guardian_ajustes.test.sql", "linea": 11, "extracto": "begin; … delete from public.parametros; … rollback;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -E 'linked|--remote|db push' .github/workflows/supabase-test.yml → vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

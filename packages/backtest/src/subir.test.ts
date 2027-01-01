@@ -226,8 +226,17 @@ describe('subir · sincronización de catálogos (§6.2)', () => {
       expect(p?.cab.get('prefer') ?? '').toContain('return=representation')
       const esperado: Record<string, unknown> = {}
       for (const k of espejo) esperado[k] = inst.activos[id]?.[k] ?? null
+      // RF-20 de la tanda #152 (Spec §4.6 «Activos») cambia lo que pedía RF-12: estas cinco columnas ahora viajan
+      for (const k of ['clase', 'stop_tope_pct', 'paso_unidad']) esperado[k] = inst.activos[id]?.[k] ?? null
+      const costo = inst.activos[id]?.['costo_por_operacion'] as { valor?: unknown; unidad?: unknown } | undefined
+      esperado['spread_costo'] = costo?.valor ?? null
+      esperado['spread_costo_unidad'] = costo?.unidad ?? null
       for (const [cluster, lista] of Object.entries(params.portafolio.clusters)) if (lista.includes(id)) esperado['cluster'] = cluster
-      expect(JSON.parse(texto(p?.cuerpo)), `cuerpo de ${id}`).toEqual(esperado)
+      const cuerpo = JSON.parse(texto(p?.cuerpo)) as Record<string, unknown>
+      expect(Object.keys(cuerpo).sort(), `claves de ${id}`).toEqual(Object.keys(esperado).sort())
+      expect(cuerpo, `cuerpo de ${id}`).toEqual(esperado)
+      for (const k of ['instrumento_vivo', 'broker', 'id', 'nombre', 'fuente_datos', 'costo_por_operacion'])
+        expect(cuerpo, `${id} no manda ${k}`).not.toHaveProperty(k)
     }
     const spx = JSON.parse(texto(patches.find((l) => l.url.endsWith('id=eq.spx'))?.cuerpo)) as Record<string, unknown>
     expect(spx).toMatchObject({
@@ -239,7 +248,61 @@ describe('subir · sincronización de catálogos (§6.2)', () => {
       session_close_utc: { invierno: '21:00', verano: '20:00' },
       cluster: 'risk_on',
     })
-    for (const k of ['id', 'nombre', 'spread_costo', 'fuente_datos', 'clase', 'costo_por_operacion']) expect(spx).not.toHaveProperty(k)
+  })
+
+  it('RF-20 · C8 · subir copia clase, tope, unidad del paso y costo', async () => {
+    const f = doble()
+    const r = await subir(f, crearResults())
+    expect(r.codigo).toBe(0)
+    const patches = llamadas(f).filter((l) => l.metodo === 'PATCH' && l.url.includes('/rest/v1/activos'))
+    expect(patches).toHaveLength(9)
+    const cuerpoDe = (id: string): Record<string, unknown> => {
+      const p = patches.find((l) => l.url === `${BASE_REST}/activos?id=eq.${id}`)
+      expect(p, `PATCH de ${id}`).toBeDefined()
+      return JSON.parse(texto(p?.cuerpo)) as Record<string, unknown>
+    }
+    expect(cuerpoDe('spx')).toMatchObject({
+      clase: 'indice', stop_tope_pct: 2.5, paso_unidad: 'USD/pt', spread_costo: 1, spread_costo_unidad: 'pt',
+    })
+    expect(cuerpoDe('xauusd')).toMatchObject({
+      clase: 'oro', stop_tope_pct: 2.5, paso_unidad: 'oz', spread_costo: 0.5, spread_costo_unidad: 'usd',
+    })
+    expect(cuerpoDe('btcusdt')).toMatchObject({
+      clase: 'cripto', stop_tope_pct: null, paso_unidad: 'BTC', spread_costo: 0.15, spread_costo_unidad: 'pct',
+    })
+    // el invariante, barrido en los 9 activos
+    const inst = parse(readFileSync(join(CONFIG, 'instruments.yaml'), 'utf8')) as {
+      activos: Record<string, Record<string, unknown> & { costo_por_operacion: { valor: number; unidad: string } }>
+    }
+    const entradas = Object.entries(inst.activos)
+    expect(entradas).toHaveLength(9)
+    for (const [id, a] of entradas) {
+      const c = cuerpoDe(id)
+      expect(
+        [c['clase'], c['stop_tope_pct'], c['paso_unidad'], c['spread_costo'], c['spread_costo_unidad']],
+        `cinco columnas de ${id}`,
+      ).toEqual([a['clase'], a['stop_tope_pct'], a['paso_unidad'], a.costo_por_operacion.valor, a.costo_por_operacion.unidad])
+    }
+  })
+
+  it('RF-20 · C10 · sin costo en el yaml manda null', async () => {
+    const config = mkdtempSync(join(tmpdir(), 'subir-config-'))
+    cpSync(CONFIG, config, { recursive: true })
+    const ruta = join(config, 'instruments.yaml')
+    const inst = parse(readFileSync(ruta, 'utf8')) as { activos: Record<string, Record<string, unknown>> }
+    delete inst.activos['xauusd']?.['costo_por_operacion']
+    delete inst.activos['xauusd']?.['paso_unidad']
+    // JSON es YAML válido
+    writeFileSync(ruta, JSON.stringify(inst))
+    const f = doble()
+    const r = await ejecutarSubir({ argv: [RUN], results: crearResults(), config, env: ENV, fetch: f as unknown as typeof fetch })
+    expect(r.codigo).toBe(0)
+    const patches = llamadas(f).filter((l) => l.metodo === 'PATCH' && l.url.includes('/rest/v1/activos'))
+    expect(patches).toHaveLength(9)
+    const cuerpoDe = (id: string): unknown => JSON.parse(texto(patches.find((l) => l.url === `${BASE_REST}/activos?id=eq.${id}`)?.cuerpo))
+    expect(cuerpoDe('xauusd')).toMatchObject({ spread_costo: null, spread_costo_unidad: null, paso_unidad: null })
+    // gemelo de presencia: en la misma corrida, el activo que sí trae el dato lo manda
+    expect(cuerpoDe('spx')).toMatchObject({ spread_costo: 1, spread_costo_unidad: 'pt', paso_unidad: 'USD/pt' })
   })
 
   it('C6 · estrategias.params_base desde params.yaml', async () => {

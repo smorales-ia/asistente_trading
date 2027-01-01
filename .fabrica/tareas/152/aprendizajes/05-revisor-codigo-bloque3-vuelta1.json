@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T00:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-24, RF-29, RF-31, RF-37", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Notas para el PR", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/gestion.ts", "seccion": "gestionarPosicion", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una spec agregó una acción nueva del guardián y la spec hermana del mensaje la excluyó: el aviso de trailing sale como CERRAR con la palabra interna",
+      "causa_raiz": "Las specs de un mismo bloque se redactaron en paralelo; la de plantillas supuso que no habría acción nueva en la base",
+      "solucion": "La plantilla trata mover_stop_trail como movimiento de stop con su precio",
+      "prevencion": "Al componer la spec de un bloque, cruzar cada valor de enumeración nuevo con quien lo muestra",
+      "firma": "spec/valor-nuevo-sin-consumidor",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "scripts/n8n/plantillas.ts", "linea": 207, "extracto": "`🟠 ${moverBe ? 'MOVER STOP' : 'CERRAR'} · ...`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El guardián recalcula el BE con el swap de hoy y vuelve a avisar cada día; el backtest mueve el BE una sola vez",
+      "causa_raiz": "La paridad con el backtest se probó solo hasta el primer aviso, no después de que el stop ya se movió",
+      "solucion": "Fijar el swap del BE en la vela del primer toque de +1R o +1,5R",
+      "prevencion": "Toda prueba de paridad de una regla de aviso incluye el día siguiente con la acción ya ejecutada",
+      "firma": "tests/paridad-despues-del-primer-aviso",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/guardian.ts", "linea": 142, "extracto": "if (s * (be - e.stopActual) > 0) return con('be', 'mover_stop_be', be)" },
+        { "ruta": "packages/radar-core/src/motor/gestion.ts", "linea": 107, "extracto": "beHecho = true" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en guardian-ajustes.test.ts: con el stop en el BE del día anterior devuelve ninguna",
+      "severidad": "alta",
+      "confianza": "inferida"
+    }
+  ]
+}

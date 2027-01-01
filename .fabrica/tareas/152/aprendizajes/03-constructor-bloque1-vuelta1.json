@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:25:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "docs/brain/supabase.md", "seccion": "Postgres 16 del sistema para un humo", "util": "si" },
+      { "ruta": "supabase/migrations/0014_radar_cerrar_posicion.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0022_radar_parametros.sql", "util": "si" },
+      { "ruta": "supabase/tests/0022_radar_parametros.test.sql", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "Un rollback no deshace nextval: los pgTAP anteriores del mismo job avanzan una secuencia y un criterio «la siguiente versión es la 2» falla en el CI.",
+      "sintoma": "El pgTAP de 0023 C5 pedía version = 2, pero 0012…0022 insertan en parametros antes, en la misma base.",
+      "causa_raiz": "pg_prove corre todos los archivos de supabase/tests/ contra una sola base; las secuencias no son transaccionales.",
+      "solucion": "El pgTAP devuelve la secuencia al estado de base nueva (setval a 1) antes de medir la RPC; la sentencia de la migración se midió aparte con un humo en Postgres 16.",
+      "prevencion": "Un criterio pgTAP que fije un valor de serial debe partir de un setval propio o medir un valor relativo.",
+      "firma": "tests/pgtap-secuencia-no-transaccional",
+      "evidencia": [
+        { "ruta": "supabase/tests/0023_radar_esquema_ajustes.test.sql", "extracto": "select setval('public.parametros_version_seq', 1);" },
+        { "comando": "psql humo: 0012…0022 y luego 0023", "extracto": "0023_radar_esquema_ajustes · planeadas 25 · corridas 25 · PLAN OK · fallas: ninguna" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Correr el pgTAP de un serial después de los demás archivos en la misma base.",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "docs/brain/supabase.md (Postgres 16 del sistema para un humo con stubs) permitió aplicar las 24 migraciones y correr 10 pgTAP sin Docker, informado como humo.",
+      "firma": "nube/pgtap-humo-postgres-sistema",
+      "evidencia": [
+        { "comando": "aplicar supabase/migrations/*.sql + seed.sql en Postgres 16 con stubs", "extracto": "seed=0 · parametros: 1|t|f · xauusd XAUUSD OANDA · nextval 2" },
+        { "comando": "git show origin/dev:supabase/tests/0016_radar_guardian.test.sql | psql", "extracto": "ERROR:  duplicate key value violates unique constraint \"parametros_una_vigente\"" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_contradictoria",
+      "resumen": "RF-26 C14 pide diff vacío en el pgTAP 0014, pero RF-20 C11 (mismo bloque) exige agregarle un borrado de parametros: sin él choca con la versión 1.",
+      "firma": "spec/criterios-hermanos-chocan",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec.md", "extracto": "RF-20 · C11 incluye 0014 en los 7 archivos · RF-26 · C14: git diff … 0014_radar_cerrar_posicion.test.sql sin salida" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

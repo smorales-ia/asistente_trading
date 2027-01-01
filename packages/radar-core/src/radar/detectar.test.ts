@@ -137,7 +137,35 @@ describe('RF-23 · detectarSenal', () => {
     expect(r.estado).toBe('nueva')
   })
 
-  it('C7 · BTC corto → sin_corto; 4h vence a las 4 horas', () => {
+  it('Tanda 3 · C1 · 4h vence a las 21:40 de Chile de la próxima ventana', () => {
+    const btc = {
+      ...ORO, id: 'btcusdt', clase: 'cripto', permiteCorto: false, valorPorPaso: 0.00001, margenPct: 5,
+      costo: { valor: 0.15, unidad: 'pct' },
+      clusters: { largo: ['risk_on', 'anti_usd'], corto: [] as string[] },
+      usd: { largo: 'contra', corto: 'favor' },
+    }
+    const en = (t: string): Resultado =>
+      detectar(
+        estado(
+          { instrumento: btc, instrumentoEstrategia: { id: 'btcusdt', stopTopePct: null }, timeframe: '4h' },
+          { s: 'largo', hi: 60000, lo: 59000, c: 59900, atr14: 1000, t },
+        ),
+      )
+    // t (UTC) → vence_en (UTC). Enero: Chile UTC−3; julio: UTC−4. El último es el borde «estrictamente posterior».
+    const casos: Record<string, string> = {
+      '2026-01-15T00:00:00Z': '2026-01-15T00:40:00.000Z',
+      '2026-01-15T04:00:00Z': '2026-01-16T00:40:00.000Z',
+      '2026-07-15T00:00:00Z': '2026-07-15T01:40:00.000Z',
+      '2026-07-15T04:00:00Z': '2026-07-16T01:40:00.000Z',
+      '2026-01-15T00:40:00Z': '2026-01-16T00:40:00.000Z',
+    }
+    expect(Object.fromEntries(Object.keys(casos).map((t) => [t, instante(en(t).vence_en)]))).toEqual(casos)
+    const primera = en('2026-01-15T00:00:00Z')
+    expect(primera.estado).toBe('nueva')
+    expect(primera.motivo_rechazo).toBeNull()
+  })
+
+  it('Tanda 3 · C2 · BTC corto → sin_corto; 4h vence a las 21:40 de Chile', () => {
     const btc = {
       ...ORO, id: 'btcusdt', clase: 'cripto', permiteCorto: false, valorPorPaso: 0.00001,
       clusters: { largo: ['risk_on', 'anti_usd'], corto: [] },
@@ -151,7 +179,30 @@ describe('RF-23 · detectarSenal', () => {
     expect(r.estado).toBe('rechazada')
     expect(r.lado).toBe('corto')
     expect(r.motivo_rechazo).toBe('sin_corto')
-    expect(instante(r.vence_en)).toBe('2026-03-04T00:00:00.000Z')
+    expect(instante(r.vence_en)).toBe('2026-03-04T00:40:00.000Z')
+  })
+
+  // Del aprobador (bloque 2, vuelta 2): el backtest decide el viernes con el cierre de la vela de llenado, la
+  // siguiente a la del aviso (`motor/simular.ts`), no con la vigencia (Spec §1.5 regla 2 · RNF-01).
+  it('Tanda 3 · C14 · en 4h el viernes mira la vela siguiente, no la vigencia', () => {
+    const en = (t: string) => {
+      const r = detectar(estado({ timeframe: '4h' }, { t }))
+      return {
+        estado: r.estado,
+        motivo_rechazo: r.motivo_rechazo,
+        viernes: validacion(r, 'viernes').resultado,
+        vence_en: instante(r.vence_en),
+      }
+    }
+    expect({
+      // vela siguiente: viernes 20:00 UTC (la vigencia cae el sábado UTC)
+      avisoViernes: en('2026-03-06T16:00:00Z'),
+      // vela siguiente: jueves 20:00 UTC (la vigencia cae el viernes UTC)
+      avisoJueves: en('2026-03-05T16:00:00Z'),
+    }).toEqual({
+      avisoViernes: { estado: 'rechazada', motivo_rechazo: 'viernes', viernes: 'falla', vence_en: '2026-03-07T00:40:00.000Z' },
+      avisoJueves: { estado: 'nueva', motivo_rechazo: null, viernes: 'ok', vence_en: '2026-03-06T00:40:00.000Z' },
+    })
   })
 
   it('C8 · tamaño no ejecutable RN-38', () => {

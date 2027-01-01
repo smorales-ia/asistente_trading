@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T00:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/guardian.ts", "seccion": "evaluarGuardian", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/gestion.ts", "seccion": "gestionarPosicion", "util": "si" },
+      { "ruta": "scripts/n8n/plantillas.ts", "seccion": "plantillaCerrar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un aviso que compara un precio calculado sin margen contra el precio que la persona registra redondeado puede repetirse cada día",
+      "causa_raiz": "La spec pide el precio exacto y no dice con qué precisión se da por cumplido el aviso",
+      "solucion": "Preguntar al dueño el margen y dejarlo en los pendientes del PR",
+      "prevencion": "Toda spec de un aviso que se apaga con un dato escrito a mano dice con qué precisión se compara",
+      "firma": "spec/aviso-sin-margen-de-comparacion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/motor/guardian.ts", "linea": 151, "extracto": "if (s * (be - e.stopActual) > 0) return con('be', 'mover_stop_be', be)" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en guardian-ajustes.test.ts con un BE de más de 5 decimales y el stop registrado con 2, según el margen que decida el dueño",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

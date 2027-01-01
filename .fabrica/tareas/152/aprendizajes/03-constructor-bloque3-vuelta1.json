@@ -1,0 +1,81 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:45:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-24, RF-29, RF-31, RF-37", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "seccion": "Lo que el constructor necesita saber", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/gestion.ts", "util": "si" },
+      { "ruta": "supabase/migrations/0016_radar_guardian.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0017_radar_notificaciones.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0019_radar_redactar.sql", "seccion": "guardar_explicacion", "util": "si" },
+      { "ruta": "scripts/fabrica/base-vigente.mjs", "seccion": "revisar", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Spec §1.5 reglas 2 y 8 (lo que se avisa es lo que se backtesteó): el BE exacto y el trailing del guardián reutilizan precioBreakEven, costoPorLadoPrecio, financiacionUsd y ATR_TRAILING de radar-core, con el mismo swap por paso que simular.ts; el test C5 compara contra gestionarPosicion.",
+      "firma": "radar/guardian-reutiliza-gestion",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run packages/radar-core/src/motor/guardian", "extracto": "Test Files 2 passed · Tests 14 passed" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-51 antes de cambiar un estado de senales en una RPC: se buscó quién depende de que la señal siga «nueva» (guardar_explicacion de 0019, decidir_senal y vencer_senales de 0013, los pgTAP); todos ya aceptan «notificada», así que el paso en marcar_notificacion no rompe redactar.",
+      "firma": "datos/buscar-dependientes-de-un-estado",
+      "evidencia": [
+        { "comando": "grep -n notificada supabase/migrations/*.sql", "extracto": "0013: estado in ('nueva', 'notificada') · 0019 solo rechaza 'rechazada'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "base-vigente.mjs revisar mira solo lo commiteado (<base>...HEAD): corrido antes del commit del director da «SIN PLANTILLAS» aunque el árbol cambie n8n/workflows/prd/**. El constructor que no commitea debe decirlo y dejar el chequeo para después del commit.",
+      "firma": "fabrica/base-vigente-solo-head",
+      "evidencia": [
+        { "comando": "grep -n HEAD scripts/fabrica/base-vigente.mjs", "extracto": "git diff --name-status --no-renames ${base}...HEAD" },
+        { "comando": "node scripts/fabrica/base-vigente.mjs revisar --spec .fabrica/tareas/152/01-spec.md", "extracto": "SIN PLANTILLAS · la rama no toca copias de valores de producción" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Postgres: cambiar las columnas de un returns table exige drop function + create (create or replace falla) y volver a dar los permisos; se revisó antes que ninguna otra función ni vista dependiera de posiciones_guardian().",
+      "firma": "supabase/returns-table-drop-create",
+      "evidencia": [
+        { "comando": "grep -rn posiciones_guardian supabase/migrations/", "extracto": "solo 0016 la define y nadie la llama desde SQL" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "plataforma:supabase"
+    }
+  ]
+}

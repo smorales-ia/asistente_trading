@@ -1,0 +1,36 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "3/7 · guardián, notificaciones y n8n (RF-24, RF-29, RF-31, RF-37)",
+  "vuelta": 2,
+  "sha": "80127a5207487807a5e19cdbd4548e46b0eaaff4",
+  "sha_gate": "7736df5b7600cc430616cd9e76565b80d385c800",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "supabase/functions/semana/index.ts",
+      "linea": 37,
+      "detalle": "Sin cambio desde la vuelta 1 (el archivo no está en el diff 8185f7d..HEAD). La lectura de `posiciones` va sin paginar y PostgREST corta en `max_rows = 1000` (supabase/config.toml:23): con más de 1.000 posiciones los cierres más antiguos quedan fuera sin aviso y el escalón de riesgo se calcula sobre un conjunto parcial (RO-04). Mitiga: mismo patrón que `detectar/index.ts:24-29`, orden `abierta_en.desc` y `parametros_semana` es una foto informativa. Ya está en `deuda` de 06-aprobacion.json.",
+      "sugerencia": "Mantener en los pendientes del PR: paginar con `Range` o filtrar `cerrada_en`/`estado` en `semana` y en `detectar` a la vez cuando `posiciones` se acerque al tope."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "n8n/workflows/pruebas/RD-despertador.json",
+      "linea": 29,
+      "detalle": "Sin cambio desde la vuelta 1. Trae el ref y el host del proyecto Supabase de dev fijos en el JSON (skill `plataforma-datos`: la URL sale de una variable). No es de este bloque: no está en el diff 671bef5..HEAD y ya viene así en `origin/dev`; §4.6 RF-37 P1 deja `RD-despertador` para una tarea aparte. Es el ref de dev, no secreto (docs/brain/ambientes.md). Ya está en `deuda` de 06-aprobacion.json.",
+      "sugerencia": "Descartar para este bloque con la razón «ya existía en la rama de integración y fuera del alcance»; en la tarea que mueva `RD-despertador`, leer `$env.SUPABASE_URL` como los otros cinco workflows."
+    }
+  ],
+  "verificado": [
+    "Diff de la vuelta 2 (git diff 8185f7d HEAD, sin .fabrica): 6 archivos — guardian.ts, guardian-ajustes.test.ts, plantillas.ts, plantillas.test.ts y RD-notificar.json de pruebas/ y prd/. Del `sha` del gate (7736df5) a HEAD (80127a5) solo cambian archivos de .fabrica/tareas/152/ (git diff --name-only).",
+    "Secretos: barrido de las líneas agregadas en packages/ y scripts/ con patrones de claves Supabase (`sb_secret_`, `sb_publishable_`), JWT, `Bearer`, `x-api-key`, Anthropic, Resend, AWS, webhooks, refs de proyecto (`vhqszrayahmkgaeofhvr`, `dhlwmeqvybuzncdsmpxd`), hosts `supabase.co`/`railway.app`, `process.env`, `Deno.env`, `node:`, `Date.now`, `Math.random` y `http(s)://`: sin resultados. En los dos JSON de n8n la única línea cambiada es `jsCode` del nodo «Armar envío»; no hay líneas agregadas fuera de `jsCode`. Ningún `.env*`, nada en `.claude/`, `.github/` ni hooks en el diff del bloque (671bef5..HEAD).",
+    "n8n · RD-notificar.json: extraje `parameters.jsCode` de cada nodo Code en 8185f7d y en HEAD (pruebas/) y los comparé con `diff`: solo cambian `precio` (redondeo a 5 decimales) y el tramo de `plantillaCerrar` (variable `trailing`, `accionTexto`, `reglaTexto`, título «MOVER STOP»). `verificarFirma` con `timingSafeEqual`, `respuestaFirma` (401), `firmarId`, `PUSHOVER_URL`, `resultadoEnvio` (sin cuerpo del servicio, RNF-06) y el bloque `<rd-puro>` quedan idénticos. El `jsCode` de prd/RD-notificar.json es idéntico al de pruebas/ (diff vacío): sin host de n8n-prd ni credencial con valor. Las variables siguen por `$env.*` (RADAR_EMAIL_DE, RADAR_EMAIL_PARA, SUPABASE_URL, N8N_HMAC_SECRET), sin valor.",
+    "radar-core · guardian.ts (leído entero): imports solo relativos con `.ts` (costos, financiacion, gestion, tipos); sin `node:`, `npm:`, `jsr:`, `process.env`, `Deno.`, `Date.now` ni azar. El cambio guarda el `ts` de la primera vela que toca +1R/+1,5R y calcula el swap del BE con `financiacionUsd` hasta esa vela; es cálculo puro y determinista, sin entrada externa nueva. Spec §1.5 reglas 2 y 8 intactas (mismo BE que `gestionarPosicion`, el stop solo a favor: `s * (be - stopActual) > 0`).",
+    "plantillas.ts (leído entero): la salida HTML sigue pasando por `escapar` en `mensaje()` (& < > \" '); `stop_propuesto` se valida con `esNumero` antes de `precio()`; `trailing` y `moverBe` son comparaciones con literales cerrados; `accion` y `regla` llegan de la RPC `tomar_notificacion()` (lista cerrada en 0025, `registrar_evaluacion_guardian`). El aviso de trailing ya no muestra la palabra interna `mover_stop_trail` ni dice «CERRAR» (test RF-24 · P4 lo afirma en asunto, texto y html). Sin red, sin reloj, sin secretos.",
+    "Tests (leídos enteros): guardian-ajustes.test.ts y plantillas.test.ts usan solo datos inventados (entrada 100 / stop 95, oro ficticio 4.100,25, «Nasdaq», uuid `33333333-…`, ids `n-1`…`n-3`); sin red, sin cliente real de Supabase, sin fixtures de la carpeta de adjuntos. No hay nombres, RUT, correos, teléfonos ni códigos de un caso real.",
+    "Datos de producción: ningún archivo de la vuelta 2 toca supabase/, scripts de CLI ni workflows de GitHub; sigue vigente lo verificado en la vuelta 1 (pgTAP en begin/rollback contra la base local, `supabase-test.yml` sin `--linked` ni `db push`). Nada apunta a prd ni al viejo `iapro-qa`.",
+    "Cliente: la vuelta 2 no toca apps/dashboard; en el bloque el único archivo de la pantalla es un test (`tarjeta-senal.test.tsx`). Sin `NEXT_PUBLIC_*`, sin `\"use client\"`, sin service role en pantalla.",
+    "Adjuntos (FA-147): el pedido no trae (sin `<T>/adjuntos/` ni `00-adjuntos.md`; issue.md sin «adjunto»). Nada que revisar.",
+    "Choque spec/skill resuelto por el aprobador (01-spec-RF-29.md «NO» excluía el texto propio del trailing; gana la skill reglas-proyecto §Mensajes por la palabra interna): desde seguridad no abre superficie nueva, es solo texto de plantilla con datos ya validados; el texto final queda para Sergio en los pendientes del PR (03-construccion.md «Notas para el PR»)."
+  ]
+}

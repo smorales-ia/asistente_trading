@@ -1,19 +1,28 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { atr, ema, rsi } from 'radar-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ejecutarParidad } from './pine.ts'
 
-// RF-30 · C6 a C12 (`pnpm radar paridad --pine <csv>`). Contrato de la spec:
+// RF-30 · C1 a C9 de la Tanda 3 (`pnpm radar paridad --pine <csv>`). Contrato de la spec:
 //   ejecutarParidad({ argv, raizRadarCore }) → Resultado { codigo, stdout, stderr }
-// Todos los datos son inventados (§5) y se escriben en una carpeta temporal.
+// Los indicadores y hi/lo del CSV se comparan con radar-core sobre las velas del CSV; la señal, con los fixtures;
+// la diferencia de precios con el backtest se informa y no decide. Todos los datos son inventados (§5) y se escriben
+// en una carpeta temporal.
 const DIA = 86_400_000
 const T0 = Date.parse('2016-01-04T22:00:00.000Z')
 const N = 2300
+const VENTANA = 252
 const NOMBRE = 'e5_xauusd_1d_pine.csv'
-const COLUMNAS_CSV = ['time', 't', 'ema20', 'ema50', 'ema200', 'rsi14', 'atr14', 'senal', 'hi', 'lo'] as const
+const COLUMNAS_CSV = [
+  'time', 't', 'high', 'low', 'close', 'ema20', 'ema50', 'ema200', 'rsi14', 'atr14', 'senal', 'hi', 'lo',
+] as const
 type Columna = (typeof COLUMNAS_CSV)[number]
 type Fila = Record<Columna, number | string>
+const INDICADORES = ['ema20', 'ema50', 'ema200', 'rsi14', 'atr14'] as const
+/** Fecha de la vela `i` = 2.150. */
+const FECHA_2150 = '2021-11-23T22:00:00.000Z'
 
 const ts = (i: number): string => new Date(T0 + i * DIA).toISOString()
 /** Vela (índice `i`) de la operación `trade_id`. */
@@ -21,6 +30,7 @@ const vela = (tradeId: number): number => 2279 + tradeId
 const lado = (tradeId: number): 'largo' | 'corto' => (tradeId % 2 === 1 ? 'largo' : 'corto')
 const IDS = Array.from({ length: 20 }, (_, k) => k + 1)
 
+/** La serie del backtest: sus indicadores son valores que radar-core no da con esas velas. */
 function serie(): Record<string, number | string>[] {
   return Array.from({ length: N }, (_, i) => ({
     ts_utc: ts(i), open: 95 + i, high: 100 + i, low: 90 + i, close: 95 + i, volume: 0,
@@ -39,16 +49,33 @@ function operaciones(): Record<string, number | string>[] {
   }))
 }
 
-function filasBase(): Fila[] {
+/** CSV del Pine sobre las velas de la serie por `factor`: indicadores de radar-core y tramo de E5 de esas velas. */
+function filasBase(factor = 1): Fila[] {
+  const high = Array.from({ length: N }, (_, i) => (100 + i) * factor)
+  const low = Array.from({ length: N }, (_, i) => (90 + i) * factor)
+  const close = Array.from({ length: N }, (_, i) => (95 + i) * factor)
+  const columnas = {
+    ema20: ema(close, 20),
+    ema50: ema(close, 50),
+    ema200: ema(close, 200),
+    rsi14: rsi(close, 14),
+    atr14: atr(high, low, close, 14),
+  }
   const porVela = new Map(IDS.map((id) => [vela(id), lado(id)]))
   return Array.from({ length: N }, (_, i) => {
     const s = porVela.get(i)
+    const h = high[i] as number
+    const l = low[i] as number
     return {
-      time: T0 + i * DIA, t: T0 + (i + 1) * DIA,
-      ema20: 1000 + i, ema50: 2000 + i, ema200: 3000 + i, rsi14: 50, atr14: 5,
+      time: T0 + i * DIA, t: T0 + (i + 1) * DIA, high: h, low: l, close: close[i] as number,
+      ema20: columnas.ema20[i] as number,
+      ema50: columnas.ema50[i] as number,
+      ema200: columnas.ema200[i] as number,
+      rsi14: columnas.rsi14[i] as number,
+      atr14: columnas.atr14[i] as number,
       senal: s === 'largo' ? 1 : s === 'corto' ? -1 : 0,
-      hi: s === 'corto' ? i - 162 : 100 + i,
-      lo: s === 'largo' ? 99 + i : 90 + i,
+      hi: s === 'corto' ? Math.min(...low.slice(i - VENTANA, i)) : h,
+      lo: s === 'largo' ? Math.max(...high.slice(i - VENTANA, i)) : l,
     }
   })
 }
@@ -81,9 +108,8 @@ afterEach(() => {
 const correr = async (argv: string[] = ['--pine', rutaBase()], raizRadarCore: string = raiz) =>
   await ejecutarParidad({ argv, raizRadarCore })
 
-/** Reescribe el CSV base con un cambio sobre sus filas y corre la paridad. */
-async function correrCon(cambio: (filas: Fila[]) => Fila[] | void) {
-  const filas = filasBase()
+/** Reescribe el CSV (el base, o `filas`) con un cambio y corre la paridad. */
+async function correrCon(cambio: (filas: Fila[]) => Fila[] | void, filas: Fila[] = filasBase()) {
   writeFileSync(rutaBase(), csv(cambio(filas) ?? filas))
   return correr()
 }
@@ -93,39 +119,113 @@ const escalar = (i: number, col: Columna, factor: number) => (filas: Fila[]): vo
   fila(filas, i)[col] = Number(fila(filas, i)[col]) * factor
 }
 const ultimaLinea = (texto: string): string => texto.trimEnd().split('\n').at(-1) ?? ''
+const lineaPrecios = (texto: string): string =>
+  texto.split('\n').find((l) => l.startsWith('precios contra el backtest:')) ?? ''
 
-describe('RF-30 · paridad del Pine de E5 con los fixtures', () => {
-  it('C6 · el CSV del Pine calza con los fixtures → PASA', async () => {
+describe('RF-30 · paridad del Pine de E5 en dos partes', () => {
+  it('C1 · indicadores contra radar-core sobre las velas del CSV → PASA', async () => {
     const r = await correr()
     expect(r.codigo, r.stdout + r.stderr).toBe(0)
     expect(r.stdout).toContain('300 velas comparadas')
+    expect(r.stdout).toContain('radar-core sobre las velas del CSV')
     expect(r.stdout).toContain('20/20')
     expect(r.stdout).toContain('20 operaciones con hi/lo')
     expect(ultimaLinea(r.stdout)).toBe('paridad E5 xauusd 1d: PASA')
     expect(red).not.toHaveBeenCalled()
   })
 
-  it('C7 · indicador fuera de 1e-6 tras el warmup → FALLA', async () => {
-    const fuera = await correrCon(escalar(2150, 'ema50', 1.000002))
-    expect(fuera.codigo).toBe(1)
-    expect(fuera.stdout + fuera.stderr).toContain('ema50')
-    expect(fuera.stdout + fuera.stderr).toContain('2021-11-23T22:00:00.000Z')
-    expect(ultimaLinea(fuera.stdout)).toBe('paridad E5 xauusd 1d: FALLA')
+  it('C2 · indicador fuera de 1e-6 tras el warmup → FALLA', async () => {
+    /** La línea del detalle que nombra la vela y el indicador. */
+    const nombra = (texto: string, col: string): boolean =>
+      texto.split('\n').some((l) => l.includes(FECHA_2150) && new RegExp(`\\b${col}\\b`).test(l))
 
-    expect((await correrCon(escalar(2150, 'ema50', 1.0000005))).codigo).toBe(0)
-    expect((await correrCon((filas) => { fila(filas, 10)['ema200'] = 0 })).codigo).toBe(0)
-
-    // Los cinco indicadores se miran, y el corte es la fila 2.001 (índice 2.000).
-    for (const col of ['ema20', 'ema50', 'ema200', 'rsi14', 'atr14'] as const) {
+    // Los cinco indicadores se miran.
+    for (const col of INDICADORES) {
       const r = await correrCon(escalar(2150, col, 1.000002))
       expect(r.codigo, col).toBe(1)
-      expect(r.stdout + r.stderr).toContain(col)
+      expect(nombra(r.stdout + r.stderr, col), `${col} en ${FECHA_2150}`).toBe(true)
+      expect(ultimaLinea(r.stdout)).toBe('paridad E5 xauusd 1d: FALLA')
     }
+
+    const dentro = await correrCon(escalar(2150, 'ema50', 1.0000005))
+    expect(dentro.codigo, dentro.stdout + dentro.stderr).toBe(0)
+    const enWarmup = await correrCon((filas) => { fila(filas, 10)['ema200'] = 0 })
+    expect(enWarmup.codigo, enWarmup.stdout + enWarmup.stderr).toBe(0)
+
+    // El corte es la fila 2.001 (índice 2.000).
     expect((await correrCon(escalar(2000, 'ema20', 1.000002))).codigo).toBe(1)
-    expect((await correrCon(escalar(1999, 'ema20', 1.000002))).codigo).toBe(0)
+    const antes = await correrCon(escalar(1999, 'ema20', 1.000002))
+    expect(antes.codigo, antes.stdout + antes.stderr).toBe(0)
+
+    const corto = await correrCon((filas) => filas.slice(0, 2000))
+    expect(corto.codigo).toBe(1)
+    expect(corto.stdout).toMatch(/(?<!\d)0 velas comparadas/)
   })
 
-  it('C8 · señal exacta ≥ 90 % de las operaciones (RNF-01)', async () => {
+  it('C3 · los indicadores del backtest ya no son la vara', async () => {
+    const delBacktest = serie()
+    const r = await correrCon((filas) => {
+      filas.forEach((f, i) => {
+        for (const col of INDICADORES) f[col] = (delBacktest[i] as Record<string, number>)[col] as number
+      })
+    })
+    expect(r.codigo, r.stdout + r.stderr).toBe(1)
+    expect(ultimaLinea(r.stdout)).toBe('paridad E5 xauusd 1d: FALLA')
+  })
+
+  it('C4 · la diferencia de precios con el backtest se informa y no decide', async () => {
+    const iguales = lineaPrecios((await correr()).stdout)
+    expect(iguales).toContain('2300 velas con la misma fecha')
+    expect(iguales).toContain('diferencia relativa máxima en high, low y close 0.0e+0')
+    expect(iguales).toContain('(se informa, no decide)')
+
+    const escalado = await correrCon(() => {}, filasBase(1.01))
+    expect(lineaPrecios(escalado.stdout)).toContain('1.0e-2')
+    expect(escalado.codigo, escalado.stdout + escalado.stderr).toBe(0)
+    expect(ultimaLinea(escalado.stdout)).toBe('paridad E5 xauusd 1d: PASA')
+
+    const sinCalce = await correrCon((filas) => {
+      for (const f of filas) f['time'] = Number(f['time']) + 3_600_000
+    })
+    expect(lineaPrecios(sinCalce.stdout)).toContain('ninguna vela del CSV calza por fecha con la serie del backtest')
+    expect(sinCalce.codigo, sinCalce.stdout + sinCalce.stderr).toBe(0)
+    expect(ultimaLinea(sinCalce.stdout)).toBe('paridad E5 xauusd 1d: PASA')
+  })
+
+  it('C5 · hi/lo contra el tramo de E5 sobre las velas del CSV', async () => {
+    const subirLo = (filas: Fila[]): void => {
+      fila(filas, vela(1))['lo'] = Number(fila(filas, vela(1))['lo']) + 0.01
+    }
+    const largo = await correrCon(subirLo)
+    expect(largo.codigo).toBe(1)
+    expect(largo.stdout + largo.stderr).toMatch(/trade_id 1(?!\d)[^\n]*\blo\b/)
+
+    const corto = await correrCon((filas) => {
+      fila(filas, vela(2))['hi'] = Number(fila(filas, vela(2))['hi']) + 0.01
+    })
+    expect(corto.codigo).toBe(1)
+    expect(corto.stdout + corto.stderr).toMatch(/trade_id 2(?!\d)[^\n]*\bhi\b/)
+
+    const sinComparar = await correrCon((filas) => {
+      subirLo(filas)
+      fila(filas, vela(1))['senal'] = 0
+    })
+    expect(sinComparar.codigo, sinComparar.stdout + sinComparar.stderr).toBe(0)
+    expect(sinComparar.stdout).toContain('19 operaciones con hi/lo')
+
+    // Velas escaladas con el hi/lo de la serie del backtest: el tramo esperado sale de las velas del CSV (S1).
+    const deLaSerie = filasBase()
+    const sinEscalar = await correrCon((filas) => {
+      filas.forEach((f, i) => {
+        f['hi'] = fila(deLaSerie, i)['hi']
+        f['lo'] = fila(deLaSerie, i)['lo']
+      })
+    }, filasBase(1.01))
+    expect(sinEscalar.codigo, sinEscalar.stdout + sinEscalar.stderr).toBe(1)
+    expect(sinEscalar.stdout + sinEscalar.stderr).toMatch(/trade_id \d+[^\n]*\b(hi|lo)\b/)
+  })
+
+  it('C6 · señal exacta ≥ 90 % de las operaciones (RNF-01)', async () => {
     const sinSenal = (ids: number[]) => (filas: Fila[]): void => {
       for (const id of ids) fila(filas, vela(id))['senal'] = 0
     }
@@ -151,31 +251,7 @@ describe('RF-30 · paridad del Pine de E5 con los fixtures', () => {
     expect(alReves.stdout).toContain('17/20')
   })
 
-  it('C9 · hi/lo del Pine contra el tramo de E5 de la serie', async () => {
-    const subirLo = (filas: Fila[]): void => {
-      fila(filas, vela(1))['lo'] = Number(fila(filas, vela(1))['lo']) + 0.01
-    }
-    const largo = await correrCon(subirLo)
-    expect(largo.codigo).toBe(1)
-    expect(largo.stdout + largo.stderr).toMatch(/trade_id 1(?!\d)/)
-    expect(largo.stdout + largo.stderr).toMatch(/\blo\b/)
-
-    const corto = await correrCon((filas) => {
-      fila(filas, vela(2))['hi'] = Number(fila(filas, vela(2))['hi']) + 0.01
-    })
-    expect(corto.codigo).toBe(1)
-    expect(corto.stdout + corto.stderr).toMatch(/trade_id 2(?!\d)/)
-    expect(corto.stdout + corto.stderr).toMatch(/\bhi\b/)
-
-    const sinComparar = await correrCon((filas) => {
-      subirLo(filas)
-      fila(filas, vela(1))['senal'] = 0
-    })
-    expect(sinComparar.codigo, sinComparar.stdout + sinComparar.stderr).toBe(0)
-    expect(sinComparar.stdout).toContain('19 operaciones con hi/lo')
-  })
-
-  it('C10 · orden mal dada o sin fixtures', async () => {
+  it('C7 · orden mal dada, columnas que faltan o sin fixtures', async () => {
     const otroNombre = join(raiz, 'pine.csv')
     const otraEstrategia = join(raiz, 'e1_xauusd_1d_pine.csv')
     writeFileSync(otroNombre, csv(filasBase()))
@@ -197,15 +273,18 @@ describe('RF-30 · paridad del Pine de E5 con los fixtures', () => {
       expect(r.stderr).not.toContain('    at ')
     }
 
-    writeFileSync(rutaBase(), csv(filasBase(), COLUMNAS_CSV.filter((c) => c !== 'senal')))
-    const sinColumna = await correr()
-    expect(sinColumna.codigo).toBe(2)
-    expect(sinColumna.stderr).toContain('senal')
-    expect(sinColumna.stderr).not.toContain('    at ')
+    for (const falta of ['senal', 'close', 'high', 'low'] as const) {
+      writeFileSync(rutaBase(), csv(filasBase(), COLUMNAS_CSV.filter((c) => c !== falta)))
+      const r = await correr()
+      expect(r.codigo, `sin la columna ${falta}`).toBe(2)
+      expect(r.stderr).toContain(falta)
+      expect(r.stderr).not.toContain('    at ')
+    }
   })
 
-  it('C11 · time en milisegundos, segundos o ISO', async () => {
+  it('C8 · time en milisegundos, segundos o ISO', async () => {
     const enMs = await correr()
+    expect(enMs.codigo, enMs.stdout + enMs.stderr).toBe(0)
     const enSegundos = await correrCon((filas) => {
       for (const f of filas) f['time'] = Number(f['time']) / 1000
     })
@@ -218,7 +297,7 @@ describe('RF-30 · paridad del Pine de E5 con los fixtures', () => {
     }
   })
 
-  it('C12 · determinista y solo lectura', async () => {
+  it('C9 · determinista y solo lectura', async () => {
     const foto = (): [string, string][] =>
       (readdirSync(raiz, { recursive: true }) as string[])
         .filter((n) => statSync(join(raiz, n)).isFile())
@@ -228,7 +307,7 @@ describe('RF-30 · paridad del Pine de E5 con los fixtures', () => {
     const uno = await correr()
     const dos = await correr()
     expect(dos).toStrictEqual(uno)
-    expect(uno.codigo).toBe(0)
+    expect(uno.codigo, uno.stdout + uno.stderr).toBe(0)
     expect(foto()).toStrictEqual(antes)
     expect(red).not.toHaveBeenCalled()
   })

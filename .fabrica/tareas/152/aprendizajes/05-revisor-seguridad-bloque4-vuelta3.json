@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 152,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T01:50:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-28 §3 SÍ (prompt informe_mensual) · C14 · C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Archivos (vuelta 3) · Pendientes · Notas para el director", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendiente [rev-ux] de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-seguridad.json", "seccion": "verificado de la vuelta 2 (base para no repetir lo que no cambió)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Reglas", "util": "si" },
+      { "ruta": "packages/radar-core/src/hash/canonical.ts", "seccion": "canonicalHash", "util": "si" },
+      { "ruta": "supabase/migrations/0019_radar_redactar.sql", "seccion": "prompt explicacion v1 · hash", "util": "si" },
+      { "ruta": "supabase/functions/redactar/redactar.test.ts", "seccion": "línea 348: test que ata el hash del prompt al texto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Cuando una vuelta cambia el texto de un prompt versionado y su hash a mano, el revisor recalcula el hash con canonicalHash desde la migración (script de solo lectura) en vez de aceptar el valor del informe (FA-111)",
+      "firma": "secretos/hash-prompt-recalculado",
+      "alcance": "plataforma:supabase",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "comando": "node --experimental-strip-types <scratchpad>/hash-prompt.mts (lee 0027, extrae $sistema$ y $esquema$, canonicalHash({nombre,version,system,schema_json,modelo,effort}))", "extracto": "escrito   14ebbf9ce088b590407decf22c74a7a975bf561c7940cdd07b3430a9d2238d42 · calculado 14ebbf9ce088b590407decf22c74a7a975bf561c7940cdd07b3430a9d2238d42 · IGUAL · system chars 2070" },
+        { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "linea": 383, "extracto": "'14ebbf9ce088b590407decf22c74a7a975bf561c7940cdd07b3430a9d2238d42'," }
+      ],
+      "reglas_relacionadas": ["RF-28", "RN-40"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el mismo script, con la ruta de la migración y el nombre del prompt como argumentos",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El pgTAP de un prompt nuevo solo mira el formato del hash (^[0-9a-f]{64}$); el prompt explicacion sí tiene un vitest que lo ata al texto (redactar.test.ts:348) y informe_mensual no: deuda de integridad de la tabla prompts",
+      "sintoma": "La vuelta 3 cambió el `system` del prompt informe_mensual y recalculó el hash a mano; ningún test habría fallado si el hash hubiera quedado viejo.",
+      "causa_raiz": "C17 de la spec pidió solo que `hash` cumpla el patrón; el precedente de 0019 (test que compara canonicalHash del texto con el SQL) no se trajo a RF-28.",
+      "solucion": "Un vitest co-ubicado que lea la migración, extraiga system y schema_json y compare canonicalHash con el hash escrito, como redactar.test.ts:348. Fuera del alcance del bloque: a pendientes del PR.",
+      "prevencion": "En la skill plataforma-datos, junto a «prompts son solo-agregar»: cada versión nueva de un prompt trae un test que ata `hash` a sus seis campos con canonicalHash.",
+      "firma": "tests/hash-prompt-sin-test",
+      "alcance": "proyecto",
+      "candidata_fabrica": false,
+      "evidencia": [
+        { "ruta": "supabase/tests/0027_radar_metricas_mensuales.test.sql", "linea": 360, "extracto": "and p.hash ~ '^[0-9a-f]{64}$'" },
+        { "ruta": "supabase/functions/redactar/redactar.test.ts", "linea": 348, "extracto": "expect(sql).toContain(`'${await canonicalHash(PROMPT_EXPLICACION_V1)}'`)" },
+        { "comando": "grep -rnE \"canonicalHash\" scripts/n8n packages/radar-core/src/estadistica supabase/tests/0027* | grep -v canonical.ts", "extracto": "(sin coincidencias para informe_mensual)" }
+      ],
+      "reglas_relacionadas": ["RF-28", "RN-40"],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-datos/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "vitest que para cada `insert into public.prompts` de supabase/migrations/*.sql recalcule canonicalHash de {nombre, version, system, schema_json, modelo, effort} y lo compare con el `hash` del mismo insert",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta que cambia una sola línea, el revisor acota el diff de la vuelta (sha anterior → HEAD) y confirma con git que el resto del bloque no se movió, en vez de releer los 12 archivos",
+      "firma": "metodo/vuelta-acotada-por-diff",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff --stat 7ab8819 HEAD -- . ':(exclude).fabrica'", "extracto": "supabase/migrations/0027_radar_metricas_mensuales.sql | 4 ++-- · 1 file changed, 2 insertions(+), 2 deletions(-)" },
+        { "comando": "git diff --name-only e74bd40 HEAD", "extracto": "solo .fabrica/tareas/152/{04-gate.json, aprendizajes/04-probador-gate-bloque4-vuelta3.json, estado.json, tanda.md}" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el mismo par de comandos al inicio de cada vuelta > 1",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

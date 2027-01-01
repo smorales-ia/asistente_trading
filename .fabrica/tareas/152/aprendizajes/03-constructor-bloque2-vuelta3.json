@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:05:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "seccion": "Vuelta 3", "util": "si" },
+      { "ruta": "packages/radar-core/src/radar/detectar.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "seccion": "bloqueaViernes", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "líneas 275-295", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Spec §1.5 regla 2 (paridad backtest/radar): antes de cambiar la regla del viernes se leyó cómo la aplica simular (vela i+1) para que el radar mire el mismo instante; un valor que una vuelta anterior cambió de significado (vence_en en 4h) no debe seguir alimentando otra regla.",
+      "firma": "radar/paridad-instante-de-llenado",
+      "evidencia": [
+        { "comando": "grep -rn bloqueaViernes packages --include=*.ts", "extracto": "simular.ts:287 bloqueaViernes(ins.clase, llenado.tiempoCierreUtc) · detectar.ts usaba vence" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Stack-app: tocar radar-core exige pnpm deno:check además de vitest y typecheck; corrió con código 0.",
+      "firma": "stack/deno-check-si-radar-core",
+      "evidencia": [
+        { "comando": "pnpm deno:check", "extracto": "Check supabase/functions/redactar/index.ts · código 0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

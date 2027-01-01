@@ -42,6 +42,8 @@ $$;
 
 -- ═══════════════════════════════ C10 · del aviso al journal por las RPC reales ═══════════════════════════════
 -- (1) El dueño publica la primera versión de parámetros (con los clústeres que exige limite_posiciones()).
+-- Sin la versión 1 que carga 0023 (tanda #152, RF-20): con ella, la de este mes chocaría con una_vez_al_mes.
+delete from public.parametros;
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub":"00000000-0000-4000-8000-000000003201","role":"authenticated"}';
 set local "request.jwt.claim.sub" to '00000000-0000-4000-8000-000000003201';
@@ -133,12 +135,12 @@ select lives_ok(
 );
 reset role;
 select ok(
-  (select s.estado = 'nueva'
+  (select s.estado = 'notificada'
           and s.explicacion = '{"linea_1":"a","linea_2":"b","linea_3":"c","linea_4":"d","linea_5":"e","incoherencias":[]}'::jsonb
           and s.llm_rechazado = false
           and s.entrada = 2000 and s.stop = 1970 and s.objetivo = 2060 and s.pasos = 10
      from public.senales s where s.id = '00000000-0000-4000-8000-000000003231'),
-  'C10 · del aviso al journal por las RPC reales · (5) la señal sigue nueva, con la explicación, sin rechazo y sus números sin cambio'
+  'C10 · del aviso al journal por las RPC reales · (5) la señal queda notificada (tanda #152 · RF-29), con la explicación, sin rechazo y sus números sin cambio'
 );
 
 -- (6) El dueño la ejecuta: abre la posición.

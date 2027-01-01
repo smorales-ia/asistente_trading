@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T23:17:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Tanda · §Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendientes · severidad_reasignada", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "seccion": "Vuelta 3 · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Notas para el PR", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/simular.ts", "seccion": "líneas 270-300", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "En 4h el radar calcula la vela de llenado por calendario (t + 4 h) y el backtest usa la vela real siguiente; difieren si hay corte de sesión",
+      "causa_raiz": "El aviso no trae el cierre de la vela siguiente y la función es pura, sin calendario de sesiones",
+      "solucion": "Dejarlo como pendiente del PR mientras la única combinación 4h sea cripto",
+      "prevencion": "Antes de activar una combinación 4h fuera de cripto, revisar la regla del viernes contra el calendario de sesiones",
+      "firma": "tests/paridad-vela-de-llenado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/radar/detectar.ts", "linea": 259, "extracto": "const llenado = e.timeframe === '4h' ? ... t + 4 * MS_HORA : vence" },
+        { "ruta": "packages/radar-core/src/motor/simular.ts", "linea": 286, "extracto": "const llenado = a.velas[i + 1]" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/radar-core/src/radar/detectar.ts",
+      "linea": 259,
+      "detalle": "En 4h la vela de llenado se calcula como `t` + 4 h (calendario), mientras `simular` usa la vela real `i + 1` del activo (simular.ts:286-287). Con un corte de sesión o un fin de semana pueden no coincidir, y el comentario de las líneas 257-258 («como `simular`») no lo dice. Hoy no tiene efecto: la única combinación activa en 4h es BTC (cripto). El pendiente de la vuelta 2 quedó aplicado tal cual y el caso «Tanda 3 · C14» lo cubre.",
+      "sugerencia": "Sin cambio de código en este bloque: llevar al PR la nota que ya está en 03-construccion.md («Notas para el PR») para revisarlo antes de activar una combinación 4h fuera de cripto."
+    }
+  ]
+}

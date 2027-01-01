@@ -1,6 +1,8 @@
 // Métricas del mes (RF-34 · Spec §8.3 «Journal y métricas» · §6.3 `metricas_mensuales`): columnas que lee la pantalla,
-// el mes elegido por la URL y las etiquetas. Funciones puras: las métricas y la propuesta de pausa las calcula la base
-// (RF-28, RN-43); aquí no se recalcula nada. Columnas según RF-34 S6 (RF-28 aún no las fija).
+// el mes elegido por la URL y las etiquetas. Funciones puras: las métricas, el estado de la caída y la propuesta de pausa
+// los calcula la base (RF-28, RN-46); aquí no se recalcula nada. `textoCaida` y `textoPropuesta` solo eligen el texto del
+// estado que dejó la base, con las palabras del informe de RF-28 (Spec §4.6 RF-34 P1 y RF-29 P1: «caída»).
+import { numero, porcentaje, SIN_DATO } from '../formato'
 
 export const COLUMNAS_METRICAS = [
   'combinacion_id',
@@ -14,6 +16,11 @@ export const COLUMNAS_METRICAS = [
   'salidas_regla_dura_al_objetivo',
   'propuesta_pausa',
   'motivo_pausa',
+  'operaciones_cerradas_total',
+  'estado_caida',
+  'drawdown_diseno_pct',
+  'umbral_caida_pct',
+  'empates_sin_resolver',
 ] as const
 
 export interface FilaMetricas {
@@ -28,6 +35,40 @@ export interface FilaMetricas {
   salidas_regla_dura_al_objetivo: number | null
   propuesta_pausa: boolean | null
   motivo_pausa: string | null
+  operaciones_cerradas_total: number | null
+  /** `sin_datos` (0 cerradas), `insuficiente` (1 a 4) o `medida` (RN-46). */
+  estado_caida: string | null
+  drawdown_diseno_pct: number | null
+  umbral_caida_pct: number | null
+  empates_sin_resolver: number | null
+}
+
+/** La caída acumulada con su estado (RN-46): nunca una cifra con `sin_datos` ni con `insuficiente`. */
+export function textoCaida(fila: FilaMetricas): string {
+  if (fila.estado_caida === 'sin_datos') return 'sin datos'
+  if (fila.estado_caida === 'insuficiente') return 'insuficiente'
+  return porcentaje(fila.drawdown_max_pct)
+}
+
+/** La propuesta de pausa de la fila tal como la dejó la base, o por qué no hay (RN-46, textos del informe de RF-28). */
+export function textoPropuesta(fila: FilaMetricas): string {
+  if (fila.propuesta_pausa === true) return fila.motivo_pausa ? `Pausa propuesta: ${fila.motivo_pausa}` : 'Pausa propuesta'
+  const sin = 'Sin propuesta de pausa'
+  if (fila.estado_caida === 'sin_datos') return `${sin}: caída sin datos`
+  if (fila.estado_caida === 'insuficiente') {
+    const n = fila.operaciones_cerradas_total
+    if (typeof n !== 'number' || !Number.isFinite(n)) return `${sin}: caída insuficiente`
+    return `${sin}: caída insuficiente (${numero(n)} ${n === 1 ? 'operación cerrada' : 'operaciones cerradas'})`
+  }
+  if (fila.estado_caida === 'medida' && (fila.drawdown_diseno_pct === null || fila.drawdown_diseno_pct === undefined)) {
+    return `${sin}: falta la corrida de diseño de referencia`
+  }
+  return sin
+}
+
+/** Cota inferior de un conteo contrafactual (Spec §4.6 RF-28 P4): «al menos N»; sin dato, «—». */
+export function cotaInferior(n: number | null | undefined): string {
+  return typeof n === 'number' && Number.isFinite(n) ? `al menos ${numero(n)}` : SIN_DATO
 }
 
 export interface CombinacionMetricas {

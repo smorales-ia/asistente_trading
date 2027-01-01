@@ -1,0 +1,94 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3 RF-23 · §4.6 bloque 2 · §4.7 · §5.7 · §6.2–§6.4 · §7.6 · §15 D-13", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-23 · RN-34 · RN-41 · D-13", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-23.md", "seccion": "S1–S10 · P1–P10", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec-RF-21.md", "seccion": "§3 NO · C4", "util": "si" },
+      { "ruta": "supabase/functions/detectar/procesar.ts", "util": "si" },
+      { "ruta": "packages/radar-core/src/radar/detectar.ts", "util": "si" },
+      { "ruta": "supabase/functions/_integracion/flujo-senal.test.ts", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué hace detectar con «la regla anti-persecución de RN-41» que nombra §4.6 RF-23 P4 para BTC 4h?",
+        "donde_busco": ["Spec §4.6 RF-23 P4", "Spec §5.7 RN-41", "Spec §15 D-13", "packages/radar-core/src/estrategias/e5.ts"],
+        "respuesta_hallada_en": "Spec §5.7 RN-41 la pone como protocolo humano con fuente «journal»; la spec lo deja como supuesto S3, sin cambio en detectar"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§4.6 RF-23 P4 pide la señal de BTC 4h «con la regla anti-persecución de RN-41» sin decir si la pantalla muestra el precio límite (entrada + 0,3 ATR).",
+      "firma": "spec/anti-persecucion-btc-4h",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-41", "RF-23", "RF-32", "D-13"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 468, "extracto": "Una señal de BTC 4h vale hasta el fin de la próxima ventana de Sergio (21:40 de Chile), con la regla anti-persecución de RN-41 (D-13)." },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 956, "extracto": "RN-41 · anti-persecución: precio > 0,3 ATR sobre la entrada → perdida_por_reapertura · fuente: journal" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "La vigencia de 4h (próximo 21:40 de Chile, estricto) se aplica por timeframe y no por activo; la única combinación activa en 4h es BTC.",
+      "firma": "spec/vigencia-senal-4h",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "D-13", "RN-41"],
+      "evidencia": [
+        { "ruta": "packages/radar-core/src/radar/detectar.ts", "linea": 119, "extracto": "if (timeframe === '4h') return new Date(ms + 4 * MS_HORA).toISOString()" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 1477, "extracto": "la señal de 4h vale hasta el fin de la próxima ventana de Sergio (21:40 de Chile)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "detectar.test.ts › «Tanda 3 · C1» con t en enero (UTC−3) y julio (UTC−4)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "detectar leerá activos.clase y stop_tope_pct: si la función llega a iapro-dev antes que la migración de RF-20 y `backtest subir`, toda señal falla en cerrado.",
+      "firma": "spec/orden-despliegue-columnas-espejo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20", "RF-23", "RF-39"],
+      "evidencia": [
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 58, "extracto": "const CLASE_POR_ACTIVO: Readonly<Record<string, Clase>> = {" },
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 69, "extracto": "const TOPE_STOP_PCT: Readonly<Record<Clase, number | null>> = { indice: 2.5, oro: 2.5, plata: 2.5, forex: 1.2, cripto: null }" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "INT-1 de la tanda 152: la punta a punta con la fila de activos que deja la migración de RF-20",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El redactor-spec no tiene Edit ni Bash: cada ajuste reescribe el archivo entero con Write y los comandos de los criterios se prueban con Grep.",
+      "firma": "factory/redactor-sin-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "Edit(.fabrica/tareas/152/01-spec-RF-23.md)", "extracto": "Error: No such tool available: Edit." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

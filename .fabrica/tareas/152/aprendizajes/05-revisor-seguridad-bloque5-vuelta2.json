@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 152,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T02:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Con llave", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "RF-30 §3 SÍ/NO · §4 · C7 · C9 · C10 · C11 · §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "pendientes y descartes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-seguridad.json", "seccion": "informe de la vuelta 1 (qué se verificó y el hallazgo baja)", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Mapa · Variables · Reglas · Nube", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo · riesgo.reglas_proyecto (pine/**)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En la vuelta 2 de un bloque, el diff que se juzga es el de la vuelta (commit de aprobación → HEAD) y además se comprueba que el sha del gate sea el último commit de código.",
+      "firma": "metodo/diff-de-la-vuelta-y-sha-del-gate",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff fa90c66..HEAD --stat -- . ':(exclude).fabrica'", "extracto": "packages/backtest/src/paridad/pine.ts | 11 ++-  pine/e5_radar.pine | 3 +-" },
+        { "comando": "git diff ae5031e..HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(sin salida: el commit posterior al gate solo toca .fabrica/tareas/152/)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los dos comandos de arriba con esa salida; el segundo vacío.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un grep de seguridad con `exec\\(` sobre una CLI de Node da falsos positivos por `RegExp.exec`: hay que leer la línea antes de anotar un hallazgo.",
+      "sintoma": "`grep -nE \"…|exec\\(|spawn\" pine.ts` imprimió `147: const m = NOMBRE.exec(archivo)`.",
+      "causa_raiz": "`exec` es a la vez el método de RegExp y la función de child_process; el patrón no distingue el receptor.",
+      "solucion": "Se leyó la línea: `NOMBRE` es una constante RegExp (línea 40); no hay import de child_process. Sin hallazgo.",
+      "prevencion": "Buscar `child_process|execSync|spawn|execFile` o `from 'node:child_process'` en vez de `exec\\(` suelto.",
+      "firma": "secretos/grep-exec-falso-positivo",
+      "alcance": "plataforma:node",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/paridad/pine.ts", "linea": 147, "extracto": "const m = NOMBRE.exec(archivo)" },
+        { "comando": "grep -nE \"child_process|execSync|spawn|execFile\" packages/backtest/src/paridad/pine.ts", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El grep de prevención, sin salida, sobre el archivo revisado.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un hallazgo baja de la vuelta anterior (archivo sin seguimiento dejado por el gate) se vuelve a medir en la vuelta siguiente y se anota como resuelto en «verificado», no se arrastra.",
+      "firma": "git/lockfile-sin-seguimiento-tras-gate",
+      "alcance": "plataforma:supabase",
+      "evidencia": [
+        { "comando": "git status --short", "extracto": " M .fabrica/tareas/152/05-rev-ux.json\n?? .fabrica/tareas/152/aprendizajes/05-revisor-ui-bloque5-vuelta2.json\n?? .fabrica/tareas/152/aprendizajes/05-revisor-ux-bloque5-vuelta2.json" },
+        { "ruta": ".fabrica/tareas/152/03-construccion.md", "linea": 43, "extracto": "`supabase/functions/detectar/deno.lock` ya no aparece en `git status`." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`git status --porcelain -- supabase/functions` vacío antes del commit de cierre del bloque.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

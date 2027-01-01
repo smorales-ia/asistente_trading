@@ -1,0 +1,31 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "bloque": "4/7",
+  "sha_evaluado": "e74bd40",
+  "pendientes": [],
+  "descartes": [],
+  "para_el_director": [
+    "CE1 FALLA en `node scripts/fabrica/alcance.mjs verificar 152` por supabase/migrations/0027_radar_metricas_mensuales.sql y supabase/tests/0027_radar_metricas_mensuales.test.sql: 01-spec.md (líneas 123-124, 148, 195, 248) y 01-spec-RF-28.md siguen nombrando 0029. El renumerado lo autoriza S1 (01-spec.md:256) y es correcto (la última de la rama antes del bloque era 0026). No es del constructor: corregir la spec de RF-28 («· solo RF-28» o la vía del director) para que §4, C1 y C14 digan 0027 antes de la auditoría de la tanda. Sigue abierto también el CE1 del bloque 3 (0026_radar_notificaciones_ajustes.*, 01-spec-RF-29.md).",
+    "estado.json → tanda.bloques[3].archivos lista supabase/migrations/0029_radar_metricas_mensuales.sql y supabase/tests/0029_radar_metricas_mensuales.test.sql, que no existen; los reales son 0027_*. Recalcularlo al cerrar el bloque.",
+    "supabase/functions/detectar/deno.lock y .fabrica/tareas/152/.gate-logs/ quedan sin seguimiento; no van al commit del bloque."
+  ],
+  "deuda": [
+    { "origen": "rev-codigo · rev-seguridad", "hallazgo": "supabase/migrations/0027_radar_metricas_mensuales.sql:383 — el hash del prompt informe_mensual es correcto (14ebbf9c…8d42, recalculado por constructor y seguridad con canonicalHash), pero ningún test lo ata a su texto: C17 solo mira el formato (baja)", "nota": "Para «Pendientes» del PR: un vitest como supabase/functions/redactar/redactar.test.ts:348 que extraiga system y schema_json de la 0027 y compare canonicalHash con el hash escrito (tarea con probador, o INT-1)." },
+    { "origen": "rev-codigo", "hallazgo": "n8n/workflows/pruebas/RD-informe.json:290 — si refrescar_metricas() falla, RD-informe manda el informe sin métricas y cierra jobs_runs en ok sin distinguirlo de un mes vacío (baja)", "nota": "Sumar la cantidad de filas al detalle de «Jobs · fin» y regenerar prd/." },
+    { "origen": "rev-codigo · rev-ux", "hallazgo": "n8n/workflows/pruebas/RD-informe.json:53 — «Leer métricas» no pide orden; las combinaciones pueden cambiar de orden de un mes a otro (baja)", "nota": "Agregar &order=estrategia_id,activo_id,timeframe (C18 sigue) y regenerar prd/." },
+    { "origen": "rev-codigo", "hallazgo": "scripts/n8n/plantillas.ts:307 — SIN_NARRATIVA y MARCO_HONESTO repetidos en informe.mjs:12-13 (dos nodos Code, FA-55) (baja)", "nota": "Un caso que compare armarMarkdown y plantillaInforme contra las mismas líneas, en una tarea con probador." },
+    { "origen": "rev-codigo", "hallazgo": "apps/dashboard/lib/radar/metricas.ts:3 — comentario «RF-28 aún no las fija» queda viejo (baja)", "nota": "Fuera del alcance del bloque (§3 NO); lo actualiza el bloque 6 (RF-34)." },
+    { "origen": "rev-ux", "hallazgo": "scripts/n8n/plantillas.ts:324 y :339 — «Pausa propuesta» no dice que solo informa; la fila usa activo_id («xauusd») y no el nombre corto («ORO») (baja)", "nota": "Ambos son el literal de C22; van con la pregunta P1 de la spec de RF-28 a Sergio en el PR." },
+    { "origen": "rev-ux", "hallazgo": "scripts/n8n/plantillas.ts:363 — con métricas vacías el correo no dice que no había combinaciones (baja)", "nota": "Línea «Sin combinaciones que informar este mes.» en una tarea futura." },
+    { "origen": "rev-ux", "hallazgo": "supabase/migrations/0027_radar_metricas_mensuales.sql:376 y :378 — el prompt no dice qué hacer con profit_factor o acierto_pct nulos y nombra el término interno «sin_be» (baja)", "nota": "Cambiar el texto exige recalcular el hash; mejor con el vitest que lo ata (primera deuda). Va a «Pendientes» del PR." }
+  ],
+  "verificado": [
+    "Gate ok:true en e74bd40 (9 pasos verdes). `git diff --stat e74bd40 HEAD` (HEAD 2c470e7) = solo archivos de .fabrica/tareas/152/: el código evaluado es el que probó el gate.",
+    "Carril completo (alcance.mjs ver 152): los 4 revisores corrieron con captura bloque4-vuelta3; los 4 aprobados, solo bajas. Ningún alta ni media abierta.",
+    "Pendiente [rev-ux] de la vuelta 2 hecho en e74bd40: 0027:375 trae «con coma decimal: profit_factor y expectativa_r redondeadas a 2 decimales; acierto_pct, drawdown_max_pct, drawdown_diseno_pct y umbral_caida_pct a 1 decimal». grep 'redondeadas a 2 decimales' = 1, 'copiadas tal cual' = 0, 'piso de seguridad, no un monitor' = 1 (C17). Hash 0027:383 = 14ebbf9c…8d42, recalculado por el constructor y confirmado por rev-seguridad con canonicalHash (IGUAL).",
+    "Cn: C2 caida-fixture.test.ts; C18–C21 informe.test.mjs; C22–C23 plantillas.test.ts; C24 derivar-prd --check y workflows.test.mjs (verdes en el gate: scripts/n8n 55/55, radar-core 204/204). C1, C3–C17 en supabase/tests/0027_radar_metricas_mensuales.test.sql (job pgtap; NO VERIFICABLE en la nube sin Docker). C14: grep de la spec sobre 0027 imprime 0.",
+    "02-pruebas.md vuelta 2: el único test ajustado (C2, 5.769 → 5.882) lo hizo el probador-rojo; 03-construccion.md no reporta tests que crea mal.",
+    "CE2, CE3 y CE4 OK; CE1 FALLA solo por los números 0026/0027 de specs viejas autorizados por S1 (para_el_director)."
+  ]
+}

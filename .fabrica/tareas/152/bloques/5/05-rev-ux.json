@@ -1,0 +1,13 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "packages/backtest/src/paridad/pine.ts",
+      "linea": 300,
+      "detalle": "Con una sola operación sin historia, la línea hi/lo dice «1 sin historia suficiente en el CSV (no se comparan)»: el verbo queda en plural. No cambia el sentido ni el resultado.",
+      "sugerencia": "Usar «(no se compara)» cuando sinHistoria sea 1, o una forma sin verbo conjugado: « · N sin historia suficiente en el CSV (sin comparar)»."
+    }
+  ]
+}

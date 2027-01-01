@@ -53,18 +53,19 @@ export function revisar(raiz) {
   return problemas
 }
 
+// Tarea 152 · RF-37: `aviso` = canal con que avisa el check (§4.6 RF-37 P5: correo, no alarma).
 const fila = (nombre, fuente, job, cron, tz, gracia_min, variable, vault) => ({
-  nombre, fuente, job, cron, tz, gracia_min, variable, vault,
+  nombre, fuente, job, cron, tz, gracia_min, aviso: 'correo', variable, vault,
 })
 
 const ESPERADO = [
-  fila('vencer-senales', ['vencer_senales'], 'vencer_senales', '*/15 * * * *', 'UTC', 10,
+  fila('vencer-senales', ['vencer_senales'], 'vencer_senales', '*/15 * * * *', 'UTC', 30,
     'HEALTHCHECKS_PING_VENCER_SENALES', 'healthchecks_vencer_senales'),
   fila('guardian', ['lanzar_guardian_2110_utc', 'lanzar_guardian_2210_utc'], 'guardian', '10 17 * * 1-5',
     'America/New_York', 30, 'HEALTHCHECKS_PING_GUARDIAN', 'healthchecks_guardian'),
   fila('refrescar-metricas', ['refrescar_metricas'], 'refrescar_metricas', '0 6 1 * *', 'UTC', 60,
     'HEALTHCHECKS_PING_REFRESCAR_METRICAS', 'healthchecks_refrescar_metricas'),
-  fila('rd-watchdog', ['RD-watchdog'], null, '*/15 19-21 * * 1-5', 'America/Santiago', 10,
+  fila('rd-watchdog', ['RD-watchdog'], null, '*/15 20 * * 1-5', 'America/Santiago', 10,
     'HEALTHCHECKS_PING_RD_WATCHDOG', null),
   fila('rd-semana', ['RD-semana'], null, '30 19 * * 0', 'America/Santiago', 60, 'HEALTHCHECKS_PING_RD_SEMANA', null),
   fila('rd-informe', ['RD-informe'], null, '0 7 1 * *', 'America/Santiago', 1500, 'HEALTHCHECKS_PING_RD_INFORME', null),
@@ -106,4 +107,36 @@ test('C20 · ningún cron sin su check', () => {
       rmSync(raiz, { recursive: true, force: true })
     }
   }
+})
+
+test('RF-37 · C1 · 30 min de gracia en vencer_senales, aviso por correo y watchdog de 19:30 a 21:00', () => {
+  const texto = readFileSync(join(RAIZ, INVENTARIO), 'utf8')
+  const checks = JSON.parse(texto)
+  assert.equal(checks.length, 6)
+  for (const c of checks) {
+    assert.deepEqual(Object.keys(c).sort(), Object.keys(ESPERADO[0]).sort(), c.nombre)
+    assert.equal(c.aviso, 'correo', c.nombre)
+    if (c.job !== null) assert.equal(c.vault, `healthchecks_${c.job}`)
+  }
+  assert.deepEqual(checks, ESPERADO)
+  assert.doesNotMatch(texto, /http|hc-ping|pushover|emergency|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)
+})
+
+test('RF-37 · C2 · el cron refrescar_metricas de RF-28 tiene su check', () => {
+  const inventario = readFileSync(join(RAIZ, INVENTARIO), 'utf8')
+  const conCron = (nombre) => temporal({
+    [INVENTARIO]: inventario,
+    'supabase/migrations/0099_x.sql': `select cron.schedule('${nombre}', '0 6 1 * *', $$select public.refrescar_metricas()$$);\n`,
+  })
+  for (const [nombre, esperados] of [['refrescar_metricas', 0], ['refrescar_metricas_mes', 1]]) {
+    const raiz = conCron(nombre)
+    try {
+      const problemas = revisar(raiz)
+      assert.equal(problemas.length, esperados, problemas.join(' · '))
+      if (esperados > 0) assert.match(problemas[0], /refrescar_metricas_mes/)
+    } finally {
+      rmSync(raiz, { recursive: true, force: true })
+    }
+  }
+  assert.deepEqual(revisar(RAIZ), [])
 })

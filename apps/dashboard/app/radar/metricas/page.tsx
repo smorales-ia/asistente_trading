@@ -1,6 +1,7 @@
-// Métricas (`/radar/metricas` · RF-34 · Spec §8.3 «Journal y métricas» · RN-43 de §5.7): las métricas de un mes por
-// combinación y las propuestas de pausa tal como las dejó la base. Exige sesión; lee `metricas_mensuales` y
-// `combinaciones` con la sesión del usuario (RLS). Solo lectura: no recalcula PF, DD ni la regla de pausa.
+// Métricas (`/radar/metricas` · RF-34 · Spec §8.3 «Journal y métricas» · RN-46 de §5.7): las métricas de un mes por
+// combinación, una fila por combinación con su propuesta de pausa (Spec §4.6 RF-34 P1), la caída con su estado y las
+// propuestas de pausa tal como las dejó la base. Exige sesión; lee `metricas_mensuales` y `combinaciones` con la sesión
+// del usuario (RLS). Solo lectura: no recalcula PF, caída, umbral ni la regla de pausa.
 import { TriangleAlert } from 'lucide-react'
 import Link from 'next/link'
 import { Alert } from '../../../components/ui/alert'
@@ -9,9 +10,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { numero, porcentaje, SIN_DATO } from '../../../lib/formato'
 import {
   COLUMNAS_METRICAS,
+  cotaInferior,
   etiquetaCombinacion,
   etiquetaMes,
   mesElegido,
+  textoCaida,
+  textoPropuesta,
   type CombinacionMetricas,
   type FilaMetricas,
 } from '../../../lib/radar/metricas'
@@ -47,11 +51,14 @@ const ENCABEZADOS = [
   'Combinación',
   'Operaciones',
   'PF',
-  'DD máx.',
+  'Caída acumulada',
+  'Umbral de caída',
   'Expectativa (R)',
   'Acierto',
   'Ignoradas que ganaron',
   'Salidas por regla dura que habrían llegado al objetivo',
+  'Empates sin resolver',
+  'Propuesta de pausa',
 ] as const
 
 export default async function Page({ searchParams }: { searchParams: Promise<Parametros> }) {
@@ -133,11 +140,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
                 <TableCell className="font-medium">{etiqueta(f.combinacion_id)}</TableCell>
                 <TableCell className="tabular-nums">{numero(f.operaciones)}</TableCell>
                 <TableCell className="tabular-nums">{numero(f.profit_factor)}</TableCell>
-                <TableCell className="tabular-nums">{porcentaje(f.drawdown_max_pct)}</TableCell>
+                <TableCell className="tabular-nums">{textoCaida(f)}</TableCell>
+                <TableCell className="tabular-nums">{porcentaje(f.umbral_caida_pct)}</TableCell>
                 <TableCell className="tabular-nums">{numero(f.expectativa_r)}</TableCell>
                 <TableCell className="tabular-nums">{porcentaje(f.acierto_pct)}</TableCell>
-                <TableCell className="tabular-nums">{numero(f.ignoradas_ganadoras)}</TableCell>
-                <TableCell className="tabular-nums">{numero(f.salidas_regla_dura_al_objetivo)}</TableCell>
+                <TableCell className="tabular-nums">{cotaInferior(f.ignoradas_ganadoras)}</TableCell>
+                <TableCell className="tabular-nums">{cotaInferior(f.salidas_regla_dura_al_objetivo)}</TableCell>
+                <TableCell className="tabular-nums">{numero(f.empates_sin_resolver)}</TableCell>
+                <TableCell>
+                  {f.propuesta_pausa === true ? (
+                    <span className="flex items-start gap-2 text-semaforo-ambar">
+                      <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                      {textoPropuesta(f)}
+                    </span>
+                  ) : (
+                    textoPropuesta(f)
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

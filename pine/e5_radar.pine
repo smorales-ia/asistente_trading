@@ -8,7 +8,8 @@
 // Al cierre confirmado de cada vela manda un aviso JSON a ingest, también sin señal (es el latido del Flujo B).
 // La clave del aviso (k) se pega en TradingView, en los ajustes del indicador: este archivo no trae ningún secreto.
 // Para la paridad (Spec §7.5): los plot() de abajo salen en «Export chart data…» y el log.info() de cada vela, en
-// Pine Logs; los compara pnpm radar paridad --pine <csv> con los fixtures del backtest.
+// Pine Logs; pnpm radar paridad --pine <csv> compara los indicadores y hi/lo con radar-core sobre estas velas, y la
+// señal con los fixtures del backtest.
 strategy("Radar E5 · máximo o mínimo de 52 semanas", overlay = true, calc_on_every_tick = false)
 
 clave = input.string("", "Clave del aviso (k)", tooltip = "La clave secreta de ingest. Se pega aquí, nunca en el archivo.")
@@ -51,5 +52,6 @@ if barstate.isconfirmed
     // Números sin separador de miles y con hasta 10 decimales (spec RF-30 S2); t en milisegundos (RF-21).
     string aviso = str.format("'{'\"v\":1,\"s\":\"{0}\",\"sym\":\"{1}\",\"t\":{2,number,#},\"c\":{3,number,#0.##########},\"ema20\":{4,number,#0.##########},\"ema50\":{5,number,#0.##########},\"ema200\":{6,number,#0.##########},\"rsi14\":{7,number,#0.##########},\"atr14\":{8,number,#0.##########},\"hi\":{9,number,#0.##########},\"lo\":{10,number,#0.##########},\"k\":\"{11}\"'}'", s, syminfo.ticker, time_close, close, ema20, ema50, ema200, rsi14, atr14, hi, lo, clave)
     alert(aviso, alert.freq_once_per_bar_close)
-    // Fila del export por Pine Logs, con las columnas time,t,ema20,ema50,ema200,rsi14,atr14,senal,hi,lo (sin k).
-    log.info("{0,number,#},{1,number,#},{2,number,#0.##########},{3,number,#0.##########},{4,number,#0.##########},{5,number,#0.##########},{6,number,#0.##########},{7,number,#},{8,number,#0.##########},{9,number,#0.##########}", time, time_close, ema20, ema50, ema200, rsi14, atr14, senal, hi, lo)
+    // Fila del export por Pine Logs, con las columnas time,t,high,low,close,ema20,ema50,ema200,rsi14,atr14,senal,hi,lo
+    // (sin k): con high, low y close, la paridad calcula radar-core sobre estas mismas velas (RF-30 P3).
+    log.info("{0,number,#},{1,number,#},{2,number,#0.##########},{3,number,#0.##########},{4,number,#0.##########},{5,number,#0.##########},{6,number,#0.##########},{7,number,#0.##########},{8,number,#0.##########},{9,number,#0.##########},{10,number,#},{11,number,#0.##########},{12,number,#0.##########}", time, time_close, high, low, close, ema20, ema50, ema200, rsi14, atr14, senal, hi, lo)

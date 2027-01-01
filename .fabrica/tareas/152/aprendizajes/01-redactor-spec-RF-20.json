@@ -1,0 +1,79 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:00:00Z",
+  "paso": "spec",
+  "issue": 152,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Con llave, §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-20, §4.3, §4.6, §4.7, §6.2-§6.4", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "seccion": "§4.3, §4.6, §4.7, §6.1-§6.4", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-017-respuestas-de-la-tanda-2-despues-de-partir.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-20.md", "util": "si" },
+      { "ruta": "supabase/migrations/0012_radar_esquema.sql", "util": "si" },
+      { "ruta": "supabase/migrations/0022_radar_parametros.sql", "util": "si" },
+      { "ruta": "packages/backtest/src/subir.ts", "util": "si" },
+      { "ruta": "packages/backtest/config/instruments.yaml", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se llama la columna de la unidad del costo en activos?",
+        "donde_busco": ["docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md §6.2", "§4.6 «Activos»"],
+        "respuesta_hallada_en": "No está: la spec fija spread_costo_unidad como supuesto técnico (S1)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§4.6 pide que subir copie las columnas espejo nuevas, pero no dice si la migración las carga: iapro-dev queda con null hasta la próxima subir y RF-23 las va a leer.",
+      "firma": "spec/espejo-activos-sin-carga-inicial",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md", "linea": 429, "extracto": "RF-20 suma a activos las columnas espejo ... y pnpm backtest subir las copia junto con spread_costo" },
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 58, "extracto": "CLASE_POR_ACTIVO fijo en el código (spec RF-23 S8)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20", "RF-23"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "Cargar una fila vigente por migración rompe todo pgTAP que inserta su propia vigente (índice parcial único): la spec debe listar esos tests en §4 y cómo se ajustan.",
+      "firma": "tests/fila-semilla-por-migracion-choca-con-pgtap",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0022_radar_parametros.sql", "linea": 13, "extracto": "create unique index parametros_una_vigente on public.parametros (vigente) where vigente;" },
+        { "ruta": "supabase/tests/0013_radar_decidir_senal.test.sql", "linea": 19, "extracto": "insert into public.parametros (contenido, motivo, vigente, creado_por) values (... true, 'pgtap'" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'insert into public.parametros' con vigente true en supabase/tests/ antes de cargar una fila vigente por migración.",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "plataforma:supabase"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "spread_costo nunca se llenó: subir no lo copia (ESPEJO_ACTIVOS) y detectar usa costo 0, aunque §6.2 lo lista como espejo de instruments.yaml.",
+      "firma": "spec/spread-costo-nunca-sincronizado",
+      "evidencia": [
+        { "ruta": "packages/backtest/src/subir.ts", "linea": 46, "extracto": "const ESPEJO_ACTIVOS = ['paso', 'valor_por_paso', ... 'no_visto'] (sin spread_costo)" },
+        { "ruta": "supabase/functions/detectar/procesar.ts", "linea": 128, "extracto": "costo: { valor: finito(fila['spread_costo']) ? num(fila['spread_costo']) : 0, ..." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "subir.test.ts RF-20 · C8 exige spread_costo en el PATCH.",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-20", "RF-12"]
+    }
+  ]
+}

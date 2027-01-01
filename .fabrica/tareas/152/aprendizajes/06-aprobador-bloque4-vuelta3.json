@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T01:45:00Z",
+  "paso": "aprobacion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/estado.json", "seccion": "historial y tanda.bloques[3]", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "vuelta 2: pendiente [rev-ux]", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "C1–C24 · §4 · S1", "util": "si" },
+      { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "seccion": "líneas 370-385 (prompt y hash)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un pendiente con el texto literal a poner, el que debe salir y el método de verificación del hash se cerró en una vuelta sin hallazgos nuevos de media o alta",
+      "solucion": "listo en la vuelta 3 del bloque 4: los 4 revisores aprobaron con solo bajas y el hash recalculado lo confirmaron dos agentes por separado",
+      "firma": "factory/pendiente-con-caso-exacto-cierra-en-una-vuelta",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "supabase/migrations/0027_radar_metricas_mensuales.sql", "linea": 375, "extracto": "Reglas de las cifras: cita solo cifras que estén en el JSON, con coma decimal: profit_factor y expectativa_r redondeadas a 2 decimales" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "CE1 rojo por el número de migración renumerado bajo S1 (0029 → 0027) vuelve a aparecer bloque tras bloque: la tabla §4 de la spec no se corrige y el director lo arrastra hasta la auditoría",
+      "sintoma": "alcance.mjs verificar 152 da CE1 FALLA por 0026_* (bloque 3) y ahora 0027_* (bloque 4); estado.json tanda.bloques[3].archivos lista archivos 0029 que no existen",
+      "solucion": "listo con para_el_director; no es del constructor",
+      "prevencion": "Que una spec de tanda no fije números de migración (que diga «siguiente libre») o que alcance.mjs acepte en CE1 el mismo sufijo con otro número cuando la spec trae el supuesto de renumerado",
+      "firma": "factory/renumerado-autorizado-rompe-ce1",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/152/01-spec.md", "linea": 123, "extracto": "| `supabase/migrations/0029_radar_metricas_mensuales.sql` | crear |" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "scripts/fabrica/alcance.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs verificar acepta en CE1 una migración o pgTAP con el mismo sufijo que una fila de §4 y otro número cuando la spec trae un supuesto de renumerado",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
