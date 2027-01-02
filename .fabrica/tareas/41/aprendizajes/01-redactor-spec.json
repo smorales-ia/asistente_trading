@@ -1,0 +1,76 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T17:00:00Z",
+  "paso": "spec",
+  "issue": 41,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente, Contrato de riesgo, Carril", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/41/issue.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/41/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/41/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/32/aprendizajes/07-revisor-riesgo.json", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "REGLAS, filasDelProyecto, reglaDeRuta, CLI", "util": "si" },
+      { "ruta": "scripts/fabrica/config.check.mjs", "seccion": "test de reglas del proyecto (línea 92)", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.check.mjs", "seccion": "línea 41", "util": "si" },
+      { "ruta": "scripts/fabrica/config.mjs", "seccion": "principal: validar y ver", "util": "si" },
+      { "ruta": "packages/backtest/src/velas/origen.ts", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "FIJAS", "util": "si" },
+      { "ruta": ".claude/agents/constructor.md", "seccion": "Límites", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "seccion": "§16.1", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes/registro.json", "seccion": "lecciones factory/riesgo-*", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo avanza una tarea cuyo único archivo está en FIJAS del candado (factory.config.json), si nadie de la factory puede escribirlo?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", ".claude/skills/fabrica/SKILL.md", ".claude/agents/constructor.md", ".claude/agents/recepcion.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Un pedido de lección a código cuyo único archivo es factory.config.json (FIJAS) no lo puede construir la factory: la spec deja la línea lista para pegar y el constructor bloqueará.",
+      "sintoma": "El bibliotecario pide cambios de riesgo que solo tocan factory.config.json; el candado cierra ese archivo a todos los agentes.",
+      "causa_raiz": "Las lecciones 'riesgo.reglas_proyecto' tienen destino factory.config.json, que está en FIJAS de candado.mjs (línea 114); la escalera AA7 las manda igual a la factory como issue.",
+      "solucion": "Spec LISTA con la línea exacta, criterios por comando y P1 al responsable; el constructor declarará BLOQUEADO.",
+      "prevencion": "Que el issue de una lección con destino en FIJAS diga desde el principio que la aplica el responsable (o una sesión manual), para no gastar la etapa de construcción.",
+      "firma": "factory/leccion-a-codigo-en-ruta-fija",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "linea": 114, "extracto": "['factory.config.json', 'configuración de la factory: solo con el OK del responsable del proyecto (ADR-028)']" },
+        { "ruta": ".fabrica/tareas/41/issue.md", "linea": 20, "extracto": "Qué check y en qué archivo: una regla «medio» en riesgo.reglas_proyecto de factory.config.json" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Al crear un issue aprendizaje-a-codigo, si destino_ruta cae en FIJAS de candado.mjs, el texto del issue lo avisa.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "La Spec §16.1 trae un factory.config.json «propuesto» que ya no calza con la config real (hosts_api, nombres de interfaces, _leeme) y tampoco tendrá esta regla de riesgo.",
+      "sintoma": "Un agente que lea la Spec §16.1 como la config vigente verá 10 reglas de riesgo y otros valores de plataformas e interfaces.",
+      "causa_raiz": "§16.1 es la propuesta inicial; la config real cambió después sin que la Spec se actualizara.",
+      "solucion": "Esta spec la cita como propuesta y deja su puesta al día fuera de alcance.",
+      "prevencion": "Que §16.1 diga que la config vigente es factory.config.json y no se mantiene copia, o que se actualice con cada cambio de la config.",
+      "firma": "spec/config-propuesta-desactualizada",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "linea": 1518, "extracto": "\"hosts_api\": [\"supabase.co\", \"supabase.com\"]" },
+        { "ruta": "factory.config.json", "linea": 37, "extracto": "\"hosts_api\": [\"api.supabase.com\", \"vhqszrayahmkgaeofhvr.supabase.co\"]" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Comparar riesgo.reglas_proyecto de factory.config.json con el bloque JSON de la Spec §16.1.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
