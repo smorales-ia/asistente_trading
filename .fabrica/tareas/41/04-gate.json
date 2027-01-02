@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "5d82eac2b5d61a07c7f11c74aa44be7efc557f77",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "3 de 4 proyectos sin errores (dashboard, radar-core, backtest). La primera corrida fue roja (TS2307 en apps/dashboard/instrumentation.ts:5, @sentry/nextjs sin instalar); tras pnpm install --frozen-lockfile, exit 0." },
+    { "nombre": "lint", "ok": true, "resumen": "gate-paso exit 0, sin errores (3 de 4 proyectos)." },
+    { "nombre": "test", "ok": true, "resumen": "exit 0. packages/backtest 57 archivos, 450 pasan, 1 omitido; supabase/functions 82/82; scripts/n8n 59/59; dashboard y radar-core en verde." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1101 pruebas: 1074 pasan, 0 fallan, 27 omitidas (node --test, exit 0, ~12 min)." },
+    { "nombre": "deno:check", "ok": true, "resumen": "exit 0: deno check de ingest, ingest-pushover, redactar y semana sin errores." },
+    { "nombre": "brain:check", "ok": true, "resumen": "exit 0, 0 errores. Solo avisos: tamaño de CLAUDE.md de hooks y de 10 agentes; ADR citados en núcleo exceptuado." },
+    { "nombre": "spec:check", "ok": true, "resumen": "exit 0: spec-mapa al día (sha b9911cfd894944c2), 158 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "exit 0: 2 de 2 pruebas pasan (RT-13, ningún nombre de empresa ajena en el producto)." },
+    { "nombre": "build", "ok": true, "resumen": "exit 0 sin variables de entorno (gate.entorno no existe en la config). Next compila y genera las rutas; log en el scratchpad." }
+  ],
+  "fecha": "2027-01-02T18:38:00Z"
+}
