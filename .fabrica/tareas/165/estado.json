@@ -2,7 +2,7 @@
   "id": "165",
   "titulo": "n8n `RD-humo`: la rutina de humo que la Spec §9.2 lista y RF-31 dejó fuera",
   "rama": "fabrica/165-n8n-rd-humo-rutina",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -66,6 +66,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2027-01-02T17:06:41.348Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/172",
+      "fecha": "2027-01-02T17:08:44.215Z",
       "sesion": "cse_019NUukA32djLBidM2stDfjW"
     }
   ],
