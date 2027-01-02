@@ -2,7 +2,7 @@
   "id": "42",
   "titulo": "[lección a código] Sube a riesgo medio la fuente del workflow de la corrida y el plan de la matriz del backtest",
   "rama": "fabrica/42-riesgo-medio-workflow-matriz",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -47,6 +47,12 @@
       "etapa": "pruebas",
       "resultado": "omitida",
       "fecha": "2027-01-02T18:16:31.190Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T18:17:40.683Z",
       "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
     }
   ],

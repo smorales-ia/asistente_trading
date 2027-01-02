@@ -1,0 +1,40 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-02T18:18:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 42,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril, Candado por agente, FA de todo agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas del backtest y del workflow fuera de .github", "util": "si" },
+      { "ruta": "docs/CLAUDE.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "alcance.mjs verificar mira solo lo commiteado: antes del commit del constructor no cuenta sus archivos y dice «carril completo» en una tarea sin código.",
+      "sintoma": "«CE1 OK · 9 archivos» (todos de .fabrica) y «Carril según el diff: completo», con docs/brain/INDICE.md modificado sin commitear; «alcance.mjs ver» decía sin-codigo.",
+      "causa_raiz": "verificar() usa git diff origin/dev...HEAD sin los cambios sueltos; con la lista vacía, clasificar() devuelve «completo».",
+      "solucion": "Medir C7 contra el árbol de trabajo y dejar anotado que se repite tras el commit.",
+      "prevencion": "Tratar la salida de «alcance.mjs verificar» como definitiva solo con el trabajo commiteado.",
+      "firma": "factory/alcance-verificar-sin-commit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "scripts/fabrica/alcance.mjs", "linea": 231, "extracto": "const diff = git ? lineas(intentar(() => git(['diff', '--name-only', `${base}...HEAD`]))) : null" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 42", "extracto": "Carril según el diff: completo (revisores: seguridad, codigo, ux, ui)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
