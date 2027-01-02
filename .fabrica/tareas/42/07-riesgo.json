@@ -1,0 +1,26 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: docs/brain/INDICE.md — alto — índice del brain: qué lee cada agente antes de tocar algo (AA3) (docs/brain/INDICE.md)",
+    "juicio: sin subida — el script ya da alto (el máximo), que es el nivel que la spec §6 anticipa; lo mergea Sergio",
+    "juicio: docs/brain/INDICE.md — alto — cambia dos filas del índice que leen todos los agentes (23 y 32); lo que dicen calza con factory.config.json:86-87 (matriz/** medio con excepto_tests true; ci/** medio con excepto_tests false), así que la nueva guía al revisor de riesgo es correcta",
+    "juicio: sin otros motivos — solo cambian 4 líneas de un .md fuera de .fabrica/ (carril sin código, sin lógica nueva que pida test); factory.config.json, scripts/fabrica/** y .github/** no cambian frente a origin/dev; el gate probó 9e62f3e y desde ahí no cambió ningún archivo fuera de .fabrica/; 06-aprobacion.json sin descartes; sin escrituras a la base, al orquestador ni secretos"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "docs/brain/INDICE.md",
+        "nivel": "alto",
+        "regla": "índice del brain: qué lee cada agente antes de tocar algo (AA3) (docs/brain/INDICE.md)"
+      }
+    ],
+    "lineas": 4,
+    "lineas_fabrica": 759,
+    "lineas_tests": 0,
+    "archivos": 20,
+    "confirmacion": null
+  }
+}
