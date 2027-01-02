@@ -7,9 +7,10 @@
 
 ## Versión y origen
 
-- Fábrica **1.1.0** (`.fabrica/VERSION`), instalada el 25-nov-2026 desde `smorales-ia/fabrica` (su repo propio desde
-  el 23-nov-2026, commit `31fdef8`) con su instalador: `node <fabrica>/scripts/fabrica/instalar.mjs --desde <fabrica>
-  --raiz .`. Reemplaza a la 1.0.0 copiada a mano el 17-nov-2026 desde `if-ejecutiva`.
+- Fábrica **1.1.15** (`.fabrica/VERSION`); la 1.1.0 se instaló el 25-nov-2026 desde `smorales-ia/fabrica` (su repo
+  propio desde el 23-nov-2026, commit `31fdef8`) con su instalador:
+  `node <fabrica>/scripts/fabrica/instalar.mjs --desde <fabrica> --raiz .`. Reemplazó a la 1.0.0 copiada a mano el
+  17-nov-2026 desde `if-ejecutiva`; desde entonces sube sola con `fabrica-actualizar.yml`.
 - **Leerla al día:** siempre desde el remoto (`gh` o `git fetch` de `smorales-ia/fabrica`, rama `dev`), nunca desde una
   copia local del PC: el 17-nov-2026 la copia local del repo de origen iba 170 commits atrás y confundió una sesión.
 - Lo propio de este repo (el instalador no lo toca): `factory.config.json` (Spec §16.1), las 4 skills de proyecto
@@ -18,14 +19,14 @@
 - **Actualizarla:** llega sola. `.github/workflows/fabrica-actualizar.yml` corre los lunes 12:29 UTC (y a mano): si
   `smorales-ia/fabrica` publicó una versión mayor, la instala en una rama y abre el PR con las lecciones de la versión.
   Ese PR es riesgo alto: lo mergea Sergio. Un workflow nuevo o cambiado no llega por esa vía (va en un PR a mano).
-- **Llave de tanda:** `.fabrica/llave.json` (`radar-tanda1-20261125`, vence el 25-dic-2026; queda borrada cuando el PR
-  de la Tanda 1 entra a `dev`: desde entonces no existe y los candados vuelven a regir), con el plan en
-  `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md`.
+- **Llave de tanda:** `.fabrica/llave.json` **hoy no existe** y los candados rigen. Cada tanda abre la suya y la borra
+  su PR al entrar a `dev`: `radar-tanda1-20261125` (plan `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md`) y
+  `radar-tanda3-20261229` (plan `docs/_planes/PLAN_TANDA3-AJUSTES-RADAR-20261229.md`, borrada por el PR 155).
 
 ## Desvíos frente a la fábrica
 
-**Ninguno desde la 1.1.0** (25-nov-2026): `gate.yml` y `fabrica-motor.yml` leen sus pasos y su red de
-`factory.config.json`, y `verificar-brain.mjs` y `spec-mapa.mjs` ya sirven a cualquier repo. Si alguna vez hace falta
+**Ninguno** desde la 1.1.0 (25-nov-2026) hasta la 1.1.15 de hoy: `gate.yml` y `fabrica-motor.yml` leen sus pasos y
+su red de `factory.config.json`, y `verificar-brain.mjs` y `spec-mapa.mjs` ya sirven a cualquier repo. Si alguna vez hace falta
 uno, se declara en el archivo de desvíos de `.fabrica/` (ruta → motivo, ver `scripts/fabrica/manifiesto.mjs`) para que la actualización automática lo respete.
 
 Al instalar la 1.1.0 se borró `scripts/fabrica/formularios.check.mjs`: era un resto de la 1.0.0 que la fábrica ya no

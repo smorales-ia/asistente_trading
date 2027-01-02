@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "issue": 48,
+  "fecha": "2027-01-02T16:50:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril de la tarea · Frenos · Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar · Comandos, tests y dependencias", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138, FA-46, FA-135)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "Datos del entorno y comandos del gate", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "Pasos de gate.completo y alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/01-spec.md", "seccion": "§4 Archivos a tocar · §5 criterios", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-02T16:40:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo · Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar en este repo", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/issue.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Qué leer según lo que toques", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-07 · RN-12 · RN-37", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "seccion": "bloqueaViernes", "util": "si" },
+      { "ruta": "packages/backtest/config/prereg.md", "seccion": "línea 30", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-03 · RO-05", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/31/aprendizajes/07-revisor-riesgo.json", "seccion": "revisor-riesgo-02", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde se engancha un check de producto como aviso en el gate",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/tests.md", ".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": "scripts/producto/gate-paso.mjs (nombrado en la fila de CI del INDICE, sin detalle de enganche)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El INDICE dirige a prereg.md y vetos.ts para el freno del viernes; basta con esas dos rutas para ubicar la premisa.",
+      "firma": "spec/prereg-desalineado-con-motor",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RN-12", "RN-37"],
+      "evidencia": [
+        { "ruta": "docs/brain/INDICE.md", "linea": 22, "extracto": "el freno del viernes (RN-12, RN-37) ... vive en motor/vetos.ts (bloqueaViernes)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T17:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Carpeta de una tarea · Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos · Cosas que NO debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/01-spec.md", "seccion": "§3 Alcance · §5 C10 · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/48/00-recepcion.md", "seccion": "§Adjuntos", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/ambientes.md", "seccion": "Variables · Reglas", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "plataformas · riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un chequeo del gate que compara dos archivos del repo se revisa por inyección de RegExp y escritura: aquí la RegExp usa solo una tabla congelada y el módulo solo lee.",
+      "firma": "tests/chequeo-solo-lectura",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "scripts/producto/prereg-viernes.mjs", "linea": 24, "extracto": "const PALABRAS = Object.freeze({ indice: 'índices', oro: 'oro', plata: 'plata' })" },
+        { "ruta": "scripts/producto/prereg-viernes.mjs", "linea": 76, "extracto": "new RegExp(`(?<![\\\\p{L}\\\\p{N}_])${palabra}(?![\\\\p{L}\\\\p{N}_])`, 'iu')" },
+        { "comando": "grep -cE \"writeFile|appendFile|rmSync|unlink|renameSync\" scripts/producto/prereg-viernes.mjs", "extracto": "0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El propio C10 de la spec (grep sobre el archivo terminado) y el test «C10 · el chequeo solo lee».",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un *.check.mjs que crea carpetas temporales debe borrar solo la ruta que devolvió mkdtempSync (realpath); así rmSync recursivo nunca alcanza el repo.",
+      "firma": "tests/temporales-borrado-acotado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "scripts/producto/prereg-viernes.check.mjs", "linea": 58, "extracto": "const raiz = realpathSync(mkdtempSync(join(tmpdir(), 'prereg-viernes-')))" },
+        { "ruta": "scripts/producto/prereg-viernes.check.mjs", "linea": 59, "extracto": "t.after(() => rmSync(raiz, { recursive: true, force: true }))" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'rmSync' scripts/producto/*.check.mjs y comprobar que el argumento es siempre la variable de mkdtempSync.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "alcance.mjs verificar <id> da CE1 y CE2 con salida literal en una sola llamada: sirve al revisor de seguridad como respaldo del grep de secretos, no lo reemplaza.",
+      "firma": "factory/alcance-verificar-ce2",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 48", "extracto": "CE1 OK · 15 archivos, todos en la spec o en .fabrica/tareas/48/\nCE2 OK · ninguna línea agregada calza con un patrón de secreto\nCarril según el diff: sin-ui (revisores: seguridad, codigo)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

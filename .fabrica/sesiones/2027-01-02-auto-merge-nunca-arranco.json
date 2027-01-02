@@ -1,0 +1,99 @@
+{
+  "version": 3,
+  "origen": "sesion",
+  "nombre": "2027-01-02-auto-merge-nunca-arranco",
+  "titulo": "El auto-merge no fallaba por permisos: GitHub bloquea pull_request_target en repos públicos",
+  "contexto": "Sesión del PC. Sergio pidió que un equipo de expertos determinara lo óptimo y avanzara solo, usando Chrome. Se revisó por qué el auto-merge nunca corrió y por qué la fábrica no toma issues. Terminó en fabrica#74, fabrica#75 y los issues 165 y 166 del proyecto.",
+  "agente": "sesion-local",
+  "modelo": "claude-opus-5",
+  "fecha": "2027-01-02T15:00:00Z",
+  "paso": "cierre",
+  "pr": "https://github.com/smorales-ia/fabrica/pull/75",
+  "lecturas": {
+    "archivos": [
+      ".github/workflows/auto-merge.yml",
+      "scripts/brain/verificar-brain.mjs",
+      "scripts/fabrica/frenos.mjs",
+      "scripts/fabrica/motor.mjs",
+      "scripts/fabrica/relanzador.mjs",
+      ".claude/settings.json"
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "sesion-01",
+      "tipo": "leccion",
+      "resumen": "Una corrida en startup_failure no deja job, ni log, ni check run: su causa está solo en la anotación de la página de la corrida. Hay que abrirla antes de nombrar un culpable.",
+      "sintoma": "Se informó «auto-merge: 100 de 100 en startup_failure; es Settings → Actions, destrabar pull_request_target» sin la causa. La causa real es otra y el botón también.",
+      "causa_raiz": "`gh run view` solo dice «This run likely failed because of a workflow file issue» y `check-suites/<id>/check-runs` viene vacío. La anotación literal («GitHub restricts pull_request_target on public repositories by default. To allow the event trigger, configure an Actions policy») solo se ve en la página de la corrida.",
+      "solucion": "Abrir https://github.com/<repo>/actions/runs/<id> y leer la sección Annotations antes de concluir. El botón es Settings → Actions → Policies → New policy, no Settings → Actions → General.",
+      "prevencion": "Que el diagnóstico de un workflow que no arranca exija la anotación citada literalmente, no una hipótesis.",
+      "firma": "fabrica/startup-failure-sin-anotacion",
+      "alcance": "fabrica",
+      "fuga": true,
+      "evidencia": [
+        { "comando": "gh run view 53244331821", "extracto": "X This run likely failed because of a workflow file issue." },
+        { "comando": "página de la corrida 53244331821 · Annotations", "extracto": "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/fabrica.md",
+      "verificable_con_codigo": false
+    },
+    {
+      "id": "sesion-02",
+      "tipo": "leccion",
+      "resumen": "La fábrica es privada y se prueba a sí misma; la política de GitHub que la rompe solo aplica a repos públicos. Por eso nunca se vio rota.",
+      "sintoma": "Los mismos cuatro workflows con pull_request_target corren en success en smorales-ia/fabrica y en startup_failure en smorales-ia/asistente_trading.",
+      "causa_raiz": "La política por defecto de GitHub no aplica a repos privados ni internos. La fábrica no tiene cómo detectar que se rompe en los proyectos donde se instala.",
+      "solucion": "Comparar contra el gemelo que funciona aísla la causa en una sola consulta: misma versión del workflow, distinto resultado, única diferencia la visibilidad.",
+      "prevencion": "Que instalar.mjs avise cuando el repo destino es público, y que el vigía mire `conclusion` de las corridas: hoy fabrica-vigia.yml no la mira en ninguna línea.",
+      "firma": "fabrica/privada-no-ve-lo-publico",
+      "alcance": "fabrica",
+      "fuga": true,
+      "evidencia": [
+        { "comando": "gh repo view --json visibility (fabrica / asistente_trading)", "extracto": "PRIVATE / public" },
+        { "comando": "grep -n \"conclusion\\|startup\\|failure\" .github/workflows/fabrica-vigia.yml", "extracto": "(sin resultados)" }
+      ],
+      "destino_sugerido": "issue_fabrica",
+      "destino_ruta": "https://github.com/smorales-ia/fabrica/issues/74",
+      "verificable_con_codigo": true
+    },
+    {
+      "id": "sesion-03",
+      "tipo": "leccion",
+      "resumen": "Agregar una ruta al .gitignore no la saca de una herramienta que camina el disco. Hay que mirar cómo recorre antes de dar por cerrada una limpieza.",
+      "sintoma": "Se dio por resuelto que brain:check dejaría de contar los worktrees agregando `.claude/worktrees/` al .gitignore (PR 164). No los deja de contar.",
+      "causa_raiz": "verificar-brain.mjs recorre con fs.readdirSync y solo poda por EXCLUIR_DIRS (línea 60). Lee el .gitignore en la línea 140, pero IGNORADOS se usa únicamente en la 258 para validar menciones de rutas, nunca para podar.",
+      "solucion": "Excluir por ruta en el caminador. Queda en fabrica#75 con la prueba C11: sin el arreglo «archivos vivos: 2», con el arreglo «archivos vivos: 1».",
+      "prevencion": "Antes de cerrar una limpieza con .gitignore, comprobar si la herramienta usa git o el disco.",
+      "firma": "fabrica/gitignore-no-poda-readdir",
+      "alcance": "fabrica",
+      "fuga": true,
+      "evidencia": [
+        { "comando": "grep -n IGNORADOS scripts/brain/verificar-brain.mjs", "extracto": "140: const IGNORADOS = … · 258: IGNORADOS.some((g) => tok.startsWith(g))" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/fabrica.md",
+      "verificable_con_codigo": true
+    },
+    {
+      "id": "sesion-04",
+      "tipo": "leccion",
+      "resumen": "«La sesión no puede crear issues» era falso: settings.json lo permite explícitamente. Un muro de permisos se comprueba contra la lista y el guardia, no de memoria.",
+      "sintoma": "Se le pidió a Sergio crear dos issues que la sesión podía crear sola.",
+      "causa_raiz": "issue.mjs:122 solo mira quién puso la última etiqueta de disparo, nunca quién creó el issue; y .claude/settings.json:20 tiene `Bash(gh issue create *)` en allow. Lo que existe es una regla de diseño (la etiqueta la pone una persona), no un candado.",
+      "solucion": "La sesión crea el issue y deja la etiqueta para el clic de Sergio. Así se hizo con los issues 165 y 166.",
+      "prevencion": "Separar «no tengo permiso» de «por diseño lo aprieta una persona»: lo primero se comprueba, lo segundo se respeta y se dice.",
+      "firma": "fabrica/permiso-supuesto-sin-comprobar",
+      "alcance": "proyecto:asistente_trading",
+      "fuga": true,
+      "evidencia": [
+        { "comando": "grep -n 'gh issue create' .claude/settings.json", "extracto": "\"Bash(gh issue create *)\"" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/fabrica.md",
+      "verificable_con_codigo": true
+    }
+  ]
+}

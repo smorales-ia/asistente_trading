@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T17:00:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Listo en vuelta 1 tras medir en disco los criterios sin test (C8 salida literal, C9 --lista, C10 grep) y que el test del candado no cambió entre el rojo y la construcción",
+      "firma": "factory/aprobador-mide-criterios-sin-test",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/producto/prereg-viernes.mjs", "extracto": "prereg-viernes: ok · 3 clases (indice, oro, plata)" },
+        { "comando": "git diff --stat 21b0ed6 67567d6 -- scripts/producto/prereg-viernes.check.mjs", "extracto": "(vacío)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 48", "extracto": "Criterios estándar: CUMPLE" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --stat <sha-rojo> <sha-construccion> -- <archivos del Candado> vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

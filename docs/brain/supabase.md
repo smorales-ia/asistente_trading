@@ -25,10 +25,10 @@ Functions.
 | Dónde | Qué |
 |---|---|
 | `supabase/config.toml` | configuración del proyecto local (CLI 3.2.0 fijada en `package.json`): puertos, Auth con email, sin registro abierto |
-| `supabase/migrations/NNNN_*.sql` | el esquema, **única fuente**: nunca cambios en el panel. `0001_base.sql` (`usuarios`, `es_dueno()`, `es_lector()`, RLS) · `0002_backtest.sql` (`estrategias`, `activos`, RLS) |
+| `supabase/migrations/NNNN_*.sql` | el esquema, **única fuente**: nunca cambios en el panel. Hoy son **28**, correlativas desde `0001_base.sql` (`usuarios`, `es_dueno()`, `es_lector()`, RLS) hasta `0028_radar_parametros_mes_chile.sql`; una ya aplicada nunca se reescribe, se corrige con otra nueva |
 | `supabase/seed.sql` | semilla de `estrategias` (E1, E2, E3) y `activos` (los 9 ids de la Spec §6.2); solo columnas que la Spec fija hoy; lo demás lo sincroniza la orden «subir» del backtest desde su archivo de instrumentos (Tanda 1, RF-14) |
 | `supabase/tests/*.sql` | pgTAP, uno por tabla: tabla existe, RLS activa, políticas esperadas, nadie escribe salvo el service role |
-| carpeta de funciones (`supabase/functions/`, no existe todavía) | Edge Functions (Deno), llegan con la Tanda 2 (`ingest`, `detectar`, `guardian`, `redactar`) |
+| `supabase/functions/` | las 6 Edge Functions (Deno) que entraron con la Tanda 2: `ingest`, `detectar`, `guardian`, `redactar`, `semana` e `ingest-pushover`, más el código común de `_shared/` y `_integracion/`, que no son funciones |
 | Vault (en cada proyecto) | `supabase_url`, `service_role_key`, `n8n_webhook_secret`, `n8n_notificar_url` y `healthchecks_<job>` para las funciones SQL que llaman `pg_net` (Tanda 2; verificado 2026-12-26 · repo · migraciones 0017 y 0018) |
 | Doppler `iapro` | las variables ([ambientes](ambientes.md)) |
 | GitHub Environments `dev` / `produccion` | copias para `supabase-deploy.yml`: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` |
