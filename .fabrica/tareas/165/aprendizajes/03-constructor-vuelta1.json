@@ -1,0 +1,70 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T16:40:00Z",
+  "paso": "construccion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/02-pruebas.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "scripts/n8n/derivar-prd.mjs", "util": "si" },
+      { "ruta": "scripts/n8n/workflows.test.mjs", "util": "si" },
+      { "ruta": "scripts/n8n/derivar-prd.test.mjs", "util": "si" },
+      { "ruta": "n8n/workflows/pruebas/RD-notificar.json", "util": "si" },
+      { "ruta": "docs/INSTALL.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El prd/ se generó con derivar-prd.mjs y no a mano; así los otros cinco prd/ quedaron byte a byte iguales",
+      "firma": "n8n/prd-derivado-con-script",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["Spec §9.3", "skill plataforma-automatizacion"],
+      "evidencia": [
+        { "comando": "node scripts/n8n/derivar-prd.mjs && git status --short n8n", "extracto": "derivar-prd: 6 workflows escritos · solo ?? prd/RD-humo.json y ?? pruebas/RD-humo.json" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un grep de ausencia sobre todo el archivo también atrapa el texto nuevo que uno escribe: la nota nueva traía «todavía no»",
+      "causa_raiz": "Al redactar la nota de RD-humo usé «todavía no hayas cargado», que calza con el grep de C6",
+      "prevencion": "Correr el grep de ausencia después de cada edición del documento, no solo sobre las líneas viejas",
+      "firma": "spec/grep-de-ausencia-sin-acotar",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "grep -cE 'todavía no|Por ahora comprueba n8n' docs/INSTALL.md", "extracto": "0 tras cambiar a «aún no» en la nota y en las líneas 7 y 166" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: node_modules revisado antes de vitest y typecheck; ambos en verde",
+      "firma": "entorno/node-modules-antes-de-vitest",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-138"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run --dir scripts/n8n && pnpm typecheck", "extracto": "Test Files 8 passed (8) · Tests 59 passed (59) · typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
