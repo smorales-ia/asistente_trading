@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "issue": 166,
+  "fecha": "2027-01-02T16:30:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cosas que Claude Code NO debe hacer", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente y §Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas de n8n, CI y ambientes", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§9, §9.4, §12.6, RF-31, RF-39", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "seccion": "§9.4 líneas 1229–1235", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "tabla de rutas (.github/**)", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-004-dos-ambientes-dev-prd-sin-qa.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Existe ya un workflow de GitHub para el despliegue de n8n a prd o un script de aplicación?",
+        "donde_busco": ["docs/brain/INDICE.md", "Glob de .github/workflows/*", "Glob de scripts/n8n/*"],
+        "respuesta_hallada_en": "Glob: no existen .github/workflows/n8n-prd.yml, scripts/n8n/aplicar.mjs ni infra/n8n/{pruebas,prd}/Dockerfile"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un pedido que pide crear un workflow en .github/ queda fuera del alcance de los agentes: se anota como riesgo, no se rodea.",
+      "firma": "factory/candado-github",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "linea": 104, "extracto": "['.github/**', 'CI, workflows y auto-merge']" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de '.github/**' en .claude/hooks/candado.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
