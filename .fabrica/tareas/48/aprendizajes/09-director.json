@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukATvMK43RismbQDHJD",
+  "fecha": "2027-01-02T17:10:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 35,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Un chequeo del producto como aviso entra al gate sin tocar package.json: test:hooks ya barre scripts/producto/*.check.mjs, así el riesgo queda bajo y admite auto-merge.",
+      "firma": "gate/aviso-por-test-hooks",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/producto/test-hooks.mjs --lista", "extracto": "corre · scripts/producto/prereg-viernes.check.mjs" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
