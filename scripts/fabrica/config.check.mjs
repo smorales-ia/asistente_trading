@@ -199,6 +199,24 @@ test('gate.yml: los pasos y su entorno salen de factory.config.json; ningún pas
   assert.ok(C.gate.liviano.every((p) => C.gate.completo.includes(p)), 'lo liviano es parte de lo completo')
 })
 
+// DF-144: el nombre de los dos jobs del gate es una EXPRESIÓN («gate» y «secretos» en un pull_request o un
+// workflow_dispatch; «gate (push)» y «secretos (push)» en un push, que así no traba ninguna promoción). El riesgo es
+// mudo: un typo en la rama del pull_request dejaría a TODOS los PR esperando para siempre un contexto requerido que
+// nadie publica, sin una sola pista en pantalla. Por eso esta prueba compara la línea `name:` ENTERA, letra por letra,
+// contra el valor exacto de cada job. No se relaja ni se hace tolerante: es la única defensa contra ese error.
+test('gate.yml: el nombre de cada job es la expresión exacta por evento (DF-144)', () => {
+  const lineas = texto('.github/workflows/gate.yml').split(/\r?\n/)
+  for (const job of ['gate', 'secretos']) {
+    const i = lineas.indexOf(`  ${job}:`)
+    assert.notEqual(i, -1, `gate.yml: falta el job «${job}»`)
+    // La primera clave `name:` del job (los comentarios del medio no cuentan), y que siga dentro del job.
+    const n = lineas.findIndex((l, k) => k > i && /^ {4}name:/.test(l))
+    assert.ok(n > i, `gate.yml: el job «${job}» no declara name:`)
+    assert.ok(!lineas.slice(i + 1, n).some((l) => /^ {2}\S/.test(l)), `gate.yml: el name: encontrado no es del job «${job}»`)
+    assert.equal(lineas[n], `    name: \${{ github.event_name == 'push' && '${job} (push)' || '${job}' }}`)
+  }
+})
+
 test('igual al origen · package.json trae cada paso del gate y el entorno es el del build', SOLO_ORIGEN, () => {
   // Cada paso de la config existe como script de package.json (el gate corre «pnpm run <paso>»).
   const scripts = JSON.parse(texto('package.json')).scripts

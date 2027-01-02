@@ -310,15 +310,38 @@ const sinFabrica = (rutas) => [...new Set(rutas)].filter((r) => !r.startsWith('.
 const RE_SPEC = /^01-spec(?:-[^/\\]+)?\.md$/
 
 /**
+ * De `rutas`, las que de verdad son de la rama `ref` y no le llegaron de ponerse al día con la integración (DF-042).
+ * Se descuenta una ruta solo si ya está en la rama de integración y ahí es idéntica: eso es lo que trae un merge. Una
+ * ruta que la integración no tiene (todavía sin escribir, anunciada por la tanda) se queda. Si no se puede mirar la
+ * integración (no está esa ref, un clon sin remoto), no se descuenta nada: el comportamiento de antes.
+ */
+function sinLoDeLaIntegracion(git, ref, base, rutas) {
+  if (!rutas.length) return []
+  const enLaIntegracion = intentar(() => git(['ls-tree', '-r', '--name-only', base]))
+  const difieren = intentar(() => git(['diff', '--name-only', base, ref]))
+  if (enLaIntegracion === null || difieren === null) return [...rutas]
+  const hay = new Set(lineas(enLaIntegracion))
+  const distinta = new Set(lineas(difieren))
+  return rutas.filter((r) => !hay.has(r) || distinta.has(r))
+}
+
+/**
  * Archivos que una tarea ajena tiene tomados: los de sus specs + los que de verdad cambió frente a dev; si es
  * una tanda, también los de todos sus bloques en estado.json (T5: reserva toda la tanda desde el inicio).
+ *
+ * DF-042: de los que la tanda tiene anotados en su estado.json se descuenta lo que le llegó de ponerse al día con la
+ * integración. Hasta 1.1.16 el cierre de un bloque anotaba como suyos los archivos que la integración ganó entre medio
+ * (arreglado en estado.mjs · `archivosDelBloque`), pero eso no cura los estado.json ya escritos: esas tandas siguen
+ * reservando archivos ajenos y frenando tareas con las que no se pisan. Por eso el descuento también va al leer. Lo que
+ * la tanda declara en sus specs es intención y se reserva siempre, difiera o no.
  */
 export function archivosDeRama(git, t, base = BASE) {
   const carpeta = `.fabrica/tareas/${t.id}`
   const specs = lineas(intentar(() => git(['ls-tree', '--name-only', `${t.ref}:${carpeta}`]))).filter((n) => RE_SPEC.test(n))
   const deSpecs = specs.flatMap((n) => archivosDeSpec(intentar(() => git(['show', `${t.ref}:${carpeta}/${n}`]))))
   const diff = lineas(intentar(() => git(['diff', '--name-only', `${base}...${t.ref}`])))
-  return sinFabrica([...deSpecs, ...diff, ...(t.tanda?.archivos ?? [])])
+  const anotados = sinLoDeLaIntegracion(git, t.ref, base, (t.tanda?.archivos ?? []).map((r) => String(r).replace(/\\/g, '/')))
+  return sinFabrica([...deSpecs, ...diff, ...anotados])
 }
 
 const RE_ID = /^[a-z0-9][a-z0-9-]{0,59}$/

@@ -32,9 +32,19 @@ export const ENTORNOS = {
   respaldo: { FABRICA_SIN_HUMANO: '1', FABRICA_MOTOR: 'respaldo', FABRICA_SESION: 'gha_1_1', GITHUB_ACTIONS: 'true' },
 }
 
-const LEE_ENTORNO = new RegExp(`process\\.env|${VARIABLES.join('|')}`)
+// El conjunto se elige por el NOMBRE de una variable de VARIABLES, no por un `process.env` a secas (DF-144).
+// Lo que se pierde, dicho sin adorno: un `*.check.mjs` que dependa del entorno sin nombrar ninguna variable de
+// VARIABLES deja de correr en los tres entornos simulados (sigue corriendo una vez, en el entorno real de quien
+// lanza `test:hooks`). La mitigación es que VARIABLES es la lista única de lo que varía entre el PC, la nube y el
+// respaldo: cuando aparezca una variable nueva se agrega ahí y todo lo que la nombre vuelve a quedar cubierto.
+// Por qué se acotó: con `process.env` a secas entraban `instalar-nuevo`, `proyecto-minimo`, `ciclo-instalacion`,
+// `vuelta-fabrica` y `relanzador`, que levantan proyectos de prueba completos y apenas le pasan el entorno a un hijo.
+// El conjunto baja de 25 archivos a 14. Medido el 18-dic-2026: acotado, el archivo entero con sus tres pasadas corre
+// en 280 s en el PC del responsable (una sola pasada del conjunto viejo pasaba de 10 min); en CI los tres pases
+// costaban 14,8 de los 20,3 minutos de `test:hooks`.
+const LEE_ENTORNO = new RegExp(VARIABLES.join('|'))
 
-/** Pruebas de la factory que leen el entorno (o nombran una de sus variables), sin esta misma. */
+/** Pruebas de la factory que nombran una variable del entorno que cambia según dónde corre, sin esta misma. */
 export function pruebasSensibles(raiz = RAIZ) {
   return CARPETAS.flatMap((c) => readdirSync(join(raiz, c)).filter((f) => f.endsWith('.check.mjs')).map((f) => join(raiz, c, f)))
     .filter((f) => basename(f) !== basename(AQUI) && LEE_ENTORNO.test(readFileSync(f, 'utf8')))

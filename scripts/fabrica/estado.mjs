@@ -935,6 +935,12 @@ const lineasDe = (t) => String(t ?? '').split(/\r?\n/).map((x) => x.trim()).filt
 /**
  * Archivos del bloque: los de su spec + los que cambiaron desde el commit de cierre del bloque anterior (o desde la
  * rama de integración, en el primero), sin la carpeta de la tarea. Sin git: solo los de la spec.
+ *
+ * DF-042: de lo que cambió desde el bloque anterior se descuenta lo que vino de ponerse al día con la integración. Ese
+ * diff es contra un commit propio, así que un merge de la integración en medio de la tanda mete en el bloque todos los
+ * archivos que la integración ganó entre medio, y la tanda los reserva (frenos.mjs · A4) frenando tareas con las que no
+ * se pisa. Un archivo es del bloque solo si además difiere de la integración; lo que no está en git (`--others`) es
+ * propio siempre, y sin la ref de la integración a la vista no se descuenta nada.
  */
 function archivosDelBloque(raiz, e, b) {
   const rutas = new Set(rutasDeSpecs(raiz, e.id, b.rfs))
@@ -943,8 +949,19 @@ function archivosDelBloque(raiz, e, b) {
     try {
       const previo = [...e.tanda.bloques].reverse().find((x) => x.k < b.k && x.commit)
       const desde = previo?.commit ?? lineasDe(git(['merge-base', BASE_GIT, 'HEAD']))[0]
-      const cambiados = [...lineasDe(git(['diff', '--name-only', desde])), ...lineasDe(git(['ls-files', '--others', '--exclude-standard']))]
-      for (const r of cambiados) if (!/^\.fabrica\//.test(r)) rutas.add(r.replace(/\\/g, '/'))
+      const nuevos = lineasDe(git(['ls-files', '--others', '--exclude-standard']))
+      // null = no se pudo mirar la integración (no está esa ref): entonces no se descuenta nada, como antes.
+      let deLaRama = null
+      try {
+        if (lineasDe(git(['rev-parse', '--verify', `${BASE_GIT}^{commit}`]))[0]) {
+          deLaRama = new Set([...nuevos, ...lineasDe(git(['diff', '--name-only', BASE_GIT]))])
+        }
+      } catch { deLaRama = null }
+      const cambiados = [...lineasDe(git(['diff', '--name-only', desde])), ...nuevos]
+      for (const r of cambiados) {
+        if (/^\.fabrica\//.test(r)) continue
+        if (!deLaRama || deLaRama.has(r)) rutas.add(r.replace(/\\/g, '/'))
+      }
     } catch { /* sin base o sin repo: valen las de la spec */ }
   }
   return [...rutas].sort()

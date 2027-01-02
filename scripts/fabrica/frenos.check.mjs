@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
 import {
-  archivosDeSpec, BLOQUES_POR_SESION, claseDePr, compararIds, contarCupo, esperaLiberada, ETIQUETA_CONFLICTO, HORAS_SIN_ENTRAR, MINUTOS_SIN_AUTO_MERGE, decidirBarrido, DIAS_COMPLETO_FORZADO, empezoAntes, esPrDeFabrica, ESPERA, esRelevo, ganador,
+  archivosDeRama, archivosDeSpec, BLOQUES_POR_SESION, claseDePr, compararIds, contarCupo, esperaLiberada, ETIQUETA_CONFLICTO, HORAS_SIN_ENTRAR, MINUTOS_SIN_AUTO_MERGE, decidirBarrido, DIAS_COMPLETO_FORZADO, empezoAntes, esPrDeFabrica, ESPERA, esRelevo, ganador,
   ETIQUETA_REVISION, esperaRespuestas, marcarDuplicadas, MOTIVO_RELEVO, paraRetomar, principal, resumenTanda, revisarReservas, senalConstruir, SIGUE, siguienteBloque, sinEmpezar,
   sinPausaTrasSpecs, specsQueDetienen,
 } from './frenos.mjs'
@@ -640,6 +640,39 @@ test('con git · T5 (listo cuando): una tarea que toca un archivo de la tanda es
   g(trabajo, 'merge', '-q', '--no-ff', '-m', 'tanda', RAMA_TANDA); g(trabajo, 'push', '-q', 'origin', INT)
   r = corre('reservas', '8')
   assert.equal(r.codigo, SIGUE, r.salida)
+})
+
+test('con git · DF-042: la tanda no reserva lo que su estado.json anotó por ponerse al día con la integración', { skip: !hayGit && 'sin git' }, () => {
+  const o = armarOrigen()
+  const { clon, g, trabajo, escribir, tarea } = o
+  // Otra tarea ya entró a la integración con un archivo suyo: la tanda lo va a heredar al ponerse al día.
+  g(trabajo, 'switch', '-q', INT) // armarOrigen deja la copia de trabajo en la rama del bibliotecario
+  escribir(trabajo, 'lib/de-otra-tarea.ts', 'cambio de otra\n')
+  g(trabajo, 'add', '-A'); g(trabajo, 'commit', '-q', '-m', 'feat: archivo de otra tarea'); g(trabajo, 'push', '-q', 'origin', INT)
+  // La tanda sale de esa integración (igual que después del merge) y su estado.json anota los dos archivos: el ajeno,
+  // idéntico a la integración, y el suyo de verdad. Hasta 1.1.16 el cierre del bloque anotaba los dos.
+  const bloques = [bloqueEj(1, 'acceso', { resultado: 'listo', commit: 'abc', archivos: ['lib/de-otra-tarea.ts', 'lib/suyo.ts'] })]
+  tarea(RAMA_TANDA, '40', 'construccion', { cambia: ['lib/suyo.ts'], tanda: tandaEj(bloques) })
+
+  g(clon, 'fetch', '-q', 'origin')
+  const git = (a) => {
+    const r = spawnSync(GIT, [...ID, ...a], { cwd: clon, encoding: 'utf8' })
+    if (r.status !== 0) throw new Error(`git ${a.join(' ')}: ${r.stderr}`)
+    return r.stdout
+  }
+  const t = { id: '40', rama: RAMA_TANDA, ref: `origin/${RAMA_TANDA}`, tanda: resumenTanda(tandaEj(bloques)) }
+  assert.deepEqual(archivosDeRama(git, t, `origin/${INT}`), ['lib/suyo.ts'])
+
+  // Sin poder mirar la integración (ref que no está) no se descuenta nada: queda el comportamiento de antes.
+  assert.deepEqual(archivosDeRama(git, t, 'origin/no-existe'), ['lib/de-otra-tarea.ts', 'lib/suyo.ts'])
+
+  // Lo que la tanda declara en su spec se reserva aunque no difiera de la integración: es intención, no un merge.
+  g(trabajo, 'switch', '-q', RAMA_TANDA)
+  escribir(trabajo, '.fabrica/tareas/40/01-spec-RF-1.md', SPEC('`lib/de-otra-tarea.ts`'))
+  g(trabajo, 'add', '-A'); g(trabajo, 'commit', '-q', '-m', 'spec bloque'); g(trabajo, 'push', '-q', 'origin', RAMA_TANDA)
+  g(trabajo, 'switch', '-q', INT)
+  g(clon, 'fetch', '-q', 'origin')
+  assert.deepEqual(archivosDeRama(git, t, `origin/${INT}`), ['lib/de-otra-tarea.ts', 'lib/suyo.ts'])
 })
 
 test('con git · T3 (listo cuando): se corta la sesión a mitad de tanda y la siguiente retoma el bloque correcto', { skip: !hayGit && 'sin git' }, () => {
