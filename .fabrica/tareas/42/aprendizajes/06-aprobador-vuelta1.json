@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T18:35:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "issue": 42,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril · §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/42/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/04-gate.json", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-111: el constructor midió C7 contra el árbol sin commit; el aprobador lo repitió con origin/dev...HEAD y dio 2 2, igual que la spec",
+      "firma": "factory/criterio-medido-sobre-lo-commiteado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/42/03-construccion.md", "extracto": "como no hice commit, medí contra el árbol de trabajo (git diff --numstat origin/dev)" },
+        { "comando": "git diff --numstat origin/dev...HEAD -- docs/brain/INDICE.md ':(exclude).fabrica'", "extracto": "2\t2\tdocs/brain/INDICE.md" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el aprobador repite con ...HEAD todo criterio que el constructor midió antes del commit",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El gate se probó en 9e62f3e y HEAD es 5276784: entre ambos solo cambió .fabrica/tareas/42/, así que el gate sigue valiendo",
+      "firma": "factory/gate-sha-vs-head",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat 9e62f3e HEAD", "extracto": "7 files changed, todos en .fabrica/tareas/42/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

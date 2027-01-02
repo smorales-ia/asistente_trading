@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "issue": 42,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T18:37:07Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril de la tarea · §Contrato de riesgo · §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/01-spec.md", "seccion": "§3 Alcance · §5 Criterios C1–C7", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo · gate.liviano · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Carril sin-codigo medido por alcance.mjs: bastó el gate liviano (test:hooks, brain:check, spec:check) y los comandos de la spec, todos verdes.",
+      "firma": "factory/carril-sin-codigo-gate-liviano",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 42", "extracto": "CE1 OK · 22 archivos, todos en la spec o en .fabrica/tareas/42/\nCE2 OK\nCE3 OK · brain:check sin errores\nCarril según el diff: sin-codigo\nCriterios estándar: CUMPLE" },
+        { "comando": "pnpm test:hooks", "extracto": "# tests 1101 · # pass 1074 · # fail 0 · # skipped 27" },
+        { "comando": "pnpm spec:check", "extracto": "✔ docs/brain/spec-mapa.md al día · 158 archivos revisados · 0 errores · 0 avisos" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar <id> imprime «Carril según el diff: sin-codigo» cuando el diff fuera de .fabrica es solo .md",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "CE3 imprime «OK · brain:check sin errores» seguido en la misma línea de un aviso [tamano]: se lee como error si no se mira el exit ni el resumen ERRORES (0).",
+      "sintoma": "La línea de CE3 de alcance.mjs termina con «[tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)», que parece un fallo del criterio.",
+      "causa_raiz": "alcance.mjs pega al final de la línea de CE3 la primera línea de salida de brain:check aunque sea un aviso y no un error; brain:check termina con ERRORES (0) · AVISOS (38) y exit 0.",
+      "prevencion": "Contrastar siempre con `pnpm brain:check` completo: el veredicto es el bloque ERRORES (n) y el exit, no la cola de la línea de CE3.",
+      "firma": "factory/ce3-aviso-pegado-a-ok",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 42", "extracto": "CE3 OK · brain:check sin errores:   [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)" },
+        { "comando": "pnpm brain:check", "extracto": "ERRORES (0)\nAVISOS (38)\nexit=0" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs podría imprimir en CE3 solo el recuento ERRORES/AVISOS de brain:check, no su primera línea de salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "regla_aplicada",
+      "resumen": "La ceguera bloqueó un `ls` y un `grep` que nombraban la carpeta aprendizajes/ o tareas/42/; se repitió con test -f sobre el archivo exacto, sin rodear el hook.",
+      "firma": "factory/ceguera-nombrar-archivo-exacto",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "ls .fabrica/tareas/42/aprendizajes/ | grep '^08-'", "extracto": "Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): «.fabrica/tareas/42/aprendizajes/» es una carpeta con informes que el auditor ciego no lee: nombra el archivo exacto" },
+        { "comando": "test -f .fabrica/tareas/42/aprendizajes/08-auditor-ciego.json && echo existe || echo no", "extracto": "captura no existe" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El hook ceguera.mjs ya lo cubre (FA-137)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

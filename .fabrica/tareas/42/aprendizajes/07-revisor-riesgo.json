@@ -1,0 +1,24 @@
+{
+  "version": 3,
+  "issue": 42,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T18:35:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/42/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/05-rev-codigo.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/42/05-rev-seguridad.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/42/06-aprobacion.json", "seccion": "descartes (vacío)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, líneas 86-87", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

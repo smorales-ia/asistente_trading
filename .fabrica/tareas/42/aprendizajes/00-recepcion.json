@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-02T16:40:00Z",
+  "paso": "recepcion",
+  "issue": 42,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar / Arquitectura / Interfaz", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo, Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas backtest, factory.config.json, ci/*.yml", "util": "si" },
+      { "ruta": "docs/brain/reglas/corrida.md", "seccion": "RO-01, RO-02", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto (líneas 74–88)", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "FIJAS (líneas 103–120)", "util": "si" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§16.1, §16.2", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde están las reglas medio de packages/backtest/ci/** y packages/backtest/src/matriz/** que el cuerpo del issue dice que existen en riesgo.reglas_proyecto?",
+        "donde_busco": ["factory.config.json (grep packages/backtest/ci y matriz)", "docs/brain/INDICE.md", "scripts/fabrica/riesgo.mjs (no leído)"],
+        "respuesta_hallada_en": "No existen en factory.config.json; el cuerpo del issue no coincide con la config actual"
+      }
+    ]
+  },
+  "items": []
+}

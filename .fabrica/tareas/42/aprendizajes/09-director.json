@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 42,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk8XNeoU52h6qELsnCW",
+  "fecha": "2027-01-02T16:50:00Z",
+  "paso": "spec",
+  "operacion": {
+    "minutos": 16,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Un issue «lección a código» cuyo único cambio es factory.config.json (FIJAS del candado) se bloquea siempre en la spec: mejor pedirlo a Sergio con el JSON a pegar.",
+      "firma": "bibliotecario/leccion-a-config-fija",
+      "alcance": "factory",
+      "reglas_relacionadas": [
+        "ADR-028"
+      ],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/estado.mjs avanzar 42 spec ok",
+          "extracto": "01-spec.md declara BLOQUEADO: usa «bloquear» con su motivo"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

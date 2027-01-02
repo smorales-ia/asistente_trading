@@ -1,0 +1,111 @@
+{
+  "id": "42",
+  "titulo": "[lección a código] Sube a riesgo medio la fuente del workflow de la corrida y el plan de la matriz del backtest",
+  "rama": "fabrica/42-riesgo-medio-workflow-matriz",
+  "etapa": "pr",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": {
+    "motivo": "relevo de sesión · corte: límite de uso · reset 2027-01-02T19:50:00.000Z",
+    "desde": "2027-01-02T18:40:00.428Z",
+    "ultima": "2027-01-02T18:40:00.428Z"
+  },
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-02T16:34:53.763Z",
+      "sesion": "cse_019NUuk8XNeoU52h6qELsnCW"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:36:00.953Z",
+      "sesion": "cse_019NUuk8XNeoU52h6qELsnCW"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "BLOQUEADO: spec: candado — el cambio es sumar dos reglas a factory.config.json, que está en FIJAS de .claude/hooks/candado.mjs (ADR-028): lo debe pegar Sergio en la rama o cerrar #42 como no planeada",
+      "fecha": "2027-01-02T16:41:51.982Z",
+      "sesion": "cse_019NUuk8XNeoU52h6qELsnCW"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "desbloqueada: Las dos reglas de riesgo ya están en dev: el PR #173 sumó packages/backtest/src/matriz/** y packages/backtest/ci/** a riesgo.reglas_proyecto de factory.config.json, con el OK escrito de Sergio del 2-ene-2027 para abrir el candado (ADR-028). Mezclado origin/dev en la rama.",
+      "fecha": "2027-01-02T18:12:01.106Z"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "reanudada",
+      "fecha": "2027-01-02T18:13:38.696Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-02T18:16:12.190Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "omitida",
+      "fecha": "2027-01-02T18:16:31.190Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T18:17:40.683Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-02T18:25:24.367Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-02T18:27:28.324Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-02T18:28:22.339Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2027-01-02T18:29:13.587Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-02T18:38:45.463Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "en espera: relevo de sesión · corte: límite de uso · reset 2027-01-02T19:50:00.000Z",
+      "fecha": "2027-01-02T18:40:00.428Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
+    }
+  ],
+  "desbloqueos": [
+    {
+      "fecha": "2027-01-02T18:12:01.106Z",
+      "arreglo": "Las dos reglas de riesgo ya están en dev: el PR #173 sumó packages/backtest/src/matriz/** y packages/backtest/ci/** a riesgo.reglas_proyecto de factory.config.json, con el OK escrito de Sergio del 2-ene-2027 para abrir el candado (ADR-028). Mezclado origin/dev en la rama.",
+      "bloqueo": {
+        "etapa": "spec",
+        "motivo": "spec: candado — el cambio es sumar dos reglas a factory.config.json, que está en FIJAS de .claude/hooks/candado.mjs (ADR-028): lo debe pegar Sergio en la rama o cerrar #42 como no planeada",
+        "fecha": "2027-01-02T16:41:51.982Z"
+      }
+    }
+  ],
+  "issue_huella": "2d8170c5f889ce19"
+}
