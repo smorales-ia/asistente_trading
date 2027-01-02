@@ -50,7 +50,8 @@ skill** y lo reportas. Lectura de fondo: Spec §9 (n8n), §2.3 DE-04 y DE-05, §
 ## Qué mira cada agente aquí
 - **revisor-seguridad:** clave de n8n, secreto HMAC o URL de webhook en código, tests o logs; webhook sin verificar
   firma; host de n8n-prd en un JSON de `pruebas/`; un nodo que llame a TradingView, a Supabase con service role o a
-  Claude; el cuerpo de un servicio devuelto al navegador.
+  Claude, salvo `RD-informe`, que la Spec diseña así (§7.8, RF-28, credencial `RD-claude`); el cuerpo de un servicio
+  devuelto al navegador.
 - **revisor-codigo:** n8n no decide; bloque puro en `scripts/n8n/*.mjs` con test y copia idéntica en el JSON;
   reintentos ≤ 3 con `proximo_intento`; `jobs_runs` al empezar y al terminar.
 - **revisor-riesgo (juicio):** `n8n/workflows/prd/**` e `infra/n8n/prd/**` son alto (al llegar a `main` se aplican
