@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-02T18:40:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".fabrica/brain/reglas.md",
+        "seccion": "FA-131 · FA-138 · FA-141",
+        "util": "si"
+      },
+      {
+        "ruta": "docs/brain/reglas/comandos.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".github/workflows/gate.yml",
+        "seccion": "pasos de gate.completo",
+        "util": "si"
+      },
+      {
+        "ruta": "factory.config.json",
+        "seccion": "gate",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/41/01-spec.md",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "typecheck en rojo en la nube: apps/dashboard sin @sentry/nextjs instalado; se resolvió con pnpm install --frozen-lockfile.",
+      "sintoma": "pnpm run typecheck sale con exit 2: TS2307 Cannot find module '@sentry/nextjs' en instrumentation.ts.",
+      "causa_raiz": "node_modules de la raíz existía, pero el de apps/dashboard estaba incompleto; la comprobación de FA-138 (test -d node_modules) pasó igual.",
+      "solucion": "pnpm install --frozen-lockfile desde la raíz (exit 0) y repetir typecheck (exit 0).",
+      "prevencion": "Antes del typecheck en un monorepo pnpm, instalar con el lockfile congelado aunque la raíz tenga node_modules.",
+      "firma": "nube/dependencias-workspace",
+      "alcance": "plataforma:pnpm",
+      "fuga": false,
+      "evidencia": [
+        {
+          "ruta": "apps/dashboard/instrumentation.ts",
+          "linea": 5,
+          "comando": "pnpm run typecheck",
+          "extracto": "apps/dashboard typecheck: instrumentation.ts(5,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations. ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL Exit status 2"
+        }
+      ],
+      "costo": {
+        "reintentos_gate": 1,
+        "minutos_aprox": 2
+      },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Que el probador del gate corra pnpm install --frozen-lockfile antes de typecheck cuando falte cualquier node_modules de un paquete del workspace.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
