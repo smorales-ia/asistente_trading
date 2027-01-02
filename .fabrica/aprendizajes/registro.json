@@ -8197,7 +8197,7 @@
     "gates_rojos_por_tarea": 0.3,
     "auditorias_falla": 2,
     "fugas_30d": 13,
-    "no_encontrado_por_tarea": 12.6,
+    "no_encontrado_por_tarea": 12.7,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.818,
@@ -8238,7 +8238,7 @@
       "vueltas_extra_promedio": "=",
       "gates_rojos_por_tarea": "=",
       "fugas_30d": "=",
-      "no_encontrado_por_tarea": "=",
+      "no_encontrado_por_tarea": "↑ peor",
       "bateria_ciega": "="
     },
     "historial": [
