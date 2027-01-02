@@ -2,7 +2,7 @@
   "id": "48",
   "titulo": "[lección a código] Aviso si el freno del viernes del motor y el pre-registro nombran activos distintos",
   "rama": "fabrica/48-aviso-freno-viernes-preregistro",
-  "etapa": "auditoria",
+  "etapa": "pr",
   "vueltas": 1,
   "riesgo": "bajo",
   "bloqueo": null,
@@ -60,6 +60,12 @@
       "etapa": "riesgo",
       "resultado": "bajo",
       "fecha": "2027-01-02T16:56:43.941Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-02T17:06:11.686Z",
       "sesion": "cse_019NUukATvMK43RismbQDHJD"
     }
   ],

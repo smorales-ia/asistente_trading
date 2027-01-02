@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T17:05:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA-137 · FA-138 · CE1–CE4 · carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/01-spec.md", "seccion": "§3 alcance · §5 C1..C10", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · gate · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "seccion": "bloqueaViernes (línea 23)", "util": "si" },
+      { "ruta": "packages/backtest/config/prereg.md", "seccion": "viñeta Fin de semana (líneas 30–32)", "util": "si" },
+      { "ruta": "scripts/producto/test-hooks.mjs", "seccion": "todas() · CARPETAS", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes del gate se comprobó node_modules (FA-138) y se midió cada Cn con su comando; los 10 Cn y CE1–CE3 en verde sin leer los informes 02–07.",
+      "firma": "metodo/auditor-mide-no-lee",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node --test scripts/producto/prereg-viernes.check.mjs", "extracto": "# tests 11 · # pass 11 · # fail 0" },
+        { "comando": "node scripts/producto/prereg-viernes.mjs", "extracto": "prereg-viernes: ok · 3 clases (indice, oro, plata)" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 48", "extracto": "CE1 OK · CE2 OK · CE3 OK · Carril según el diff: sin-ui · Criterios estándar: CUMPLE" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node --test scripts/producto/prereg-viernes.check.mjs && node scripts/producto/prereg-viernes.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "leccion",
+      "resumen": "brain:check avisa [tamano] .claude/agents/revisor-ux.md con 61 líneas (máximo 60); es deuda previa de dev, no de #48, y CE3 igual la cuenta como OK.",
+      "sintoma": "CE3 OK imprime a la vez un aviso de tamaño de un archivo que el diff de la tarea no toca.",
+      "causa_raiz": "El agente revisor-ux.md en dev supera en una línea el máximo que vigila verificar-brain.mjs.",
+      "solucion": "Recortar revisor-ux.md a 60 líneas en una tarea o sesión propia (es .claude/**, riesgo alto, no entra en #48).",
+      "firma": "brain/agente-supera-tamano",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 48", "extracto": "CE3 OK · brain:check sin errores:   [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)" },
+        { "comando": "git diff origin/dev...HEAD --name-only -- .claude", "extracto": "(vacío: el diff de #48 no toca .claude/)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm brain:check sin la línea [tamano] de revisor-ux.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
