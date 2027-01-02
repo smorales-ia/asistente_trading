@@ -2,10 +2,14 @@
   "id": "42",
   "titulo": "[lección a código] Sube a riesgo medio la fuente del workflow de la corrida y el plan de la matriz del backtest",
   "rama": "fabrica/42-riesgo-medio-workflow-matriz",
-  "etapa": "spec",
+  "etapa": "bloqueada",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "spec",
+    "motivo": "spec: candado — el cambio es sumar dos reglas a factory.config.json, que está en FIJAS de .claude/hooks/candado.mjs (ADR-028): lo debe pegar Sergio en la rama o cerrar #42 como no planeada",
+    "fecha": "2027-01-02T16:41:51.982Z"
+  },
   "espera": null,
   "historial": [
     {
@@ -18,6 +22,12 @@
       "etapa": "recepcion",
       "resultado": "ok",
       "fecha": "2027-01-02T16:36:00.953Z",
+      "sesion": "cse_019NUuk8XNeoU52h6qELsnCW"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "BLOQUEADO: spec: candado — el cambio es sumar dos reglas a factory.config.json, que está en FIJAS de .claude/hooks/candado.mjs (ADR-028): lo debe pegar Sergio en la rama o cerrar #42 como no planeada",
+      "fecha": "2027-01-02T16:41:51.982Z",
       "sesion": "cse_019NUuk8XNeoU52h6qELsnCW"
     }
   ]
