@@ -2,8 +2,8 @@
   "id": "41",
   "titulo": "[lección a código] Sube a riesgo medio la tabla que decide de qué fuente salen las velas del backtest",
   "rama": "fabrica/41-riesgo-medio-fuente-velas",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -24,6 +24,12 @@
       "etapa": "spec",
       "resultado": "ok",
       "fecha": "2027-01-02T16:39:34.373Z",
+      "sesion": "cse_019NUuk8rijoKJ4k91aVpjGA"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-02T16:40:27.169Z",
       "sesion": "cse_019NUuk8rijoKJ4k91aVpjGA"
     }
   ],
