@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · desbloqueada: Las dos reglas de riesgo ya están en dev: el PR #173 sumó packages/backtest/src/matriz/** y packages/backtest/ci/** a riesgo.reglas_proyecto de factory.config.json, con el OK escrito de Sergio del 2-ene-2027 para abrir el candado (ADR-028). Mezclado origin/dev en la rama.",
-    "desde": "2027-01-02T18:12:01.106Z",
-    "ultima": "2027-01-02T18:12:01.106Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -34,6 +30,12 @@
       "etapa": "spec",
       "resultado": "desbloqueada: Las dos reglas de riesgo ya están en dev: el PR #173 sumó packages/backtest/src/matriz/** y packages/backtest/ci/** a riesgo.reglas_proyecto de factory.config.json, con el OK escrito de Sergio del 2-ene-2027 para abrir el candado (ADR-028). Mezclado origin/dev en la rama.",
       "fecha": "2027-01-02T18:12:01.106Z"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "reanudada",
+      "fecha": "2027-01-02T18:13:38.696Z",
+      "sesion": "cse_019NUuk7sf29AwEHzdyVSLBc"
     }
   ],
   "desbloqueos": [
