@@ -603,3 +603,26 @@ brain en `dev` entre el 29-dic y hoy (f388137, versión de la Spec) no está en 
 **Solución aplicada:** el puntaje se guardó tal cual y no se propone revertir nada.
 **Prevención futura:** `factory/bateria-en-rama-de-produccion` y `brain/bateria-fuente-esperada-estrecha` suman una
 ocurrencia cada una.
+
+### 2027-01-02 — El auto-merge no fallaba por permisos: GitHub bloquea pull_request_target en repos públicos
+**Contexto:** Sesión del PC. Sergio pidió que un equipo de expertos determinara lo óptimo y avanzara solo, usando
+Chrome. Se revisó por qué el auto-merge nunca corrió y por qué la fábrica no toma issues. Terminó en fabrica#74,
+fabrica#75 y los issues 165 y 166 del proyecto.
+**Inconveniente:** (1) el auto-merge llevaba 100 de 100 corridas en `startup_failure` y se informó una causa y un botón
+equivocados; (2) los mismos workflows corren bien en la fábrica y fallan aquí; (3) se dio por resuelto que `brain:check`
+dejaría de contar los worktrees con solo agregarlos al `.gitignore` (PR 164); (4) se le pidió a Sergio crear dos issues
+que la sesión podía crear sola.
+**Causa raíz:** (1) `gh run view` no dice la causa: está solo en la anotación de la página de la corrida (GitHub
+restringe `pull_request_target` en repos públicos por defecto); (2) la fábrica es privada y esa política no aplica a
+repos privados, y el vigía no mira la conclusión de las corridas; (3) `scripts/brain/verificar-brain.mjs` recorre el
+disco y usa el `.gitignore` solo para validar menciones; (4) se supuso un candado que no existe:
+`.claude/settings.json:20` permite `gh issue create`; lo que es de Sergio es la etiqueta de disparo.
+**Solución aplicada:** el botón correcto es Settings → Actions → Policies (no General); el arreglo del verificador y
+el aviso del vigía quedaron pedidos en fabrica#75 y fabrica#74; la sesión creó los issues 165 y 166 y dejó la etiqueta
+para Sergio.
+**Prevención futura:** (1) y (2) viajan a la fábrica por el buzón (`actions/startup-failure-en-pull-request-target`,
+`factory/privada-no-ve-lo-publico`); (3) suma una ocurrencia a `brain/verificador-recorre-worktrees`, ya enviada; (4)
+queda en `proyecto/permiso-supuesto-sin-comprobar`: un «no tengo permiso» se comprueba contra `.claude/settings.json`
+y el guardia antes de pedírselo a Sergio. La captura trae alcances fuera del esquema («fabrica» y
+«proyecto:asistente_trading») y sin `severidad` ni `confianza`: se leyeron como factory y proyecto, y las fugas
+marcadas se cuentan sin fuga porque no había regla previa.

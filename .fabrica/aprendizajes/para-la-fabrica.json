@@ -1688,6 +1688,46 @@
       ],
       "tarea": 152,
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "actions/startup-failure-en-pull-request-target",
+      "alcance": "factory",
+      "resumen": "En un repo público los workflows de la fábrica con pull_request_target (auto-merge, cierre, parte, al-día) no arrancan: GitHub los bloquea por defecto y la causa solo sale en la anotación.",
+      "sintoma": "auto-merge: 100 de 100 corridas en startup_failure; gh run view solo dice «This run likely failed because of a workflow file issue» y los check runs vienen vacíos.",
+      "causa_raiz": "GitHub restringe pull_request_target en repos públicos por defecto; se destraba con una Actions policy (Settings → Actions → Policies), no en Settings → Actions → General. La anotación solo se ve en la página de la corrida.",
+      "prevencion": "Que el diagnóstico de un workflow que no arranca exija la anotación de la corrida citada literalmente, no una hipótesis.",
+      "evidencia": [
+        {
+          "ruta": ".github/workflows/auto-merge.yml",
+          "linea": 43
+        },
+        {
+          "ruta": ".github/workflows/fabrica-al-dia.yml",
+          "linea": 36
+        }
+      ],
+      "tarea": "2027-01-02-auto-merge-nunca-arranco",
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/privada-no-ve-lo-publico",
+      "alcance": "factory",
+      "resumen": "La fábrica es privada y se prueba a sí misma: la política de GitHub que rompe pull_request_target solo aplica a repos públicos, así que nunca la ve rota en los proyectos donde se instala.",
+      "sintoma": "Los mismos workflows con pull_request_target terminan en success en la fábrica (privada) y en startup_failure en este proyecto (público).",
+      "causa_raiz": "La política por defecto de GitHub no aplica a repos privados ni internos, y el vigía de la fábrica no mira la conclusión de las corridas.",
+      "prevencion": "Que instalar.mjs avise cuando el repo destino es público y que fabrica-vigia.yml mire la conclusión de las corridas (startup_failure).",
+      "evidencia": [
+        {
+          "ruta": ".github/workflows/fabrica-vigia.yml",
+          "linea": 56
+        },
+        {
+          "ruta": ".github/workflows/auto-merge.yml",
+          "linea": 43
+        }
+      ],
+      "tarea": "2027-01-02-auto-merge-nunca-arranco",
+      "version_fabrica": "1.1.15"
     }
   ]
 }

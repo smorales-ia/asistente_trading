@@ -1,7 +1,7 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2027-01-01",
+  "actualizado": "2027-01-02",
   "tareas_procesadas": [
     7,
     29,
@@ -29,7 +29,8 @@
     "2026-12-24-recomendacion-sin-contraste",
     "2026-12-25-respuestas-despues-de-la-senal",
     "2026-12-25-token-sin-permiso-de-funciones",
-    "2026-12-29-rf28-umbral-pausa"
+    "2026-12-29-rf28-umbral-pausa",
+    "2027-01-02-auto-merge-nunca-arranco"
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
@@ -5172,21 +5173,29 @@
       "escalon": "enviada",
       "origen": "sesion",
       "creada": "2026-12-21",
-      "ultima_cita": "2026-12-21",
+      "ultima_cita": "2027-01-02",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "fabrica/gitignore-no-poda-readdir"
+      ],
       "fugas": 0,
       "carpetas": [
         ".claude/worktrees"
       ],
       "enviada": "2026-12-21",
-      "nota": "La captura trae alcance «fabrica» (fuera del esquema, se lee factory) y marca fuga sin citar qué regla existía: se cuenta sin fuga. El arreglo ya está pedido en smorales-ia/fabrica#60 (que el verificador ignore .claude/worktrees/**).",
+      "nota": "La captura trae alcance «fabrica» (fuera del esquema, se lee factory) y marca fuga sin citar qué regla existía: se cuenta sin fuga. El arreglo ya está pedido en smorales-ia/fabrica#60 (que el verificador ignore .claude/worktrees/**). Sesión 2027-01-02-auto-merge-nunca-arranco: segunda vez; agregar .claude/worktrees/ al .gitignore (PR 164) no bastó porque el verificador recorre el disco y usa el .gitignore solo para validar menciones. El arreglo va en smorales-ia/fabrica#75. Ya enviada: solo suma la ocurrencia.",
       "destino_actual": "enviada a la fábrica (buzón FB-08)",
       "ocurrencias": [
         {
           "issue": "2026-12-21-brain-check-ciego",
           "sesion": "2026-12-21-brain-check-ciego",
           "fecha": "2026-12-21",
+          "fuga": false
+        },
+        {
+          "issue": "2027-01-02-auto-merge-nunca-arranco",
+          "sesion": "2027-01-02-auto-merge-nunca-arranco",
+          "fecha": "2027-01-02",
           "fuga": false
         }
       ]
@@ -6774,22 +6783,31 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-26",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2027-01-02",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "fabrica/startup-failure-sin-anotacion"
+      ],
       "ocurrencias": [
         {
           "issue": "2026-12-25-respuestas-despues-de-la-senal",
           "sesion": "2026-12-25-respuestas-despues-de-la-senal",
           "fecha": "2026-12-26",
           "fuga": false
+        },
+        {
+          "issue": "2027-01-02-auto-merge-nunca-arranco",
+          "sesion": "2027-01-02-auto-merge-nunca-arranco",
+          "fecha": "2027-01-02",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
-      "escalon": "captura",
-      "destino_actual": "captura · causa no investigada en la captura: no se envía todavía",
-      "nota": "Sesión 2026-12-25-respuestas-despues-de-la-senal: Los workflows de la fábrica con `pull_request_target` (cierre, parte, auto-merge, al-día) fallan al arrancar en cada evento: las ramas no se borran y el auto-merge no corre. Severidad alta: va a Dudas para Sergio."
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Sesión 2026-12-25-respuestas-despues-de-la-senal: Los workflows de la fábrica con `pull_request_target` (cierre, parte, auto-merge, al-día) fallan al arrancar en cada evento: las ramas no se borran y el auto-merge no corre. Severidad alta: va a Dudas para Sergio. Sesión 2027-01-02-auto-merge-nunca-arranco: la causa quedó investigada (la anotación de la corrida: GitHub restringe pull_request_target en repos públicos por defecto; se destraba con Settings → Actions → Policies). La captura trae alcance «fabrica» (fuera del esquema, se lee factory) y marca fuga sin citar qué regla existía: se cuenta sin fuga.",
+      "enviada": "2027-01-02"
     },
     "supabase/token-sin-permiso-de-edge-functions": {
       "alcance": "plataforma:supabase",
@@ -7847,6 +7865,57 @@
       "escalon": "captura",
       "destino_actual": "propuesta 4 de «Aprendizajes · reglas»: el índice manda a la Spec §9.2; cambiar la skill plataforma-automatizacion quedó negado en la nube (.claude/ sin permiso): duda para Sergio",
       "nota": "Nace en #152: la skill plataforma-automatizacion (.claude/skills/plataforma-automatizacion/SKILL.md:52-53) marca como hallazgo un nodo de n8n que llame a Claude o a Supabase con service role, pero la Spec diseña RD-informe con Claude Batch y la credencial RD-supabase-service (§4.6 RF-28, §9.2 línea 1215). Manda la Spec: se corrige la skill (08-auditor-ciego items[5])."
+    },
+    "factory/privada-no-ve-lo-publico": {
+      "alcance": "factory",
+      "critica": false,
+      "escalon": "enviada",
+      "origen": "sesion",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [
+        "fabrica/privada-no-ve-lo-publico"
+      ],
+      "fugas": 0,
+      "carpetas": [
+        ".github/workflows"
+      ],
+      "enviada": "2027-01-02",
+      "nota": "Sesión 2027-01-02-auto-merge-nunca-arranco: los workflows con pull_request_target corren en la fábrica (privada) y fallan al arrancar en este repo (público); el vigía no mira la conclusión de las corridas. La sesión ya lo pidió en smorales-ia/fabrica#74. Alcance «fabrica» en la captura, leído factory; fuga sin regla previa: se cuenta sin fuga.",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "ocurrencias": [
+        {
+          "issue": "2027-01-02-auto-merge-nunca-arranco",
+          "sesion": "2027-01-02-auto-merge-nunca-arranco",
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ]
+    },
+    "proyecto/permiso-supuesto-sin-comprobar": {
+      "alcance": "proyecto",
+      "critica": false,
+      "escalon": "bitacora",
+      "origen": "sesion",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [
+        "fabrica/permiso-supuesto-sin-comprobar"
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "nota": "Sesión 2027-01-02-auto-merge-nunca-arranco: se le pidió a Sergio crear dos issues que la sesión podía crear (.claude/settings.json:20 permite gh issue create; la etiqueta de disparo sí la pone una persona). Alcance «proyecto:asistente_trading» en la captura, leído proyecto. Puede venir de ADR-016:50 («una sesión en la nube no puede crear issues»): va a Dudas para Sergio.",
+      "destino_actual": "bitácora 2027-01-02 (sesión 2027-01-02-auto-merge-nunca-arranco)",
+      "ocurrencias": [
+        {
+          "issue": "2027-01-02-auto-merge-nunca-arranco",
+          "sesion": "2027-01-02-auto-merge-nunca-arranco",
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ]
     }
   },
   "lapidas": {},
