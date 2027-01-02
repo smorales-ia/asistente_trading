@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-02T16:40:00Z",
+  "paso": "recepcion",
+  "issue": 41,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo, Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/41/issue.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas backtest y factory.config.json", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "util": "parcial" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "FIJAS", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, commits", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "regla_aplicada",
+      "resumen": "factory.config.json figura en FIJAS del candado: el cambio de riesgo queda bloqueado sin OK del responsable.",
+      "firma": "factory/candado-config-fabrica",
+      "evidencia": [ { "ruta": ".claude/hooks/candado.mjs", "linea": 114, "extracto": "factory.config.json: solo con el OK del responsable del proyecto" } ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep factory.config.json .claude/hooks/candado.mjs",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}
