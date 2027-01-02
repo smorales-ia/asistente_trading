@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "sha": "9e62f3e4376ac4a3e0c931c9eb5861748610a396",
+  "pasos": [
+    { "nombre": "test:hooks", "ok": true, "resumen": "1074 pasan, 0 fallan, 27 omitidos (de 1101); node --test de hooks y copias instaladas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); solo avisos de tamaño de agentes y de ADR citados en .claude/hooks/CLAUDE.md (excepción de núcleo, no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha b9911cfd894944c2); 158 archivos revisados · 0 errores · 0 avisos" }
+  ],
+  "fecha": "2027-01-02T18:25:03Z"
+}

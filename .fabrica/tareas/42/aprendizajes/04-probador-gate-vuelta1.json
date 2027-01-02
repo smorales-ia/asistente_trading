@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-02T18:25:03Z",
+  "paso": "gate",
+  "issue": 42,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-16, FA-46, FA-131, FA-135, FA-137, FA-138)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "entorno y comandos que corren en la nube", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril, Dónde se compila, 04-gate.json", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate liviano y completo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.liviano, rutas", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/01-spec.md", "seccion": "§4 Archivos a tocar, §5 criterios", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}
