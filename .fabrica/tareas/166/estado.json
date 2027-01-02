@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "archivos reservados por #165: docs/INSTALL.md",
+    "desde": "2027-01-02T16:36:56.558Z",
+    "ultima": "2027-01-02T16:36:56.558Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -24,6 +28,12 @@
       "etapa": "spec",
       "resultado": "ok",
       "fecha": "2027-01-02T16:36:39.416Z",
+      "sesion": "cse_019NUuk9UWYZgJCzMPhu53dH"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #165: docs/INSTALL.md",
+      "fecha": "2027-01-02T16:36:56.558Z",
       "sesion": "cse_019NUuk9UWYZgJCzMPhu53dH"
     }
   ],
