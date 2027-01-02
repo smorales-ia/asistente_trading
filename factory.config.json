@@ -82,6 +82,9 @@
       { "nivel": "alto", "patron": "pine/**", "motivo": "lo que dispara la alerta en vivo", "excepto_tests": false },
       { "nivel": "medio", "patron": "packages/radar-core/src/motor/**", "motivo": "motor de simulación compartido con el radar", "excepto_tests": true },
       { "nivel": "medio", "patron": "packages/radar-core/src/estrategias/**", "motivo": "reglas de las estrategias", "excepto_tests": true },
+      { "nivel": "medio", "patron": "packages/backtest/src/velas/origen.ts", "motivo": "cambia de qué fuente salen las velas del backtest", "excepto_tests": true },
+      { "nivel": "medio", "patron": "packages/backtest/src/matriz/**", "motivo": "arma la matriz de corridas: decide qué cubre el bloque prueba, que corre una sola vez (RN-25)", "excepto_tests": true },
+      { "nivel": "medio", "patron": "packages/backtest/ci/**", "motivo": "fuente del workflow de la corrida: firma el pre-registro (irreversible) y escribe en iapro-dev al copiarse a .github/workflows/", "excepto_tests": false },
       { "nivel": "medio", "patron": "supabase/functions/**", "motivo": "lógica del radar en vivo", "excepto_tests": true },
       { "nivel": "medio", "patron": "n8n/workflows/pruebas/**", "motivo": "si cambia la firma de un webhook o un nodo Code sin test", "excepto_tests": true }
     ]
