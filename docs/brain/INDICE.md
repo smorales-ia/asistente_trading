@@ -38,7 +38,7 @@ La bitácora (`docs/aprendizajes.md`) **no** se lee al inicio: es historia de in
 | La llave de tanda (`.fabrica/llave.json`, borrada al entrar la Tanda 1) y su plan | `docs/_planes/PLAN_TANDA1-BACKTEST-20261125.md` · skill `fabrica` §Con llave |
 | Un pedido grande en un solo PR (issue «Tanda:», fase «solo specs», bloques) | Spec §16.4 (texto de los dos issues) · §3.4 y §4.5 (bloques) · skill `fabrica` §Tanda · DF-041 de la fábrica |
 | Aprendizaje de la fábrica (capturas, bibliotecario, libro mayor, batería ciega) | `.fabrica/README.md` · `.claude/agents/bibliotecario.md` · [pruebas/bateria-ciega.json](pruebas/bateria-ciega.json) |
-| Portabilidad del producto (instalarlo en otra empresa sin la fábrica) | Spec §12.6 y RNF-11 · `scripts/producto/portabilidad.check.mjs` (RT-13) · `docs/INSTALL.md` (la instalación paso a paso) · `scripts/producto/empaquetar.mjs` (el paquete sin la fábrica) |
+| Portabilidad del producto (instalarlo en otra empresa sin la fábrica) | Spec §12.6 y RNF-11 · `scripts/producto/portabilidad.check.mjs` (RT-13) · `docs/INSTALL.md` (cuando exista, Tanda 2) |
 | Documentos de `docs/` (Spec, bitácora, fuentes) | `docs/CLAUDE.md` |
 | Tests | skill `stack-app` §Tests y gate · FA-06, FA-97 y FA-134 en [reglas/fabrica](../../.fabrica/brain/reglas.md) |
 
