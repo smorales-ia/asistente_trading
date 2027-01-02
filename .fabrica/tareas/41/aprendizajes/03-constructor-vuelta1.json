@@ -2,16 +2,16 @@
   "version": 3,
   "agente": "constructor",
   "modelo": "claude-opus-5-5",
-  "fecha": "2027-01-02T16:45:00Z",
+  "fecha": "2027-01-02T18:20:00Z",
   "paso": "construccion",
   "issue": 41,
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
       { "ruta": ".fabrica/tareas/41/01-spec.md", "util": "si" },
       { "ruta": ".fabrica/tareas/41/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/41/estado.json", "seccion": "desbloqueos", "util": "si" },
       { "ruta": ".fabrica/tareas/41/contexto.md", "util": "parcial" },
-      { "ruta": ".claude/hooks/candado.mjs", "seccion": "FIJAS", "util": "si" },
       { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
     ],
     "no_encontrado": []
@@ -20,30 +20,31 @@
     {
       "id": "constructor-01",
       "tipo": "regla_aplicada",
-      "resumen": "El único archivo de la spec está en FIJAS del candado y no hay llave de tanda: se declara BLOQUEADO con la línea lista para pegar, sin rodear el candado por Bash ni script.",
-      "firma": "factory/constructor-fijas-sin-llave-bloqueado",
+      "resumen": "Premisa medida antes de construir tras un desbloqueo (FA-48 · FA-172): la fila ya llegó a origin/dev por el PR #173; no se duplicó ni se intentó tocar factory.config.json.",
+      "firma": "factory/premisa-medida-antes-de-construir",
       "evidencia": [
-        { "ruta": ".claude/hooks/candado.mjs", "extracto": "['factory.config.json', 'configuración de la factory: solo con el OK del responsable del proyecto (ADR-028)']" },
-        { "ruta": ".fabrica/tareas/41/issue.md", "extracto": "la cabecera no trae la línea «Llave de tanda»" }
+        { "ruta": "factory.config.json", "extracto": "línea 85: { \"nivel\": \"medio\", \"patron\": \"packages/backtest/src/velas/origen.ts\", ... }" },
+        { "ruta": ".fabrica/tareas/41/estado.json", "extracto": "desbloqueada: La regla de riesgo ya está en dev: el PR #173 sumó packages/backtest/src/velas/origen.ts" }
       ],
       "destino_sugerido": "ninguno",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "grep -n \"Llave de tanda\" .fabrica/tareas/41/issue.md vacío y factory.config.json en FIJAS de candado.mjs.",
+      "propuesta_verificacion": "git diff --stat origin/dev...HEAD solo trae .fabrica/tareas/41/ y riesgo.mjs --archivos origen.ts da medio.",
       "severidad": "baja",
       "confianza": "medida",
       "alcance": "factory"
     },
     {
       "id": "constructor-02",
-      "tipo": "regla_aplicada",
-      "resumen": "Premisa medida antes de construir (FA-48): riesgo.mjs da bajo y sin motivos a origen.ts y la config no trae la fila; el cambio no estaba hecho.",
-      "firma": "factory/premisa-medida-antes-de-construir",
+      "tipo": "leccion",
+      "resumen": "Cuando el desbloqueo arregla la causa en la rama de integración, los criterios de la spec que miden el diff de la rama (numstat de C4) o un total exacto de filas (C5) quedan mal por construcción: la spec debería medir el estado final (la fila presente) y no el delta de la rama.",
+      "firma": "factory/criterio-mide-delta-de-rama-tras-desbloqueo",
       "evidencia": [
-        { "ruta": "factory.config.json", "extracto": "node scripts/fabrica/riesgo.mjs --archivos packages/backtest/src/velas/origen.ts -> \"nivel\": \"bajo\", \"motivos\": []" }
+        { "ruta": ".fabrica/tareas/41/01-spec.md", "extracto": "C4 · git diff --numstat origin/dev...HEAD -- factory.config.json → 1 0 factory.config.json" },
+        { "ruta": "factory.config.json", "extracto": "node -e ... → 13 [{...origen.ts...}] (la spec esperaba 11)" }
       ],
-      "destino_sugerido": "ninguno",
+      "destino_sugerido": "ampliar_regla",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "Los comandos C1 y C5 de la spec de la tarea 41.",
+      "propuesta_verificacion": "En una tarea desbloqueada por un arreglo en la rama de integración, el director relanza el redactor o el aprobador acepta los Cn de delta con el commit que trajo el cambio.",
       "severidad": "baja",
       "confianza": "medida",
       "alcance": "factory"
