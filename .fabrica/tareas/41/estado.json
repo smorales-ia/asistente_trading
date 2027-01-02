@@ -2,15 +2,15 @@
   "id": "41",
   "titulo": "[lección a código] Sube a riesgo medio la tabla que decide de qué fuente salen las velas del backtest",
   "rama": "fabrica/41-riesgo-medio-fuente-velas",
-  "etapa": "bloqueada",
+  "etapa": "construccion",
   "vueltas": 1,
   "riesgo": null,
-  "bloqueo": {
-    "etapa": "construccion",
-    "motivo": "construccion: factory.config.json está en FIJAS del candado (.claude/hooks/candado.mjs:114); la fila la aplica Sergio o una sesión manual con su OK escrito",
-    "fecha": "2027-01-02T16:41:38.915Z"
+  "bloqueo": null,
+  "espera": {
+    "motivo": "relevo de sesión · desbloqueada: La regla de riesgo ya está en dev: el PR #173 sumó packages/backtest/src/velas/origen.ts a riesgo.reglas_proyecto de factory.config.json, con el OK escrito de Sergio del 2-ene-2027 para abrir el candado (ADR-028). Mezclado origin/dev en la rama.",
+    "desde": "2027-01-02T18:11:23.635Z",
+    "ultima": "2027-01-02T18:11:23.635Z"
   },
-  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -41,7 +41,23 @@
       "resultado": "BLOQUEADO: construccion: factory.config.json está en FIJAS del candado (.claude/hooks/candado.mjs:114); la fila la aplica Sergio o una sesión manual con su OK escrito",
       "fecha": "2027-01-02T16:41:38.915Z",
       "sesion": "cse_019NUuk8rijoKJ4k91aVpjGA"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "desbloqueada: La regla de riesgo ya está en dev: el PR #173 sumó packages/backtest/src/velas/origen.ts a riesgo.reglas_proyecto de factory.config.json, con el OK escrito de Sergio del 2-ene-2027 para abrir el candado (ADR-028). Mezclado origin/dev en la rama.",
+      "fecha": "2027-01-02T18:11:23.635Z"
     }
   ],
-  "issue_huella": "4c4b4da963a49a40"
+  "issue_huella": "4c4b4da963a49a40",
+  "desbloqueos": [
+    {
+      "fecha": "2027-01-02T18:11:23.635Z",
+      "arreglo": "La regla de riesgo ya está en dev: el PR #173 sumó packages/backtest/src/velas/origen.ts a riesgo.reglas_proyecto de factory.config.json, con el OK escrito de Sergio del 2-ene-2027 para abrir el candado (ADR-028). Mezclado origin/dev en la rama.",
+      "bloqueo": {
+        "etapa": "construccion",
+        "motivo": "construccion: factory.config.json está en FIJAS del candado (.claude/hooks/candado.mjs:114); la fila la aplica Sergio o una sesión manual con su OK escrito",
+        "fecha": "2027-01-02T16:41:38.915Z"
+      }
+    }
+  ]
 }
