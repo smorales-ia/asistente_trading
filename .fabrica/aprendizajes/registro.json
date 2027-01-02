@@ -13,7 +13,8 @@
     134,
     49,
     132,
-    152
+    152,
+    48
   ],
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
@@ -1428,7 +1429,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2027-01-02",
       "guarda": null,
       "alias": [
         "factory/probador-entrega-aserciones-imposibles",
@@ -1446,7 +1447,8 @@
         "tests/vi-fn-sin-tipo-construible",
         "tests/vitest-beforeeach-devuelve-funcion",
         "tests/vitest-beforeeach-devuelve-teardown",
-        "tests/control-con-implementacion-desechable"
+        "tests/control-con-implementacion-desechable",
+        "tests/rojo-validado-con-implementacion-desechable"
       ],
       "ocurrencias": [
         {
@@ -1458,13 +1460,18 @@
           "issue": 132,
           "fecha": "2026-12-26",
           "fuga": false
+        },
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
       "escalon": "enviada",
       "destino_actual": "enviada a la fábrica (buzón FB-08)",
-      "nota": "#132: el probador en rojo probó sus tests contra una implementación desechable en el scratchpad (bloques 3, 4 y 6). Ya enviada: solo suma."
+      "nota": "#132: el probador en rojo probó sus tests contra una implementación desechable en el scratchpad (bloques 3, 4 y 6). Ya enviada: solo suma. #48: el probador en rojo validó sus pruebas con una implementación desechable en el scratchpad (02-probador-rojo items[1]). Ya enviada: solo suma."
     },
     "spec/grep-prohibido-calza-en-su-test": {
       "alcance": "factory",
@@ -1505,7 +1512,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-30",
+      "ultima_cita": "2027-01-02",
       "guarda": null,
       "alias": [
         "candado/log-fuera-de-04",
@@ -1537,7 +1544,8 @@
         "comandos/candado-sed-punto-barra",
         "factory/candado-redireccion",
         "fabrica/candado-lee-barras-de-sed",
-        "fabrica/candado-redireccion-con-script-de-fabrica"
+        "fabrica/candado-redireccion-con-script-de-fabrica",
+        "factory/candado-redireccion-con-test"
       ],
       "ocurrencias": [
         {
@@ -1564,13 +1572,18 @@
           "issue": 152,
           "fecha": "2026-12-30",
           "fuga": true
+        },
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
         }
       ],
       "fugas": 3,
       "carpetas": [],
       "escalon": "enviada",
       "destino_actual": "enviada a la fábrica (buzón FB-08)",
-      "nota": "#49: fuga de FA-135 (un revisor usó sed para filtrar y el candado leyó «]*» como ruta). Ya enviada: solo suma. #132: 17 firmas. El candado cortó copias al scratchpad, rutas en variable, redirecciones y comodines de solo lectura; 5 fugas de FA-135 (un heredoc, un sed -i y un sed con «]*» para editar, y dos copias que nombraban carpetas del repo). Ya enviada: solo suma. #152: el candado leyó una redirección «>», el «\\./» y el «/» de un sed como rutas bajo candado (02-probador-rojo-bloque6 items[1], marcada fuga; 03-constructor-bloque4-vuelta1 items[4]). Ya enviada: solo suma."
+      "nota": "#49: fuga de FA-135 (un revisor usó sed para filtrar y el candado leyó «]*» como ruta). Ya enviada: solo suma. #132: 17 firmas. El candado cortó copias al scratchpad, rutas en variable, redirecciones y comodines de solo lectura; 5 fugas de FA-135 (un heredoc, un sed -i y un sed con «]*» para editar, y dos copias que nombraban carpetas del repo). Ya enviada: solo suma. #152: el candado leyó una redirección «>», el «\\./» y el «/» de un sed como rutas bajo candado (02-probador-rojo-bloque6 items[1], marcada fuga; 03-constructor-bloque4-vuelta1 items[4]). Ya enviada: solo suma. #48: el candado cortó un comando que solo leía un test del candado con una redirección a /dev/null; sin la redirección pasó (03-constructor items[2]). Sin regla que no se aplicara: sin fuga. Ya enviada: solo suma."
     },
     "entorno/node-strip-types-workspace": {
       "alcance": "plataforma:node",
@@ -1877,7 +1890,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-30",
+      "ultima_cita": "2027-01-02",
       "guarda": null,
       "alias": [
         "entorno/dependencias-incompletas-nube",
@@ -1891,7 +1904,8 @@
         "entorno/node-modules-desactualizado",
         "entorno/node-modules-incompleto",
         "entorno/node-modules-atrasado",
-        "entorno/dependencias-de-workspace-sin-instalar"
+        "entorno/dependencias-de-workspace-sin-instalar",
+        "entorno/instalar-antes-de-typecheck"
       ],
       "ocurrencias": [
         {
@@ -1928,13 +1942,18 @@
           "issue": 152,
           "fecha": "2026-12-30",
           "fuga": false
+        },
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
       "escalon": "enviada",
       "destino_actual": "enviada a la fábrica (buzón FB-08)",
-      "nota": "#132: node_modules sin lo que agregó un bloque anterior (@sentry/nextjs); FA-138 evitó el falso rojo. Ya enviada: solo suma."
+      "nota": "#132: node_modules sin lo que agregó un bloque anterior (@sentry/nextjs); FA-138 evitó el falso rojo. Ya enviada: solo suma. #48: FA-138 aplicada; el rojo de typecheck por @sentry/nextjs era node_modules viejo (03-constructor items[1]). Ya enviada: solo suma."
     },
     "factory/candado-tests-etapa2": {
       "alcance": "factory",
@@ -1982,10 +2001,11 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2027-01-02",
       "guarda": null,
       "alias": [
-        "criterio/grep-incluye-comentarios"
+        "criterio/grep-incluye-comentarios",
+        "tests/grep-ve-comentarios"
       ],
       "ocurrencias": [
         {
@@ -1997,13 +2017,18 @@
           "issue": 132,
           "fecha": "2026-12-26",
           "fuga": false
+        },
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
       "escalon": "regla",
       "destino_actual": "RO-05 (docs/brain/reglas/tests.md)",
-      "nota": "#132: segunda tarea (antes #7): «día 25» en un comentario de cabecera rompió el grep de C8 hasta reescribirlo. Con dos tareas sube a RO (propuesta RO-05)."
+      "nota": "#132: segunda tarea (antes #7): «día 25» en un comentario de cabecera rompió el grep de C8 hasta reescribirlo. Con dos tareas sube a RO (propuesta RO-05). #48: RO-05 citada dos veces y aplicada (el redactor avisó de los comentarios en C10 y el constructor midió el grep sobre el archivo terminado; 01-redactor-spec items[1], 03-constructor items[0]). Sin fuga."
     },
     "plataforma/next-prerender-pagina-de-error": {
       "alcance": "plataforma:nextjs",
@@ -3874,10 +3899,11 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-25",
+      "ultima_cita": "2027-01-02",
       "guarda": null,
       "alias": [
-        "brain/agente-sobre-tamano"
+        "brain/agente-sobre-tamano",
+        "brain/agente-supera-tamano"
       ],
       "ocurrencias": [
         {
@@ -3889,12 +3915,18 @@
           "issue": 134,
           "fecha": "2026-12-25",
           "fuga": false
+        },
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
       "escalon": "enviada",
-      "destino_actual": "enviada a la fábrica (buzón FB-08)"
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "#48: brain:check avisa [tamano] en .claude/agents/revisor-ux.md (61 de 60 líneas), deuda previa de dev (08-auditor-ciego items[1]). El archivo es de la fábrica: una copia no lo recorta. Ya enviada: solo suma."
     },
     "spec/if-workflows-tabla-de-caminos": {
       "alcance": "plataforma:github-actions",
@@ -4234,7 +4266,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2027-01-02",
       "guarda": null,
       "alias": [],
       "ocurrencias": [
@@ -4242,11 +4274,16 @@
           "issue": 31,
           "fecha": "2026-12-05",
           "fuga": false
+        },
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
-      "nota": "Dos capturas de #31 (revisor-riesgo-02 y auditor-ciego-03). El desfase de esa tarea ya se cerró: el PR #38 dejó packages/backtest/config/prereg.md línea 30 con índices, oro y plata. El pedido es el aviso automático para la próxima vez.",
+      "nota": "Dos capturas de #31 (revisor-riesgo-02 y auditor-ciego-03). El desfase de esa tarea ya se cerró: el PR #38 dejó packages/backtest/config/prereg.md línea 30 con índices, oro y plata. El pedido es el aviso automático para la próxima vez. #48 es el issue pedido que construye el aviso (scripts/producto/prereg-viernes.mjs, con su check en test:hooks); la recepción ubicó la premisa con prereg.md y vetos.ts (00-recepcion items[0]). Cuando «Closes #48» llegue a main, pasa a codigo con esa guarda.",
       "escalon": "captura",
       "destino_actual": "issue pedido (AA7)"
     },
@@ -7916,6 +7953,239 @@
           "fuga": false
         }
       ]
+    },
+    "tests/check-producto-entra-por-test-hooks": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [
+        "gate/aviso-por-test-hooks"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "bitacora",
+      "destino_actual": "bitácora + propuesta 6 de «Aprendizajes · reglas» (fila «El chequeo de cada PR» de docs/brain/INDICE.md) y una pregunta nueva de la batería (propuesta 7)",
+      "nota": "Nace en #48: dos agentes no hallaron cómo entra un chequeo del producto al gate (00-recepcion y 01-redactor-spec, lecturas.no_encontrado); la respuesta está en scripts/producto/test-hooks.mjs:13 y 40-48: test:hooks corre todo scripts/producto/*.check.mjs, sin tocar package.json (01-redactor-spec items[0], 09-director items[0])."
+    },
+    "spec/issue-titulo-vs-cuerpo": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #48: el título del issue hablaba de «activos distintos» en dos sentidos y el cuerpo pedía uno; la spec siguió el cuerpo (01-redactor-spec items[2]). 1 ocurrencia, sin costo."
+    },
+    "factory/probador-rojo-check-de-producto": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía; choque entre dos archivos de la fábrica",
+      "nota": "Nace en #48: el texto del probador en rojo manda bloquear todo *.check.mjs (.claude/agents/probador-rojo.md:52-54), pero el candado deja escribir los de scripts/producto (.claude/hooks/candado.mjs:122) y ya se hizo en #132 (02-probador-rojo items[0]). Ambos archivos son de la fábrica: se envía cuando una captura traiga síntoma, causa y prevención."
+    },
+    "tests/palabra-entera-con-tildes": {
+      "alcance": "plataforma:node",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #48: en JS, \\b no reconoce palabras con tilde («índices»); la palabra entera se buscó con lookarounds \\p{L} y la bandera u (03-constructor items[3])."
+    },
+    "tests/chequeo-por-texto-forma-mixta": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #48: hallazgo bajo del revisor de código: un chequeo que lee clases del texto del código debe avisar también si la forma cambió a medias (05-revisor-codigo items[0])."
+    },
+    "tests/chequeo-solo-lectura": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #48: regla aplicada por el revisor de seguridad (RegExp desde tabla congelada; el módulo solo lee; 05-revisor-seguridad items[0])."
+    },
+    "tests/temporales-borrado-acotado": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #48: el *.check.mjs borra solo la ruta que devolvió mkdtempSync (05-revisor-seguridad items[1])."
+    },
+    "factory/alcance-verificar-ce2": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #48: alcance.mjs verificar <id> da CE1 y CE2 de una vez; respalda el grep de secretos, no lo reemplaza (05-revisor-seguridad items[2])."
+    },
+    "factory/aprobador-mide-criterios-sin-test": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #48: el aprobador midió en disco los criterios sin test (C8, C9, C10) y dio listo en vuelta 1 (06-aprobador items[0])."
+    },
+    "factory/riesgo-chequeo-solo-lectura": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #48: chequeo que solo lee y sale 0: el juicio confirmó riesgo bajo (07-revisor-riesgo items[0])."
+    },
+    "metodo/auditor-mide-no-lee": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-02",
+      "ultima_cita": "2027-01-02",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 48,
+          "fecha": "2027-01-02",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #48: el auditor comprobó node_modules (FA-138) y midió cada Cn con su comando, sin leer los informes 02-07 (08-auditor-ciego items[0])."
     }
   },
   "lapidas": {},

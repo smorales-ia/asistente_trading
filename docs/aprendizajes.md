@@ -626,3 +626,21 @@ queda en `proyecto/permiso-supuesto-sin-comprobar`: un «no tengo permiso» se c
 y el guardia antes de pedírselo a Sergio. La captura trae alcances fuera del esquema («fabrica» y
 «proyecto:asistente_trading») y sin `severidad` ni `confianza`: se leyeron como factory y proyecto, y las fugas
 marcadas se cuentan sin fuga porque no había regla previa.
+
+### 2027-01-02 — #48: el aviso del freno del viernes entra al gate sin tocar package.json
+**Contexto:** tarea #48 (lección a código), riesgo bajo: un chequeo que avisa si el freno del viernes del motor y el
+pre-registro nombran activos distintos (`scripts/producto/prereg-viernes.mjs`). 1 vuelta, gate verde a la primera,
+3 hallazgos bajos, auditoría PASA, 32 minutos.
+**Inconveniente:** (1) la recepción y el redactor no encontraron en el brain cómo se engancha un chequeo nuevo del
+producto al gate; (2) el texto del probador en rojo manda bloquear todo `*.check.mjs`, pero el candado deja escribir
+los de `scripts/producto/`; (3) el candado cortó un comando que solo leía un test suyo porque llevaba una redirección;
+(4) en JS, `\b` no sirve para palabras con tilde («índices»).
+**Causa raíz:** (1) `docs/brain/INDICE.md` nombra `scripts/producto/gate-paso.mjs` pero no dice que `test:hooks` ya
+corre todo `scripts/producto/*.check.mjs` (`scripts/producto/test-hooks.mjs:13`); (2) `.claude/agents/probador-rojo.md`
+y `.claude/hooks/candado.mjs` son de la fábrica y no dicen lo mismo; (3) y (4) límites conocidos de la herramienta.
+**Solución aplicada:** el chequeo se agregó como `scripts/producto/prereg-viernes.check.mjs` sin tocar `package.json`;
+la palabra entera se buscó con `\p{L}` y la bandera `u`; el comando del candado se corrió sin redirección.
+**Prevención futura:** (1) va al PR de reglas: la fila del gate del índice lo dice y la batería suma una pregunta;
+(2), (4) y seis lecciones más quedan en captura (de la fábrica, sin síntoma, causa y prevención completos: no viajan
+todavía); (3), FA-138 y el tamaño de `revisor-ux.md` suman una ocurrencia a firmas ya enviadas; RO-05 se aplicó dos
+veces sin fuga.
