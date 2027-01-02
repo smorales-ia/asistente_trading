@@ -2,7 +2,7 @@
   "id": "166",
   "titulo": "El aplicador de n8n a prd (`scripts/n8n/aplicar.mjs`) y `n8n-prd.yml` no existen (Spec §9.4)",
   "rama": "fabrica/166-aplicador-n8n-prd",
-  "etapa": "spec",
+  "etapa": "pruebas",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -19,6 +19,13 @@
       "resultado": "ok",
       "fecha": "2027-01-02T16:26:10.167Z",
       "sesion": "cse_019NUuk9UWYZgJCzMPhu53dH"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:36:39.416Z",
+      "sesion": "cse_019NUuk9UWYZgJCzMPhu53dH"
     }
-  ]
+  ],
+  "issue_huella": "a2f6589303a5dfb9"
 }

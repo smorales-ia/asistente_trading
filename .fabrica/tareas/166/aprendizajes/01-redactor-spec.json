@@ -1,0 +1,144 @@
+{
+  "version": 3,
+  "issue": 166,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T17:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "seccion": "§9 (1198-1245), §4.3 RF-31 y RF-39, §12.6, §2.5, RNF-04/06/11", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§9.x, §12.6, RF-31, RF-39", "util": "si" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-39.md", "seccion": "BLOQUEADO candado y contrato de supabase-deploy.check.mjs", "util": "si" },
+      { "ruta": ".fabrica/tareas/7/01-spec-RF-18.md", "seccion": "workflow en packages/backtest/ci/ copiado por Sergio (S1, C26)", "util": "si" },
+      { "ruta": "scripts/producto/supabase-deploy.check.mjs", "util": "si" },
+      { "ruta": "scripts/n8n/derivar-prd.mjs", "util": "si" },
+      { "ruta": "plataformas/n8n/adaptador.yml", "seccion": "modelo de la fábrica («misma receta»)", "util": "si" },
+      { "ruta": "scripts/fabrica/manifiesto.mjs", "seccion": "archivosDeLaFactory (.github/workflows) y deriva", "util": "si" },
+      { "ruta": "docs/INSTALL.md", "seccion": "§3.3", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "FIJAS y ZONAS", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se entrega un workflow de .github/ que la fábrica no puede escribir, sin bloquear la tarea entera?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Candado por agente", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "precedente RF-18: packages/backtest/ci/backtest-corrida.yml + workflow.test.ts:245-249 (copia idéntica si existe); no está escrito como regla"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §9.4 describe n8n-prd.yml y aplicar.mjs pero ninguna RF de §4.3 lo nombra (RF-31 = JSON, RF-39 = Supabase).",
+      "firma": "spec/requisito-sin-rf",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "linea": 1231, "extracto": "`.github/workflows/n8n-prd.yml` (misma receta que la fábrica)" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "linea": 384, "extracto": "RF-31 · n8n RD-semana… en pruebas/*.json, derivados a prd/ (§9)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "§9.4 solo dice que un workflow apagado no se enciende; no dice si aplicar enciende lo que crea en una instancia limpia (§12.6 regla 6).",
+      "firma": "spec/n8n-encender-al-crear",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "linea": 1233, "extracto": "Un workflow apagado en prd se actualiza pero no se enciende." },
+        { "ruta": "docs/INSTALL.md", "linea": 161, "extracto": "impórtalos con Import from File en n8n, uno por archivo, y déjalos encendidos" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Los JSON de prd/ llevan ids de pruebas y settings.errorWorkflow con ese id: un aplicador por API debe traducirlo al id remoto o rompe RD-error en prd.",
+      "firma": "api/n8n-error-workflow-id",
+      "alcance": "plataforma:n8n",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "n8n/workflows/prd/RD-informe.json", "linea": 713, "extracto": "\"errorWorkflow\": \"RDerror000000001\"" },
+        { "ruta": "n8n/workflows/prd/RD-error.json", "linea": 3, "extracto": "\"id\": \"RDerror000000001\"" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "plataformas/n8n/skill.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "scripts/n8n/aplicar.test.mjs › «C12 · el error workflow apunta al de prd»",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Un workflow nuevo en .github/workflows/ hace fallar manifiesto.check.mjs:246 si no se agrega a «deriva» de .fabrica/manifiesto.json en el mismo commit.",
+      "firma": "factory/workflow-producto-deriva",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "scripts/fabrica/manifiesto.mjs", "linea": 50, "extracto": "'.github/workflows'," },
+        { "ruta": "scripts/fabrica/manifiesto.check.mjs", "linea": 246, "extracto": "assert.equal(principal(['verificar', '--raiz', RAIZ], silencio), 0" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/manifiesto.mjs verificar tras copiar un workflow del producto a .github/workflows/",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "regla_aplicada",
+      "resumen": "Workflow que la fábrica no puede escribir: se construye fuera de .github (copia lista) con prueba de copia idéntica si existe, como RF-18; la tarea no se bloquea entera.",
+      "firma": "factory/workflow-fuera-de-github",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "packages/backtest/src/corrida/workflow.test.ts", "linea": 246, "extracto": "if (!existsSync(RUTA_COPIA)) { console.warn('Falta copiar …') return }" },
+        { "ruta": ".fabrica/tareas/132/01-spec-RF-39.md", "linea": 1, "extracto": "BLOQUEADO: candado — … solo se escribe en .github/workflows/" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "dato_brain_falso",
+      "resumen": "Spec §2.5 nombra la propia Spec como v1_1_0 aunque la vigente es v1_2_15.",
+      "firma": "spec/version-vieja-en-estructura",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "linea": 237, "extracto": "_md/Radar_Especificacion_Proyecto_v1_1_0.md     # esta Spec (única)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'Radar_Especificacion_Proyecto_v1_1_0' en docs/_md/ → 0 líneas",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "dato_brain_falso",
+      "resumen": "El issue dice que docs/INSTALL.md no está en dev e infra/ no existe; INSTALL.md ya está (con la nota «falta una pieza») e infra/n8n/README.md existe.",
+      "firma": "spec/premisa-issue-desactualizada",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/INSTALL.md", "linea": 165, "extracto": "Ojo, falta una pieza: … scripts/n8n/aplicar.mjs, que todavía no está escrito" },
+        { "ruta": ".fabrica/tareas/166/issue.md", "linea": 31, "extracto": "docs/INSTALL.md … tampoco está en dev todavía" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
