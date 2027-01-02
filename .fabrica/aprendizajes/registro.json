@@ -1,7 +1,7 @@
 {
   "_descripcion": "Libro mayor del aprendizaje de la fábrica en este repo (ADR-012 de la fábrica). Lo escribe solo el bibliotecario en su barrido y la siembra (node scripts/fabrica/sembrar-registro.mjs --escribir). Partió el 17-nov-2026 con la Fase 0: una lección por cada RO heredada.",
   "version": 1,
-  "actualizado": "2026-12-29",
+  "actualizado": "2027-01-01",
   "tareas_procesadas": [
     7,
     29,
@@ -12,7 +12,8 @@
     69,
     134,
     49,
-    132
+    132,
+    152
   ],
   "sesiones_procesadas": [
     "2026-11-26-supabase-cli3-remote",
@@ -32,8 +33,8 @@
   ],
   "barrido": {
     "version_fabrica": "1.1.15",
-    "ultimo": "2026-12-29",
-    "ultimo_completo": "2026-12-29"
+    "ultimo": "2027-01-01",
+    "ultimo_completo": "2027-01-01"
   },
   "firmas": {
     "corrida/ro-02": {
@@ -224,7 +225,7 @@
       "destino_actual": "FA-48 (.fabrica/brain/reglas.md)",
       "origen": "siembra",
       "sembrada": "2026-11-17",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "factory/vuelta-medir-antes-de-tocar",
@@ -238,7 +239,9 @@
         "factory/recepcion-premisa-archivo-existente",
         "datos/premisa-medida-antes-de-construir",
         "metodo/migracion-editable-solo-fuera-de-dev",
-        "git/migracion-editable-hasta-integracion"
+        "git/migracion-editable-hasta-integracion",
+        "spec/numero-de-migracion-supuesto",
+        "fabrica/premisa-condicional-medida"
       ],
       "ocurrencias": [
         {
@@ -275,6 +278,11 @@
           "issue": 132,
           "fecha": "2026-12-26",
           "fuga": true
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
         }
       ],
       "fugas": 1,
@@ -282,7 +290,7 @@
       "fa": "FA-48",
       "respondida": "2026-11-25",
       "version_respuesta": "1.1.0",
-      "nota": "Sembrada el 17-nov-2026 como copia de la RO-48 de if-ejecutiva; desde la fábrica 1.1.0 la regla vive en su cerebro como FA-48 (dos cerebros). #132: 2 fugas de FA-48: la recepción dio «a crear» .github/workflows/supabase-deploy.yml, que ya existía (01-redactor-spec-RF-22 y RF-39). Aplicada por el constructor (bloque 10) y al editar una migración que no estaba en origin/dev (bloque 7)."
+      "nota": "Sembrada el 17-nov-2026 como copia de la RO-48 de if-ejecutiva; desde la fábrica 1.1.0 la regla vive en su cerebro como FA-48 (dos cerebros). #132: 2 fugas de FA-48: la recepción dio «a crear» .github/workflows/supabase-deploy.yml, que ya existía (01-redactor-spec-RF-22 y RF-39). Aplicada por el constructor (bloque 10) y al editar una migración que no estaba en origin/dev (bloque 7). #152: FA-48 citada tres veces (medir la premisa y el número real de migración antes de tocar)."
     },
     "fabrica/ro-55": {
       "alcance": "factory",
@@ -911,7 +919,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "factory/flecha-a-hermana-sin-requisito",
@@ -959,7 +967,30 @@
         "spec/criterio-diff-en-tanda",
         "factory/tanda-revisor-lee-esquema-de-bloques-previos",
         "tests/contrato-json-entre-bloques",
-        "tests/contrato-fijado-por-el-rojo"
+        "tests/contrato-fijado-por-el-rojo",
+        "spec/tanda152-detectar-verify-jwt-sin-dueno",
+        "fabrica/tanda-git-diff-vacio-choca-entre-bloques",
+        "spec/tanda152-clave-stop-propuesto",
+        "spec/rf39-p2-config-toml-detectar-sin-dueno",
+        "spec/tanda-numero-migracion-repetido",
+        "factory/tanda-no-hacia-rf-hermana-sin-spec",
+        "spec/literal-de-test-sin-codigo",
+        "factory/tanda-numeros-de-migracion-repetidos",
+        "spec/hermana-cambia-semantica-columna",
+        "spec/tanda152-numeros-de-migracion-repetidos",
+        "factory/specs-paralelas-sin-contrato",
+        "spec/criterios-hermanos-chocan",
+        "fabrica/tanda-diff-del-bloque-no-de-la-rama",
+        "spec/specs-hermanas-se-contradicen",
+        "spec/valor-nuevo-sin-consumidor",
+        "spec/valor-nuevo-sin-texto",
+        "factory/no-de-spec-hermana-con-premisa-falsa",
+        "factory/renumerado-autorizado-rompe-ce1",
+        "factory/tanda-criterio-no-toca-mide-rama-entera",
+        "factory/tanda-numero-migracion-fijo-en-fase-specs",
+        "factory/alcance-renumeracion-migraciones",
+        "spec/criterio-sin-cambios-en-tanda",
+        "tanda/ce1-renumeracion-migraciones"
       ],
       "ocurrencias": [
         {
@@ -971,13 +1002,18 @@
           "issue": 132,
           "fecha": "2026-12-26",
           "fuga": true
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
         }
       ],
       "fugas": 1,
       "carpetas": [],
       "escalon": "enviada",
       "destino_actual": "enviada a la fábrica (buzón FB-08)",
-      "nota": "#132 (Tanda 2, 10 bloques): 23 capturas. Las specs escritas en paralelo chocaron en números de migración (RF-33 y RF-35 con 0021), en contratos del mismo módulo (notificar.mjs, gráfico) y en criterios «el diff no toca X» que otra RF de la tanda sí toca (RF-32 C21 y RF-34 C17 fallaron en la auditoría). El dato entre bloques no calzaba (atr14 anidado en input_snapshot.aviso, 02-probador-rojo-bloque10). 2 fugas: el aviso de INT-1 §6 no se aplicó. Ya enviada: solo suma."
+      "nota": "#132 (Tanda 2, 10 bloques): 23 capturas. Las specs escritas en paralelo chocaron en números de migración (RF-33 y RF-35 con 0021), en contratos del mismo módulo (notificar.mjs, gráfico) y en criterios «el diff no toca X» que otra RF de la tanda sí toca (RF-32 C21 y RF-34 C17 fallaron en la auditoría). El dato entre bloques no calzaba (atr14 anidado en input_snapshot.aviso, 02-probador-rojo-bloque10). 2 fugas: el aviso de INT-1 §6 no se aplicó. Ya enviada: solo suma. #152 (Tanda 3, 7 bloques): 30 ítems. Otra vez las specs de la fase «solo specs» reservaron el mismo número de migración (RF-24 y RF-29 con 0025; RF-28 suponía 0029) y CE1 falló bloque tras bloque por el renumerado que la propia spec autorizaba (S1); una RF sumó la acción mover_stop_trail que la spec hermana del mensaje excluía en su NO; criterios «git diff vacío» chocaron entre bloques (08-auditor-ciego items[0], 09-director items[1]). 4 decisiones del aprobador. Ya enviada: solo suma."
     },
     "ui/sesion-en-layout-no-protege-paginas": {
       "alcance": "plataforma:nextjs",
@@ -1193,7 +1229,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "factory/redactor-sin-terminal-ni-edit",
@@ -1202,7 +1238,11 @@
         "factory/redactor-sin-shell-fa-16",
         "factory/redactor-sin-edit",
         "factory/redactor-sin-edit-reescribe-entero",
-        "factory/redactor-sin-edit-ni-shell"
+        "factory/redactor-sin-edit-ni-shell",
+        "factory/redactor-sin-bash-criterios",
+        "factory/redactor-sin-bash",
+        "factory/redactor-sin-bash-verifica",
+        "factory/redactor-sin-edit-ni-borrado"
       ],
       "ocurrencias": [
         {
@@ -1214,13 +1254,18 @@
           "issue": 132,
           "fecha": "2026-12-26",
           "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
-      "escalon": "captura",
-      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
-      "nota": "#132: 7 redactores de la tanda dicen que no pudieron correr los grep de sus criterios (FA-16) y que sin Edit reescriben la spec entera. Las capturas traen la causa, no la prevención: sigue sin enviarse."
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "#132: 7 redactores de la tanda dicen que no pudieron correr los grep de sus criterios (FA-16) y que sin Edit reescriben la spec entera. Las capturas traen la causa, no la prevención: sigue sin enviarse. #152: 8 redactores de la tanda escribieron criterios de comando sin poder correrlos y reescribieron la spec entera con Write para cambiar dos líneas; uno dejó un archivo basura en la carpeta de la tarea (01-redactor-spec-RF-32 items[4]). Enviada el 2027-01-01 con el síntoma, la causa y la prevención de 01-redactor-spec-RF-21 items[2]."
     },
     "spec/formato-numeros-consola-if01": {
       "alcance": "proyecto",
@@ -1425,18 +1470,27 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "spec/grep-prohibido-calza-en-su-propio-test",
         "test/literal-prohibido-en-test",
         "tests/prohibir-literal-sin-nombrarlo",
-        "tests/texto-prohibido-en-comentarios"
+        "tests/texto-prohibido-en-comentarios",
+        "tests/literal-prohibido-en-asercion-negativa",
+        "spec/grep-de-ausencia-ve-los-tests",
+        "spec/grep-sin-salida-choca-con-test-negativo",
+        "spec/grep-de-ausencia-vs-test-exigido"
       ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -1450,7 +1504,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "candado/log-fuera-de-04",
@@ -1478,7 +1532,11 @@
         "factory/permiso-negado-no-se-reintenta",
         "factory/candado-comodin-en-lectura",
         "factory/revisor-sin-arnes-de-navegador",
-        "tests/humo-fuera-del-repo"
+        "tests/humo-fuera-del-repo",
+        "comandos/candado-sed-punto-barra",
+        "factory/candado-redireccion",
+        "fabrica/candado-lee-barras-de-sed",
+        "fabrica/candado-redireccion-con-script-de-fabrica"
       ],
       "ocurrencias": [
         {
@@ -1500,13 +1558,18 @@
           "issue": 132,
           "fecha": "2026-12-26",
           "fuga": true
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": true
         }
       ],
-      "fugas": 2,
+      "fugas": 3,
       "carpetas": [],
       "escalon": "enviada",
       "destino_actual": "enviada a la fábrica (buzón FB-08)",
-      "nota": "#49: fuga de FA-135 (un revisor usó sed para filtrar y el candado leyó «]*» como ruta). Ya enviada: solo suma. #132: 17 firmas. El candado cortó copias al scratchpad, rutas en variable, redirecciones y comodines de solo lectura; 5 fugas de FA-135 (un heredoc, un sed -i y un sed con «]*» para editar, y dos copias que nombraban carpetas del repo). Ya enviada: solo suma."
+      "nota": "#49: fuga de FA-135 (un revisor usó sed para filtrar y el candado leyó «]*» como ruta). Ya enviada: solo suma. #132: 17 firmas. El candado cortó copias al scratchpad, rutas en variable, redirecciones y comodines de solo lectura; 5 fugas de FA-135 (un heredoc, un sed -i y un sed con «]*» para editar, y dos copias que nombraban carpetas del repo). Ya enviada: solo suma. #152: el candado leyó una redirección «>», el «\\./» y el «/» de un sed como rutas bajo candado (02-probador-rojo-bloque6 items[1], marcada fuga; 03-constructor-bloque4-vuelta1 items[4]). Ya enviada: solo suma."
     },
     "entorno/node-strip-types-workspace": {
       "alcance": "plataforma:node",
@@ -1573,7 +1636,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "entorno/pgtap-sin-docker",
@@ -1593,7 +1656,13 @@
         "tests/arnes-pgtap-grants-acotados",
         "nube/pgtap-por-ci",
         "factory/pgtap-fuera-del-gate",
-        "pgtap/now-constante-en-transaccion"
+        "pgtap/now-constante-en-transaccion",
+        "nube/pgtap-humo-postgres-sistema",
+        "fabrica/humo-pgtap-sin-docker",
+        "supabase/humo-pgtap-arnes-validado",
+        "supabase/humo-roles-del-cluster",
+        "factory/auditor-sin-pgtap-antes-del-pr",
+        "tanda/pgtap-sin-pr-en-auditoria"
       ],
       "ocurrencias": [
         {
@@ -1605,11 +1674,16 @@
           "issue": 132,
           "fecha": "2026-12-26",
           "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
-      "nota": "Del lado del proyecto ya lo cubre .github/workflows/supabase-test.yml (PR #19, 28-nov-2026): los pgTAP corren en cada PR que toca supabase/**. Lo que viaja a la fábrica es la vía para medirlos en la nube sin Docker. #132: sin servicio de Docker, los constructores midieron cada bloque con el Postgres 16 del sistema y stubs de Vault, pg_net y pgTAP (humo, no pgTAP verde); el auditor usó el job pgtap del CI sobre el mismo SHA. Dato de docs/brain/supabase.md corregido el 2026-12-26 (el binario de Docker está, el servicio no). Ya enviada: solo suma.",
+      "nota": "Del lado del proyecto ya lo cubre .github/workflows/supabase-test.yml (PR #19, 28-nov-2026): los pgTAP corren en cada PR que toca supabase/**. Lo que viaja a la fábrica es la vía para medirlos en la nube sin Docker. #132: sin servicio de Docker, los constructores midieron cada bloque con el Postgres 16 del sistema y stubs de Vault, pg_net y pgTAP (humo, no pgTAP verde); el auditor usó el job pgtap del CI sobre el mismo SHA. Dato de docs/brain/supabase.md corregido el 2026-12-26 (el binario de Docker está, el servicio no). Ya enviada: solo suma. #152: la auditoría de la tanda dejó 50 criterios pgTAP NO VERIFICABLES porque supabase-test.yml corre solo en pull_request y la auditoría va antes del PR (08-auditor-ciego items[1], 09-director items[0]); el humo con el Postgres 16 del sistema sirvió en los bloques 1, 4 y 7. Ya enviada: solo suma.",
       "escalon": "enviada",
       "destino_actual": "enviada a la fábrica (buzón FB-08)"
     },
@@ -1802,7 +1876,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "entorno/dependencias-incompletas-nube",
@@ -1813,7 +1887,10 @@
         "nube/instalar-dependencias-antes-de-vitest",
         "tests/typecheck-por-paquete",
         "entorno/node-modules-atrasado-en-tanda",
-        "entorno/node-modules-desactualizado"
+        "entorno/node-modules-desactualizado",
+        "entorno/node-modules-incompleto",
+        "entorno/node-modules-atrasado",
+        "entorno/dependencias-de-workspace-sin-instalar"
       ],
       "ocurrencias": [
         {
@@ -1844,6 +1921,11 @@
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -1918,8 +2000,8 @@
       ],
       "fugas": 0,
       "carpetas": [],
-      "escalon": "captura",
-      "destino_actual": "propuesta RO-05 (PR «Aprendizajes · reglas»)",
+      "escalon": "regla",
+      "destino_actual": "RO-05 (docs/brain/reglas/tests.md)",
       "nota": "#132: segunda tarea (antes #7): «día 25» en un comentario de cabecera rompió el grep de C8 hasta reescribirlo. Con dos tareas sube a RO (propuesta RO-05)."
     },
     "plataforma/next-prerender-pagina-de-error": {
@@ -1987,10 +2069,14 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
-        "factory/minimo-para-el-pendiente"
+        "factory/minimo-para-el-pendiente",
+        "fabrica/vuelta-solo-pendientes",
+        "factory/pendiente-con-caso-exacto",
+        "factory/pendiente-con-caso-exacto-cierra-en-una-vuelta",
+        "factory/pendiente-con-verificacion-medible"
       ],
       "ocurrencias": [
         {
@@ -2001,6 +2087,11 @@
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -2015,14 +2106,24 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "tests/mock-con-forma-real",
         "tests/mock-con-forma-inventada",
         "spec/premisa-de-origen-de-dato-sin-escritor",
         "spec/dato-de-partida-incompleto",
-        "spec/upsert-sin-unique"
+        "spec/upsert-sin-unique",
+        "spec/plantillas-consumidores",
+        "spec/valor-nuevo-sin-revisar-lectores",
+        "tests/variable-cambiada-sin-probar-sus-usos",
+        "datos/quien-escribe-la-columna",
+        "datos/quien-arma-los-llenados",
+        "datos/buscar-dependientes-de-un-estado",
+        "mensajes/accion-nueva-con-texto",
+        "spec/estado-nuevo-sin-repasar-consumidores",
+        "spec/valor-reutilizado-cambia-de-significado",
+        "secretos/revoke-sin-escritor-huerfano"
       ],
       "ocurrencias": [
         {
@@ -2034,13 +2135,18 @@
           "issue": 132,
           "fecha": "2026-12-26",
           "fuga": true
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
         }
       ],
       "fugas": 1,
       "carpetas": [],
       "escalon": "enviada",
       "destino_actual": "enviada a la fábrica (buzón FB-08)",
-      "nota": "#132: motivo de la vuelta del aprobador en el bloque 2 (severidad alta): detectar leía entrada, stop y objetivo de combinaciones.params, que con datos reales solo trae { ventana_velas } (subir.ts:212); el mock traía el params.yaml entero. 1 fuga marcada por el revisor. De la fábrica: va al buzón."
+      "nota": "#132: motivo de la vuelta del aprobador en el bloque 2 (severidad alta): detectar leía entrada, stop y objetivo de combinaciones.params, que con datos reales solo trae { ventana_velas } (subir.ts:212); el mock traía el params.yaml entero. 1 fuga marcada por el revisor. De la fábrica: va al buzón. #152: un valor nuevo o cambiado sin repasar quién lo lee: no_llenada seguía contando como llenado en detectar (bloque 1) y el cambio de la vigencia de 4h movió el día que mira la regla del viernes (02-probador-rojo-bloque2-vuelta3 items[0]; 2 vueltas del aprobador en el bloque 2). Cuatro constructores aplicaron la regla (FA-51) antes de tocar. Ya enviada: solo suma."
     },
     "spec/rpc-service-role-sin-es-dueno": {
       "alcance": "proyecto",
@@ -2167,25 +2273,32 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "datos/catalogo-dos-fuentes",
         "proyecto/constantes-dos-fuentes-params",
         "proyecto/tipo-duplicado-operacion-cerrada",
         "reutilizacion/lectura-results-duplicada",
-        "tanda/constante-de-dominio-duplicada-entre-bloques"
+        "tanda/constante-de-dominio-duplicada-entre-bloques",
+        "ui/un-solo-formato-de-precios",
+        "ui/constante-con-varias-fuentes"
       ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
           "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
-      "nota": "FA-125 existía y el bloque 8 de la tanda volvió una vez por una constante duplicada (06-aprobador-bloque8-vuelta1).",
+      "nota": "FA-125 existía y el bloque 8 de la tanda volvió una vez por una constante duplicada (06-aprobador-bloque8-vuelta1). #152: no_llenada quedó escrito en tres archivos de la pantalla (05-revisor-codigo-bloque6-vuelta2 items[0]). La regla es FA-125, de la fábrica: no se copia como RO.",
       "escalon": "bitacora",
       "destino_actual": "bitácora 2026-12-05 (tarea #7) · fuga de FA-125"
     },
@@ -2381,11 +2494,16 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "factory/hallazgos-previos-relinea-en-vuelta",
-        "metodo/revision-vuelta-k-alcance"
+        "metodo/revision-vuelta-k-alcance",
+        "factory/vuelta-2-relee-todo-y-sha-del-gate",
+        "factory/vuelta-3-relee-bloque-entero-y-greps",
+        "metodo/vuelta-acotada-por-diff",
+        "metodo/diff-de-la-vuelta-y-sha-del-gate",
+        "metodo/revision-omitida-por-gate-rojo"
       ],
       "ocurrencias": [
         {
@@ -2396,6 +2514,11 @@
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -2566,7 +2689,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-25",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "comandos/grep-con-nombres-de-rutas-de-la-fabrica",
@@ -2574,7 +2697,10 @@
         "comandos/guardia-env-en-patron-grep",
         "comandos/guardia-nombre-carpeta-fabrica-en-grep",
         "comandos/titulo-pr-sin-ampersand",
-        "comandos/guardia-patron-de-busqueda"
+        "comandos/guardia-patron-de-busqueda",
+        "fabrica/guardia-ruta-literal",
+        "factory/guardia-bloquea-patron-con-ruta-de-fabrica",
+        "comandos/guardia-bloquea-patron-grep"
       ],
       "ocurrencias": [
         {
@@ -2590,6 +2716,11 @@
         {
           "issue": 134,
           "fecha": "2026-12-25",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -2752,11 +2883,13 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "git/diff-de-tanda-contra-integracion",
-        "factory/vuelta-siguiente-diff-desde-gate-anterior"
+        "factory/vuelta-siguiente-diff-desde-gate-anterior",
+        "factory/diff-de-bloque-en-tanda",
+        "metodo/barrido-de-tanda-en-el-bloque-de-integracion"
       ],
       "ocurrencias": [
         {
@@ -2767,6 +2900,11 @@
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -2822,10 +2960,11 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
-        "factory/hallazgo-descartado-en-vuelta-siguiente"
+        "factory/hallazgo-descartado-en-vuelta-siguiente",
+        "metodo/hallazgos-previos-en-vuelta-nueva"
       ],
       "ocurrencias": [
         {
@@ -2836,6 +2975,11 @@
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -3120,13 +3264,22 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-11-28",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "fabrica/vuelta-sin-codigo-solo-verifica",
+        "fabrica/vuelta-con-pendientes-solo-del-probador-se-verifica-sin-tocar-codigo",
+        "factory/pendiente-probador-rojo-cierra-sin-codigo"
+      ],
       "ocurrencias": [
         {
           "issue": 7,
           "fecha": "2026-11-28",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -3281,7 +3434,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "factory/riesgo-route-handler-monorepo"
@@ -3295,6 +3448,11 @@
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -4027,13 +4185,21 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-05",
-      "ultima_cita": "2026-12-05",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "secretos/grep-jscode-falso-positivo",
+        "secretos/grep-exec-falso-positivo"
+      ],
       "ocurrencias": [
         {
           "issue": 31,
           "fecha": "2026-12-05",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -5054,7 +5220,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-22",
-      "ultima_cita": "2026-12-25",
+      "ultima_cita": "2027-01-01",
       "guarda": null,
       "alias": [],
       "ocurrencias": [
@@ -5077,20 +5243,25 @@
           "issue": "barrido-2026-12-25",
           "fecha": "2026-12-25",
           "fuga": false
+        },
+        {
+          "issue": "barrido-2027-01-01",
+          "fecha": "2027-01-01",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
       "destino_actual": "captura · de la fábrica, vista en el barrido sin captura de tarea ni sesión: no se envía todavía",
-      "nota": "La batería del 22-dic se respondió con el checkout en main (58c0098, 12-dic), no en dev: 22 preguntas en vez de 24 (BC-29 y BC-30 entraron a dev el 16-dic, 98abe48) y BC-01, BC-02 y BC-08 citan la Spec v1_2_1, que ya no existe en dev. Las baterías del 16, 18, 19 y 21-dic también traen 22 (.fabrica/metricas/). El paso BARRIDO completo de .claude/skills/fabrica/reanudador.md:140-148 no dice en qué rama responder. 23-dic: otra vez 22 preguntas (main sigue en 58c0098 del 12-dic; dev trae 24), y la caída de 0,955 a 0,864 no la causó el brain: main no cambió entre las dos baterías. 24-dic: otra vez 22 preguntas con el checkout en main (58c0098, sin cambios desde el 12-dic; dev trae 24): proyecto baja de 0,941 a 0,824 (fallan BC-05, BC-08, BC-28) sin que main cambiara entre las dos baterías, así que no hay cambio del brain que revertir."
+      "nota": "La batería del 22-dic se respondió con el checkout en main (58c0098, 12-dic), no en dev: 22 preguntas en vez de 24 (BC-29 y BC-30 entraron a dev el 16-dic, 98abe48) y BC-01, BC-02 y BC-08 citan la Spec v1_2_1, que ya no existe en dev. Las baterías del 16, 18, 19 y 21-dic también traen 22 (.fabrica/metricas/). El paso BARRIDO completo de .claude/skills/fabrica/reanudador.md:140-148 no dice en qué rama responder. 23-dic: otra vez 22 preguntas (main sigue en 58c0098 del 12-dic; dev trae 24), y la caída de 0,955 a 0,864 no la causó el brain: main no cambió entre las dos baterías. 24-dic: otra vez 22 preguntas con el checkout en main (58c0098, sin cambios desde el 12-dic; dev trae 24): proyecto baja de 0,941 a 0,824 (fallan BC-05, BC-08, BC-28) sin que main cambiara entre las dos baterías, así que no hay cambio del brain que revertir. 1-ene-2027: otra vez 22 preguntas (dev tiene 28) y respuestas que citan la Spec v1_2_1 (/tmp/barrido/respuestas.json, BC-02, BC-08, BC-10, BC-12)."
     },
     "brain/bateria-fuente-esperada-estrecha": {
       "alcance": "proyecto",
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-22",
-      "ultima_cita": "2026-12-25",
+      "ultima_cita": "2027-01-01",
       "guarda": null,
       "alias": [],
       "ocurrencias": [
@@ -5108,13 +5279,18 @@
           "issue": "barrido-2026-12-25",
           "fecha": "2026-12-25",
           "fuga": false
+        },
+        {
+          "issue": "barrido-2027-01-01",
+          "fecha": "2027-01-01",
+          "fuga": false
         }
       ],
       "fugas": 0,
       "carpetas": [],
       "escalon": "captura",
       "destino_actual": "propuesta 3 de «Aprendizajes · reglas» (PR #119): BC-02, BC-08 y BC-11 suman las fuentes del brain que las responden",
-      "nota": "BC-08 falló en las 14 baterías de .fabrica/metricas/ (13 por «no cita una fuente esperada», la del 16-dic por la clave «deno check»), aunque la del 22-dic responde bien y cita fuentes de más autoridad (Spec RT-01 y ADR-002); fuente_esperada solo acepta la skill stack-app. 23-dic: BC-08 falla otra vez por fuente; BC-11 y BC-15 fallan por fuente («no cita una fuente esperada»). BC-11 espera docs/brain/reglas/fabrica.md, que no existe ni en dev ni en main (docs/brain/INDICE.md:33 manda FA-150 a .fabrica/brain/reglas.md); BC-15 falló igual el 18 y el 19-dic."
+      "nota": "BC-08 falló en las 14 baterías de .fabrica/metricas/ (13 por «no cita una fuente esperada», la del 16-dic por la clave «deno check»), aunque la del 22-dic responde bien y cita fuentes de más autoridad (Spec RT-01 y ADR-002); fuente_esperada solo acepta la skill stack-app. 23-dic: BC-08 falla otra vez por fuente; BC-11 y BC-15 fallan por fuente («no cita una fuente esperada»). BC-11 espera docs/brain/reglas/fabrica.md, que no existe ni en dev ni en main (docs/brain/INDICE.md:33 manda FA-150 a .fabrica/brain/reglas.md); BC-15 falló igual el 18 y el 19-dic. 1-ene-2027: BC-02, BC-08 y BC-10 fallan por fuente y BC-12 por la clave «fixtures», con respuestas correctas que citan la Spec."
     },
     "producto/recomendacion-sin-contrastar-criterios": {
       "alcance": "proyecto",
@@ -5615,8 +5791,7 @@
         "spec/tv-sim-receta-local-vieja",
         "brain/supabase-validar-sin-db-lint",
         "spec/escritura-irreversible-sin-rastro",
-        "ui/toque-menor-a-44-en-enlace",
-        "ui/ambar-como-texto-sin-contraste"
+        "ui/toque-menor-a-44-en-enlace"
       ],
       "ocurrencias": [
         {
@@ -5677,8 +5852,8 @@
       "carpetas": [
         "apps/dashboard/app/backtest"
       ],
-      "escalon": "captura",
-      "destino_actual": "propuesta RO-03 (PR «Aprendizajes · reglas»)",
+      "escalon": "regla",
+      "destino_actual": "RO-03 (docs/brain/reglas/tests.md)",
       "nota": "#132: costo alto: puso el gate en rojo (04-probador-gate-bloque8-vuelta1) y fue el motivo de la vuelta 1 del aprobador en el bloque 8 (3 vueltas): el test C6 de IF-01 (#7) prohibía .rpc( en todo apps/dashboard y IF-02 lo necesita. Se acotó a la consola y lo compartido (CE1 lo marcó fuera de alcance)."
     },
     "datos/regla-de-riesgo-falla-en-cerrado": {
@@ -5687,7 +5862,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-26",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "spec/parametros-jsonb-falla-en-abierto",
@@ -5695,12 +5870,21 @@
         "metodo/limites-en-cerrado",
         "api/regla-de-riesgo-falla-cerrado",
         "api/find-sin-unique-primera-fila",
-        "api/revalidacion-salta-con-nulo"
+        "api/revalidacion-salta-con-nulo",
+        "tests/regla-de-riesgo-falla-en-cerrado",
+        "tests/regla-de-riesgo-depende-de-dato-que-solo-pone-una-rpc",
+        "tests/valor-de-tabla-como-clave-solo-tras-lista-cerrada",
+        "tests/regla-de-riesgo-con-instante-derivado-del-aviso"
       ],
       "ocurrencias": [
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -5709,9 +5893,9 @@
         "supabase/migrations",
         "supabase/functions/detectar"
       ],
-      "escalon": "captura",
-      "destino_actual": "propuesta RO-04 (PR «Aprendizajes · reglas»)",
-      "nota": "#132: costo alto: motivo de vuelta del aprobador en el bloque 1 (clusters_de en 0013:41 apagaba el límite de 1 por clúster si faltaba la clave) y otra vez en el bloque 2 (procesar.ts:103, límites de portafolio y margen). Spec §1.5 regla 5."
+      "escalon": "regla",
+      "destino_actual": "RO-04 (docs/brain/reglas/datos.md)",
+      "nota": "#132: costo alto: motivo de vuelta del aprobador en el bloque 1 (clusters_de en 0013:41 apagaba el límite de 1 por clúster si faltaba la clave) y otra vez en el bloque 2 (procesar.ts:103, límites de portafolio y margen). Spec §1.5 regla 5. #152: RO-04 aplicada cuatro veces por el revisor de seguridad del bloque 2 (clase y tope de stop de activos con lista cerrada y fallo con motivo)."
     },
     "tests/numeric-nan-en-rpc": {
       "alcance": "plataforma:postgres",
@@ -5742,7 +5926,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-26",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "pgtap/conteo-tabla-entera-rompe-con-semilla",
@@ -5758,12 +5942,19 @@
         "tests/pgtap-conteo-absoluto-roto-por-semilla-posterior",
         "tests/pgtap-trigger-nuevo-rompe-conteo-de-otro-bloque",
         "spec/restriccion-nueva-rompe-fixtures-de-bloque-cerrado",
-        "aprobador/pendiente-de-conteo-sin-todos-los-triggers"
+        "aprobador/pendiente-de-conteo-sin-todos-los-triggers",
+        "tests/fila-semilla-por-migracion-choca-con-pgtap",
+        "tests/frontera-de-mes-por-zona-en-pgtap"
       ],
       "ocurrencias": [
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -5889,17 +6080,24 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-26",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "comandos/deno-check-deja-lock",
         "comandos/deno-lock-residual",
-        "secretos/deno-lock-false-edge-functions"
+        "secretos/deno-lock-false-edge-functions",
+        "deno/lock-sin-ignorar",
+        "git/lockfile-sin-seguimiento-tras-gate"
       ],
       "ocurrencias": [
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -6065,23 +6263,31 @@
       "nota": "#132: motivo de la vuelta 1 del aprobador en el bloque 4: la copia transpilada de plantillas.ts dentro del nodo Code de RD-notificar quedó sin test de identidad, que la skill plataforma-automatizacion ya pide (§Dónde viven). Fuga de la skill (1). Se sumó el caso en workflows.test.mjs."
     },
     "redactor/cifras-citables-y-contexto-del-motor": {
+      "ro": "RO-08",
       "alcance": "proyecto",
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-26",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "codigo/validador-cifras-excluye-codigos",
         "api/codigo-interno-en-cifras-citables",
         "spec/codigo-numerico-cuenta-como-cifra-citable",
         "spec/regla-numerica-en-prompt-sin-contexto-del-motor",
-        "spec/rango-riesgo-relativo-al-escalon"
+        "spec/rango-riesgo-relativo-al-escalon",
+        "ui/prompt-cifras-sin-redondear",
+        "spec/prompt-cifras-sin-precision"
       ],
       "ocurrencias": [
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -6090,8 +6296,8 @@
         "packages/radar-core/src/redactor"
       ],
       "escalon": "bitacora",
-      "destino_actual": "bitácora",
-      "nota": "#132: motivo de la vuelta 1 del aprobador en el bloque 7: el prompt v1 marcaba como incoherente un riesgo bajo 0,7 % que con escalón 0,5 % es correcto, y direccion (±1) dentro de las cifras citables dejaba pasar cualquier «1» del modelo (RN-40). Sube a RO si se repite."
+      "destino_actual": "propuesta RO-08 (PR «Aprendizajes · reglas»)",
+      "nota": "#132: motivo de la vuelta 1 del aprobador en el bloque 7: el prompt v1 marcaba como incoherente un riesgo bajo 0,7 % que con escalón 0,5 % es correcto, y direccion (±1) dentro de las cifras citables dejaba pasar cualquier «1» del modelo (RN-40). Sube a RO si se repite. #152: el prompt del informe mensual ordenaba copiar las cifras «tal cual» y la vista entrega numeric sin redondear (66,6666666666667 %) (06-aprobador-bloque4-vuelta2 items[0]; 05-revisor-ux-bloque4-vuelta2 items[0]). Segunda tarea con una vuelta del aprobador por las cifras que Claude cita: sube a RO."
     },
     "secretos/no-copiar-mensaje-de-error": {
       "alcance": "proyecto",
@@ -6126,7 +6332,7 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-26",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
       "alias": [
         "api/edge-function-publica-escritura-antes-de-autenticar",
@@ -6135,12 +6341,20 @@
         "secretos/migracion-sin-refs-ni-urls-vault",
         "secretos/publishable-por-props-al-cliente",
         "tests/pgtap-vault-pgnet-en-transaccion",
-        "tests/pgtap-vault-pgnet-rollback"
+        "tests/pgtap-vault-pgnet-rollback",
+        "secretos/verify-jwt-false-con-compara-secreto",
+        "tests/pgtap-vault-pgnet-en-rollback",
+        "factory/riesgo-config-supabase-verify-jwt"
       ],
       "ocurrencias": [
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -6291,13 +6505,21 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-26",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "supabase/materializada-sin-rls",
+        "airtable/matview-sin-rls-vista-filtro"
+      ],
       "ocurrencias": [
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -6396,13 +6618,20 @@
       "critica": false,
       "origen": "barrido",
       "creada": "2026-12-26",
-      "ultima_cita": "2026-12-26",
+      "ultima_cita": "2026-12-30",
       "guarda": null,
-      "alias": [],
+      "alias": [
+        "make/credencial-solo-a-su-host"
+      ],
       "ocurrencias": [
         {
           "issue": 132,
           "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
           "fuga": false
         }
       ],
@@ -6650,48 +6879,1019 @@
       "escalon": "bitacora",
       "destino_actual": "bitácora 2026-12-29 · la prueba entra con la construcción de RF-28 (Spec §4.6); si el bloque se construye sin ella, pasa a issue pedido",
       "nota": "Sesión 2026-12-29-rf28-umbral-pausa: en una vela con señal, hi o lo del aviso del Pine traen el nivel roto (pine/e5_radar.pine:33-36), no el extremo de la vela; el cálculo contrafactual de RF-28 iba a usarlos como máximo y mínimo. Pariente de spec/payload-pine-e5-hi-lo (alias de spec/huecos-tanda-2). Severidad alta, verificable con código."
+    },
+    "spec/tanda-alcance": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "spec/huecos-tanda-3": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "spec/aviso-trailing-sin-texto",
+        "spec/espejo-activos-sin-carga-inicial",
+        "spec/anti-persecucion-btc-4h",
+        "spec/guardian-regla-trail",
+        "spec/guardian-4h-atr-diario",
+        "spec/guardian-distancia-1r",
+        "spec/mover-stop-motivo-desviacion",
+        "spec/rn46-reinicio-tras-pausa",
+        "spec/contrafactual-cota-no-estricta",
+        "spec/textos-informe-mensual",
+        "spec/textos-aviso-fallido",
+        "spec/vence-btc-4h",
+        "spec/paridad-pine-hi-lo",
+        "spec/estado-sistema-sin-dueno-tanda3",
+        "spec/sin-narrativa-rf28-rf31",
+        "spec/textos-incoherencias-y-enlace-consolas",
+        "spec/textos-mover-stop-y-financiacion-estimada",
+        "spec/texto-regla-trailing-en-posiciones",
+        "spec/journal-filtro-cancelada",
+        "spec/csv-contador-formato-activo-clp",
+        "spec/rf36-sin-texto-motivo-vacio",
+        "spec/healthchecks-canal-aviso",
+        "spec/texto-aviso-trailing"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)",
+      "nota": "Nace en #152: 24 preguntas de producto que los redactores de la Tanda 3 dejaron como supuesto sin bloquear (título y acción del aviso de trailing, el guardián en 4h con ATR diario, distancia de 1R, textos de mover stop, del aviso fallido, del informe y de la pantalla de parámetros, formato del CSV del contador, healthchecks, reinicio tras la pausa de RN-46, filtro «cancelada» del journal, entre otras; 01-redactor-spec-RF-24 items[0..2], 08-auditor-ciego items[6]). Van juntas a Sergio en un issue."
+    },
+    "spec/dato-viejo-tanda-3": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "spec/spread-costo-nunca-sincronizado",
+        "spec/rf21-payload-crudo-sin-k",
+        "spec/ejemplo-8-3-desactualizado",
+        "spec/guia-4-7-gate-n8n-ya-hecho",
+        "spec/validaciones-8-de-8",
+        "spec/plan-tanda3-gate-n8n-rf37"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)",
+      "nota": "Nace en #152: frases de la Spec que quedaron viejas después de v1.2.12 y siguen en v1.2.15: §4.3 RF-21 «inserta el payload crudo» (línea 374), el ejemplo de §8.3 con «financiación 0,17R» sin «estimada» (línea 1168) y «Validaciones: 8 de 8» cuando detectar hace 7 (línea 1164), y la guía de §4.7 que da como pendiente las pruebas de scripts/n8n en el gate, que ya corren (línea 678). La Spec la corrige solo Sergio."
+    },
+    "spec/tanda-diferencia-ya-cumple": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "tests/verde-de-entrada-en-tanda-de-ajustes",
+        "tests/integracion-pasa-de-entrada"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "spec/vigencia-senal-4h": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "spec/orden-despliegue-columnas-espejo": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "spec/rechazo-con-marca-sin-raise": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "spec/rd-informe-filtro-mes": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "factory/redactor-borrador-tarde": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "radar/paridad-backtest-vivo": {
+      "ro": "RO-06",
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "spec/paridad-pine-logs-sin-precios",
+        "tests/paridad-sin-dia-siguiente",
+        "radar/paridad-instante-de-llenado",
+        "radar/guardian-reutiliza-gestion",
+        "radar/guardian-be-fijo-en-el-toque",
+        "radar/fixture-esperado-desde-la-funcion",
+        "radar/paridad-reutiliza-radar-core",
+        "tests/paridad-vela-de-llenado",
+        "tests/paridad-despues-del-primer-aviso",
+        "spec/aviso-sin-margen-de-comparacion",
+        "tests/ventana-sin-historia",
+        "proyecto/paridad-latente-no-es-baja",
+        "spec/paridad-solo-primer-aviso",
+        "spec/ventana-sin-historia-en-entrada-recortada"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "propuesta RO-06 (PR «Aprendizajes · reglas»)",
+      "nota": "Nace en #152. Lo que el radar calcula en vivo debía ser lo que el backtest simula (Spec §1.5 regla 2) y se desvió tres veces: la vela de llenado de 4h por calendario y no la vela real siguiente (05-revisor-codigo-bloque2-vuelta3 items[0]); el guardián volvía a avisar cada día con un BE que subía por el swap, y el criterio de paridad solo miraba el primer aviso (06-aprobador-bloque3-vuelta1 items[1]); la paridad del Pine daba FALLA en las primeras filas del CSV, sin historia (06-aprobador-bloque5-vuelta1 items[0]). Costo alto: 3 pedidos de otra vuelta del aprobador. Seis constructores reutilizaron radar-core (FA-125)."
+    },
+    "spec/n8n-destinos-inexistentes": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "spec/grafico-compartido-broker": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "spec/healthchecks-cron-desfasado": {
+      "alcance": "plataforma:healthchecks",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "tests/typecheck-sin-edge-functions": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)",
+      "nota": "Nace en #152: pnpm typecheck corre `pnpm -r` por paquete (scripts/producto/gate-paso.mjs:9) y deno:check solo revisa cada index.ts, así que un error de tipos en los tests de supabase/functions no lo ve nadie (02-probador-rojo-bloque2 items[0]). Se comprueba con código."
+    },
+    "spec/esperado-numerico-sin-calcular": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "tests/esperado-copiado-de-spec"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Nace en #152: un «≈ 5,769» mal calculado en un criterio pasó tal cual a un test y puso el gate en rojo con el código correcto (06-aprobador-bloque4-vuelta1 items[0])."
+    },
+    "tests/fixture-vecino-sin-campo-nuevo": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "tests/fixture-sin-campo-nuevo",
+        "tests/vitest-grafico-posiciones",
+        "tanda/rf-hermana-vuelve-obligatorio-dato-en-test-viejo"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Nace en #152: un dato nuevo que decide si algo se pinta (broker) no se sumó a las filas de un test vecino de la Tanda 2 y el gate quedó rojo con el código correcto (06-aprobador-bloque6-vuelta1 items[0]). Pariente de tests/pgtap-roto-por-bloque-posterior."
+    },
+    "tests/asercion-sobre-todo-el-html": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "tests/pgtap-secuencia-no-transaccional": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "tests/secuencia-no-transaccional"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Nace en #152: un rollback no deshace nextval y el criterio «la siguiente versión es la 2» falló en el CI (03-constructor-bloque1-vuelta1 items[0])."
+    },
+    "radar-core/zona-horaria-con-intl": {
+      "alcance": "plataforma:deno",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "tests/zona-horaria-sin-dependencias"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "ts/nan-en-condicion-de-bucle": {
+      "alcance": "plataforma:typescript",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "stack/deno-check-si-radar-core": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "fabrica/base-vigente-solo-head": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "supabase/rpc-recreada-permisos": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "supabase/returns-table-drop-create",
+        "tests/rpc-redefinida-diff-cuerpo",
+        "secretos/rpc-recreada-permisos",
+        "secretos/rpc-security-definer-intacta"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "make/diff-nodo-code": {
+      "alcance": "plataforma:n8n",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "n8n/tramo-puro-diff-antes-de-editar",
+        "n8n/tramo-transpilado-por-trozo"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Nace en #152: el diff de un JSON de n8n deja el jsCode de cada nodo Code en una sola línea; para revisarlo hay que extraer el jsCode de la base y de HEAD y compararlos, y el guardia bloquea el comparador si va como node -e con execSync (05-revisor-seguridad-bloque3-vuelta1 items[0], 05-revisor-seguridad-bloque4-vuelta2 items[1])."
+    },
+    "datos/hash-de-prompt-sin-test": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "proyecto/hash-prompt-reproducir-antes-de-recalcular",
+        "secretos/hash-prompt-recalculado",
+        "tests/hash-prompt-sin-test"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "issue pedido (AA7)",
+      "nota": "Nace en #152: el hash del prompt informe_mensual sembrado por migración solo se comprueba a mano; el pgTAP mira el formato (^[0-9a-f]{64}$) y no lo ata a su texto, mientras el de explicacion sí tiene un vitest (redactar.test.ts:348) (05-revisor-seguridad-bloque4-vuelta3 items[1]; 05-revisor-codigo-bloque4-vuelta3 items[0]). Pariente de secretos/hash-prompt-fuera-del-gate (#132)."
+    },
+    "plataforma/supabase-migracion-editable-si-no-esta-en-integracion": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "plataforma/toisostring-lanza-fuera-de-rango": {
+      "alcance": "plataforma:node",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "tests/rama-nueva-sin-caso": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "fabrica/prueba-extra-fuera-del-repo-si-cuatro-no-la-trae"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "plataforma/tolocalestring-depende-de-icu": {
+      "alcance": "plataforma:node",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "spec/escritura-auxiliar-en-camino-critico": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "spec/falla-parcial-camino-critico"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "factory/descarte-derivado-sin-dueno": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "factory/pendiente-entre-bloques-se-pierde"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Nace en #152: un hallazgo que el aprobador derivó «al bloque 2 o a INT-1» no llegó a ninguna spec y volvió como media (06-aprobador-bloque2-vuelta1 items[0])."
+    },
+    "api/informe-sin-datos-marcado-ok": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "tests/pgtap-delete-dentro-de-rollback": {
+      "alcance": "plataforma:supabase",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "tests/pgtap-solo-local"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "secretos/webhook-sin-camino-para-ips-extra-ni-secreto-real": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "secretos/ref-fijo-en-json-n8n": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "secretos/export-pine-sin-clave": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "tests/cli-solo-lectura-sin-pila": {
+      "alcance": "plataforma:node",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "ui/ambar-como-texto-sin-contraste": {
+      "ro": "RO-07",
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [
+        "ui/ambar-texto-contraste",
+        "ui/contraste-ambar"
+      ],
+      "ocurrencias": [
+        {
+          "issue": 132,
+          "fecha": "2026-12-26",
+          "fuga": false
+        },
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "propuesta RO-07 (PR «Aprendizajes · reglas»)",
+      "nota": "Sale de spec/huecos-tanda-2 (era alias allí desde #132) porque se repite en #152: el ámbar #D97706 como texto chico sobre blanco queda cerca de 3,2:1, bajo el AA que pide RNF-10 (05-revisor-ui-bloque6-vuelta2 items[0], apps/dashboard/components/radar/tarjeta-senal.tsx:146; 05-revisor-ux-bloque6-vuelta2 items[0]). 2 tareas ⇒ RO."
+    },
+    "ui/precio-sin-decimales-del-activo": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "factory/gate-resumen-incompleto": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "enviada",
+      "destino_actual": "enviada a la fábrica (buzón FB-08)",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "factory/int-aprobador-corre-criterios-de-comando": {
+      "alcance": "factory",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "captura · de la fábrica, sin síntoma, causa y prevención en sus capturas: no se envía todavía",
+      "nota": "Nace en #152 (Tanda 3): 1 ocurrencia, sin costo; queda en captura."
+    },
+    "spec/skill-n8n-claude-vs-spec-rf-28": {
+      "alcance": "proyecto",
+      "critica": false,
+      "origen": "barrido",
+      "creada": "2027-01-01",
+      "ultima_cita": "2026-12-30",
+      "guarda": null,
+      "alias": [],
+      "ocurrencias": [
+        {
+          "issue": 152,
+          "fecha": "2026-12-30",
+          "fuga": false
+        }
+      ],
+      "fugas": 0,
+      "carpetas": [],
+      "escalon": "captura",
+      "destino_actual": "propuesta 4 de «Aprendizajes · reglas»: el índice manda a la Spec §9.2; cambiar la skill plataforma-automatizacion quedó negado en la nube (.claude/ sin permiso): duda para Sergio",
+      "nota": "Nace en #152: la skill plataforma-automatizacion (.claude/skills/plataforma-automatizacion/SKILL.md:52-53) marca como hallazgo un nodo de n8n que llame a Claude o a Supabase con service role, pero la Spec diseña RD-informe con Claude Batch y la credencial RD-supabase-service (§4.6 RF-28, §9.2 línea 1215). Manda la Spec: se corrige la skill (08-auditor-ciego items[5])."
     }
   },
   "lapidas": {},
   "salud": {
-    "fecha": "2026-12-29",
-    "ventana_tareas": 9,
-    "vueltas_promedio_aprobador": 1.22,
-    "vueltas_extra_promedio": 0.22,
-    "gates_rojos_por_tarea": 0.11,
-    "auditorias_falla": 1,
-    "fugas_30d": 12,
-    "no_encontrado_por_tarea": 11.67,
+    "fecha": "2027-01-01",
+    "ventana_tareas": 10,
+    "vueltas_promedio_aprobador": 1.2,
+    "vueltas_extra_promedio": 0.2,
+    "gates_rojos_por_tarea": 0.3,
+    "auditorias_falla": 2,
+    "fugas_30d": 13,
+    "no_encontrado_por_tarea": 12.6,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
-      "puntaje": 0.864,
+      "puntaje": 0.818,
       "factory": 1,
-      "proyecto": 0.824,
-      "fecha": "2026-12-29"
+      "proyecto": 0.765,
+      "fecha": "2027-01-01"
     },
-    "fugas": 14,
+    "fugas": 15,
     "fabrica": {
-      "enviadas": 75,
+      "enviadas": 84,
       "respondidas": 23,
       "fugas_fa": 7
     },
     "anterior": {
-      "fecha": "2026-12-26",
-      "ventana_tareas": 10,
-      "vueltas_promedio_aprobador": 1.2,
-      "vueltas_extra_promedio": 0.2,
-      "gates_rojos_por_tarea": 0.4,
+      "fecha": "2026-12-29",
+      "ventana_tareas": 9,
+      "vueltas_promedio_aprobador": 1.22,
+      "vueltas_extra_promedio": 0.22,
+      "gates_rojos_por_tarea": 0.11,
       "auditorias_falla": 1,
-      "fugas_30d": 14,
-      "no_encontrado_por_tarea": 16.5,
+      "fugas_30d": 12,
+      "no_encontrado_por_tarea": 11.67,
       "firmas_sin_canonizar": 0,
       "bateria_ciega": {
-        "puntaje": 0.909,
+        "puntaje": 0.864,
         "factory": 1,
-        "proyecto": 0.882,
-        "fecha": "2026-12-26"
+        "proyecto": 0.824,
+        "fecha": "2026-12-29"
       },
-      "fugas": 13,
+      "fugas": 14,
       "fabrica": {
         "enviadas": 75,
         "respondidas": 23,
@@ -6699,10 +7899,10 @@
       }
     },
     "flechas": {
-      "vueltas_extra_promedio": "↑ peor",
-      "gates_rojos_por_tarea": "↓ mejor",
-      "fugas_30d": "↓ mejor",
-      "no_encontrado_por_tarea": "↓ mejor",
+      "vueltas_extra_promedio": "↓ mejor",
+      "gates_rojos_por_tarea": "↑ peor",
+      "fugas_30d": "↑ peor",
+      "no_encontrado_por_tarea": "↑ peor",
       "bateria_ciega": "↓ peor"
     },
     "historial": [
@@ -7120,6 +8320,29 @@
           "respondidas": 23,
           "fugas_fa": 7
         }
+      },
+      {
+        "fecha": "2026-12-29",
+        "ventana_tareas": 9,
+        "vueltas_promedio_aprobador": 1.22,
+        "vueltas_extra_promedio": 0.22,
+        "gates_rojos_por_tarea": 0.11,
+        "auditorias_falla": 1,
+        "fugas_30d": 12,
+        "no_encontrado_por_tarea": 11.67,
+        "firmas_sin_canonizar": 0,
+        "bateria_ciega": {
+          "puntaje": 0.864,
+          "factory": 1,
+          "proyecto": 0.824,
+          "fecha": "2026-12-29"
+        },
+        "fugas": 14,
+        "fabrica": {
+          "enviadas": 75,
+          "respondidas": 23,
+          "fugas_fa": 7
+        }
       }
     ]
   },
@@ -7265,6 +8488,38 @@
       "titulo": "Edge Functions: un chequeo exige \"lock\": false en cada deno.json (falta en detectar)",
       "cuerpo": "Qué pasó: en la tarea #132 el paso deno:check del gate dejó un archivo supabase/functions/detectar/deno.lock sin seguimiento, que entra al diff fuera del alcance. detectar/deno.json es el único de los cinco sin \"lock\": false (sigue así en dev el 26-dic-2026).\nEvidencia: .fabrica/tareas/132/aprendizajes/08-auditor-ciego.json (ítem 7) y 03-constructor-bloque6-vuelta1.json (ítem 2).\nQué check y en qué archivo: agregar \"lock\": false a supabase/functions/detectar/deno.json y una regla en scripts/producto/supabase-validar.mjs (o en gate-paso.mjs) que falle si un deno.json de supabase/functions no lo trae, con su caso de prueba.",
       "pedido": "2026-12-26"
+    },
+    {
+      "clave": "spec/huecos-tanda-3",
+      "tipo": "decision-de-producto",
+      "firma": "spec/huecos-tanda-3",
+      "titulo": "Tanda 3: quedaron 24 preguntas tuyas sin responder (textos de avisos, guardián, informe y CSV)",
+      "cuerpo": "Qué pasó: al escribir las specs de la Tanda 3 (#152) los redactores encontraron 24 cosas que la Spec v1.2.14 no decide y siguieron con un supuesto, sin frenar la tanda. La lista completa, con la línea de cada spec, está en las capturas `.fabrica/tareas/152/aprendizajes/01-redactor-spec-*.json` (ítems de tipo decision_de_producto_pendiente) y en `08-auditor-ciego.json` ítem 7.\n\nLas más visibles para ti:\n- Qué título y qué acción lleva el aviso 🟠 cuando el guardián propone subir el stop con el trailing (hoy saldría «CERRAR … mover_stop_trail»; `.fabrica/tareas/152/01-spec-INT-1.md` línea 356).\n- Los textos de «Mover stop» en Posiciones, del aviso que no se pudo enviar, del informe mensual y de publicar parámetros sin motivo.\n- El guardián en 4h con ATR diario, la distancia de 1R y el reinicio de la curva después de una pausa (RN-46).\n- El formato del activo y del resultado en pesos en el CSV del contador, y por qué canal avisa healthchecks.\n\nQué se pide: que respondas en la Spec (§4.6), como hiciste con la Tanda 2. Mientras tanto el código usa los supuestos S de cada spec.",
+      "pedido": "2027-01-01"
+    },
+    {
+      "clave": "spec/dato-viejo-tanda-3",
+      "tipo": "decision-de-producto",
+      "firma": "spec/dato-viejo-tanda-3",
+      "titulo": "La Spec tiene cuatro frases viejas que ya no calzan con lo que decidiste en v1.2.12",
+      "cuerpo": "Qué pasó: los redactores de la Tanda 3 (#152) encontraron frases de la Spec que quedaron atrás de tus respuestas de v1.2.12 y siguen igual en v1.2.15 (`docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md`):\n- Línea 374 (RF-21): dice «inserta el payload crudo», pero §4.6 y §6.3 dicen que se guarda sin la clave k.\n- Línea 1164 (ejemplo de §8.3): «Validaciones: 8 de 8», pero detectar hace 7 y §4.6 RF-32 nombra 7.\n- Línea 1168 (ejemplo de §8.3): «financiación 0,17R» sin la palabra «estimada» que pidió §4.6 RF-29.\n- Línea 678 (guía de §4.7): da como pendiente «pruebas de scripts/n8n en el gate», que ya corren (`scripts/producto/gate-paso.mjs`).\n\nQué se pide: confirmar que se corrigen esas cuatro frases en la próxima versión de la Spec. No cambia ninguna regla de trading.",
+      "pedido": "2027-01-01"
+    },
+    {
+      "clave": "tests/typecheck-sin-edge-functions",
+      "tipo": "aprendizaje-a-codigo",
+      "firma": "tests/typecheck-sin-edge-functions",
+      "titulo": "Gate: revisar los tipos de las pruebas de las Edge Functions",
+      "cuerpo": "Qué pasó: en la Tanda 3 (#152) el probador notó que `pnpm typecheck` corre paquete por paquete (`scripts/producto/gate-paso.mjs`, línea 9) y `deno:check` solo revisa el `index.ts` de cada función, así que un error de tipos en `supabase/functions/**/*.test.ts` no lo ve nadie (captura `.fabrica/tareas/152/aprendizajes/02-probador-rojo-bloque2.json`, ítem 1).\n\nQué check y dónde: que el paso `typecheck` (o `deno:check`) de `scripts/producto/gate-paso.mjs` también revise los tipos de las pruebas de `supabase/functions/`, con su caso en `scripts/producto/gate-paso.check.mjs` o el test que corresponda.",
+      "pedido": "2027-01-01"
+    },
+    {
+      "clave": "datos/hash-de-prompt-sin-test",
+      "tipo": "aprendizaje-a-codigo",
+      "firma": "datos/hash-de-prompt-sin-test",
+      "titulo": "Radar: un test ata el hash de cada prompt sembrado a su texto",
+      "cuerpo": "Qué pasó: en la Tanda 3 (#152) el hash del prompt del informe mensual, sembrado por una migración, solo se podía comprobar a mano: su pgTAP mira que tenga 64 caracteres hexadecimales y no que corresponda al texto. El prompt de la explicación sí tiene esa prueba (`supabase/functions/redactar/redactar.test.ts`, línea 348). Capturas: `.fabrica/tareas/152/aprendizajes/05-revisor-seguridad-bloque4-vuelta3.json` ítem 2 y `05-revisor-codigo-bloque4-vuelta3.json` ítem 1.\n\nQué check y dónde: un test (Vitest) que recorra los prompts sembrados en `supabase/migrations/` y compruebe que cada hash es el `canonicalHash` de su texto, igual que el de redactar.",
+      "pedido": "2027-01-01"
     }
   ]
 }
