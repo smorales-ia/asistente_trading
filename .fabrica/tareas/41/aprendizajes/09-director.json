@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 41,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk8rijoKJ4k91aVpjGA",
+  "fecha": "2027-01-02T16:42:00Z",
+  "paso": "construccion",
+  "operacion": {
+    "minutos": 8,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Lección a código cuyo único archivo está en FIJAS (factory.config.json) pasa recepción, spec y pruebas y se bloquea recién en construcción; convendría bloquearla en la recepción.",
+      "firma": "factory/leccion-a-codigo-en-ruta-fija",
+      "alcance": "factory",
+      "reglas_relacionadas": ["ADR-028"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 41 construccion ok", "extracto": "03-construccion.md declara BLOQUEADO: usa «bloquear» con su motivo" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

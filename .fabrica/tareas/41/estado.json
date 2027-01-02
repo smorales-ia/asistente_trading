@@ -2,10 +2,14 @@
   "id": "41",
   "titulo": "[lección a código] Sube a riesgo medio la tabla que decide de qué fuente salen las velas del backtest",
   "rama": "fabrica/41-riesgo-medio-fuente-velas",
-  "etapa": "construccion",
+  "etapa": "bloqueada",
   "vueltas": 1,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "construccion",
+    "motivo": "construccion: factory.config.json está en FIJAS del candado (.claude/hooks/candado.mjs:114); la fila la aplica Sergio o una sesión manual con su OK escrito",
+    "fecha": "2027-01-02T16:41:38.915Z"
+  },
   "espera": null,
   "historial": [
     {
@@ -30,6 +34,12 @@
       "etapa": "pruebas",
       "resultado": "rojo",
       "fecha": "2027-01-02T16:40:27.169Z",
+      "sesion": "cse_019NUuk8rijoKJ4k91aVpjGA"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "BLOQUEADO: construccion: factory.config.json está en FIJAS del candado (.claude/hooks/candado.mjs:114); la fila la aplica Sergio o una sesión manual con su OK escrito",
+      "fecha": "2027-01-02T16:41:38.915Z",
       "sesion": "cse_019NUuk8rijoKJ4k91aVpjGA"
     }
   ],

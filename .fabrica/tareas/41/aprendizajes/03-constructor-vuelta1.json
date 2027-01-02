@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T16:45:00Z",
+  "paso": "construccion",
+  "issue": 41,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/41/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/41/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/41/contexto.md", "util": "parcial" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "FIJAS", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El único archivo de la spec está en FIJAS del candado y no hay llave de tanda: se declara BLOQUEADO con la línea lista para pegar, sin rodear el candado por Bash ni script.",
+      "firma": "factory/constructor-fijas-sin-llave-bloqueado",
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "extracto": "['factory.config.json', 'configuración de la factory: solo con el OK del responsable del proyecto (ADR-028)']" },
+        { "ruta": ".fabrica/tareas/41/issue.md", "extracto": "la cabecera no trae la línea «Llave de tanda»" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"Llave de tanda\" .fabrica/tareas/41/issue.md vacío y factory.config.json en FIJAS de candado.mjs.",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Premisa medida antes de construir (FA-48): riesgo.mjs da bajo y sin motivos a origen.ts y la config no trae la fila; el cambio no estaba hecho.",
+      "firma": "factory/premisa-medida-antes-de-construir",
+      "evidencia": [
+        { "ruta": "factory.config.json", "extracto": "node scripts/fabrica/riesgo.mjs --archivos packages/backtest/src/velas/origen.ts -> \"nivel\": \"bajo\", \"motivos\": []" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los comandos C1 y C5 de la spec de la tarea 41.",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}
