@@ -2,105 +2,73 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2027-01-02T17:05:00Z",
+  "fecha": "2027-01-02T18:25:00Z",
   "paso": "spec",
   "issue": 42,
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente, Contrato de riesgo", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto (76-87)", "util": "si" },
-      { "ruta": ".claude/hooks/candado.mjs", "seccion": "FIJAS (103-120)", "util": "si" },
-      { "ruta": ".claude/hooks/llave.mjs", "seccion": "NUCLEO, RUTAS_ABIERTAS", "util": "si" },
-      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "REGLAS, filasDelProyecto, CLI --archivos", "util": "si" },
-      { "ruta": "scripts/fabrica/config.mjs", "seccion": "erroresDeRegla, validar", "util": "si" },
-      { "ruta": "scripts/fabrica/config.check.mjs", "seccion": "test riesgo reglas del proyecto (92-102)", "util": "si" },
-      { "ruta": "scripts/fabrica/riesgo.check.mjs", "seccion": "test reglas del proyecto de la config (41-56)", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo, Candado por agente, Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/estado.json", "seccion": "historial y desbloqueos (PR #173)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto (76-89)", "util": "si" },
+      { "ruta": "scripts/fabrica/riesgo.mjs", "seccion": "ES_TEST, filasDelProyecto, reglaDeRuta, CLI", "util": "si" },
+      { "ruta": "scripts/fabrica/config.mjs", "seccion": "validar (513)", "util": "si" },
+      { "ruta": "scripts/fabrica/config.check.mjs", "seccion": "92-102", "util": "si" },
       { "ruta": "docs/brain/INDICE.md", "seccion": "filas 23 y 32", "util": "si" },
-      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "seccion": "§16.1, RN-25, RF-18", "util": "si" },
-      { "ruta": ".fabrica/tareas/132/01-spec-RF-39.md", "seccion": "precedente BLOQUEADO: candado", "util": "si" },
-      { "ruta": ".fabrica/brain/decisiones/DF-111-interaccion-nula-del-responsable.md", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/29/aprendizajes/07-revisor-riesgo.json", "util": "si" },
-      { "ruta": ".fabrica/tareas/30/aprendizajes/07-revisor-riesgo.json", "util": "si" }
+      { "ruta": ".fabrica/tareas/42/01-spec.md", "seccion": "spec anterior BLOQUEADO: candado", "util": "si" }
     ],
-    "no_encontrado": [
-      {
-        "pregunta": "¿Cómo construye la factory un pedido cuyo único archivo es factory.config.json, que el candado FIJAS cierra para todo agente y ninguna llave abre?",
-        "donde_busco": [".claude/skills/fabrica/referencia.md §Candado por agente", ".claude/skills/spec-factory/SKILL.md §Bloquear", ".claude/hooks/candado.mjs", ".claude/hooks/llave.mjs"],
-        "respuesta_hallada_en": "Solo por precedente: .fabrica/tareas/132/01-spec-RF-39.md (BLOQUEADO: candado con el parche para el responsable). La referencia nombra .claude/ y .github/ como causa de BLOQUEADO, no factory.config.json."
-      }
-    ]
+    "no_encontrado": []
   },
   "items": [
     {
       "id": "redactor-spec-01",
-      "tipo": "leccion",
-      "resumen": "El bibliotecario abre pedidos «lección a código» cuyo único cambio es factory.config.json, que ningún agente puede escribir: la tarea nace bloqueada.",
-      "sintoma": "El issue #42 pide dos reglas en riesgo.reglas_proyecto; el constructor no puede escribir factory.config.json (FIJAS) y no hay llave, así que la spec sale BLOQUEADO: candado con el parche para Sergio.",
-      "causa_raiz": "El destino check_ci del bibliotecario no distingue si el archivo destino está bajo candado; el pedido se lanza a la factory aunque solo Sergio pueda aplicarlo.",
-      "solucion": "Spec BLOQUEADO: candado con las dos líneas literales para pegar en la rama y criterios verificables con riesgo.mjs --archivos y config.mjs validar.",
-      "prevencion": "Que el bibliotecario, cuando el destino es factory.config.json (u otra ruta de FIJAS), escriba en el issue el parche literal y lo marque para el responsable, o que la referencia nombre factory.config.json entre las causas de BLOQUEADO: candado.",
-      "firma": "factory/pedido-a-archivo-bajo-candado",
-      "alcance": "factory",
-      "candidata_fabrica": true,
-      "evidencia": [
-        { "ruta": ".claude/hooks/candado.mjs", "linea": 114, "extracto": "['factory.config.json', 'configuración de la factory: solo con el OK del responsable del proyecto (ADR-028)']" },
-        { "ruta": ".fabrica/tareas/42/issue.md", "linea": 20, "extracto": "dos reglas «medio» en riesgo.reglas_proyecto de factory.config.json … factory.config.json es riesgo alto: lo mergea Sergio." }
-      ],
-      "destino_sugerido": "ampliar_regla",
-      "destino_ruta": ".claude/skills/fabrica/referencia.md",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "En el barrido del bibliotecario: si destino_ruta o el cuerpo del pedido nombra una ruta de FIJAS de .claude/hooks/candado.mjs fuera de RUTAS_ABIERTAS, el issue lleva el parche literal y la marca «lo aplica el responsable».",
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "redactor-spec-02",
       "tipo": "dato_brain_falso",
-      "resumen": "La fila 32 del INDICE dice que riesgo.mjs no nombra packages/backtest/ci/*.yml; quedará falsa cuando entre la regla de #42 (la spec la corrige en C8).",
-      "sintoma": "docs/brain/INDICE.md:32 «riesgo.mjs todavía no lo nombra: el revisor de riesgo lo sube a medio por juicio».",
-      "causa_raiz": "La fila describe un estado transitorio que depende de este mismo pedido.",
-      "solucion": "La spec de #42 incluye el cambio de las filas 23 y 32 en §4 y C8.",
+      "resumen": "La fila 32 del INDICE dice que riesgo.mjs no nombra packages/backtest/ci/*.yml; es falso desde el PR #173, que sumó la regla medio a la config sin tocar el brain.",
+      "sintoma": "docs/brain/INDICE.md:32 «riesgo.mjs todavía no lo nombra: el revisor de riesgo lo sube a medio por juicio», con factory.config.json:87 ya trayendo packages/backtest/ci/** medio.",
+      "causa_raiz": "El arreglo de la config entró por un PR aparte (#173) que no actualizó la fila del brain que describía el hueco.",
+      "solucion": "La spec de #42 reduce la tarea a corregir las filas 23 y 32 del INDICE (C7) y deja C1-C6 como constancia del nivel.",
+      "prevencion": "Cuando se sume una regla a riesgo.reglas_proyecto, buscar en docs/brain/INDICE.md la ruta y la firma del pedido y corregir la fila en el mismo PR.",
       "firma": "brain/indice-riesgo-backtest-ci",
       "alcance": "proyecto",
       "evidencia": [
-        { "ruta": "docs/brain/INDICE.md", "linea": 32, "extracto": "`riesgo.mjs` todavía no lo nombra: el revisor de riesgo lo sube a medio por juicio (issue pedido `factory/riesgo-workflow-fuera-de-github`)" }
+        { "ruta": "docs/brain/INDICE.md", "linea": 32, "extracto": "`riesgo.mjs` todavía no lo nombra: el revisor de riesgo lo sube a medio por juicio (issue pedido `factory/riesgo-workflow-fuera-de-github`)" },
+        { "ruta": "factory.config.json", "linea": 87, "extracto": "{ \"nivel\": \"medio\", \"patron\": \"packages/backtest/ci/**\", … \"excepto_tests\": false }" }
       ],
       "destino_sugerido": "indice",
       "destino_ruta": "docs/brain/INDICE.md",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "grep -c \"todavía no lo nombra\" docs/brain/INDICE.md → 0 tras #42",
+      "propuesta_verificacion": "grep -c 'todavía no lo nombra' docs/brain/INDICE.md → 0",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
-      "id": "redactor-spec-03",
+      "id": "redactor-spec-02",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "Spec §16.1 muestra un factory.config.json «propuesto» que ya no calza con el real (motores, hosts_api, es_fabrica y ahora dos reglas más); ¿se mantiene al día o se declara solo histórico?",
-      "sintoma": "docs/_md/…v1_2_15.md:1533-1546 lista diez reglas de riesgo; la config real tendrá doce tras #42.",
+      "resumen": "Spec §16.1 muestra un factory.config.json «propuesto» que ya no calza con el real (motores, hosts_api y ahora tres reglas de riesgo más del backtest); ¿se mantiene al día o se declara solo histórico?",
+      "sintoma": "La config real tiene 13 reglas en riesgo.reglas_proyecto; el bloque de la Spec §16.1 no trae las de origen.ts, matriz/** ni ci/**.",
       "causa_raiz": "La Spec copia la config como «propuesto» y nadie la sincroniza cuando la config cambia.",
       "firma": "spec/config-propuesto-desfasado",
       "alcance": "proyecto",
       "evidencia": [
         { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "linea": 1487, "extracto": "## 16.1 `factory.config.json` propuesto" },
-        { "ruta": "factory.config.json", "linea": 71, "extracto": "\"vigia\": { \"issue_sin_rama_h\": 2, … }" }
+        { "ruta": "factory.config.json", "linea": 86, "extracto": "\"patron\": \"packages/backtest/src/matriz/**\"" }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
       "severidad": "baja",
-      "confianza": "medida"
+      "confianza": "inferida"
     },
     {
-      "id": "redactor-spec-04",
-      "tipo": "dato_brain_falso",
-      "resumen": "La recepción dijo que el cuerpo del issue da por existentes las dos reglas; el cuerpo describe el arreglo a hacer («Qué check y en qué archivo»).",
-      "sintoma": "00-recepcion.md «Hallazgo sobre la premisa» y su primera duda.",
-      "causa_raiz": "Lectura del campo «Qué check y en qué archivo» de la plantilla del bibliotecario como estado actual y no como propuesta.",
-      "solucion": "La spec lo aclara en §2 y trata el pedido como añadir las reglas.",
-      "firma": "factory/recepcion-lee-propuesta-como-estado",
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una tarea desbloqueada porque otro PR hizo el cambio bajo candado puede quedar con su criterio principal ya cumplido: la spec rehecha debe medir la rama tras la mezcla y no repetir la fila del archivo cerrado en §4.",
+      "sintoma": "La spec anterior de #42 ponía factory.config.json en §4 y exigía +2/-0 en su diff; tras #173 ese diff frente a dev es vacío y el CE1 marcaría fuera de alcance cualquier edición.",
+      "causa_raiz": "El desbloqueo cambia la premisa (FA-48) sin que la spec la vuelva a medir.",
+      "solucion": "§4 solo con docs/brain/INDICE.md; factory.config.json en el NO; C1-C6 como constancia sobre la rama mezclada.",
+      "prevencion": "Al reanudar una spec desbloqueada, releer el arreglo del desbloqueo en estado.json y medir de nuevo los archivos de §4 antes de reescribir.",
+      "firma": "factory/spec-desbloqueada-remedir-premisa",
       "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/42/issue.md", "linea": 20, "extracto": "Qué check y en qué archivo: dos reglas «medio» en riesgo.reglas_proyecto de factory.config.json" },
-        { "ruta": ".fabrica/tareas/42/00-recepcion.md", "linea": 16, "extracto": "el cuerpo dice que esas dos reglas ya existen en riesgo.reglas_proyecto" }
+        { "ruta": ".fabrica/tareas/42/estado.json", "linea": 31, "extracto": "desbloqueada: Las dos reglas de riesgo ya están en dev: el PR #173 sumó …" }
       ],
       "destino_sugerido": "ninguno",
       "verificable_con_codigo": false,
