@@ -6,10 +6,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { derivar } from './derivar-prd.mjs'
+import { derivar, WORKFLOWS } from './derivar-prd.mjs'
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url))
-const NOMBRES = ['RD-error', 'RD-informe', 'RD-notificar', 'RD-semana', 'RD-watchdog']
+const NOMBRES = ['RD-error', 'RD-humo', 'RD-informe', 'RD-notificar', 'RD-semana', 'RD-watchdog']
 const leer = (raiz, carpeta, nombre) =>
   JSON.parse(readFileSync(join(raiz, 'n8n', 'workflows', carpeta, `${nombre}.json`), 'utf8'))
 
@@ -53,6 +53,30 @@ describe('RF-31 · derivar-prd', () => {
       const r = correr('--check', '--raiz', copia)
       expect(r.status).not.toBe(0)
       expect(`${r.stdout}${r.stderr}`).toContain('RD-error.json')
+    } finally {
+      rmSync(copia, { recursive: true, force: true })
+    }
+  })
+
+  it('C4 · RD-humo se deriva y el script reproduce el archivo de prd/', () => {
+    expect(WORKFLOWS).toEqual(['RD-error', 'RD-humo', 'RD-informe', 'RD-notificar', 'RD-semana', 'RD-watchdog'])
+    expect(readdirSync(join(RAIZ, 'n8n', 'workflows', 'prd')).sort()).toEqual(WORKFLOWS.map((n) => `${n}.json`))
+
+    const script = join(RAIZ, 'scripts', 'n8n', 'derivar-prd.mjs')
+    const correr = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: RAIZ, encoding: 'utf8' })
+    const check = correr('--check')
+    expect(check.status).toBe(0)
+    expect(check.stdout).toContain('OK · n8n/workflows/prd/: 6 workflows iguales a su derivación de pruebas/')
+
+    const copia = mkdtempSync(join(tmpdir(), 'derivar-prd-humo-'))
+    try {
+      cpSync(join(RAIZ, 'n8n', 'workflows'), join(copia, 'n8n', 'workflows'), { recursive: true })
+      const derivado = join('n8n', 'workflows', 'prd', 'RD-humo.json')
+      rmSync(join(copia, derivado))
+      const r = correr('--raiz', copia)
+      expect(r.status).toBe(0)
+      expect(r.stdout).toContain('derivar-prd: 6 workflows escritos en n8n/workflows/prd/')
+      expect(readFileSync(join(copia, derivado)).equals(readFileSync(join(RAIZ, derivado)))).toBe(true)
     } finally {
       rmSync(copia, { recursive: true, force: true })
     }

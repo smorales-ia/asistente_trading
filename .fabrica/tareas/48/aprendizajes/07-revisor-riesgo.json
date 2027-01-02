@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T17:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Arquitectura de datos", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/06-aprobacion.json", "seccion": "descartes (vacío) y deuda", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Chequeo del producto que solo lee y sale siempre 0: el juicio confirma bajo sin subir; la spec ya anticipaba el nivel y qué rutas lo habrían subido.",
+      "sintoma": "riesgo.mjs da bajo (2 archivos nuevos en scripts/producto/, 132 líneas de código, 163 de tests).",
+      "solucion": "Nivel bajo con auto_merge: el módulo no escribe (C10), no usa red ni entorno, y no toca packages/backtest/config/** ni packages/radar-core/**, que la spec dejó fuera de alcance.",
+      "firma": "factory/riesgo-chequeo-solo-lectura",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{ \"nivel\": \"bajo\", \"auto_merge\": true, \"motivos\": [], \"lineas\": 132, \"lineas_tests\": 163, \"archivos\": 21 }" },
+        { "comando": "git diff --stat origin/dev...HEAD", "extracto": "scripts/producto/prereg-viernes.check.mjs | 163 + · scripts/producto/prereg-viernes.mjs | 132 + · el resto en .fabrica/tareas/48/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Ya lo verifica riesgo.mjs por ruta; no hace falta una regla nueva.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

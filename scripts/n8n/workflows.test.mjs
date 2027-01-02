@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+import { derivar } from './derivar-prd.mjs'
 
 const MODULOS = {
   'RD-notificar': 'notificar.mjs',
@@ -190,5 +191,70 @@ describe('Tanda 3 · RF-31 · variables de n8n-pruebas', () => {
         'PORT=5678',
       ].sort(),
     )
+  })
+})
+
+// Tarea 165 · `RD-humo`, la prueba de instalación (Spec §9.2). Va aparte de `MODULOS`: no tiene Code ni credenciales.
+describe('Tarea 165 · RD-humo', () => {
+  const RESPUESTA = '{"ok":true,"motor":"n8n"}'
+  const humo = (carpeta) => {
+    const ruta = new URL(`../../n8n/workflows/${carpeta}/RD-humo.json`, import.meta.url)
+    expect(existsSync(ruta), `falta n8n/workflows/${carpeta}/RD-humo.json`).toBe(true)
+    return readFileSync(ruta, 'utf8')
+  }
+  const deTipo = (workflow, tipo) => workflow.nodes.filter((n) => n.type === `n8n-nodes-base.${tipo}`)
+
+  it('C1 · RD-humo: webhook GET pruebas/humo con respuesta fija', () => {
+    const workflow = JSON.parse(humo('pruebas'))
+    expect(workflow.name).toBe('RD-humo')
+    expect(typeof workflow.id).toBe('string')
+    expect(workflow.id).not.toBe('')
+    expect(workflow.active).toBe(false)
+    expect(workflow.settings.timezone).toBe('America/Santiago')
+    expect(workflow.nodes).toHaveLength(2)
+
+    const webhooks = deTipo(workflow, 'webhook')
+    const respuestas = deTipo(workflow, 'respondToWebhook')
+    expect(webhooks).toHaveLength(1)
+    expect(respuestas).toHaveLength(1)
+    expect(webhooks[0].parameters).toMatchObject({ httpMethod: 'GET', path: 'pruebas/humo', responseMode: 'responseNode' })
+    expect(respuestas[0].parameters.respondWith).toBe('json')
+    expect(respuestas[0].parameters.responseBody).toBe(RESPUESTA)
+    expect(respuestas[0].parameters.options.responseCode).toBe(200)
+    expect(respuestas[0].parameters.options.responseHeaders.entries).toEqual([
+      { name: 'Content-Type', value: 'application/json' },
+    ])
+    expect(workflow.connections[webhooks[0].name].main[0][0].node).toBe(respuestas[0].name)
+  })
+
+  it('C2 · RD-humo sin credenciales, sin servicios y sin host de prd', () => {
+    const t = humo('pruebas')
+    const workflow = JSON.parse(t)
+    expect(workflow.nodes.map((n) => n.type).sort()).toEqual([
+      'n8n-nodes-base.respondToWebhook',
+      'n8n-nodes-base.webhook',
+    ])
+    for (const nodo of workflow.nodes) expect(nodo, nodo.name).not.toHaveProperty('credentials')
+    for (const prohibido of ['$env', 'http://', 'https://', 'radar-n8n-prd', 'supabase.co', '/rest/v1/', 'jobs_runs']) {
+      expect(t).not.toContain(prohibido)
+    }
+    expect(t).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.-]+/)
+    expect(t).not.toMatch(/sk-ant-|\bre_[A-Za-z0-9]{8,}|sb_secret_|eyJ[A-Za-z0-9_-]{10,}\./)
+    const webhooks = deTipo(workflow, 'webhook')
+    expect(webhooks).toHaveLength(1)
+    for (const w of webhooks) expect(w.parameters.path).not.toMatch(/^prd\//)
+  })
+
+  it('C3 · el derivado de prd/ es igual salvo el prefijo del webhook', () => {
+    const pruebas = JSON.parse(humo('pruebas'))
+    const prd = JSON.parse(humo('prd'))
+    expect(prd).toEqual(derivar(pruebas))
+
+    const vuelta = structuredClone(prd)
+    const [webhook] = deTipo(vuelta, 'webhook')
+    expect(webhook.parameters.path).toBe('prd/humo')
+    webhook.parameters.path = 'pruebas/humo'
+    expect(vuelta).toEqual(pruebas)
+    expect(deTipo(prd, 'respondToWebhook').map((n) => n.parameters.responseBody)).toEqual([RESPUESTA])
   })
 })

@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukA32djLBidM2stDfjW",
+  "fecha": "2027-01-02T17:07:35Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 43,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "La recepción listó la Spec y los CLAUDE.md como archivos probables sin ver que el candado los cierra; quedó como pendiente P4 para Sergio.",
+      "firma": "recepcion/archivos-probables-vs-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "lectura de 01-spec.md §2",
+          "extracto": "docs/_md/** y **/CLAUDE.md están cerrados para la factory"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

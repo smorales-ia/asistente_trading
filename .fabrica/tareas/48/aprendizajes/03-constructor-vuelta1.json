@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T17:00:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente · FA-138", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-05", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "seccion": "bloque CLI", "util": "si" },
+      { "ruta": "scripts/producto/test-hooks.mjs", "seccion": "todas", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-05: el grep de C10 se corrió sobre el archivo terminado y los comentarios no nombran las funciones de escritura prohibidas",
+      "firma": "tests/grep-ve-comentarios",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-05"],
+      "evidencia": [
+        { "comando": "grep -cE \"writeFile|appendFile|rmSync|unlink|renameSync\" scripts/producto/prereg-viernes.mjs", "extracto": "0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el caso «C10 · el chequeo solo lee» de prereg-viernes.check.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: el rojo de typecheck por @sentry/nextjs era node_modules viejo; con pnpm install --frozen-lockfile typecheck sale verde",
+      "firma": "entorno/instalar-antes-de-typecheck",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm install --frozen-lockfile && pnpm typecheck", "extracto": "packages/backtest typecheck: Done · código 0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "El candado bloquea un comando que nombra un test del candado junto a una redirección (>/dev/null) aunque solo lo lea; correrlo sin redirección pasa",
+      "firma": "factory/candado-redireccion-con-test",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node --test scripts/producto/prereg-viernes.check.mjs >/dev/null 2>&1", "extracto": "Bloqueado por el candado del constructor: «scripts/producto/prereg-viernes.check.mjs» es un test de la etapa 2 (bajo candado) … ese comando escribe archivos y lo nombra" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "En JS, \\b no sirve para palabras con tilde («índices»): la palabra entera se busca con lookarounds \\p{L} y la bandera u",
+      "firma": "tests/palabra-entera-con-tildes",
+      "alcance": "plataforma:node",
+      "evidencia": [
+        { "ruta": "scripts/producto/prereg-viernes.mjs", "extracto": "new RegExp(`(?<![\\\\p{L}\\\\p{N}_])${palabra}(?![\\\\p{L}\\\\p{N}_])`, 'iu')" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el caso «C2 · …: la palabra cuenta solo entera» (plata dentro de plataforma no cuenta)",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

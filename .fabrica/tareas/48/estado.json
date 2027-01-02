@@ -1,0 +1,79 @@
+{
+  "id": "48",
+  "titulo": "[lección a código] Aviso si el freno del viernes del motor y el pre-registro nombran activos distintos",
+  "rama": "fabrica/48-aviso-freno-viernes-preregistro",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "bajo",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-02T16:35:14.886Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:36:24.078Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:40:27.006Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-02T16:42:22.401Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:44:51.619Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-02T16:52:20.899Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-02T16:54:41.940Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-02T16:55:43.705Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "bajo",
+      "fecha": "2027-01-02T16:56:43.941Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-02T17:06:11.686Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/171",
+      "fecha": "2027-01-02T17:07:45.168Z",
+      "sesion": "cse_019NUukATvMK43RismbQDHJD"
+    }
+  ],
+  "issue_huella": "2a37f6093392da78"
+}

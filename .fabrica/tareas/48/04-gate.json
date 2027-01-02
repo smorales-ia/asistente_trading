@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "sha": "67567d64b5c78096ce7fa3f470d30c83fb339a64",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en packages/backtest; radar-core y apps/dashboard terminan Done; tipos de rutas generados." },
+    { "nombre": "lint", "ok": true, "resumen": "Sin errores (3 de 4 proyectos del workspace con lint). Ningún aviso nuevo que cuente." },
+    { "nombre": "test", "ok": true, "resumen": "Vitest: 55/55 pruebas en 8 archivos (scripts/n8n)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1074 ok, 0 fallos, 27 omitidas de 1101. Incluye scripts/producto/prereg-viernes.check.mjs (11/11 corrido solo)." },
+    { "nombre": "deno:check", "ok": true, "resumen": "deno check de supabase/functions (redactar, semana, etc.) sin errores." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0 · AVISOS 38 (enlaces exceptuados del núcleo de la llave en .claude/hooks/CLAUDE.md y tamaño de agentes; deuda conocida)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "158 archivos revisados · 0 errores · 0 avisos; spec-mapa al día (sha b9911cfd894944c2)." },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test portabilidad.check.mjs: 2 pass, 0 fail." },
+    { "nombre": "build", "ok": true, "resumen": "next build de apps/dashboard terminó en Done; rutas estáticas y dinámicas generadas. factory.config.json no trae gate.entorno." }
+  ],
+  "fecha": "2027-01-02T16:50:00Z"
+}

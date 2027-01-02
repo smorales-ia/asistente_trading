@@ -1,0 +1,17 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [],
+  "revisado": {
+    "vuelta": 1,
+    "sha_gate": "67567d64b5c78096ce7fa3f470d30c83fb339a64",
+    "diff": "git diff origin/dev...HEAD · 15 archivos: 2 de código (scripts/producto/prereg-viernes.mjs, scripts/producto/prereg-viernes.check.mjs) y 13 de .fabrica/tareas/48/",
+    "secretos": "Ninguno. grep de bearer/x-api-key/sb_secret/sb_publishable/JWT/api_key/token/secret/password/webhook/doppler/supabase.co/refs de proyecto/process.env/.env sobre las líneas agregadas: sin coincidencias de valor; alcance.mjs verificar 48 → CE2 OK. Ningún .env* agregado.",
+    "cliente_y_servidor": "No aplica: sin componentes, sin capa de servidor, sin Supabase, sin n8n. Carril sin-ui.",
+    "inyeccion": "La única RegExp construida con texto (prereg-viernes.mjs:76) usa `palabra`, que sale de la tabla congelada PALABRAS (línea 24), nunca del contenido leído. spawnSync en el check va sin shell y con argumentos en arreglo (check.mjs:137,144,153).",
+    "datos": "El módulo solo lee (existsSync + readFileSync, líneas 81–83); sin escritura a base, red ni variables de entorno. El check escribe únicamente en carpetas de mkdtempSync bajo tmpdir() y las borra con rmSync sobre esa misma ruta realpath (check.mjs:58–59). No toca packages/backtest/config/** ni packages/radar-core/**.",
+    "permisos_factory": "El diff no toca .claude/, .github/, hooks, el guardia ni *.check.mjs de la fábrica; el nuevo *.check.mjs es del producto (scripts/producto/).",
+    "adjuntos": "El pedido no trae adjuntos (00-recepcion.md §Adjuntos; no existe <T>/adjuntos/). Sin datos de clientes ni personales en el diff (grep de correo/RUT/teléfono sin coincidencias).",
+    "gate": "El sha de 04-gate.json es el commit de código; lo posterior (935852d) solo cambia .fabrica/tareas/48/."
+  }
+}
