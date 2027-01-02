@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 42,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T19:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Contrato de riesgo · §Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "§Arquitectura de datos · §Cosas que Claude Code NO debe hacer", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/42/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §5 C7", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/42/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas 23 y 32", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto líneas 86-87", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Diff de solo dos filas de docs/brain/INDICE.md más la carpeta de la tarea: sin secretos, datos personales, URLs, .env ni cambios en .claude/ o .github/.",
+      "firma": "secretos/diff-limpio-carril-sin-codigo",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --stat", "extracto": "docs/brain/INDICE.md | 4 +- · 13 archivos de .fabrica/tareas/42/ · 14 files changed, 580 insertions(+), 2 deletions(-)" },
+        { "comando": "grep (Bearer, x-api-key, eyJ…, sk-, ghp_, service_role, refs de Supabase, correos, teléfonos, RUT, URLs) sobre el diff completo", "extracto": "No matches found" },
+        { "comando": "git diff origin/dev...HEAD --name-status | grep -iE 'env|claude/|github/|hooks|factory.config|scripts/fabrica'", "extracto": "(sin coincidencias)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "CE2 de alcance.mjs verificar 42 ya lo mide; no hace falta otro check.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Lo que el brain afirma del riesgo (ci/** medio; matriz/** medio sin tests) coincide con factory.config.json:86-87 en la rama y en origin/dev: el INDICE no subestima ningún nivel.",
+      "firma": "brain/riesgo-documentado-igual-a-config",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "factory.config.json", "linea": 86, "extracto": "nivel medio · patron packages/backtest/src/matriz/** · excepto_tests true" },
+        { "ruta": "factory.config.json", "linea": 87, "extracto": "nivel medio · patron packages/backtest/ci/** · excepto_tests false" },
+        { "comando": "git show origin/dev:factory.config.json | grep -c 'packages/backtest/ci/\\*\\*\\|packages/backtest/src/matriz/\\*\\*'", "extracto": "2" },
+        { "ruta": "docs/brain/INDICE.md", "linea": 23 },
+        { "ruta": "docs/brain/INDICE.md", "linea": 32 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un check de brain que, por cada patrón de riesgo.reglas_proyecto citado en INDICE.md con «es riesgo <nivel>», compare el nivel con la config.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "El candado de revisor-seguridad bloqueó un grep de solo lectura porque una clase de caracteres del patrón traía una comilla y una barra; separar las búsquedas en la herramienta Grep evita el falso positivo.",
+      "firma": "factory/candado-regex-con-comillas",
+      "alcance": "factory",
+      "sintoma": "PreToolUse bloqueó el comando: «`\"]+'» está fuera de lo que revisor-seguridad puede escribir … ese comando escribe archivos y lo nombra.",
+      "causa_raiz": "El candado lee como ruta un trozo de un patrón regex con comillas y corchetes dentro de un comando Bash, aunque el comando sea grep sin redirección.",
+      "solucion": "Correr los patrones con la herramienta Grep (no Bash) y dejar en Bash solo comandos sin comillas dentro de clases de caracteres.",
+      "prevencion": "En los agentes revisores, preferir Grep para patrones con comillas o corchetes; un solo intento bloqueado, sin reintento (FA-141).",
+      "evidencia": [
+        { "comando": "grep -noE '...https?://[^ )>`\"]+' <archivo del diff>", "extracto": "Bloqueado por el candado de revisor-seguridad (.claude/hooks/candado.mjs): «`\"]+'» está fuera de lo que revisor-seguridad puede escribir" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/hooks/CLAUDE.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
