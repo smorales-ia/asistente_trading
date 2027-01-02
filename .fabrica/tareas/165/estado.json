@@ -1,0 +1,79 @@
+{
+  "id": "165",
+  "titulo": "n8n `RD-humo`: la rutina de humo que la Spec §9.2 lista y RF-31 dejó fuera",
+  "rama": "fabrica/165-n8n-rd-humo-rutina",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-02T16:24:55.240Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:26:15.484Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:33:41.530Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-02T16:35:59.266Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:38:33.722Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-02T16:49:18.208Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-02T16:52:08.242Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-02T16:53:22.841Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2027-01-02T16:54:36.756Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-02T17:06:41.348Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/asistente_trading/pull/172",
+      "fecha": "2027-01-02T17:08:44.215Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    }
+  ],
+  "issue_huella": "6d58768994c600fb"
+}

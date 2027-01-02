@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "sha": "0a22ddf398e358a31de0f58abdc96f0186b2b772",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: ya al día, sin cambios; sin falta de dependencias" },
+    { "nombre": "typecheck", "ok": true, "resumen": "verde: dashboard, radar-core y backtest sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "verde: 3 de 4 proyectos del workspace, sin errores" },
+    { "nombre": "test", "ok": true, "resumen": "59/59 pruebas en 8 archivos (vitest)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1063 pass, 0 fail, 27 skipped" },
+    { "nombre": "deno:check", "ok": true, "resumen": "verde: deno check de las Edge Functions sin errores" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 38 avisos de tamaño y memoria, no bloquean" },
+    { "nombre": "spec:check", "ok": true, "resumen": "157 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "portabilidad:check", "ok": true, "resumen": "node --test: 2 pass, 0 fail" },
+    { "nombre": "build", "ok": true, "resumen": "verde: next build de apps/dashboard terminado" }
+  ],
+  "fecha": "2027-01-02T16:48:46Z"
+}

@@ -1,0 +1,104 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T17:00:00Z",
+  "paso": "spec",
+  "issue": 165,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente, Contrato de riesgo, CE4", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": "docs/CLAUDE.md", "seccion": "cómo se bumpea la Spec", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-31, §9, §12.6", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "seccion": "§4.3 RF-31, §9.1-§9.3, §12.6, historial", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "FIJAS", "util": "si" },
+      { "ruta": "scripts/n8n/derivar-prd.mjs", "util": "si" },
+      { "ruta": "scripts/n8n/derivar-prd.test.mjs", "util": "si" },
+      { "ruta": "scripts/n8n/workflows.test.mjs", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
+      { "ruta": "scripts/brain/spec-mapa.mjs", "seccion": "refs()", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/132/01-spec-RF-31.md", "util": "si" },
+      { "ruta": "plataformas/n8n/skill.md", "seccion": "Solo transporta", "util": "si" },
+      { "ruta": "docs/INSTALL.md", "seccion": "§3.3 y nota de RD-humo", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Puede la factory editar la Spec (docs/_md) cuando un issue lo pide con bump de versión?",
+        "donde_busco": ["docs/CLAUDE.md", ".claude/skills/reglas-proyecto/SKILL.md", ".claude/skills/fabrica/referencia.md"],
+        "respuesta_hallada_en": ".claude/hooks/candado.mjs:107 y :109 (FIJAS): docs/_md/** y **/CLAUDE.md cerrados para el constructor"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Un issue que pide bumpear la Spec no se puede construir en la factory: el candado cierra docs/_md/** y **/CLAUDE.md. La recepción no lo detectó.",
+      "sintoma": "La recepción listó la Spec, CLAUDE.md y docs/CLAUDE.md como archivos probables, y el issue pide el bump en su «Listo cuando».",
+      "causa_raiz": "La recepción y el redactor miran el contrato de riesgo, no la tabla FIJAS del candado del constructor.",
+      "solucion": "El bump quedó en Alcance NO con la ruta y la causa, y como pendiente para una sesión de Sergio (P4), con el texto propuesto. El workflow se construye igual porque ya está en §9.2.",
+      "prevencion": "La recepción contrasta los archivos probables con FIJAS de .claude/hooks/candado.mjs y avisa en Dudas cuando uno está cerrado.",
+      "firma": "factory/recepcion-no-mira-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "linea": 107, "extracto": "['docs/_md/**', 'la Spec y las fuentes canónicas']" },
+        { "ruta": ".claude/hooks/candado.mjs", "linea": 109, "extracto": "['**/CLAUDE.md', 'reglas de carpeta: solo el bibliotecario, por su carril de PR']" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs avanzar <id> spec: avisar si una fila de §4 calza con FIJAS del candado.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §9.1 exige firma HMAC en todo webhook de n8n; §9.2 define RD-humo sin credenciales. La excepción del humo no está escrita en la Spec ni en la skill del proyecto.",
+      "sintoma": "plataformas/n8n/skill.md:10 trae la excepción «prueba de humo sin datos»; la skill plataforma-automatizacion y §9.1 no la traen.",
+      "causa_raiz": "La fila de RD-humo se escribió en §9.2 sin tocar la regla general de §9.1.",
+      "solucion": "La spec aplica la fila específica de §9.2 (S2) y lo deja como P2 para Sergio.",
+      "firma": "spec/humo-sin-firma-hmac",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31"],
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "linea": 1205, "extracto": "todo webhook de n8n verifica la firma con timingSafeEqual y responde 401 si no calza" },
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "linea": 1211, "extracto": "| `RD-humo` | GET `/webhook/<amb>/humo` | Responde {\"ok\":true,\"motor\":\"n8n\"}; prueba de instalación | — |" },
+        { "ruta": "plataformas/n8n/skill.md", "linea": 10, "extracto": "La única excepción es una prueba de humo sin datos que la app no llama." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Spec §6.3 pide jobs_runs en todo workflow; RD-humo no tiene credenciales para escribirlo (§9.2 «—»).",
+      "firma": "spec/humo-sin-jobs-runs",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "linea": 1019, "extracto": "Cada cron, Edge Function y workflow escribe al empezar y al terminar" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "La recepción dijo que derivar-prd.mjs no se modifica, pero su lista fija WORKFLOWS obliga a cambiarlo para derivar RD-humo.",
+      "firma": "spec/derivar-prd-lista-fija",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "scripts/n8n/derivar-prd.mjs", "linea": 16, "extracto": "export const WORKFLOWS = Object.freeze(['RD-error', 'RD-informe', 'RD-notificar', 'RD-semana', 'RD-watchdog'])" },
+        { "ruta": "scripts/n8n/derivar-prd.test.mjs", "linea": 12, "extracto": "const NOMBRES = ['RD-error', 'RD-informe', 'RD-notificar', 'RD-semana', 'RD-watchdog']" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

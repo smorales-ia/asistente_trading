@@ -4,7 +4,7 @@ Esta guía instala el producto **completo y solo**: la base, las funciones, los 
 gráfico. No necesitas nada de la fábrica de software con que se construyó (Spec §12.6 · RNF-11): el paquete que genera
 `scripts/producto/empaquetar.mjs` ya viene sin esas carpetas, y nada de lo que sigue las menciona.
 
-> **El nombre público y el dominio de correo todavía no están decididos** (pendiente **D-09**, Spec §15). Donde abajo
+> **El nombre público y el dominio de correo aún no están decididos** (pendiente **D-09**, Spec §15). Donde abajo
 > dice `<dominio-de-correo>`, pones el tuyo: no hay un valor oficial que copiar y esta guía no inventa uno. Mientras no
 > tengas un dominio verificado en Resend no hay correo; el push y el dashboard igual funcionan.
 
@@ -145,8 +145,8 @@ Se crean en la propia instancia, **por nombre exacto**, y nunca salen al repo: `
 
 ### 3.3 Carga los workflows
 
-Los cinco workflows vienen exportados en el repo. Para una instalación de producción usa los de
-**`n8n/workflows/prd/`** (`RD-error`, `RD-informe`, `RD-notificar`, `RD-semana`, `RD-watchdog`); los de
+Los seis workflows vienen exportados en el repo. Para una instalación de producción usa los de
+**`n8n/workflows/prd/`** (`RD-error`, `RD-humo`, `RD-informe`, `RD-notificar`, `RD-semana`, `RD-watchdog`); los de
 `n8n/workflows/pruebas/` son los mismos con el prefijo de webhook `pruebas/` en vez de `prd/`, para una instancia de
 pruebas.
 
@@ -163,7 +163,7 @@ Después marca `RD-error` como *error workflow* global en los ajustes de los dem
 `RD-notificar` a `n8n_notificar_url` en Vault (paso 2.4).
 
 > **Ojo, falta una pieza:** la Spec §9.4 y §12.6 regla 5 hablan de aplicar los workflows con
-> `scripts/n8n/aplicar.mjs`, que **todavía no está escrito** en el repo. Mientras no exista, la carga es a mano, como
+> `scripts/n8n/aplicar.mjs`, que **aún no está escrito** en el repo. Mientras no exista, la carga es a mano, como
 > acabas de leer. Lo que sí existe es `scripts/n8n/derivar-prd.mjs`, el que mantiene `prd/` fiel a `pruebas/`.
 
 ---
@@ -248,9 +248,10 @@ equivocado recibe 401. Nunca apunta a producción.
 Si todo está bien: el aviso queda en `eventos_webhook`, `detectar` escribe la señal en `senales`, la notificación sale
 por n8n y la señal aparece en la pantalla de Señales del dashboard.
 
-> La Spec §12.6 regla 6 pide además que responda un workflow de humo (`RD-humo`, Spec §9.2). **Ese workflow todavía no
-> existe en el repo**, así que esa parte de la prueba no se puede correr tal cual. Por ahora comprueba n8n con el
-> webhook de `RD-notificar`, que sí está.
+> La Spec §12.6 regla 6 pide además que responda el workflow de humo (`RD-humo`, Spec §9.2). Impórtalo como los demás
+> (paso 3.3), déjalo encendido y pide con GET la dirección `/webhook/prd/humo` de tu instancia (en una de pruebas,
+> `/webhook/pruebas/humo`), por ejemplo desde el navegador. Si n8n está andando responde `{"ok":true,"motor":"n8n"}`.
+> No usa credenciales ni toca la base: sirve aunque aún no hayas cargado ninguna.
 
 ---
 

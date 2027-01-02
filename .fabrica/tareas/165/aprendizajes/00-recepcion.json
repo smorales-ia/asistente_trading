@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-02T16:30:00Z",
+  "paso": "recepcion",
+  "issue": 165,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Tanda, Carril, Candado, Riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar (workflows, Spec) y Cosas que no debe hacer", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/issue.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila workflow n8n", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-31, §9.2, §9.3, §12.6, RNF-11", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "seccion": "§9.2 líneas 1207-1218 y §9.3", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente aquí", "util": "parcial" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "seccion": "Workflows nuevos (OK de Sergio)", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "util": "parcial" },
+      { "ruta": ".claude/skills/leer-spec/SKILL.md", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "interfaces, riesgo, plantillas_produccion", "util": "si" },
+      { "ruta": "docs/CLAUDE.md", "seccion": "Bitácora y una sola especificación", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué reglas RO-xx aplican a los workflows de n8n?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/ (Grep ^\\*\\*RO-|^## RO-|^### RO-)"],
+        "respuesta_hallada_en": "La skill plataforma-automatizacion; no hay archivo de reglas n8n en docs/brain/reglas/."
+      }
+    ]
+  },
+  "items": []
+}

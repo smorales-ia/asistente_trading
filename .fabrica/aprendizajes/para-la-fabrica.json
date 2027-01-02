@@ -1536,6 +1536,198 @@
       ],
       "tarea": "2026-12-25-token-sin-permiso-de-funciones",
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/redactor-sin-terminal",
+      "alcance": "factory",
+      "resumen": "El redactor-spec no tiene Bash, pero spec-factory le pide correr cada grep o comando de un criterio antes de escribirlo; solo pudo simularlos con Grep y leer el código.",
+      "sintoma": "C3 de la spec RF-21 (node -e con decidir()) quedó sin correr por el redactor.",
+      "causa_raiz": "Las herramientas del agente redactor-spec son Read, Grep, Glob y Write.",
+      "prevencion": "O se da al redactor un Bash de solo lectura, o spec-factory acepta «revisado con Grep» y deja la corrida al auditor de forma explícita.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/152/aprendizajes/01-redactor-spec-RF-21.json",
+          "linea": 55
+        }
+      ],
+      "tarea": 152,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/healthchecks-cron-desfasado",
+      "alcance": "plataforma:healthchecks",
+      "resumen": "Cambiar el horario de un workflow de n8n o de un cron sin cambiar su check de healthchecks deja un aviso falso diario: el inventario rd-watchdog esperaba pings a las 21:15-21:45 y §9.2 termina a las…",
+      "sintoma": "El check rd-watchdog (cron */15 19-21) quedaría en falta cada día hábil después del cambio de horario de RF-31.",
+      "causa_raiz": "healthchecks.check.mjs solo exige que cada cron tenga check y que el workflow nombre la variable; no compara el cron del check con el schedule real.",
+      "prevencion": "Al tocar un scheduleTrigger o un cron.schedule, revisar infra/healthchecks/checks.json en la misma spec.",
+      "evidencia": [
+        {
+          "ruta": "infra/healthchecks/checks.json",
+          "linea": 36
+        },
+        {
+          "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_14.md",
+          "linea": 1212
+        }
+      ],
+      "tarea": 152,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/esperado-numerico-sin-calcular",
+      "alcance": "factory",
+      "resumen": "Un número ilustrativo («≈ 5,769») mal calculado en un criterio de la spec pasó tal cual a un test, que entonces contradice la otra mitad del mismo criterio (igualdad con drawdownMaxPct a 1e-9)",
+      "sintoma": "Gate rojo: caida-fixture.test.ts:24 espera 5,769 a 3 decimales y drawdownMaxPct da 5,88235; el constructor no puede tocar el test (candado) y lo anotó en «Tests que creo mal»",
+      "causa_raiz": "El redactor escribió el valor esperado de un caso de cálculo a mano sin correrlo (300 ÷ 5200 en vez de 300 ÷ 5100); el probador lo copió como mínimo duro sin contrastarlo con la función que el mismo criterio nombra",
+      "prevencion": "Cuando un criterio da un valor numérico esperado para una función existente, el probador lo calcula con esa función (un node -e o el propio test) antes de fijarlo; si no calza, lo anota como contradicción de la spec en 02-pruebas.md en vez de copiarlo",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/152/01-spec.md",
+          "linea": 150
+        },
+        {
+          "ruta": "packages/radar-core/src/estadistica/caida-fixture.test.ts",
+          "linea": 12
+        }
+      ],
+      "tarea": 152,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tests/fixture-vecino-sin-campo-nuevo",
+      "alcance": "factory",
+      "resumen": "Si la spec pone una condición nueva para pintar algo (sin broker no hay gráfico), los fixtures de los tests viejos que cuentan ese elemento deben sumar el campo, o quedan rojos.",
+      "sintoma": "C21 de Posiciones espera 3 gráficos con filas sin broker, y C10 de RF-32 exige ningún gráfico sin broker.",
+      "causa_raiz": "El probador ajustó los literales de C21 pero no su fixture fila() con el campo nuevo.",
+      "prevencion": "Al pedir una condición nueva de render, la spec lista los fixtures existentes que cuentan ese elemento.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/152/aprendizajes/03-constructor-bloque6-vuelta1.json",
+          "linea": 51
+        }
+      ],
+      "tarea": 152,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tests/pgtap-secuencia-no-transaccional",
+      "alcance": "plataforma:supabase",
+      "resumen": "Un rollback no deshace nextval: los pgTAP anteriores del mismo job avanzan una secuencia y un criterio «la siguiente versión es la 2» falla en el CI.",
+      "sintoma": "El pgTAP de 0023 C5 pedía version = 2, pero 0012…0022 insertan en parametros antes, en la misma base.",
+      "causa_raiz": "pg_prove corre todos los archivos de supabase/tests/ contra una sola base; las secuencias no son transaccionales.",
+      "prevencion": "Un criterio pgTAP que fije un valor de serial debe partir de un setval propio o medir un valor relativo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/152/aprendizajes/03-constructor-bloque1-vuelta1.json",
+          "linea": 22
+        }
+      ],
+      "tarea": 152,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "ts/nan-en-condicion-de-bucle",
+      "alcance": "plataforma:typescript",
+      "resumen": "Un bucle «avanza un día hasta pasar t» con una hora calculada por Intl se vuelve infinito si la hora sale NaN: se reemplazó por dos candidatos (hoy y mañana) y un throw si la lectura de Intl no es…",
+      "sintoma": "Primer borrador con for(;;) y comparación utc > ms; NaN > ms es siempre false.",
+      "causa_raiz": "Las comparaciones con NaN nunca son verdaderas.",
+      "prevencion": "En código de fechas puro, sin bucles abiertos que dependan de una comparación con un valor que pueda ser NaN.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/152/aprendizajes/03-constructor-bloque2-vuelta1.json",
+          "linea": 35
+        }
+      ],
+      "tarea": 152,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "make/diff-nodo-code",
+      "alcance": "plataforma:n8n",
+      "resumen": "El guardia bloquea el comparador por nodo de un JSON de n8n si va como `node -e` con execSync o si la ruta del script usa una variable: hay que escribirlo en el scratchpad y llamarlo con la ruta…",
+      "sintoma": "Dos bloqueos del guardia en la misma revisión: «código en línea que lanza otros procesos no está permitido» (node -e con execSync('git show …')) y «no puedo revisar un script cuya ruta usa variables («$S/diff-nodos.mjs»)».",
+      "causa_raiz": "El comparador necesita las dos versiones del JSON (git show) y el diff del jsCode; hacerlo todo en una línea de node lanza procesos, y abreviar la ruta larga del scratchpad con `$S` impide que el guardia lea el script.",
+      "prevencion": "Tener ese comparador como script del repo (`scripts/n8n/diff-code.mjs <json> <ref>`, propuesto ya en el bloque 3, vueltas 1 y 2): así el guardia lo revisa una vez y el revisor no lo reescribe en cada bloque.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/152/aprendizajes/05-revisor-seguridad-bloque4-vuelta2.json",
+          "linea": 51
+        }
+      ],
+      "tarea": 152,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/descarte-derivado-sin-dueno",
+      "alcance": "factory",
+      "resumen": "Un hallazgo derivado «al bloque 2 o a INT-1» en el bloque 1 no llegó a ninguna spec y volvió como media: se arregla aquí con su test",
+      "sintoma": "procesar.ts:253 empuja a llenados las posiciones cerradas no_llenada; ninguna spec de la tanda lo nombra (Grep no_llenada|llenados en 01-spec-*.md)",
+      "causa_raiz": "El descarte del bloque 1 dejó el destino al director («bloque 2 o INT-1») sin una spec que lo recogiera; las specs ya estaban escritas y nadie las reabrió",
+      "prevencion": "Un descarte con destino «otro bloque» debe nombrar una sola RF y que el director la sume a la spec de ese bloque antes de componerlo; si no, el aprobador lo resuelve en el bloque que ya toca el archivo",
+      "evidencia": [
+        {
+          "ruta": "supabase/functions/detectar/procesar.ts",
+          "linea": 253
+        }
+      ],
+      "tarea": 152,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/gate-resumen-incompleto",
+      "alcance": "factory",
+      "resumen": "El resumen del paso `test` de 04-gate.json etiqueta mal los conteos (dice radar-core y app con los números de supabase/functions y scripts/n8n) y lleva una fecha marcador",
+      "sintoma": "04-gate.json: «8/8 archivos y 68/68 tests (radar-core); 8/8 archivos y 39/39 tests (app)»; `pnpm test` real: radar-core 194, dashboard 144, backtest 447, supabase/functions 68, scripts/n8n 39",
+      "causa_raiz": "El probador-gate resumió solo las últimas líneas de la salida de `pnpm test` (FA-141: una salida resumida no está completa)",
+      "prevencion": "El resumen del paso `test` nombra cada bloque de gate-paso (`pnpm -r`, `supabase/functions`, `scripts/n8n`) con su conteo, y `fecha` es la hora real",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/152/04-gate.json",
+          "linea": 6
+        }
+      ],
+      "tarea": 152,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "actions/startup-failure-en-pull-request-target",
+      "alcance": "factory",
+      "resumen": "En un repo público los workflows de la fábrica con pull_request_target (auto-merge, cierre, parte, al-día) no arrancan: GitHub los bloquea por defecto y la causa solo sale en la anotación.",
+      "sintoma": "auto-merge: 100 de 100 corridas en startup_failure; gh run view solo dice «This run likely failed because of a workflow file issue» y los check runs vienen vacíos.",
+      "causa_raiz": "GitHub restringe pull_request_target en repos públicos por defecto; se destraba con una Actions policy (Settings → Actions → Policies), no en Settings → Actions → General. La anotación solo se ve en la página de la corrida.",
+      "prevencion": "Que el diagnóstico de un workflow que no arranca exija la anotación de la corrida citada literalmente, no una hipótesis.",
+      "evidencia": [
+        {
+          "ruta": ".github/workflows/auto-merge.yml",
+          "linea": 43
+        },
+        {
+          "ruta": ".github/workflows/fabrica-al-dia.yml",
+          "linea": 36
+        }
+      ],
+      "tarea": "2027-01-02-auto-merge-nunca-arranco",
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/privada-no-ve-lo-publico",
+      "alcance": "factory",
+      "resumen": "La fábrica es privada y se prueba a sí misma: la política de GitHub que rompe pull_request_target solo aplica a repos públicos, así que nunca la ve rota en los proyectos donde se instala.",
+      "sintoma": "Los mismos workflows con pull_request_target terminan en success en la fábrica (privada) y en startup_failure en este proyecto (público).",
+      "causa_raiz": "La política por defecto de GitHub no aplica a repos privados ni internos, y el vigía de la fábrica no mira la conclusión de las corridas.",
+      "prevencion": "Que instalar.mjs avise cuando el repo destino es público y que fabrica-vigia.yml mire la conclusión de las corridas (startup_failure).",
+      "evidencia": [
+        {
+          "ruta": ".github/workflows/fabrica-vigia.yml",
+          "linea": 56
+        },
+        {
+          "ruta": ".github/workflows/auto-merge.yml",
+          "linea": 43
+        }
+      ],
+      "tarea": "2027-01-02-auto-merge-nunca-arranco",
+      "version_fabrica": "1.1.15"
     }
   ]
 }
