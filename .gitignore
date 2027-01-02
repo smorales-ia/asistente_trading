@@ -27,3 +27,10 @@ packages/backtest/results/
 # sistema
 .DS_Store
 Thumbs.db
+
+# Artefactos generados que no son del producto
+# `deno check` escribe un lock por Edge Function al resolver sus dependencias npm
+# (ninguno está versionado); las sesiones en la nube crean worktrees bajo `.claude/`,
+# y sus copias de `.claude/hooks/CLAUDE.md` hacen fallar `brain:check` con 28 errores por worktree.
+supabase/functions/*/deno.lock
+.claude/worktrees/
