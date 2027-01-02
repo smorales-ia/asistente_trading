@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T17:05:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA comunes, candado, carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "seccion": "§3 alcance, §5 C1–C6", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§9.1–§9.3, §12.6", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "seccion": "§9.1, §9.2 fila RD-humo, §9.3, §12.6 regla 6", "util": "si" },
+      { "ruta": "plataformas/n8n/skill.md", "seccion": "Solo transporta (excepción de humo)", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "seccion": "Dónde viven · firma HMAC", "util": "parcial" },
+      { "ruta": "scripts/n8n/derivar-prd.mjs", "seccion": "WORKFLOWS, derivar, revisar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "La skill plataforma-automatizacion exige firma HMAC en todo webhook sin la excepción de humo que la Spec §9.2 y plataformas/n8n/skill.md sí traen.",
+      "sintoma": "RD-humo (GET sin credenciales, Spec §9.2) no verifica firma; la skill del proyecto dice «todo webhook que recibe n8n verifica la firma HMAC-SHA256» sin excepción.",
+      "causa_raiz": "La skill del proyecto se escribió antes de copiar la excepción de la plataforma (plataformas/n8n/skill.md:10-11).",
+      "solucion": "Se resolvió por la Spec (§9.2 fila RD-humo credenciales «—»; §12.6 regla 6 «instancia n8n limpia»): la skill cede ante la Spec. Veredicto PASA con el choque reportado.",
+      "prevencion": "Anotar en la skill plataforma-automatizacion la misma excepción que la plataforma: «salvo una prueba de humo sin datos que la app no llama».",
+      "firma": "spec/excepcion-firma-humo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "linea": 1211, "extracto": "| `RD-humo` | GET `/webhook/<amb>/humo` | Responde `{\"ok\":true,\"motor\":\"n8n\"}`; prueba de instalación | — |" },
+        { "ruta": "plataformas/n8n/skill.md", "linea": 10, "extracto": "La única excepción es una prueba de humo sin datos que la app no llama." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/plataforma-automatizacion/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c 'prueba de humo' .claude/skills/plataforma-automatizacion/SKILL.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "Un criterio con grep negativo sobre todo un .md («todavía no» = 0) obligó a editar dos frases ajenas a la tarea en docs/INSTALL.md.",
+      "sintoma": "El diff de docs/INSTALL.md cambia «todavía no» → «aún no» en las líneas 7 (D-09) y 166 (aplicar.mjs), fuera de lo que §3 SÍ describe.",
+      "causa_raiz": "C6 escribió `grep -cE 'todavía no|Por ahora comprueba n8n' docs/INSTALL.md` = 0 sin acotar al tramo de RD-humo; el archivo ya tenía esa frase en otros párrafos.",
+      "solucion": "No es FAIL: mismo archivo de §4, sentido intacto. Se anota como observación en 08-auditoria.md.",
+      "prevencion": "En una spec, un grep negativo sobre un .md se acota con la frase completa del párrafo que se cambia (p. ej. «Ese workflow todavía no existe»), no con una locución común.",
+      "firma": "spec/grep-negativo-sin-acotar",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/165/01-spec.md", "linea": 126, "extracto": "y `grep -cE 'todavía no|Por ahora comprueba n8n' docs/INSTALL.md` da `0`." },
+        { "comando": "git diff origin/dev...HEAD -- docs/INSTALL.md ':(exclude).fabrica'", "extracto": "-> **El nombre público y el dominio de correo todavía no están decididos** … +> … aún no están decididos … / -> `scripts/n8n/aplicar.mjs`, que **todavía no está escrito** … +> … **aún no está escrito**" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
