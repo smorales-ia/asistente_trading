@@ -2,9 +2,9 @@
   "id": "165",
   "titulo": "n8n `RD-humo`: la rutina de humo que la Spec §9.2 lista y RF-31 dejó fuera",
   "rama": "fabrica/165-n8n-rd-humo-rutina",
-  "etapa": "riesgo",
+  "etapa": "auditoria",
   "vueltas": 1,
-  "riesgo": null,
+  "riesgo": "alto",
   "bloqueo": null,
   "espera": null,
   "historial": [
@@ -54,6 +54,12 @@
       "etapa": "aprobacion",
       "resultado": "listo",
       "fecha": "2027-01-02T16:53:22.841Z",
+      "sesion": "cse_019NUukA32djLBidM2stDfjW"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2027-01-02T16:54:36.756Z",
       "sesion": "cse_019NUukA32djLBidM2stDfjW"
     }
   ],
