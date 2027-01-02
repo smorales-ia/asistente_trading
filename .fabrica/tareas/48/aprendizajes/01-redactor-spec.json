@@ -1,0 +1,78 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T16:50:00Z",
+  "paso": "spec",
+  "issue": 48,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-07 · RN-12 · RN-37", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-05", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "scripts/producto/test-hooks.mjs", "util": "si" },
+      { "ruta": "scripts/producto/gate-paso.mjs", "util": "si" },
+      { "ruta": "packages/radar-core/src/motor/vetos.ts", "util": "si" },
+      { "ruta": "packages/backtest/config/prereg.md", "seccion": "líneas 30-32", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo entra un chequeo nuevo del producto al gate sin tocar package.json?",
+        "donde_busco": ["docs/brain/INDICE.md", ".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": "scripts/producto/test-hooks.mjs líneas 13 y 40-48: test:hooks corre todo scripts/producto/*.check.mjs"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "Un chequeo nuevo del producto entra al gate con solo crear scripts/producto/<x>.check.mjs: test:hooks los corre todos; no hace falta tocar package.json ni factory.config.json.",
+      "sintoma": "La recepción dejó como duda si el aviso pedía engancharse en package.json o factory.config.json (riesgo alto).",
+      "causa_raiz": "El brain no dice que test:hooks barre scripts/producto/*.check.mjs; solo lo dice el código.",
+      "solucion": "La spec usa un .check.mjs que reenvía los avisos con t.diagnostic y solo afirma el código 0.",
+      "prevencion": "Anotar en la fila «El chequeo de cada PR» de docs/brain/INDICE.md que test:hooks corre todo scripts/producto/*.check.mjs.",
+      "firma": "tests/check-producto-entra-por-test-hooks",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "scripts/producto/test-hooks.mjs", "linea": 13, "extracto": "const CARPETAS = ['.claude/hooks', 'scripts/fabrica', 'scripts/producto']" },
+        { "ruta": "factory.config.json", "linea": 90, "extracto": "\"completo\": [\"typecheck\", \"lint\", \"test\", \"test:hooks\", ...]" }
+      ],
+      "destino_sugerido": "indice",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/producto/test-hooks.mjs --lista incluye cada scripts/producto/*.check.mjs",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-05: el criterio que prohíbe funciones de escritura con grep avisa que los comentarios del archivo tampoco deben nombrarlas.",
+      "firma": "tests/grep-ve-comentarios",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-05"],
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/tests.md", "linea": 18 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_tomada",
+      "resumen": "El título del issue habla de «activos distintos» (dos sentidos) y el cuerpo pide un solo sentido; la spec sigue el cuerpo y deja el inverso fuera de la Spec.",
+      "firma": "spec/issue-titulo-vs-cuerpo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "packages/backtest/config/prereg.md", "linea": 30, "extracto": "- **Fin de semana (RN-12, RN-37):** sin llenados nuevos en índices, oro y plata el viernes" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

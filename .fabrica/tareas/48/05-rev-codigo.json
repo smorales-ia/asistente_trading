@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "scripts/producto/prereg-viernes.mjs",
+      "linea": 53,
+      "detalle": "Si bloqueaViernes pasa a una forma mixta (por ejemplo `clase === 'oro' || OTRAS.includes(clase)` o un Set junto a una comparación), clasesViernes lee solo las comparaciones literales y la CLI imprime «ok» sin avisar de las clases que no vio. El aviso «no se encontraron clases» solo salta cuando no queda ninguna comparación.",
+      "sugerencia": "Opcional: en analizar(), contar los usos de `clase` en el cuerpo (/\\bclase\\b/g) y, si son más que las comparaciones reconocidas, agregar un AVISO «bloqueaViernes usa clase de una forma que el chequeo no lee»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "scripts/producto/prereg-viernes.mjs",
+      "linea": 2,
+      "detalle": "La cabecera dice que motor y pre-registro «tienen que nombrar las mismas clases» (y el comentario de la línea 115, «vacía si ... calzan»), pero solo se revisa un sentido: clase que el motor frena y la viñeta no nombra. El sentido inverso está fuera de alcance (spec §3 NO).",
+      "sugerencia": "Línea 2: «toda clase que el motor frena el viernes tiene que estar nombrada en el pre-registro (no se revisa el sentido inverso)». Línea 115: «vacía si la viñeta nombra todas las clases que frena el motor»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "scripts/producto/prereg-viernes.mjs",
+      "linea": 124,
+      "detalle": "`--raiz` sin carpeta detrás cae en silencio a la raíz del repo e imprime «ok» (medido).",
+      "sugerencia": "Opcional: si k >= 0 y falta args[k + 1], imprimir un AVISO «--raiz sin carpeta»."
+    }
+  ]
+}

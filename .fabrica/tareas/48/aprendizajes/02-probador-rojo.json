@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-02T16:43:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "ZONAS y FIJAS", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-05", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "El texto del probador en rojo manda BLOQUEAR cualquier *.check.mjs, pero el candado deja escribir los de scripts/producto y ya se hizo en #132",
+      "firma": "factory/probador-rojo-check-de-producto",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "extracto": "export const ES_TEST = /(\\.(test|spec)\\.[cm]?[jt]sx?|\\.check\\.mjs)$/i ; scripts/producto no está en FIJAS" },
+        { "comando": "git show --stat 5527161", "extracto": "test(radar): pruebas en rojo de #132 · bloque 2/10: scripts/producto/gate-paso.check.mjs, scripts/producto/tv-sim.check.mjs" }
+      ],
+      "destino_sugerido": "ninguno",
+      "destino_ruta": ".claude/agents/probador-rojo.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Con el módulo aún sin crear, una implementación desechable en el scratchpad muestra que las pruebas en rojo sí pueden quedar en verde",
+      "firma": "tests/rojo-validado-con-implementacion-desechable",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node --test scripts/producto/prereg-viernes.check.mjs", "extracto": "repo: # tests 11 # pass 0 # fail 11 · copia en scratchpad con implementación desechable: # tests 11 # pass 11 # fail 0" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
