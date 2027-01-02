@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-02T16:36:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" },
+      { "ruta": "scripts/n8n/derivar-prd.test.mjs", "util": "si" },
+      { "ruta": "scripts/n8n/workflows.test.mjs", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Un criterio que exige cero «todavía no» en todo un documento obliga a tocar líneas ajenas al cambio",
+      "causa_raiz": "C6 barre docs/INSTALL.md entero; las líneas 7 y 166 calzan y la spec §3 no las nombra",
+      "prevencion": "Quien redacta un criterio de ausencia por grep lo corre antes sobre el archivo actual y lo acota a la sección que cambia",
+      "firma": "spec/grep-de-ausencia-sin-acotar",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "Grep 'todavía no|Por ahora comprueba' docs/INSTALL.md", "extracto": "líneas 7, 166, 251 (todavía no) y 252 (Por ahora comprueba)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "error_gate",
+      "resumen": "Con node_modules en la raíz pero sin los de apps/dashboard, typecheck falla por @sentry/nextjs; instalar lo arregla",
+      "causa_raiz": "Se usó «test -d node_modules || install» en vez de instalar siempre antes de medir, como pide comandos.md",
+      "solucion": "pnpm install --frozen-lockfile y volver a correr pnpm typecheck: verde",
+      "firma": "entorno/node-modules-incompletos",
+      "alcance": "factory",
+      "fuga": true,
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "instrumentation.ts(5,25): error TS2307: Cannot find module '@sentry/nextjs'" },
+        { "comando": "pnpm install --frozen-lockfile && pnpm typecheck", "extracto": "apps/dashboard typecheck: Done · packages/backtest typecheck: Done" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-03",
+      "tipo": "leccion",
+      "resumen": "Rojo de RD-humo confirmado: 54 casos pasan y 5 fallan porque faltan los dos JSON y la entrada en WORKFLOWS",
+      "firma": "tests/rojo-confirmado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run --dir scripts/n8n", "extracto": "Test Files 2 failed | 6 passed (8) · Tests 5 failed | 54 passed (59)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

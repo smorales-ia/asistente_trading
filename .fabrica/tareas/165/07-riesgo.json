@@ -1,0 +1,35 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: n8n/workflows/prd/RD-humo.json — alto — workflows de n8n-prd: al llegar a main se aplican en producción (n8n/workflows/prd/**)",
+    "script: n8n/workflows/pruebas/RD-humo.json — medio — si cambia la firma de un webhook o un nodo Code sin test (n8n/workflows/pruebas/**)",
+    "juicio: sin subida de nivel — el script ya da alto y el juicio solo puede subir; lo que sigue confirma el alto y nada lo baja",
+    "juicio: scripts/n8n/derivar-prd.mjs — medio — la skill plataforma-automatizacion lo pone al menos en medio (lo corre el workflow contra prd) y riesgo.reglas_proyecto no lo cubre: el script lo dejó en bajo. Cambio mínimo (2+/2-, solo la lista WORKFLOWS), cubierto por derivar-prd.test.mjs › C4 y C27",
+    "juicio: n8n/workflows/pruebas/RD-humo.json y prd/RD-humo.json — medio — agrega un webhook GET sin firma HMAC, fuera de la regla general de Spec §9.1 y de la skill plataforma-automatizacion. Se acepta por la fila de §9.2 (credenciales «—», respuesta fija) y por C2, que fija sin credenciales, sin $env, sin URL y sin nodos HTTP o Code; la excepción sigue sin escribirse en la skill ni en la Spec (P2)",
+    "juicio: n8n/workflows/prd/RD-humo.json — alto — workflow nuevo fuera de los cinco de RF-31: la skill plataforma-automatizacion pide el OK explícito de Sergio antes de crearlo, y la spec lo infiere de la etiqueta (S1, P1). Sergio lo confirma en la revisión del PR",
+    "juicio: descartes de 06-aprobacion.json — sin efecto — los tres descartes son de hallazgos baja, con razón escrita y verificable; ningún alta descartado",
+    "juicio: lógica nueva — sin efecto — la única lógica que cambia (lista WORKFLOWS) tiene test; los JSON se cubren con C1–C3 de workflows.test.mjs. El sha del gate (0a22ddf) es anterior solo a commits de .fabrica/tareas/165/"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "n8n/workflows/prd/RD-humo.json",
+        "nivel": "alto",
+        "regla": "workflows de n8n-prd: al llegar a main se aplican en producción (n8n/workflows/prd/**)"
+      },
+      {
+        "archivo": "n8n/workflows/pruebas/RD-humo.json",
+        "nivel": "medio",
+        "regla": "si cambia la firma de un webhook o un nodo Code sin test (n8n/workflows/pruebas/**)"
+      }
+    ],
+    "lineas": 125,
+    "lineas_fabrica": 1023,
+    "lineas_tests": 94,
+    "archivos": 25,
+    "confirmacion": null
+  }
+}

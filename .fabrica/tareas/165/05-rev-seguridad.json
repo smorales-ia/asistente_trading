@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "n8n/workflows/pruebas/RD-humo.json",
+      "linea": 13,
+      "detalle": "El webhook GET `pruebas/humo` (y su derivado `prd/humo` en n8n/workflows/prd/RD-humo.json:16) no verifica firma HMAC: cualquiera con la URL lo llama. La skill `plataforma-automatizacion` (§Dónde viven) y Spec §9.1 dicen «todo webhook de n8n verifica la firma», sin excepción escrita. No es un riesgo real: el nodo no recibe datos ni los procesa, no tiene `credentials` ni `$env` (C2 lo fija en scripts/n8n/workflows.test.mjs:237-242), y responde un cuerpo fijo `{\"ok\":true,\"motor\":\"n8n\"}`; lo único que revela es que n8n está arriba, igual que su `/healthz`. Además la fila de `RD-humo` en Spec §9.2 fija credenciales «—» (sin `RD-firma-HMAC` no hay con qué firmar), §12.6 regla 6 exige que responda en «una instancia n8n limpia» sin secretos cargados, y `plataformas/n8n/skill.md:10-11` ya trae la excepción («una prueba de humo sin datos que la app no llama»). Lo que choca es el texto de la skill del proyecto y de §9.1 con la propia Spec §9.2, no el código.",
+      "sugerencia": "No cambiar el workflow. Cerrar P2 de la spec en una sesión de Sergio: anotar en `.claude/skills/plataforma-automatizacion/SKILL.md` (§Dónde viven y §Qué mira cada agente · revisor-seguridad) y en Spec §9.1 la misma excepción que ya tiene `plataformas/n8n/skill.md:10-11`, para que el próximo revisor no tenga que deducirla. Si algún día `RD-humo` devolviera algo variable (versión, hora, estado de la base), ahí sí debe llevar firma o salir del repo."
+    }
+  ]
+}
