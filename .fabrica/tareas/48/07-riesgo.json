@@ -1,0 +1,21 @@
+{
+  "nivel": "bajo",
+  "motivos": [
+    "juicio: sin subida — el nivel del script (bajo) se mantiene: el diff de código son dos archivos nuevos en scripts/producto/ (fuera de la lista alta de riesgo.mjs y de riesgo.reglas_proyecto), no toca packages/backtest/config/**, packages/radar-core/**, package.json, factory.config.json, .github/** ni .claude/**",
+    "juicio: scripts/producto/prereg-viernes.mjs — bajo — solo lee dos archivos (existsSync + readFileSync), sin red, sin variables de entorno, sin base ni n8n; la CLI sale siempre 0, así que no puede poner el gate en rojo",
+    "juicio: scripts/producto/prereg-viernes.check.mjs — bajo — la lógica nueva queda cubierta (11 pruebas, C1–C10); escribe solo en carpetas de mkdtempSync bajo tmpdir() y las borra",
+    "juicio: gate — bajo — 04-gate.json verde en 67567d6 (el commit de código); lo posterior solo cambia .fabrica/tareas/48/ (el script no marcó archivos cambiados después del gate)",
+    "juicio: 06-aprobacion.json — bajo — sin descartes; las tres deudas son bajas del revisor de código y ningún revisor dio alta"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 132,
+    "lineas_fabrica": 896,
+    "lineas_tests": 163,
+    "archivos": 21,
+    "confirmacion": null
+  }
+}

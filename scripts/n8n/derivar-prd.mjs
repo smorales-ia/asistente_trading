@@ -12,8 +12,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** Workflows del radar que se derivan (RF-31). `RD-despertador` no: es de la fábrica (ADR-003). */
-export const WORKFLOWS = Object.freeze(['RD-error', 'RD-informe', 'RD-notificar', 'RD-semana', 'RD-watchdog'])
+/** Workflows del radar que se derivan (RF-31 y `RD-humo`, Spec §9.2). `RD-despertador` no: es de la fábrica (ADR-003). */
+export const WORKFLOWS = Object.freeze(['RD-error', 'RD-humo', 'RD-informe', 'RD-notificar', 'RD-semana', 'RD-watchdog'])
 
 /** Lista cerrada de credenciales de n8n (Spec §9.1, §9.2; spec RF-31 C19). */
 export const CREDENCIALES = Object.freeze([

@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T17:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "seccion": "Qué mira cada agente · revisor-riesgo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "scripts/n8n/derivar-prd.mjs es al menos medio por la skill, pero riesgo.reglas_proyecto no lo tiene y el script lo deja en bajo",
+      "sintoma": "El script de riesgo no listó scripts/n8n/derivar-prd.mjs entre sus motivos; el juicio lo marcó medio. Esta vez no cambia el nivel porque prd/RD-humo.json ya da alto.",
+      "causa_raiz": "La skill plataforma-automatizacion (Qué mira cada agente · revisor-riesgo) dice que scripts/n8n/aplicar.mjs y derivar-prd.mjs van al menos en medio, pero esa regla no está en factory.config.json → riesgo.reglas_proyecto, así que solo depende del juicio.",
+      "solucion": "Juicio: medio para derivar-prd.mjs en 07-riesgo.json.",
+      "prevencion": "Sumar la regla al config para que el script la aplique solo, aunque el PR no traiga también un prd/.",
+      "firma": "factory/riesgo-scripts-n8n-sin-regla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "motivos: solo n8n/workflows/prd/RD-humo.json (alto) y n8n/workflows/pruebas/RD-humo.json (medio); scripts/n8n/derivar-prd.mjs no aparece" },
+        { "ruta": "factory.config.json", "extracto": "riesgo.reglas_proyecto: n8n/workflows/prd/**, infra/n8n/prd/**, n8n/workflows/pruebas/** … ninguna regla para scripts/n8n/**" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Agregar a riesgo.reglas_proyecto: { \"nivel\": \"medio\", \"patron\": \"scripts/n8n/{aplicar,derivar-prd}.mjs\", \"motivo\": \"los corre el workflow contra n8n-prd\", \"excepto_tests\": true } (o dos reglas si el script no acepta llaves); y un caso en el test de riesgo.mjs que cambie solo derivar-prd.mjs y espere medio.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Workflow nuevo fuera de RF-31 sin OK explícito escrito de Sergio (S1/P1); el PR queda alto y él lo confirma en la revisión",
+      "firma": "spec/workflow-nuevo-ok-dueno",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-31"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/165/01-spec.md", "extracto": "S1 · OK de Sergio para el workflow nuevo: lo tomo de la etiqueta fabrica … P1 · Bloquea: no (el PR sale alto y lo revisas tú antes del merge)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

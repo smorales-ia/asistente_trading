@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T17:00:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "seccion": "§9.2 fila RD-humo, §12.6 regla 6", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Listo en vuelta 1: gate verde en el sha del código, C1-C6 medidos, tests de la etapa 2 sin tocar por el constructor, solo bajas de los revisores.",
+      "evidencia": [
+        { "comando": "git diff ece2b61 0a22ddf --stat", "extracto": "el commit del constructor no toca scripts/n8n/*.test.mjs" },
+        { "comando": "node scripts/n8n/derivar-prd.mjs --check", "extracto": "OK · n8n/workflows/prd/: 6 workflows iguales a su derivación de pruebas/" },
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 165", "extracto": "Criterios estándar: CUMPLE" }
+      ],
+      "firma": "factory/aprobador-listo-vuelta1",
+      "alcance": "proyecto",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "La skill plataforma-automatizacion exige firma HMAC y jobs_runs en todo webhook de n8n; la Spec §9.2 define RD-humo sin credenciales. Falta anotar la excepción en la skill y en §9.1 (P2, P3).",
+      "evidencia": [
+        { "ruta": "docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md", "linea": 1211, "extracto": "| `RD-humo` | GET `/webhook/<amb>/humo` | Responde {\"ok\":true,\"motor\":\"n8n\"}; prueba de instalación | — |" },
+        { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "extracto": "Todo webhook que recibe n8n verifica la firma HMAC-SHA256" }
+      ],
+      "firma": "spec/n8n-humo-sin-firma",
+      "alcance": "proyecto",
+      "destino_sugerido": "issue_producto",
+      "destino_ruta": ".claude/skills/plataforma-automatizacion/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

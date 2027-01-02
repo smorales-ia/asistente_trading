@@ -1,0 +1,22 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "n8n/workflows/pruebas/RD-humo.json:15 — choque con la skill plataforma-automatizacion (firma HMAC y jobs_runs en todo webhook) y OK de Sergio sin confirmar (baja)",
+      "razon": "La fila de RD-humo en la Spec (docs/_md/Radar_Especificacion_Proyecto_v1_2_15.md:1211: GET, respuesta fija, credenciales «—») y §12.6 regla 6 (línea 1367, instancia limpia) mandan sobre la skill (reglas-proyecto: si una skill choca con la Spec, manda la Spec); plataformas/n8n/skill.md:10-11 ya trae la excepción. Las preguntas P1, P2 y P3 de 01-spec.md §7 van a «Pendientes» del PR para Sergio; el constructor no cambia nada. Queda como deuda baja."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "docs/INSTALL.md:254 — «sirve aunque aún no hayas cargado ninguna» se lee ambiguo (baja)",
+      "razon": "Estilo de redacción, severidad baja: queda como deuda; no afecta C6 ni ningún criterio."
+    },
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "n8n/workflows/pruebas/RD-humo.json:13 — webhook GET sin firma HMAC (y su derivado prd/RD-humo.json:16) (baja)",
+      "razon": "Falso como riesgo: el workflow no tiene credentials, $env, URL, HTTP ni Code y responde un cuerpo fijo (pruebas/RD-humo.json:13-33; lo fija C2 en scripts/n8n/workflows.test.mjs). La Spec §9.2 (línea 1211) fija credenciales «—». Anotar la excepción en la skill y en Spec §9.1 es P2, para una sesión de Sergio (no lo puede tocar la factory: .claude/ y docs/_md/ cerrados)."
+    }
+  ]
+}

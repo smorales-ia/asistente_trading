@@ -1,0 +1,21 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "pendientes": [],
+  "descartes": [],
+  "deuda": [
+    "[rev-codigo] scripts/producto/prereg-viernes.mjs:53 — baja: una forma mixta de bloqueaViernes (literal + Set/includes) daría «ok» sin ver todas las clases; opcional contar los usos de `clase` frente a las comparaciones reconocidas",
+    "[rev-codigo] scripts/producto/prereg-viernes.mjs:2 y :115 — baja: los comentarios dicen «las mismas clases» / «calzan», pero solo se revisa el sentido motor → pre-registro (spec §3 NO, §8)",
+    "[rev-codigo] scripts/producto/prereg-viernes.mjs:124 — baja: `--raiz` sin carpeta cae en silencio a la raíz del repo"
+  ],
+  "verificado": {
+    "gate": "04-gate.json ok: true en sha 67567d6 (commit de código); lo posterior (935852d, ce65f1b) solo toca .fabrica/tareas/48/ (git diff 67567d6 HEAD -- ':(exclude).fabrica' vacío)",
+    "revisores": "carril sin-ui: seguridad aprobado (0 hallazgos) · codigo aprobado (3 bajas); ux y ui omitidos por carril",
+    "candado": "scripts/producto/prereg-viernes.check.mjs sin cambios entre 21b0ed6 (rojo) y 67567d6 (construcción)",
+    "C1-C8": "node --test scripts/producto/prereg-viernes.check.mjs → pass 11 · fail 0",
+    "C8": "node scripts/producto/prereg-viernes.mjs → «prereg-viernes: ok · 3 clases (indice, oro, plata)», código 0",
+    "C9": "node scripts/producto/test-hooks.mjs --lista → «  corre · scripts/producto/prereg-viernes.check.mjs»",
+    "C10": "grep -cE \"writeFile|appendFile|rmSync|unlink|renameSync\" scripts/producto/prereg-viernes.mjs → 0",
+    "CE1-CE3": "node scripts/fabrica/alcance.mjs verificar 48 → CUMPLE (19 archivos, todos en §4 o en la carpeta de la tarea)"
+  }
+}

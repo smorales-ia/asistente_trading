@@ -1,0 +1,40 @@
+{
+  "name": "RD-humo",
+  "id": "RDhumo0000000001",
+  "active": false,
+  "nodes": [
+    {
+      "id": "0a1f0006-0000-4000-8000-000000000001",
+      "name": "Webhook humo",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240,0],
+      "webhookId": "0a1f0f0f-0000-4000-8000-000000000006",
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "pruebas/humo",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "0a1f0006-0000-4000-8000-000000000002",
+      "name": "Responder humo",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [480,0],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":true,\"motor\":\"n8n\"}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {"entries":[{"name":"Content-Type","value":"application/json"}]}
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook humo": {"main":[[{"node":"Responder humo","type":"main","index":0}]]}
+  },
+  "settings": {"executionOrder":"v1","timezone":"America/Santiago"}
+}
